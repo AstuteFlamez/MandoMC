@@ -84,7 +84,7 @@ public final class HyperspaceProbe extends JavaPlugin {
         });
     }
 
-    private boolean sawPlanetFade, sawTerrainReveal;
+    private boolean sawPlanetFade, sawTerrainReveal, sawTerrainUnderIcon;
     private float previousPlanetScale;
     private int previousBlendTicks;
     void observePlanetPass(Player pilot) {
@@ -95,16 +95,11 @@ public final class HyperspaceProbe extends JavaPlugin {
             String glyph = pad.getWorld().getKey().getKey().equals("tatooine_review") ? "\ue002" : "\ue003";
             var planet = panels.stream().filter(e -> ((net.kyori.adventure.text.TextComponent)e.text()).content().equals(glyph)).findFirst();
             if (planet.isPresent()) {
-                if (!sawPlanetFade) {
-                    var backs = pilot.getWorld().getEntitiesByClass(org.bukkit.entity.BlockDisplay.class).stream()
-                            .filter(e -> e.getLocation().distanceSquared(planet.get().getLocation()) < 420
-                                    && e.getBlock().getMaterial() == Material.BLACK_CONCRETE).toList();
-                    check(backs.size() == 6 && backs.stream().allMatch(e -> !e.isVisibleByDefault() && pilot.canSee(e)),
-                            "Solid scenery masks terrain for this crew");
-                }
+                var backs = pilot.getWorld().getEntitiesByClass(org.bukkit.entity.BlockDisplay.class).stream()
+                        .filter(e -> e.getLocation().distanceSquared(planet.get().getLocation()) < 420
+                                && e.getBlock().getMaterial() == Material.BLACK_CONCRETE).toList();
                 var sky = panels.stream().filter(e -> ((net.kyori.adventure.text.TextComponent)e.text()).content().charAt(0) >= 0xe020).toList();
-                check(sky.size() == 6 && sky.stream().allMatch(e -> Byte.toUnsignedInt(e.getTextOpacity()) == 255),
-                        "Destination terrain stays behind six opaque sky faces while the original icon is on screen");
+                check(sky.size() == 6, "All six sky faces participate in the pass");
                 var panel = planet.get();
                 int opacity = Byte.toUnsignedInt(panel.getTextOpacity());
                 float scale = panel.getTransformation().getScale().x();
@@ -118,12 +113,24 @@ public final class HyperspaceProbe extends JavaPlugin {
                 if (opacity > 0 && opacity < 255)
                     check(panel.getInterpolationDuration() == 0, "Planet opacity fades without signed-byte interpolation");
                 var depth = ship.toVector().subtract(panel.getLocation().toVector()).dot(pad.getDirection());
-                if (depth > -panel.getTransformation().getTranslation().z) {
-                    if (opacity < 240) sawPlanetFade = true;
+                if (depth <= -panel.getTransformation().getTranslation().z) {
+                    check(backs.size() == 6 && backs.stream().allMatch(e -> !e.isVisibleByDefault() && pilot.canSee(e)),
+                            "Solid scenery masks terrain until the ship crosses the icon");
+                    check(sky.stream().allMatch(e -> Byte.toUnsignedInt(e.getTextOpacity()) == 255),
+                            "Stars stay opaque before the crossing");
+                } else if (opacity < 240) {
+                    sawPlanetFade = true;
+                    check(backs.isEmpty(), "The fading planet reveals the real world underneath");
+                    if (sky.stream().allMatch(e -> e.getTextOpacity() == 0) && opacity >= 100) {
+                        check(pilot.getPlayerTimeOffset() == 1800 && !pilot.isPlayerTimeRelative(),
+                                "Destination light returns while the icon is still visible");
+                        sawTerrainUnderIcon = true;
+                    }
                 }
             } else if (sawPlanetFade) {
                 var entry = pad.clone().subtract(pad.getDirection().multiply(36)).add(0,22,0);
                 check(ship.distanceSquared(entry) < .02, "Terrain reveal joins the original landing path");
+                check(sawTerrainUnderIcon, "Terrain replaces the stars before the planet finishes fading");
                 sawTerrainReveal = true;
                 return;
             }

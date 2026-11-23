@@ -21,6 +21,7 @@ final class HyperspaceTunnel implements AutoCloseable {
     private static final int LAYERS = 3, STEP = 4, PERIOD = 48;
     private static final int PLANET_KEYFRAME_TICKS = 16;
     private final List<Display> entities = new ArrayList<>();
+    private final List<BlockDisplay> backing = new ArrayList<>();
     private final TextDisplay[] sky = new TextDisplay[6];
     private final TextDisplay planet;
     private final TextDisplay[] trails = new TextDisplay[LAYERS];
@@ -74,7 +75,7 @@ final class HyperspaceTunnel implements AutoCloseable {
                 e.setTransformationMatrix(new Matrix4f().translate(wall[0],wall[1],wall[2])
                         .scale(wall[3],wall[4],wall[5]));
             });
-            entities.add(block);
+            backing.add(block);
             for (var viewer : viewers) viewer.showEntity(plugin, block);
         }
     }
@@ -166,7 +167,13 @@ final class HyperspaceTunnel implements AutoCloseable {
 
     boolean trackedBy(Player viewer) { return sky[0].isTrackedBy(viewer); }
 
+    void uncoverTerrain() {
+        backing.forEach(Display::remove);
+        backing.clear();
+    }
+
     @Override public void close() {
+        uncoverTerrain();
         entities.forEach(Display::remove);
         entities.clear();
     }

@@ -466,9 +466,16 @@ public final class Hyperspace implements Listener, AutoCloseable {
             ++cruiseTicks;
             int approachTick = cruiseTicks - PLANET;
             double advance = ramp(approachTick,0,APPROACH);
-            double veil = ramp(approachTick,APPROACH-REVEAL,REVEAL);
+            int pass = APPROACH - REVEAL;
+            if (approachTick == pass) {
+                tunnel.uncoverTerrain();
+                cameras.values().forEach(RiderCamera::restoreSky);
+            }
+            double veil = ramp(approachTick,pass,REVEAL);
             double planetAlpha = ramp(approachTick, 0, PLANET_FADE_IN) * (1 - veil);
-            tunnel.frame(age + wait + cruiseTicks, 1, 1-ramp(cruiseTicks,CRUISE,BRAKE), approachTick, planetAlpha, false);
+            // Clear the stars underneath the still-visible disc, so its fade resolves onto real terrain.
+            double stars = 1 - ramp(approachTick, pass, REVEAL / 2);
+            tunnel.frame(age + wait + cruiseTicks, stars, 1-ramp(cruiseTicks,CRUISE,BRAKE), approachTick, planetAlpha, false);
             if (approachTick <= 0) return;
             var at = blend(orbit, entry, advance);
             vehicles.moveScene(ship, at);
@@ -483,7 +490,6 @@ public final class Hyperspace implements Listener, AutoCloseable {
             }
             if (approachTick >= APPROACH) {
                 closeTunnel();
-                cameras.values().forEach(RiderCamera::restoreSky);
                 landing = true;
                 vehicles.active(ship.id).model().cinematicPose(VehicleModels.Pose.LANDED, false);
                 pad.getWorld().playSound(entry, Sound.ENTITY_ENDERMAN_TELEPORT, 1.1f, .8f);
