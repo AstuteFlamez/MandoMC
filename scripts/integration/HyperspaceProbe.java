@@ -33,6 +33,7 @@ public final class HyperspaceProbe extends JavaPlugin {
         return cfg.getInt("vehicles."+id+".fuel",-1);
     }
     private Location origin,pad;
+    private Player newcomer;
     private int checks;
     interface Action { void run() throws Exception; }
     void later(int ticks,Action action) {
@@ -73,6 +74,16 @@ public final class HyperspaceProbe extends JavaPlugin {
             actors.close();Bukkit.shutdown();
             return;
         }
+        newcomer = actors.createTracked(cantina);
+        net.mandomc.gameplay.tutorial.TutorialInventory.flag(newcomer, NamespacedKey.fromString("mandomc:interactive_tutorial_eligible"));
+        var packs = YamlConfiguration.loadConfiguration(new java.io.File(game.getDataFolder(), "combat/sabers.yml"));
+        for (String key : List.of("main-pack-id", "id", "base-pack.id")) {
+            var pack = UUID.fromString(packs.getString("upstream-pack." + key));
+            game.tutorial().pack(new org.bukkit.event.player.PlayerResourcePackStatusEvent(newcomer, pack,
+                    org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED));
+        }
+        check(net.mandomc.gameplay.tutorial.TutorialInventory.has(newcomer,
+                net.mandomc.gameplay.tutorial.TutorialInventory.OFFERED), "New player receives optional tutorial invitation");
         for (int i=0;i<8;i++) crew.add(actors.createTracked(origin.clone().add(0,0,5)));
         Player pilot=crew.getFirst();
         for (String name : List.of("warp", "spawn", "home", "tpa", "back")) {
@@ -136,6 +147,10 @@ public final class HyperspaceProbe extends JavaPlugin {
     }
     void finished() throws Exception {
         var v=game.vehicles();var entity=v.entity(id);
+        check(newcomer.getWorld() == origin.getWorld()
+                && newcomer.getLocation().distanceSquared(v.navigation().cantina()) < 2
+                && !net.mandomc.gameplay.tutorial.TutorialInventory.active(newcomer),
+                "First-join pack completion leaves player inside cantina");
         check(entity.getWorld()==pad.getWorld() && entity.getLocation().distanceSquared(pad)<2,"Touchdown");
         for(Player p:crew) check(p.getGameMode()==GameMode.ADVENTURE && v.occupant(id,p.getUniqueId()),"Restored rider "+p.getName());
         check(storedFuel()==110,"Single per-ship charge");

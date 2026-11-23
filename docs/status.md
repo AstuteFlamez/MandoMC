@@ -2,9 +2,9 @@
 
 ## Vehicle rhydonium and hyperspace (2026-11-22)
 
-The 74-Z, X-wing, TIE fighter and U-wing carry persistent rhydonium. Starships can jump between the temporary Tatooine and Mandalore ports and to an eligible clan home. First arrivals use the Mos Eisley cantina. Admins use `/vehiclefuel` during the playtest. See [vehicle fuel and hyperspace](features/vehicle-hyperspace.md).
+The 74-Z, X-wing, TIE fighter and U-wing carry persistent rhydonium. Starships can jump between the temporary Tatooine and Mandalore ports and to an eligible clan home. First arrivals stay in the Mos Eisley cantina after the resource pack loads. Players can click the invitation to enter the tutorial. Admins use `/vehiclefuel` during the playtest. See [vehicle fuel and hyperspace](features/vehicle-hyperspace.md).
 
-The build passed 407 Java and 102 tooling tests. An eight-rider Paper rehearsal verified a delayed world-load acknowledgement, exact seat restoration, one fare, interruption recovery, restart, recall and redeployment. The drill, pump, fuel sales, permanent spaceports and Ilum route await later work. Next, fly the route with a client to judge both camera transitions and the landing approach.
+The fuel release was activated and its cantina location verified on local development after a stopped backup. The build passed 407 Java and 102 tooling tests. An eight-rider Paper rehearsal verified a delayed world-load acknowledgement, exact seat restoration, one fare, interruption recovery, restart, recall and redeployment. The drill, pump, fuel sales, permanent spaceports and Ilum route await later work. Next, fly the route with a client to judge both camera transitions and the landing approach.
 
 ## Tatooine NPC placements (2026-11-22)
 

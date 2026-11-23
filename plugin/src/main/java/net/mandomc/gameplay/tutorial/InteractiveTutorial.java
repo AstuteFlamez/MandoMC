@@ -1058,8 +1058,12 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         loadedPacks.computeIfAbsent(player.getUniqueId(), ignored -> new HashSet<>()).add(event.getID());
         if (!loadedPacks.get(player.getUniqueId()).containsAll(requiredPacks)) return;
         packReady.add(player.getUniqueId());
-        if (TutorialInventory.has(player, ELIGIBLE) && !TutorialInventory.has(player, TutorialInventory.OFFERED))
-            Bukkit.getScheduler().runTaskLater(plugin, () -> { if (player.isOnline() && !TutorialInventory.has(player, TutorialInventory.OFFERED)) request(player); }, 20);
+        if (TutorialInventory.has(player, ELIGIBLE) && !TutorialInventory.has(player, TutorialInventory.OFFERED)) {
+            player.sendMessage(Component.text("Explore the cantina, or click here to start /tutorial.")
+                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/tutorial")));
+            TutorialInventory.flag(player, TutorialInventory.OFFERED);
+            player.saveData();
+        }
     }
     @EventHandler(priority = EventPriority.LOWEST)
     public void quit(PlayerQuitEvent event) {
