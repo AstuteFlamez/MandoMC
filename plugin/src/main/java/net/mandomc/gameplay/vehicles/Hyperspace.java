@@ -4,6 +4,7 @@ import static net.mandomc.gameplay.vehicles.FlightPath.*;
 import com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent;
 import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -123,7 +124,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
 
     void open(Player p, Live live) {
         if (vehicles.piloted(p) != live || live.record().tutorial || !supports(live.record().type) || busy(live.record().id)) {
-            p.sendMessage("Only the seated pilot can open hyperspace navigation."); return;
+            vehicles.navigationNotice(p, "pilot-only"); return;
         }
         int fare = fares.get(live.record().type);
         var menu = new MapMenu(live.record().id);
@@ -206,12 +207,22 @@ public final class Hyperspace implements Listener, AutoCloseable {
         var r = live.record();
         if (vehicles.piloted(pilot) != live || r.tutorial || !supports(r.type) || busy(r.id)
                 || !List.of("tatooine","mandalore","clan").contains(route)) return false;
-        if (vehicles.combatLocked(live)) { pilot.sendMessage("Hyperspace is locked during combat."); return false; }
+        if (vehicles.combatLocked(live)) {
+            vehicles.navigationNotice(pilot, "combat-locked");
+            return false;
+        }
         int fare = fares.get(r.type);
-        if (r.fuel.units() < fare) { pilot.sendMessage("Need " + (fare - r.fuel.units()) + " more rhydonium."); return false; }
+        if (r.fuel.units() < fare) {
+            vehicles.navigationNotice(pilot, "insufficient-fuel",
+                    Placeholder.unparsed("units", Integer.toString(fare - r.fuel.units())));
+            return false;
+        }
         var pad = destination(pilot, route);
         if (pad == null || (!route.equals("clan") && pilot.getWorld().equals(pad.getWorld()))) return false;
-        if (reserved(pad, r.id) || !clear(pad)) { pilot.sendMessage("The landing zone or its approach is obstructed."); return false; }
+        if (reserved(pad, r.id) || !clear(pad)) {
+            vehicles.navigationNotice(pilot, "blocked");
+            return false;
+        }
         var start = live.entity().getLocation();
         var flight = new Flight(r, pilot, route, start, pad, live.model().seats());
         flights.put(r.id, flight);
@@ -418,8 +429,8 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 }
             }
             if (age == TAKEOFF - 18) openTunnel(departure, false);
-            if (tunnel != null) tunnel.frame(age, ramp(age,TAKEOFF-18,26), ramp(age,TAKEOFF+STARS,STRETCH),0,0,false);
-            if (age == TAKEOFF+STARS) for (var seat : seats)
+            if (tunnel != null) tunnel.frame(age, ramp(age,TAKEOFF-18,26), ramp(age,STRETCH_START,STRETCH),0,0,false);
+            if (age == STRETCH_START) for (var seat : seats)
                 seat.occupant().playSound(seat.occupant(), Sound.BLOCK_BEACON_POWER_SELECT, .8f, .65f);
             if (age == TRANSFER - 8) cameras.values().forEach(RiderCamera::darkenSky);
             if (age == TRANSFER) transfer();
@@ -456,8 +467,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
             int approachTick = cruiseTicks - PLANET;
             double advance = ramp(approachTick,0,APPROACH);
             double veil = ramp(approachTick,APPROACH-REVEAL,REVEAL);
-            if (approachTick == APPROACH-REVEAL) cameras.values().forEach(RiderCamera::restoreSky);
-            tunnel.frame(age + wait + cruiseTicks, 1-veil, 1-ramp(cruiseTicks,CRUISE,BRAKE), advance, veil, false);
+            tunnel.frame(age + wait + cruiseTicks, 1, 1-ramp(cruiseTicks,CRUISE,BRAKE), advance, ramp(approachTick,0,PLANET_FADE_IN) * (1-veil), false);
             if (approachTick <= 0) return;
             var at = blend(orbit, entry, advance);
             vehicles.moveScene(ship, at);
@@ -472,6 +482,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
             }
             if (approachTick >= APPROACH) {
                 closeTunnel();
+                cameras.values().forEach(RiderCamera::restoreSky);
                 landing = true;
                 vehicles.active(ship.id).model().cinematicPose(VehicleModels.Pose.LANDED, false);
                 pad.getWorld().playSound(entry, Sound.ENTITY_ENDERMAN_TELEPORT, 1.1f, .8f);
@@ -552,7 +563,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
 
     private void fail(Flight f, RuntimeException error) {
         plugin.getLogger().warning("Hyperspace " + f.ship.id + ": " + error.getMessage());
-        for (var seat : f.seats) seat.occupant().sendMessage(f.committed ? "Arrived." : "Jump interrupted. Fuel retained.");
+        for (var seat : f.seats) vehicles.navigationNotice(seat.occupant(), f.committed ? "arrived" : "interrupted");
         finish(f);
     }
 
@@ -614,7 +625,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
         p.setFallDistance(0);
         if (!positioned) {
             p.clearTitle();
-            p.sendMessage("Ship recovery is pending. Rejoin to return to your vehicle.");
+            vehicles.navigationNotice(p, "recovery");
             return;
         }
         if (live != null && !p.isDead()) live.model().restoreSeat(p, role, parts[3]);
@@ -650,7 +661,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
     public void command(PlayerCommandPreprocessEvent e) {
         if (passengers.containsKey(e.getPlayer().getUniqueId())) {
             e.setCancelled(true);
-            e.getPlayer().sendMessage("Navigation controls return at touchdown.");
+            vehicles.navigationNotice(e.getPlayer(), "controls");
         }
     }
 

@@ -135,6 +135,15 @@ ranks:
   player-missing: '<red>Player not found. Use an exact known name or UUID.'
   unknown: '<red>Unknown rank. Use /mmc rank list.'
 vehicles:
+  hyperspace:
+    pilot-only: '<red>Only the seated pilot can open hyperspace navigation.'
+    combat-locked: '<red>Hyperspace is locked during combat.'
+    insufficient-fuel: '<red>Need <units> more rhydonium.'
+    blocked: '<red>The landing zone or its approach is obstructed.'
+    arrived: '<gray>Arrived.'
+    interrupted: '<red>Jump interrupted. Fuel retained.'
+    recovery: '<red>Ship recovery is pending. Rejoin to return to your vehicle.'
+    controls: '<gray>Navigation controls return at touchdown.'
   recall-usage: '<yellow>Use /vehicle recall to return your deployed vehicle to your inventory.'
   recall-none: '<yellow>You have no deployed vehicle to recall.'
   recall-temporary: '<yellow>Leave staff mode or your tutorial before recalling your survival vehicle.'

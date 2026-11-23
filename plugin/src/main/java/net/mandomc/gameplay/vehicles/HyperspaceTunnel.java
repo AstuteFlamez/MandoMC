@@ -26,21 +26,19 @@ final class HyperspaceTunnel implements AutoCloseable {
     private final Location anchor;
     private int skyShade = -1;
     private final boolean arriving;
-    private final boolean holdStarfield;
 
     HyperspaceTunnel(Plugin plugin, Location anchor, List<Player> viewers, String planetId, boolean arriving,
                      int clock, double skyOpacity, double warp) {
         this.anchor = anchor.clone();
         this.arriving = arriving;
-        this.holdStarfield = arriving && planetId.equals("tatooine");
 
         try {
             var center = arriving ? anchor.clone().add(anchor.getDirection().multiply(13)).subtract(0,12,0) : anchor;
-            if (holdStarfield) backTatooineSky(plugin, viewers, center);
+            if (arriving) backArrivalSky(plugin, viewers, center);
             for (int i = 0; i < sky.length; i++) {
                 sky[i] = panel(plugin, viewers, center, String.valueOf((char)(0xe020+i)));
                 sky[i].setRotation(anchor.getYaw() + 180 + (i < 4 ? -90*i : 0), i == 4 ? 90 : i == 5 ? -90 : 0);
-                place(sky[i], holdStarfield && i == 5 ? 38 : 44, 0, 27.9, 0);
+                place(sky[i], arriving && i == 5 ? 38 : 44, 0, 27.9, 0);
             }
             for (int i = 0; i < trails.length; i++) trails[i] = panel(plugin, viewers, anchor.clone().add(0,2,0), wide(0xe004+i));
             planet = arriving ? panel(plugin, viewers, anchor.clone().add(0,2,0), planetId.equals("tatooine") ? "\ue002" : "\ue003") : null;
@@ -55,7 +53,7 @@ final class HyperspaceTunnel implements AutoCloseable {
         return "" + (char)glyph + '\ue00f' + (char)(glyph + 16);
     }
 
-    private void backTatooineSky(Plugin plugin, List<Player> viewers, Location center) {
+    private void backArrivalSky(Plugin plugin, List<Player> viewers, Location center) {
         // Text glyphs share a translucent render pass. Give them an opaque surface to blend against.
         // The lower face sits above the sand and below the ship throughout its original descent.
         int radius = 46, bottom = -39, top = 46, width = 2*radius, height = top-bottom;
@@ -116,13 +114,11 @@ final class HyperspaceTunnel implements AutoCloseable {
         if (e.getTextOpacity() != value) e.setTextOpacity(value);
     }
 
-    void frame(int clock, double skyOpacity, double warp, double approach, double veil, boolean initial) {
+    void frame(int clock, double skyOpacity, double warp, double approach, double planetAlpha, boolean initial) {
         // The scene moves toward a fixed destination disc. The three perspective layers wrap at zero opacity.
         int shade = (int)Math.round(12*warp);
         for (int i = 0; i < sky.length; i++) {
-            // The Tatooine landscape would otherwise show through the fading planet.
-            // Keep its background opaque until the existing cut removes the entire space scene.
-            opacity(sky[i], holdStarfield ? 1 : skyOpacity);
+            opacity(sky[i], skyOpacity);
             if (skyShade != shade) {
                 int v = 255 - 13*shade;
                 sky[i].text(Component.text(String.valueOf((char)(0xe020+i))).font(FONT)
@@ -134,20 +130,27 @@ final class HyperspaceTunnel implements AutoCloseable {
             int phase = Math.floorMod(clock + i * PERIOD / LAYERS, PERIOD);
             double t = phase / (double)PERIOD;
             double edge = FlightPath.ease(Math.min(t, 1-t) * 7);
-            opacity(trails[i], warp * edge);
-            if (initial || phase % STEP == 0) {
-                double next = Math.min(1, (phase + STEP) / (double)PERIOD);
+            double alpha = warp * edge;
+            opacity(trails[i], alpha);
+            // Vanilla interpolates opacity as a signed byte. Sample fades directly to avoid
+            // wrapping through transparent/opaque when alpha crosses 127/128.
+            if (!initial && alpha == 0) continue;
+            boolean keyframe = !initial && alpha == 1;
+            if (!keyframe || phase % STEP == 0) {
+                double next = Math.min(1, (phase + (keyframe ? STEP : 0)) / (double)PERIOD);
                 // A constant forward speed projects as 1/depth on the image plane.
                 double scale = 16 / (1 - .80 * next);
-                place(trails[i], 28 + i*.12, 1, scale, initial || phase == 0 ? 0 : STEP);
+                place(trails[i], 28 + i*.12, 1, scale, keyframe ? STEP : 0);
             }
         }
         if (!arriving) return;
-        opacity(planet, FlightPath.ease(approach * 9) * (1 - veil));
-        if (initial || clock % STEP == 0) {
+        opacity(planet, planetAlpha);
+        if (!initial && planetAlpha == 0) return;
+        boolean interpolate = !initial && planetAlpha == 1;
+        if (!interpolate || clock % STEP == 0) {
             // The globe crosses the ship's nose close to atmospheric entry.
-            double size = .7 + 25 * approach * approach;
-            place(planet, 32 - 4 * approach, -32 * approach + 1, size, initial ? 0 : STEP);
+            double size = 1.8 + 24 * approach * approach;
+            place(planet, 32 - 4 * approach, -32 * approach + 1, size, interpolate ? STEP : 0);
         }
     }
 

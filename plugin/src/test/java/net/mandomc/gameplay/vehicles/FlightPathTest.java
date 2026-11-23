@@ -25,11 +25,12 @@ public class FlightPathTest {
         }
     }
 
-    @Test public void cameraReturnsToTheSeatAtRestBeforeStarsStartToStretch() {
+    @Test public void starStretchOverlapsTheReturnToTheSeatAndThePlanetOverlapsBraking() {
         assertEquals(0,ramp(0,0,42),0);
         assertEquals(1,ramp(TAKEOFF,48,TAKEOFF-48),0);
-        assertEquals(0,ramp(TAKEOFF,TAKEOFF+STARS,STRETCH),0);
-        assertEquals(1,ramp(TRANSFER,TAKEOFF+STARS,STRETCH),0);
+        assertTrue(ramp(TAKEOFF,STRETCH_START,STRETCH) > .1);
+        assertTrue(PLANET >= CRUISE && PLANET + 12 < CRUISE + BRAKE);
+        assertEquals(1,ramp(TRANSFER,STRETCH_START,STRETCH),0);
         assertEquals(0,ease(-1),0);
         assertEquals(1,ease(2),0);
         assertEquals(.5,ease(.5),0);

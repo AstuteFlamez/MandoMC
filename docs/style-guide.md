@@ -50,6 +50,7 @@ Accepted 2026-11-08; applies to weapons, ammo and future custom items.
 - Use short, concrete messages: what happened and what the player can do next.
 - Player-facing group identity must replace "Faction" and the `/f` command root. The final name/root is pending; use "player group" in planning until selected. Apply the chosen name consistently to commands, help, menus, messages and tutorial text. Preserve accurate vendor/API names and historical source references in technical documentation.
 - Use Adventure components and MiniMessage for newly authored player messages where supported. Fixed developer-only bootstrap diagnostics may stay in code.
+- Send MandoMC-owned gameplay chat notices through the shared chat style with one category-colored bold ᴍᴀɴᴅᴏᴍᴄ and a dark gray » separator. Use the error category for denied actions. Keep player chat in the rank renderer. See [chat presentation](features/chat-presentation.md).
 - Put messages in a language file. Do not scatter formatting codes through Java.
 - Treat the existing resource pack as the visual source. Reuse its assets before requesting new art.
 - No final color palette or visual redesign is implied by this engineering style guide.

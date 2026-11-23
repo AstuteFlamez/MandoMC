@@ -2,6 +2,8 @@ package net.mandomc.gameplay.vehicles;
 
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.mandomc.gameplay.messaging.ChatMessages;
 import net.mandomc.config.AtomicData;
 import net.mandomc.gameplay.combat.CombatService;
 import net.mandomc.gameplay.items.ItemCatalog;
@@ -340,6 +342,13 @@ public final class VehicleService implements Listener, AutoCloseable {
 
     private Live live(Entity entity) {
         return entity == null ? null : active.get(entities.get(entity.getUniqueId()));
+    }
+
+    void navigationNotice(Player player, String key, TagResolver... arguments) {
+        String path = "hyperspace." + key;
+        var template = Objects.requireNonNull(messages.getString(path), "vehicles." + path);
+        var body = MiniMessage.miniMessage().deserialize(template, arguments);
+        ChatMessages.send(player, "language/messages.yml", "vehicles." + path, body);
     }
 
     private void message(Player player, String key) {

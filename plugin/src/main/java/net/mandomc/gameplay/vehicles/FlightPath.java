@@ -2,10 +2,10 @@ package net.mandomc.gameplay.vehicles;
 
 /** Flight timing in server ticks. Positions and their first two derivatives meet at each join. */
 final class FlightPath {
-    static final int LIFT = 24, TAKEOFF = 96, STARS = 30, STRETCH = 26, FULL_SPEED = 12;
-    static final int TRANSFER = TAKEOFF + STARS + STRETCH + FULL_SPEED;
-    static final int CRUISE = 20, BRAKE = 26, EXIT_STARS = 20, APPROACH = 82, REVEAL = 18;
-    static final int PLANET = CRUISE + BRAKE + EXIT_STARS;
+    static final int LIFT = 24, TAKEOFF = 96, STRETCH_START = TAKEOFF - 8, STRETCH = 24, FULL_SPEED = 12;
+    static final int TRANSFER = STRETCH_START + STRETCH + FULL_SPEED;
+    static final int CRUISE = 12, BRAKE = 24, APPROACH = 82, REVEAL = 18;
+    static final int PLANET_FADE_IN = 16, PLANET = CRUISE + BRAKE - PLANET_FADE_IN;
     static final int LANDING = 90, HANDOFF = 24, CAMERA_BLEND = 3;
 
     // A linear three-tick blend retargeted each tick trails steady motion by two ticks.
