@@ -164,6 +164,9 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
                 suspendedSeats.forEach(ModelBone::addBoneBehavior);
                 suspendedSeats.clear();
             } else {
+                // Flush existing mounts before the first spectator frame. The normal renderer diff runs later.
+                active.getBehaviorRenderer(BoneBehaviorTypes.MOUNT)
+                        .ifPresent(renderer -> renderer.destroy(ModelEngineAPI.getNMSHandler().getGlobalParsers()));
                 // ModelEngine's mount renderer creates a virtual armor stand for each mount behavior.
                 // Keep the animated bones in place so their transforms and the visible hull still update.
                 for (var bone : active.getBones().values()) {
