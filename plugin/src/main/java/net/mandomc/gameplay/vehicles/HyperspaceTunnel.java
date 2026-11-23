@@ -6,6 +6,8 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
@@ -17,7 +19,7 @@ final class HyperspaceTunnel implements AutoCloseable {
     private static final Key FONT = Key.key("mandomc:flight");
     private static final Display.Brightness FULL_BRIGHT = new Display.Brightness(15, 15);
     private static final int LAYERS = 3, STEP = 4, PERIOD = 48;
-    private final List<TextDisplay> entities = new ArrayList<>();
+    private final List<Display> entities = new ArrayList<>();
     private final TextDisplay[] sky = new TextDisplay[6];
     private final TextDisplay planet;
     private final TextDisplay[] trails = new TextDisplay[LAYERS];
@@ -34,10 +36,11 @@ final class HyperspaceTunnel implements AutoCloseable {
 
         try {
             var center = arriving ? anchor.clone().add(anchor.getDirection().multiply(13)).subtract(0,12,0) : anchor;
+            if (holdStarfield) backTatooineSky(plugin, viewers, center);
             for (int i = 0; i < sky.length; i++) {
                 sky[i] = panel(plugin, viewers, center, String.valueOf((char)(0xe020+i)));
                 sky[i].setRotation(anchor.getYaw() + 180 + (i < 4 ? -90*i : 0), i == 4 ? 90 : i == 5 ? -90 : 0);
-                place(sky[i], 44, 0, 27.9, 0);
+                place(sky[i], holdStarfield && i == 5 ? 29 : 44, 0, 27.9, 0);
             }
             for (int i = 0; i < trails.length; i++) trails[i] = panel(plugin, viewers, anchor.clone().add(0,2,0), wide(0xe004+i));
             planet = arriving ? panel(plugin, viewers, anchor.clone().add(0,2,0), planetId.equals("tatooine") ? "\ue002" : "\ue003") : null;
@@ -50,6 +53,31 @@ final class HyperspaceTunnel implements AutoCloseable {
 
     private static String wide(int glyph) {
         return "" + (char)glyph + '\ue00f' + (char)(glyph + 16);
+    }
+
+    private void backTatooineSky(Plugin plugin, List<Player> viewers, Location center) {
+        // Text glyphs share a translucent render pass. Give them an opaque surface to blend against.
+        // The lower face sits above the sand and below the ship throughout its original descent.
+        int radius = 46, bottom = -31, top = 46, width = 2*radius, height = top-bottom;
+        int[][] walls = {
+            {-radius,bottom,radius, width,height,1}, {-radius,bottom,-radius-1, width,height,1},
+            {radius,bottom,-radius, 1,height,width}, {-radius-1,bottom,-radius, 1,height,width},
+            {-radius,top,-radius, width,1,width}, {-radius,bottom-1,-radius, width,1,width}
+        };
+        for (var wall : walls) {
+            var block = center.getWorld().spawn(center, BlockDisplay.class, e -> {
+                e.setBlock(Material.BLACK_CONCRETE.createBlockData());
+                e.setPersistent(false);
+                e.setVisibleByDefault(false);
+                e.setGravity(false);
+                e.setBrightness(new Display.Brightness(0,0));
+                e.setViewRange(2);
+                e.setTransformationMatrix(new Matrix4f().translate(wall[0],wall[1],wall[2])
+                        .scale(wall[3],wall[4],wall[5]));
+            });
+            entities.add(block);
+            for (var viewer : viewers) viewer.showEntity(plugin, block);
+        }
     }
 
     private TextDisplay panel(Plugin plugin, List<Player> viewers, Location at, String glyph) {

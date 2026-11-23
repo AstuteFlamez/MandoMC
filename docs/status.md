@@ -2,7 +2,7 @@
 
 ## Tatooine approach background (2026-11-23)
 
-Both directions use the original flight and camera paths. On arrival at Tatooine, the six starfield panels stay opaque behind the original icon until the landing shot starts. The return-flight probe checks panel opacity and the ship’s position at the reveal. Next, check this view from a passenger seat at a clan landing pad.
+Both directions use the original flight and camera paths. A vanilla client recording showed sand and buildings through Tatooine’s fading icon even with opaque starfield glyphs. The Tatooine panels now have a solid, crew-only backing above the sand for the duration of the space shot. The return-flight probe checks the backdrop and the ship’s position at the reveal. Next, check this view from a passenger seat at a clan landing pad.
 
 ## U-wing spectator seats and camera motion (2026-11-23)
 

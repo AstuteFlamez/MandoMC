@@ -86,6 +86,13 @@ public final class HyperspaceProbe extends JavaPlugin {
             var panels = spacePanels(ship);
             var planet = panels.stream().filter(e -> ((net.kyori.adventure.text.TextComponent)e.text()).content().equals("\ue002")).findFirst();
             if (planet.isPresent()) {
+                if (!sawPlanetFade) {
+                    var backs = pilot.getWorld().getEntitiesByClass(org.bukkit.entity.BlockDisplay.class).stream()
+                            .filter(e -> e.getLocation().distanceSquared(planet.get().getLocation()) < 420
+                                    && e.getBlock().getMaterial() == Material.BLACK_CONCRETE).toList();
+                    check(backs.size() == 6 && backs.stream().allMatch(e -> !e.isVisibleByDefault() && pilot.canSee(e)),
+                            "Solid scenery masks terrain for this crew");
+                }
                 var sky = panels.stream().filter(e -> ((net.kyori.adventure.text.TextComponent)e.text()).content().charAt(0) >= 0xe020).toList();
                 check(sky.size() == 6 && sky.stream().allMatch(e -> Byte.toUnsignedInt(e.getTextOpacity()) == 255),
                         "Tatooine terrain stays behind six opaque sky faces while the original icon is on screen");
