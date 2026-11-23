@@ -18,6 +18,8 @@ final class ClanStorage {
             row.put("last-active", c.lastActive); row.put("abandoned-at", c.abandonedAt);
             if (c.home != null) row.put("home", Map.of("world",c.home.world(),"x",c.home.x(),"y",c.home.y(),
                     "z",c.home.z(),"yaw",c.home.yaw(),"pitch",c.home.pitch()));
+            if (c.landing != null) row.put("landing", Map.of("world",c.landing.world(),"x",c.landing.x(),"y",c.landing.y(),
+                    "z",c.landing.z(),"yaw",c.landing.yaw(),"pitch",c.landing.pitch()));
             return row;
         }).toList());
         yaml.set("claims", state.claims.entrySet().stream().map(e -> Map.of("world",e.getKey().world(),
@@ -58,6 +60,8 @@ final class ClanStorage {
             }
             c.abandonedAt = number(row,"abandoned-at");
             if (row.get("home") instanceof Map<?,?> h) c.home = new ClanState.Home(h.get("world").toString(),
+                    decimal(h,"x"),decimal(h,"y"),decimal(h,"z"),(float)decimal(h,"yaw"),(float)decimal(h,"pitch"));
+            if (row.get("landing") instanceof Map<?,?> h) c.landing = new ClanState.Home(h.get("world").toString(),
                     decimal(h,"x"),decimal(h,"y"),decimal(h,"z"),(float)decimal(h,"yaw"),(float)decimal(h,"pitch"));
             state.clans.put(c.id,c);
         }

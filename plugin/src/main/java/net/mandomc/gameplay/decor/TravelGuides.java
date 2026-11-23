@@ -39,7 +39,7 @@ public final class TravelGuides implements Listener, AutoCloseable {
     private final Map<Click, Integer> clicked = new HashMap<>();
     private final Map<UUID, Integer> lastHint = new HashMap<>();
     private final List<String> hints;
-    private final PluginCommand warp;
+
     private final PluginCommand tutorial;
     private final BukkitTask task;
     private boolean closed;
@@ -52,9 +52,9 @@ public final class TravelGuides implements Listener, AutoCloseable {
         if (config.getInt("schema-version") != 1) throw new IllegalArgumentException("travel-guides schema-version 1 required");
         hints = config.getStringList("hints");
         if (hints.size() < 2) throw new IllegalArgumentException("travel-guides requires at least two hints");
-        warp = Objects.requireNonNull(plugin.getCommand("warp"));
+
         tutorial = Objects.requireNonNull(plugin.getCommand("tutorial"));
-        if (warp.getPlugin() != plugin || tutorial.getPlugin() != plugin) throw new IllegalStateException("Guide commands must retain native owners");
+        if (tutorial.getPlugin() != plugin) throw new IllegalStateException("Guide commands must retain native owners");
         for (String id : List.of("rebel_pilot", "cassian_andor")) {
             if(id.equals("cassian_andor") && config.getBoolean("replace-cassian-with-protocol-droid",false))continue;
             ConfigurationSection c = Objects.requireNonNull(config.getConfigurationSection("npcs." + id));
@@ -153,7 +153,7 @@ public final class TravelGuides implements Listener, AutoCloseable {
         if (now - clicked.getOrDefault(click, now - delay) < delay) return;
         clicked.put(click, now);
         if (guide.guide.id.equals("rebel_pilot")) {
-            if (warp.testPermission(player)) warp.execute(player, "warp", new String[0]);
+            player.sendMessage("Board a starship and open Vehicle Controls → Hyperspace to travel.");
         } else cassian(player);
     }
     private boolean hasBook(Player player) {

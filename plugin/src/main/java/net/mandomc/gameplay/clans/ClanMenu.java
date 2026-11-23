@@ -138,7 +138,7 @@ public final class ClanMenu implements Listener, AutoCloseable {
                         ? "Not set: leader uses /c sethome."
                         : worldName(clan.home.world()) + " " + (int) Math.floor(clan.home.x()) + ", "
                                 + (int) Math.floor(clan.home.y()) + ", " + (int) Math.floor(clan.home.z()),
-                        "/c home uses normal travel rules."));
+                        "Select Clan Home in your starship’s Hyperspace menu."));
             } else {
                 entries.put(16, item(Material.ENDER_PEARL, "Clan home",
                         clan.home == null ? "Not set." : "Available to clan members."));

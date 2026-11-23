@@ -1,0 +1,19 @@
+# Vehicle fuel and hyperspace
+
+The 74-Z speeder holds 250 rhydonium. The X-wing, TIE fighter and U-wing each hold 1,000. Newly deployed vehicles and existing vehicles that predate fuel start full. Powered local movement consumes one unit per 40 blocks of actual travel, including vertical movement. Idle vehicles use zero. Empty speeders coast to a stop and empty aircraft descend. The tank and distance toward the next unit follow the vehicle's existing identity through packing, transfer, recall and restart.
+
+Riders see red hull health, blue rhydonium and green blocks per second. Right-click the vehicle for its controls. A seated pilot can also open them with `/vehicle menu`. Choose **Hyperspace**, then a destination showing the per-ship fare and projected balance. One successful jump costs 100 rhydonium regardless of crew size. Combat, another ship using the pad or an obstructed approach prevents departure. The 74-Z supports local movement only.
+
+First joins start inside the Tatooine cantina at (0.5, 71, 11.5). The temporary Tatooine landing zone is west of Mos Eisley at (−155.5, 71, 32.5), heading north. On Mandalore the ship approaches from the north and touches down at (73.5, 80, −173.5), east of the arrival camp. These coordinates, headings, capacities, local burn rate and fare live in `vehicles/navigation.yml`. Ilum has no landing route. Naboo, Hoth and Batuu have retired from public travel.
+
+Departure and landing use separate in-world cameras. Crew members enter spectator mode for the shot. The ship holds at the approach until the riders acknowledge their destination world and receive the camera chunk. Successful touchdown restores their game modes and seats. Interrupted travel returns the crew to the departure checkpoint with their fuel. Other players in the area can see the ship itself moving.
+
+Clan members can inspect their home with `/c home`. The ship menu offers Clan Home when the pilot belongs to a clan with a home on an active planet. A leader standing on suitable ground within 64 blocks of the home, inside the clan claim, can use `/c setlanding` to mark an approach. Face the direction the ship should point on touchdown. Without a separate mark, the home itself must pass the clearance checks.
+
+During this playtest an administrator or console can fuel an online owner's deployed vehicle:
+
+- `/vehiclefuel <owner> fill` fills the tank.
+- `/vehiclefuel <owner> add 100` adds up to 100 units.
+- `/vehiclefuel <owner> set 0` empties the tank for testing.
+
+The permission is `mandomc.admin.vehiclefuel` and defaults to operators. The physical supply station and coaxium are deferred.

@@ -21,7 +21,7 @@ public final class ClanState {
         public final Map<UUID,ClanRole> roles = new LinkedHashMap<>();
         public long lastActive;
         public long abandonedAt;
-        public Home home;
+        public Home home, landing;
         public Clan(UUID id, String name, UUID leader, long now) {
             this.id = id; this.name = name; this.leader = leader; lastActive = now; members.add(leader);
         }

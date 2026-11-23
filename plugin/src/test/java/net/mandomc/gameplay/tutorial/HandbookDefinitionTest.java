@@ -17,13 +17,13 @@ public class HandbookDefinitionTest {
                 "clans_claims","raids_warpoints","events","vehicles","ilum_crates"),book.pages().stream().map(HandbookDefinition.Page::id).toList());
         assertEquals("Jawa Shops",book.pages().get(2).heading());
         assertEquals("Jawa Shops",book.pages().get(2).topic());
-        assertTrue(book.pages().get(2).body().contains("Brown Jawas: components"));
-        assertTrue(book.pages().get(2).body().contains("Sell Goods buys salvage"));
+        assertTrue(book.pages().get(2).body().contains("Brown Jawas on Tatooine"));
+        assertTrue(book.pages().get(2).body().contains("selling salvage"));
         assertFalse(book.pages().stream().anyMatch(page->page.id().equals("armor_repairs")));
         assertEquals(1,book.pages().stream().filter(page->page.id().equals("jawas")).count());
         assertEquals("Events",book.pages().get(8).heading());
-        assertTrue(book.pages().get(8).body().contains("KOTH"));
-        assertTrue(book.pages().get(8).body().contains("Jabba"));
+        assertTrue(book.pages().get(8).body().contains("Beskar Rush"));
+        assertTrue(book.pages().get(8).body().contains("Tatooine"));
         assertFalse(book.pages().stream().anyMatch(page->List.of("koth","jabba").contains(page.id())));
         for(var page:book.pages()) {
             int lines=BookPageLayout.wrap(page.heading(),true).size()+1+BookPageLayout.wrap(page.body(),false).size();

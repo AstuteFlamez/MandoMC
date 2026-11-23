@@ -185,7 +185,7 @@ public final class ParkourService implements Listener, AutoCloseable {
         try { player.setFallDistance(0);return player.teleport(location); }
         finally { internal.remove(player.getUniqueId()); }
     }
-    private Location exit() { return plugin.worlds().spawn(config.getString("return-world")); }
+    private Location exit() { return plugin.vehicles().navigation().cantina(); }
     public void request(Player player) {
         if (staff(player)) { teleport(player, start); return; }
         if (active(player)) { send(player,"welcome");return; }
@@ -193,7 +193,7 @@ public final class ParkourService implements Listener, AutoCloseable {
         if (player.getPersistentDataContainer().has(CrateService.PENDING)) { send(player,"crate-pending");return; }
         if (player.getItemOnCursor()!=null&&!player.getItemOnCursor().isEmpty()) { send(player,"unsafe");return; }
         if (player.getWorld().equals(world)) {restoreInspectMode(player);begin(player);}
-        else plugin.travel().request(player,()->start.clone());
+        else player.sendMessage("Begin the trial on Ilum.");
     }
     public void begin(Player player) {
         if (active(player) || staff(player)) return;

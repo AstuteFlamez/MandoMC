@@ -10,7 +10,7 @@
   "from-spawn": "<yellow>Transport departs from Black Spire Outpost.</yellow>",
   "dismount": "<yellow>Dismount and leave passengers behind before travelling.</yellow>",
   "departing": "<gold>Departing in {seconds} seconds. Stand still; movement or damage cancels departure.</gold>",
-  "cancelled": "<yellow>Departure cancelled. Type /warp to choose a destination.</yellow>",
+  "cancelled": "<yellow>Departure cancelled. Open Hyperspace in your starship.</yellow>",
   "arrived": "<green>You have arrived.</green>",
   "already-departing": "<yellow>Your shuttle is preparing. Stand still.</yellow>",
   "teleport": {

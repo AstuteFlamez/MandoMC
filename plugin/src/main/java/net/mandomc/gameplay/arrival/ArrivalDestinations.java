@@ -10,6 +10,8 @@ public final class ArrivalDestinations {
     private final ArrivalProtection protection;
     private final java.util.function.Function<String, Location> spawns;
 
+    private final java.util.function.Supplier<Location> cantina;
+
     public ArrivalDestinations(ArrivalSettings settings, ArrivalProtection protection) {
         this(settings, protection, key -> {
             var world = Bukkit.getWorld(NamespacedKey.fromString(key));
@@ -20,13 +22,19 @@ public final class ArrivalDestinations {
 
     public ArrivalDestinations(ArrivalSettings settings, ArrivalProtection protection,
                                java.util.function.Function<String, Location> spawns) {
+        this(settings, protection, spawns, null);
+    }
+
+    public ArrivalDestinations(ArrivalSettings settings, ArrivalProtection protection,
+                               java.util.function.Function<String, Location> spawns, java.util.function.Supplier<Location> cantina) {
+        this.cantina = cantina;
         this.settings = settings;
         this.protection = protection;
         this.spawns = spawns;
     }
 
     public Location spawn() {
-        return resolve(settings.spawnWorld());
+        return cantina == null ? resolve(settings.spawnWorld()) : safeSpawn(cantina.get());
     }
 
     public boolean hasSurvival() { return settings.survivalWorld() != null; }

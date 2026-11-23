@@ -277,7 +277,8 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         if (session.hologram != null) { session.entities.remove(session.hologram); session.hologram.remove(); session.hologram = null; }
         switch (step) {
             case HUB -> hubDisplays(session);
-            case WARP -> { if (!teleport(player, at(session, 8.5, 65, .5, 180))) throw new IllegalStateException("Planet arrival cancelled"); }
+            case WARP -> { if (!teleport(player, at(session, 8.5, 65, .5, 180))) throw new IllegalStateException("Planet arrival cancelled");
+                warp(player); }
             case MINING -> {
                 clearItems(session); player.setGameMode(GameMode.SURVIVAL);
                 player.getInventory().setItem(0, new ItemStack(Material.STONE_PICKAXE)); player.getInventory().setHeldItemSlot(0);
@@ -313,7 +314,9 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
                 }
             }
             case SELL -> {
-                if (!teleport(player, plugin.worlds().spawn("Batuu"))) throw new IllegalStateException("Batuu teleport cancelled");
+                if (!teleport(player, at(session,110.5,65,-8.5,-90))) throw new IllegalStateException("Practice shop unavailable");
+                var gray = mobs.spawn("JawaGray", at(session,119.5,65,-8.5,90),1);
+                prepareNpc(session,gray); session.gray=gray.getUniqueId();
                 player.sendMessage(text("messages.shop-route"));
             }
             case RECIPES -> {
@@ -410,7 +413,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         return session != null && session.progress.step() == Step.TARGET && !session.transitioning;
     }
     private Component instruction(Session session) {
-        if (session.progress.step() == Step.SELL && insideShop(session.player.getLocation())) return text("messages.sell-inside");
+        if (session.progress.step() == Step.SELL && selling(session.player)) return text("messages.sell-inside");
         if (session.progress.step() == Step.EVENTS) return text("events." + session.eventPage + ".action",
                 "seconds", Integer.toString(remainingSeconds(session)));
         if (session.progress.step() == Step.SABER && session.transitioning && (plugin.sabers().busy(session.player) || session.saberHit)) return text(
@@ -536,7 +539,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             try {
                 var player = session.player; if (!player.isOnline()) continue;
                 var step = session.progress.step();
-                if (player.getWorld() != session.world && !(step == Step.SELL && player.getWorld() == plugin.worlds().spawn("Batuu").getWorld())) { end(player, false); continue; }
+                if (player.getWorld() != session.world) { end(player, false); continue; }
                 player.setFireTicks(0); player.setFallDistance(0);
                 if (step == Step.WILDERNESS && player.getLocation().getX() >= 32) advance(session, Step.WILDERNESS);
                 if (step == Step.COMBAT) {
@@ -600,7 +603,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
                 }
             }
         }
-        if (step == Step.SELL) { shopGuidance(session); return; }
         Location goal = switch (step) {
             case WILDERNESS -> at(session, 36, 65.25, .5, 0);
             case CLAIM -> at(session, 55, 65.25, .5, 0);
@@ -688,7 +690,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             plugin.sabers().finish(player.getUniqueId());
             if (session != null) removeVehicle(session);
             plugin.combat().clear(player);
-            var destination = TutorialInventory.destination(player, plugin.worlds().spawn("Batuu"));
+            var destination = TutorialInventory.destination(player, plugin.vehicles().navigation().cantina());
             if (!teleport(player, destination)) throw new IllegalStateException("Tutorial exit teleport denied; inventory recovery retained");
             TutorialInventory.restore(player);
             TutorialInventory.flag(player, TutorialInventory.KIT_PENDING); player.saveData();
@@ -704,7 +706,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
     }
     private void recover(Player player) {
         if (TutorialInventory.active(player)) end(player, false);
-        else if (TutorialInventory.world(player.getWorld())) teleport(player, plugin.worlds().spawn("Batuu"));
+        else if (TutorialInventory.world(player.getWorld())) teleport(player, plugin.vehicles().navigation().cantina());
     }
     private void rewards(Player player) {
         if (!player.isOnline() || TutorialInventory.active(player)) return;
@@ -734,7 +736,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
     }
     public boolean selling(Player player) {
         var session = sessions.get(player.getUniqueId());
-        return session != null && session.progress.step() == Step.SELL && player.getWorld() == plugin.worlds().spawn("Batuu").getWorld();
+        return session != null && session.progress.step() == Step.SELL && player.getWorld() == session.world;
     }
     public void sold(Player player) {
         var session = sessions.get(player.getUniqueId());
@@ -743,7 +745,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
     public void jawa(Player player, LivingEntity entity) {
         var session = sessions.get(player.getUniqueId());
         if (session == null || entity.getWorld() != player.getWorld() || entity.getLocation().distanceSquared(player.getLocation()) > 36) { denied(player); return; }
-        if (selling(player) && plugin.jawas().gray(entity)) {
+        if (selling(player) && entity.getUniqueId().equals(session.gray) && plugin.jawas().gray(entity)) {
             plugin.jawas().openTutorialBuyer(player, entity); return;
         }
         if (session.progress.step() == Step.BUY && session.entities.contains(entity) && mobs.type(entity).equals("JawaBrown")) {
@@ -753,63 +755,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             menu.inventory.setItem(13, item); menu.inventory.setItem(31, icon(Material.GOLD_NUGGET, "menus.wallet"));
             player.openInventory(menu.inventory);
         } else denied(player);
-    }
-    private boolean insideShop(Location location) {
-        return location.getWorld() == plugin.worlds().spawn("Batuu").getWorld() && location.getX() >= -59 && location.getX() <= -37
-                && location.getZ() >= -25 && location.getZ() <= -5 && location.getY() >= 95 && location.getY() <= 100;
-    }
-    private void shopGuidance(Session session) {
-        var player = session.player;
-        if (insideShop(player.getLocation())) player.sendActionBar(text("messages.sell-inside"));
-        var points = config.getMapList("shop-route");
-        if (points.size() < 2) return;
-        var route = new ArrayList<Location>();
-        for (var point : points) route.add(new Location(player.getWorld(), ((Number) point.get("x")).doubleValue(),
-                ((Number) point.get("y")).doubleValue(), ((Number) point.get("z")).doubleValue()));
-        int nearest = 0;
-        double closest = Double.POSITIVE_INFINITY;
-        var position = player.getLocation().toVector().setY(0);
-        for (int i = 0; i < route.size() - 1; i++) {
-            var from = route.get(i).toVector().setY(0);
-            var delta = route.get(i + 1).toVector().setY(0).subtract(from);
-            if (delta.lengthSquared() < .01) continue;
-            double along = Math.max(0, Math.min(1, position.clone().subtract(from).dot(delta) / delta.lengthSquared()));
-            double distance = position.distanceSquared(from.add(delta.multiply(along)));
-            if (distance < closest) { closest = distance; nearest = i; }
-        }
-        // Select nearby segments even if the player cuts a corner or walks back down the stairs.
-        for (int i = Math.max(0, nearest - 1); i < Math.min(route.size() - 1, nearest + 3); i++) {
-            var a = route.get(i); var delta = route.get(i + 1).toVector().subtract(a.toVector());
-            double length = delta.clone().setY(0).length();
-            if (length < .01) continue;
-            for (double n = (Bukkit.getCurrentTick() % 20) / 20.0; n < length; n += .6)
-                shopDust(player, a.clone().add(delta.clone().multiply(n / length)));
-        }
-        // Keep the endpoint arrow visible inside the shop until the sale completes.
-        var tip = route.getLast().clone();
-        if (player.getLocation().distanceSquared(tip) >= 225) return;
-        var forward = tip.toVector().subtract(route.get(route.size() - 2).toVector()).setY(0);
-        if (forward.lengthSquared() < .01) return;
-        forward.normalize();
-        var side = new org.bukkit.util.Vector(-forward.getZ(), 0, forward.getX());
-        for (double n = 0; n <= 3; n += .2)
-            shopDust(player, tip.clone().subtract(forward.clone().multiply(n)));
-        for (int sign : new int[]{-1, 1}) for (double n = .2; n <= 1.6; n += .2)
-            shopDust(player, tip.clone().subtract(forward.clone().multiply(n))
-                    .add(side.clone().multiply(n * sign * .7)));
-    }
-    private void shopDust(Player player, Location anchor) {
-        if (player.getLocation().distanceSquared(anchor) >= 225) return;
-        var surface = shopSurface(anchor);
-        if (surface != null) dust(player, surface, Color.AQUA);
-    }
-    private Location shopSurface(Location anchor) {
-        // Search around the captured walking level, not the roof above the shop.
-        // Native collision ray tracing resolves carpets, slab halves and each stair tread.
-        var hit = anchor.getWorld().rayTraceBlocks(anchor.clone().add(0, 1.5, 0),
-                new org.bukkit.util.Vector(0, -1, 0), 4, FluidCollisionMode.NEVER, true);
-        if (hit == null) return null;
-        return new Location(anchor.getWorld(), anchor.getX(), hit.getHitPosition().getY() + .25, anchor.getZ());
     }
     @EventHandler(priority = EventPriority.LOWEST)
     public void command(PlayerCommandPreprocessEvent event) {
@@ -827,7 +772,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         var session = sessions.get(player.getUniqueId());
         if (session == null) { hint(player, "loading"); return; }
         var step = session.progress.step();
-        if (Set.of("warp", "warps", "travel").contains(root) && parts.length == 1 && step == Step.WARP) { warp(player); return; }
+        if (root.equals("vehicle") && parts.length == 2 && parts[1].equalsIgnoreCase("menu") && step == Step.WARP) { warp(player); return; }
         if (Set.of("c", "cl", "clan").contains(root)) {
             if (parts.length == 2 && parts[1].equalsIgnoreCase("map") && step.ordinal() >= Step.MAP.ordinal() && step.ordinal() <= Step.DISBAND.ordinal()) {
                 Objects.requireNonNull(plugin.getCommand("c")).execute(player, "c", new String[]{"map"}); return;

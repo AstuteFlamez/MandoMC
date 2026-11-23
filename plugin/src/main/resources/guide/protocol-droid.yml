@@ -104,18 +104,11 @@ knowledge:
     tags: beginner beginners new starting recommend recommended recommendations advice bored progression next
     facts: When a player asks what to do or requests beginner advice, recommend a short achievable progression plan. Start
       with /tutorial and its optional Survival, Clans, Combat, Shops and Vehicles sections; each first completion awards 500
-      credits. Then use /warp to visit Naboo, a recommended planet for a first base, and /c map to check zones before building
-      in eligible Wilderness. Gather resources; coal is mined from Coal Ore in Tatooine, Hoth and Naboo caves with
-      a pickaxe. Gray Jawas at Batuu buy approved salvage for credits; /balance checks credits. The first-join kit gives a blue Training Lightsaber with four base melee damage. For a stronger saber, use
-      /recipes to plan the components and complete Ilum for a Kyber Crate key (24-hour cooldown), then open the Kyber Crate
-      at Batuu for a random crystal. Craft the saber at a Saber Workbench. Ask which stage
-      the player has reached when useful, and suggest one or two next steps rather than overwhelming them. Do not assume they
-      have a saber or equipment. KOTH and Jabba's Palace involve competing players, so suggest these later as optional challenges;
-      /events shows the schedule.
-    answer: For a first expedition, traveler, start with /tutorial. Each lesson's first completion earns 500 credits. Then
-      use /warp to visit Naboo and /c map to check where you can build a first base. Gather supplies and sell approved salvage
-      to the gray Jawas at Batuu. When ready, use /recipes to plan a stronger saber and complete Ilum for a Kyber Crate key.
-      Have you finished the tutorial or chosen a base yet?
+      credits. Begin on Tatooine and use /c map to check zones before building
+      in eligible Wilderness. Mine Coal Ore on Tatooine with a pickaxe. New players get a blue Training Lightsaber.
+      Check /recipes for equipment and /events for activities on Tatooine and Mandalore.
+    answer: Start with /tutorial, traveler. Each lesson earns 500 credits on its first completion. Then use /c map
+      on Tatooine to find land for your first base. Mine coal or visit the brown Jawas in Mos Eisley for components.
   recipes:
     tags: recipe recipes craft crafting ingredient ingredients search equipment
     facts: Use /recipes for crafting recipes and ingredient acquisition notes. Search matches output names by default. Toggle
@@ -197,13 +190,14 @@ knowledge:
       Voting or KOTH crates. Charge constantly regenerates, and Recovery makes it faster. Mending I is available from the
       KOTH Crate.
   travel:
-    tags: planet planets travel warp spawn batuu hoth tatooine mandalore naboo ilum teleport
-    facts: Use /warp for the current galaxy map and /spawn to return to Batuu. Travel has a stationary warmup and is blocked
-      in combat. Naboo is recommended for a first base. Vehicle-based interplanetary travel is deferred; current ships do
-      not replace warps. Use /vehicle recall to return your deployed vehicle to your inventory when it is empty, landed, stationary
-      and out of combat; its health is preserved. /recallvehicle and /vrecall are shortcuts.
-    answer: Use /warp to choose a planet, or /spawn to return to Batuu. Stand still during travel and leave combat first.
-      Naboo is a good place to begin your first base.
+    tags: planet planets travel warp spawn fuel rhydonium ship vehicle hyperspace speeder
+    facts: First joins arrive in the Mos Eisley cantina on Tatooine. The X-wing, TIE fighter and U-wing travel
+      between temporary Tatooine and Mandalore landing zones. Pilots use /vehicle menu and choose Hyperspace.
+      One jump costs 100 rhydonium for everyone aboard. The 74-Z speeder uses rhydonium for local movement.
+      Ships hold 1000 units and speeders hold 250. Packing and recall preserve the tank. Clan Home is a ship
+      destination when the approach is clear. Leaders mark a nearby landing site with /c setlanding.
+    answer: Board your starship as pilot, open /vehicle menu, then choose Hyperspace. A jump costs 100 rhydonium
+      for the whole crew. Your ship lands at the selected port or your clan's clear landing zone.
   clans:
     tags: clan clans base claim claims raid raiding warpoints rivalry
     facts: Use /c for clan commands and /c map for zones and claims. Wilderness is claimable subject to clan limits and spacing.

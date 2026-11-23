@@ -152,6 +152,17 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
             }
         }
 
+        @Override
+        public void landingAnimation(boolean arriving) {
+            if (definition.id().equals("uwing")) {
+                var handler = active.getAnimationHandler();
+                handler.stopAnimation(arriving ? "enter_flight" : "exit_flight");
+                handler.playAnimation(arriving ? "exit_flight" : "enter_flight", .15, .15, 1, true);
+            } else if (definition.id().equals("xwing")) {
+                animate(!arriving);
+            }
+        }
+
         private void animate(boolean mounted) {
             var handler = active.getAnimationHandler();
             handler.stopAnimation(mounted ? "dismount" : "mount");
@@ -183,6 +194,15 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
 
         @Override
         public boolean mount(Player player, Seat seat, String seatId) {
+            return mount(player,seat,seatId,true);
+        }
+
+        @Override
+        public boolean restoreSeat(Player player, Seat seat, String seatId) {
+            return mount(player,seat,seatId,false);
+        }
+
+        private boolean mount(Player player, Seat seat, String seatId, boolean boarding) {
             // Resolve an empty destination before releasing the current seat. Transfers stay
             // within this model, and failed/cancelled destination mounts restore the old seat.
             var snapshot = seats();
@@ -195,12 +215,12 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
                 eject(player);
                 if (riders().contains(player)) return false;
             }
-            boolean mounted = board(player, seat, target.id());
-            if (!mounted && previous != null) board(player, previous.role(), previous.id());
+            boolean mounted = board(player, seat, target.id(), boarding);
+            if (!mounted && previous != null) board(player, previous.role(), previous.id(), false);
             return mounted;
         }
 
-        private boolean board(Player player, Seat seat, String seatId) {
+        private boolean board(Player player, Seat seat, String seatId, boolean boarding) {
             var seats = active.getMountManager().orElseThrow();
             boolean driver = seat == Seat.PILOT;
             var allowed = seat == Seat.GUNNER ? definition.gunners() : definition.passengers();
@@ -214,7 +234,7 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
             if (mounted && driver) {
                 entity.setAI(true);
                 entity.setGravity(!definition.aerial());
-                animate(true);
+                if (boarding) animate(true);
             }
             return mounted;
         }
@@ -308,7 +328,7 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
                     input.isJump(), input.isSneak(), eye.getYaw(), eye.getPitch()));
             var step = motion.tick(model.definition, controls,
                             VehicleModels.grounded(model.entity),
-                            controller.getVelocity().getY());
+                            controller.getVelocity().getY(), model.access.powered());
             if (step.dismount() && net.mandomc.gameplay.tutorial.TutorialInventory.active(player)) {
                 model.tutorialDenied(player);
                 controller.setVelocity(0, 0, 0); return;

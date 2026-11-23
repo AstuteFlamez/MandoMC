@@ -1,0 +1,11 @@
+schema-version: 1
+speeder-capacity: 250
+ship-capacity: 1000
+blocks-per-unit: 40
+jump-cost: 100
+# Feet position inside Mos Eisley's cantina, looking toward the door.
+cantina: {world: 'minecraft:tatooine_review', x: 0.5, y: 71, z: 11.5, yaw: 180}
+# Touchdown at the surface. Yaw is the final approach heading.
+ports:
+  tatooine: {name: Tatooine, world: 'minecraft:tatooine_review', x: -155.5, y: 71, z: 32.5, yaw: 180}
+  mandalore: {name: Mandalore, world: 'minecraft:mandalore_review', x: 73.5, y: 80, z: -173.5, yaw: 0}

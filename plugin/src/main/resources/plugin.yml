@@ -23,11 +23,15 @@ commands:
     usage: /enchant <enchantment> <level> [player]
     permission: mandomc.admin.enchant
   vehicle:
-    description: Recall your deployed vehicle to your inventory
-    usage: /vehicle recall
+    description: Open mounted vehicle controls or recall a parked vehicle
+    usage: /vehicle <menu|recall>
     permission: mandomc.arrival
+  vehiclefuel:
+    description: Change the rhydonium in an online owner's deployed vehicle
+    usage: /vehiclefuel <owner> <fill|add|set> [units]
+    permission: mandomc.admin.vehiclefuel
   recallvehicle:
-    description: Recall your deployed vehicle to your inventory
+    description: Open mounted vehicle controls or recall a parked vehicle
     usage: /recallvehicle
     aliases: [vrecall]
     permission: mandomc.arrival
@@ -88,11 +92,6 @@ commands:
     usage: /eco <give|add|take|remove|set> <player|UUID> <amount> or /eco reset <player|UUID>
     aliases: [eco, economy]
     permission: mandomc.credits.admin
-  warp:
-    description: Choose Batuu, Hoth or Tatooine
-    usage: /warp [batuu|hoth|tatooine]
-    aliases: [warps, travel]
-    permission: mandomc.travel.warp
   event:
     description: View server events or manage the event rotation
     usage: /event [gui|start koth|stop|next koth|reroll|status|list|reload|enable koth|disable koth]
@@ -107,10 +106,6 @@ commands:
     description: MandoMC administration and custom items
     usage: /mandomc [give [player] [item] [quantity] | items reload]
     aliases: [mmc]
-  spawn:
-    description: Return to SpawnWorld after standing still
-    usage: /spawn
-    permission: mandomc.travel.spawn
   tutorial:
     description: Read the MandoMC introduction
     usage: /tutorial [end]
@@ -208,56 +203,9 @@ commands:
     description: Change world weather
     usage: '/weather <clear|rain|thunder> [seconds] [world]'
     permission: mandomc.admin.weather
-  home:
-    description: Return to your saved home
-    usage: '/home [name]'
-    permission: mandomc.travel.home
-  homes:
-    description: List your homes
-    usage: '/homes'
-    permission: mandomc.travel.homes
-  sethome:
-    description: Save your current location as a home
-    usage: '/sethome [name]'
-    permission: mandomc.travel.sethome
-  delhome:
-    description: Delete a personal home
-    usage: '/delhome [name]'
-    permission: mandomc.travel.delhome
-    aliases: [remhome]
-  back:
-    description: Return to your previous teleport or death location
-    usage: '/back'
-    permission: mandomc.travel.back
-    aliases: [return]
-  tpa:
-    description: Request to teleport to a player
-    usage: '/tpa <player>'
-    permission: mandomc.travel.tpa
-    aliases: [call]
-  tpahere:
-    description: Request that a player teleport to you
-    usage: '/tpahere <player>'
-    permission: mandomc.travel.tpahere
-  tpaccept:
-    description: Accept a teleport request
-    usage: '/tpaccept [player]'
-    permission: mandomc.travel.tpaccept
-    aliases: [tpyes]
-  tpdeny:
-    description: Decline a teleport request
-    usage: '/tpdeny [player]'
-    permission: mandomc.travel.tpdeny
-    aliases: [tpno]
-  tpacancel:
-    description: Cancel your outgoing teleport request
-    usage: '/tpacancel'
-    permission: mandomc.travel.tpacancel
-  tpcancel:
-    description: Cancel your current teleport countdown
-    usage: '/tpcancel'
-    permission: mandomc.travel.tpcancel
 permissions:
+  mandomc.admin.vehiclefuel:
+    default: op
   mandomc.admin.enchant:
     default: op
   mandomc.staff:

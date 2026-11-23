@@ -244,6 +244,16 @@ public final class ClanService implements Listener, AutoCloseable {
         var clan=member(e.getPlayer());var home=home(clan);
         if(home!=null)e.setRespawnLocation(home);
     }
+    public Location landing(Player pilot) {
+        var clan = member(pilot);
+        var home = home(clan);
+        if (home == null || clan.landing == null) return home;
+        var mark = clan.landing;
+        if (!mark.world().equals(home.getWorld().getKey().toString())) return null;
+        var at = new Location(home.getWorld(),mark.x(),mark.y(),mark.z(),mark.yaw(),0);
+        return owner(at) == clan && at.distanceSquared(home) <= 64*64 ? at : null;
+    }
+
     public Location home(ClanState.Clan clan) {
         if(clan==null||clan.abandonedAt!=0||clan.home==null)return null;
         var h=clan.home;var world=Bukkit.getWorld(NamespacedKey.fromString(h.world()));if(world==null)return null;

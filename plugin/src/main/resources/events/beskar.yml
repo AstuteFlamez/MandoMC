@@ -4133,7 +4133,7 @@ nodes:
 
 messages:
   start: <gold><bold>Beskar Rush</bold> has started! <gray>10 Beskar nodes are exposed
-    in the Mandalore mines. <yellow>/warp mandalore
+    in the Mandalore mines. <yellow>Fly to Mandalore.
   end: <yellow>Beskar Rush ended. The mine has returned to its original rock.
   preparing: <gray>Surveying reachable Beskar seams...
   remaining: '<yellow>Beskar Ore Blocks Left: <white><remaining>/10'

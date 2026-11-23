@@ -1,6 +1,6 @@
 schema-version: 1
 id: koth
-enabled: true
+enabled: false
 display-name: KOTH
 weight: 30
 cooldown-cycles: 1
@@ -18,7 +18,7 @@ rewards:
   crate: koth
 messages:
   start: <gold><bold>KOTH</bold> has started on Hoth! Hold the canyon at -148, 27,
-    141. Use /warp hoth.
+    141.
   capturing: <yellow><player> is capturing the canyon!
   winner: <green><player> captured the canyon!
   timeout: <yellow>KOTH ended with no winner.

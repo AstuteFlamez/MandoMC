@@ -101,7 +101,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
-        for (var name : new String[] {"tutorial", "spawn"}) {
+        for (var name : new String[] {"tutorial"}) {
             Objects.requireNonNull(getCommand(name)).setExecutor((sender, command, label, arguments) -> {
                 sender.sendMessage(Component.text("Travel is unavailable. Please contact a server administrator."));
                 return true;
@@ -297,7 +297,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             personal = new net.mandomc.gameplay.travel.PersonalTravel(this, utilityConfig.getInt("homes-limit"), combat::tagged);
             requests = new net.mandomc.gameplay.travel.TeleportRequests(this, travel, combat, utilityMessages, utilityConfig);
             admin = new net.mandomc.gameplay.admin.AdminService(this, combat, utilityMessages);
-            new net.mandomc.commands.TravelCommands(this, travel, personal, requests, utilityMessages);
+            getServer().getPluginManager().registerEvents(new net.mandomc.commands.RetiredTravel(), this);
             new net.mandomc.commands.AdminCommands(this, admin, worlds, utilityMessages);
             commandBindings = new net.mandomc.commands.CommandBindings(this);
             if (!getConfig().getBoolean("arrival.enabled", false)) {
@@ -306,14 +306,14 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             }
             var settings = new ArrivalSettings(getConfig().getString("arrival.spawn-world"),
                     getConfig().getString("arrival.survival-world"));
-            destinations = new ArrivalDestinations(settings, new NativeArrivalProtection(), worlds::spawn);
+            destinations = new ArrivalDestinations(settings, new NativeArrivalProtection(), worlds::spawn, vehicles.navigation()::cantina);
             destinations.validate();
             arrival = new ArrivalListener(this, settings, destinations, language);
             getServer().getPluginManager().registerEvents(arrival, this);
-            net.mandomc.commands.ArrivalCommands.register(this, arrival, destinations, travel);
-            warps = new net.mandomc.gameplay.travel.WarpService(this, travel, destinations, loadFeature("travel/warps.yml"));
+            net.mandomc.commands.ArrivalCommands.register(this, arrival);
+            warps = new net.mandomc.gameplay.travel.WarpService(this, destinations, loadFeature("travel/warps.yml"));
             events = new net.mandomc.gameplay.events.EventManager(this, warps);
-            getLogger().info("Native events and public warps ready: configured destinations and event rewards loaded.");
+            getLogger().info("Native events and hyperspace navigation ready.");
             tutorial = new net.mandomc.gameplay.tutorial.InteractiveTutorial(this, loadFeature("tutorial/tutorial.yml"));
             staff = new net.mandomc.gameplay.admin.StaffMode(this, loadFeature("admin/staff.yml"));
             starterKit.tutorialRequired(false);
@@ -322,7 +322,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             if (discord != null) discordDroid = new net.mandomc.integrations.discord.DiscordLinkDroid(this, discord, loadFeature("decor/discord-droid.yml"));
             getLogger().info("Gameplay upgrades ready: recipe search, encounter components, KOTH equipment, Saber Workbench and M4-ND.");
             getLogger().info("Interactive tutorial ready: private worlds, isolated inventory and once-only completion rewards.");
-            getLogger().info("Arrival enabled: protected Batuu spawn; /spawn and temporary /tutorial ready.");
+            getLogger().info("Arrival enabled: Tatooine cantina and vehicle hyperspace.");
         } catch (Exception | LinkageError error) {
             failed = true;
             getLogger().severe("Arrival unavailable; player logins blocked until repaired: " + error.getMessage());
@@ -375,7 +375,6 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
         if(bosskDioxis!=null)bosskDioxis.close();
         if(bosskAim!=null)bosskAim.close();
         if (events != null) events.close();
-        if (warps != null) warps.close();
         if (recipeGuide != null) recipeGuide.close();
         if (craftingRecipes != null) craftingRecipes.close();
         if (barrier != null) barrier.close();

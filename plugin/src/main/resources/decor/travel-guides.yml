@@ -7,7 +7,7 @@ messages:
   full: 'Make room for your handbook, then speak to me again.'
   busy: 'Clear your cursor and crafting grid, then speak to me again.'
 hints:
-- 'Use /warp to open the Galaxy Map and choose a planet.'
+- 'Planetary travel uses a starship. Board as pilot and open /vehicle menu.'
 - 'Public travel can be interrupted by movement or combat. Find a quiet place first.'
 - 'Use /tutorial for guided practice. Each section pays $500 on its first completion.'
 - 'Keep your handbook handy for the current server commands and activities.'

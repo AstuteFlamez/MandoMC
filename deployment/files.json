@@ -350,6 +350,10 @@
       "target": "plugins/MandoMC/vehicles/menu.yml"
     },
     {
+      "source": "server/config/common/mandomc/vehicles/navigation.yml",
+      "target": "plugins/MandoMC/vehicles/navigation.yml"
+    },
+    {
       "source": "server/config/common/mandomc/vehicles/repairs.yml",
       "target": "plugins/MandoMC/vehicles/repairs.yml"
     },

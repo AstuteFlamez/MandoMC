@@ -15,19 +15,11 @@ pages:
 - id: travel
   topic: Getting Started & Travel
   heading: Travel
-  body: 'Batuu: safe spawn.
+  body: 'Start in the Mos Eisley cantina.
 
-    /warp: galaxy map.
+    Pilot a ship. Use /vehicle menu and choose Hyperspace.
 
-    /spawn: back to Batuu.
-
-
-    Stand still to travel. Combat blocks travel.
-
-
-    /c map: zones and claims.
-
-    Wild edits reset after 24h without edits.'
+    Land on Tatooine, Mandalore or at Clan Home.'
 - id: combat_weapons
   topic: Combat, Death, Blasters & Lightsabers
   heading: Combat & Weapons
@@ -41,13 +33,9 @@ pages:
 - id: jawas
   topic: Jawa Shops
   heading: Jawa Shops
-  body: 'Brown Jawas: components on Tatooine; fixed stock.
+  body: 'Brown Jawas on Tatooine sell components. Each keeps its own stock.
 
-    Batuu: gray shops sell supplies and spawners.
-
-    Click: buy 1. Shift-click: a stack.
-
-    Sell Goods buys salvage.'
+    Use /tutorial to practice selling salvage to a gray Jawa.'
 - id: mining_materials
   topic: Mining & Materials
   heading: Mining & Materials
@@ -113,31 +101,18 @@ pages:
 - id: events
   topic: Events
   heading: Events
-  body: 'KOTH on Hoth: win keys for guns, Jetpack books, vehicles or rare Black Kyber to craft a Darksaber.
+  body: 'Use /events for the schedule.
 
-
-    Jabba: shared dungeon loot.
-
-
-    /events shows schedules.'
+    Fly to Tatooine for the palace or Mandalore for Beskar Rush when active.'
 - id: vehicles
   topic: Vehicles
   heading: Vehicles
-  body: 'Place on solid ground. Only the placer pilots.
+  body: 'Rhydonium powers vehicles. A jump costs 100 per ship.
 
-
-    Pack while landed, empty and out of combat. /vehicle recall returns it. Destroyed vehicles are lost.'
+    Land and empty the seats to use /vehicle recall. Your tank stays with the vehicle.'
 - id: ilum_crates
   topic: Ilum & Crates
   heading: Ilum & Crates
-  body: '/warp ilum
+  body: 'Ilum awaits a landing site.
 
-    Follow plates and Jedi. Compass retries; /parkour leave exits.
-
-
-    Finish for one Kyber key per 24h. Your gear is kept safe.
-
-
-    /warp crates
-
-    /crates open kyber'
+    Use /crates keys to see your keys and /crates preview to inspect rewards.'

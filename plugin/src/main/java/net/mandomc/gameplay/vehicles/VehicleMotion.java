@@ -1,7 +1,7 @@
 package net.mandomc.gameplay.vehicles;
 
 /**
- * Legacy thrust/boost semantics without fuel; deterministic and independent of the rendering
+ * Local thrust and boost semantics; deterministic and independent of the rendering
  * plugin.
  */
 public final class VehicleMotion {
@@ -15,9 +15,22 @@ public final class VehicleMotion {
     private int boostTicks, cooldown;
 
     public Step tick(VehicleDefinition d, Input input, boolean ground, double verticalVelocity) {
+        return tick(d, input, ground, verticalVelocity, true);
+    }
+
+    public Step tick(VehicleDefinition d, Input input, boolean ground, double verticalVelocity, boolean powered) {
         if (input.sneak && (!d.aerial() || ground)) {
             stop();
             return new Step(0, 0, 0, 0, 0, true);
+        }
+        if (!powered) {
+            thrust = false;
+            boostTicks = 0;
+            previousForward = false;
+            speed = towards(speed, 0, d.braking());
+            double heading = Math.toRadians(input.yaw);
+            double descent = d.aerial() ? (ground ? -.04 : -.18) : verticalVelocity;
+            return new Step(-Math.sin(heading) * speed, descent, Math.cos(heading) * speed, 0, 0, false);
         }
         if (boostTicks > 0) boostTicks--;
         if (cooldown > 0) cooldown--;

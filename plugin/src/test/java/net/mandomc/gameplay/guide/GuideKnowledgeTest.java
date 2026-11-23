@@ -40,7 +40,7 @@ public class GuideKnowledgeTest {
         assertFalse(config.getString("text.question").toLowerCase().contains("groq"));
         for(String question:java.util.List.of("what to do", "what should I do", "what do I do next?", "I just joined, any advice?")){
             var advice=knowledge.find(question).getFirst();assertEquals("beginner",advice.id());
-            assertTrue(advice.facts().contains("/tutorial"));assertTrue(advice.facts().contains("Naboo"));
+            assertTrue(advice.facts().contains("/tutorial"));assertTrue(advice.facts().contains("Tatooine"));
         }
         assertEquals("item:minecraft:coal",knowledge.find("what do I do with coal").getFirst().id());
         assertTrue(knowledge.verifiedAnswer("How does Fortune affect custom ore drops?",knowledge.find("How does Fortune affect custom ore drops?")).orElseThrow().contains("exactly one"));
@@ -51,7 +51,7 @@ public class GuideKnowledgeTest {
         var base="I go to UW-Madison; where should I build my first MandoMC base?";
         assertEquals("beginner",knowledge.find(base).getFirst().id());
         var advice=knowledge.verifiedAnswer(base,knowledge.find(base)).orElseThrow();
-        assertTrue(advice.contains("Naboo") && advice.contains("/c map"));
+        assertTrue(advice.contains("Tatooine") && advice.contains("/c map"));
         assertFalse(advice.contains("48") || advice.contains("Wisconsin"));
     }
 }

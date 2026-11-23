@@ -29,7 +29,11 @@ public interface VehicleModels extends AutoCloseable {
 
         boolean mount(Player player, Seat seat, String seatId);
 
+        default boolean restoreSeat(Player player, Seat seat, String id) { return mount(player, seat, id); }
+
         List<SeatStatus> seats();
+
+        default void landingAnimation(boolean arriving) {}
 
         boolean mayShoot(Player player);
 
@@ -48,6 +52,8 @@ public interface VehicleModels extends AutoCloseable {
 
     interface Access {
         boolean mayPilot(Player player);
+
+        default boolean powered() { return true; }
 
         boolean mayMove(Location from, Location to);
 
