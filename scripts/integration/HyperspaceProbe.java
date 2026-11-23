@@ -84,7 +84,7 @@ public final class HyperspaceProbe extends JavaPlugin {
         });
     }
 
-    private boolean sawPlanetFade, sawTerrainReveal, sawTerrainUnderIcon;
+    private boolean sawPlanetFade, sawTerrainReveal, sawTerrainUnderIcon, sawLightBlend;
     private float previousPlanetScale;
     private int previousBlendTicks;
     void observePlanetPass(Player pilot) {
@@ -121,6 +121,8 @@ public final class HyperspaceProbe extends JavaPlugin {
                 } else if (opacity < 240) {
                     sawPlanetFade = true;
                     check(backs.isEmpty(), "The fading planet reveals the real world underneath");
+                    long localTime = pilot.getPlayerTimeOffset();
+                    if (localTime != 18000 && localTime != 1800) sawLightBlend = true;
                     if (sky.stream().allMatch(e -> e.getTextOpacity() == 0) && opacity >= 100) {
                         check(pilot.getPlayerTimeOffset() == 1800 && !pilot.isPlayerTimeRelative(),
                                 "Destination light returns while the icon is still visible");
@@ -131,6 +133,7 @@ public final class HyperspaceProbe extends JavaPlugin {
                 var entry = pad.clone().subtract(pad.getDirection().multiply(36)).add(0,22,0);
                 check(ship.distanceSquared(entry) < .02, "Terrain reveal joins the original landing path");
                 check(sawTerrainUnderIcon, "Terrain replaces the stars before the planet finishes fading");
+                check(sawLightBlend, "The ship passes through intermediate light levels during the reveal");
                 sawTerrainReveal = true;
                 return;
             }
