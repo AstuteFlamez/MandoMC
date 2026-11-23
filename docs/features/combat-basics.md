@@ -3,7 +3,7 @@ Status: implemented and verified in Paper; client playtest pending
 Branch: bilal/combat-basics
 
 ## Player experience
-New players receive stone pickaxe, axe, shovel and hoe, 64 steak, all four Desert Robes pieces, an E-11 and 64 standard plasma cells once. The kit goes into inventory without replacing existing items. Death and reconnect do not replenish it. Existing accounts are not automatically backfilled.
+New players receive a blue Training Lightsaber, a 74-Z Speeder Bike, an E-11, 64 Dewback Legs, a stone pickaxe, axe, shovel and hoe, and 64 standard plasma cells in hotbar slots 1 through 9. Dirt, grass, saplings and the handbook go into storage. Desert Robes equip in free armor slots. Items already in the hotbar move into storage if the complete kit fits. Death and reconnect do not replenish it. Existing accounts are not automatically backfilled.
 
 An uncancelled, positive-damage player/mob or player/player hit puts involved players into combat for 15 seconds. Further hits refresh the deadline. The sidebar shows `Safe in 15.0s`, counting down with one decimal. Voluntary teleports are refused while tagged. Leaving while tagged causes one real death and drops storage, armor, offhand and any airborne saber at the player's location.
 
@@ -23,7 +23,7 @@ MandoMC CombatService is the sole tag authority. TeleportService delegates to it
 
 ## Parameters
 - `combat/combat.yml`: schema-version 1; tag-seconds 1..300, default 15.
-- `arrival/starter-kit.yml`: schema-version 1; materials and custom-items IDs with whole-stack quantities 1..64, constrained by each item's native maximum stack.
+- `arrival/starter-kit.yml`: schema-version 1; materials and custom-items IDs with whole-stack quantities 1..64, constrained by each item's native maximum stack. The optional `hotbar` list orders up to nine of those entries from slot 1.
 - `rules/survival.yml`: schema-version 1; disable-elytras, disable-potions, disable-vanilla-weapons and disable-nether-and-end are true; disable-enchanting is false.
 - `language/messages.yml`: combat sidebar/messages, rule denials and kit receipt text.
 All gameplay config changes require a clean restart. Bundled language defaults are additive.

@@ -1,7 +1,9 @@
 package net.mandomc.gameplay.arrival;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.mandomc.gameplay.enchantments.EnchantmentService;
@@ -31,6 +33,7 @@ public final class StarterKit implements Listener {
     private final NamespacedKey granted;
     private final NamespacedKey pending;
     private final List<Entry> entries = new ArrayList<>();
+    private final List<String> hotbar;
     private final String message;
     private final net.mandomc.gameplay.tutorial.TutorialHandbook handbook;
 
@@ -54,6 +57,13 @@ public final class StarterKit implements Listener {
                 entries.add(new Entry(id, amount, custom));
             }
         }
+        hotbar = config.getStringList("hotbar");
+        var kitIds = entries.stream().map(Entry::item).toList();
+        if ((config.contains("hotbar") && !hotbar.equals(config.get("hotbar"))) || hotbar.size() > 9
+                || new HashSet<>(hotbar).size() != hotbar.size()
+                || hotbar.stream().anyMatch(id -> Collections.frequency(kitIds, id) != 1)) {
+            throw new IllegalArgumentException("arrival/starter-kit.yml: hotbar must list up to nine distinct kit items");
+        }
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
@@ -74,6 +84,7 @@ public final class StarterKit implements Listener {
         if ((net.mandomc.gameplay.tutorial.TutorialInventory.active(player) || net.mandomc.gameplay.admin.StaffMode.active(player))) return false;
         if (player.getPersistentDataContainer().has(granted)) return false;
         var kit = new ArrayList<ItemStack>();
+        var hotbarItems = new ItemStack[hotbar.size()];
         var armor = new EnumMap<EquipmentSlot, ItemStack>(EquipmentSlot.class);
         var inventory = player.getInventory();
         try {
@@ -85,7 +96,10 @@ public final class StarterKit implements Listener {
                 item.setAmount(entry.amount());
                 if (entry.item().equals("blue_training_lightsaber")) EnchantmentService.markStarterSaber(item);
                 var slot = item.getType().getEquipmentSlot();
-                if (ARMOR_SLOTS.contains(slot) && item.getAmount() == 1 && inventory.getItem(slot).isEmpty()
+                int hotbarSlot = hotbar.indexOf(entry.item());
+                if (hotbarSlot >= 0) {
+                    hotbarItems[hotbarSlot] = item;
+                } else if (ARMOR_SLOTS.contains(slot) && item.getAmount() == 1 && inventory.getItem(slot).isEmpty()
                         && !armor.containsKey(slot)) {
                     armor.put(slot, item);
                 } else {
@@ -116,6 +130,12 @@ public final class StarterKit implements Listener {
                 hasHandbook = true;
             }
             if (!hasHandbook) kit.add(handbook.create());
+            // Put displaced belongings back into storage as part of the same capacity check.
+            for (int slot = 0; slot < hotbarItems.length; slot++) {
+                var previous = trial.getItem(slot);
+                if (previous != null && !previous.isEmpty()) kit.add(previous);
+                trial.setItem(slot, hotbarItems[slot]);
+            }
             if (!trial.addItem(kit.stream().map(ItemStack::clone).toArray(ItemStack[]::new)).isEmpty()) {
                 return false;
             }

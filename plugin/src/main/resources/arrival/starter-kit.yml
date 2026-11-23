@@ -25,5 +25,17 @@ custom-items:
   robes_leggings: 1
   robes_boots: 1
   blue_training_lightsaber: 1
+  speederbike: 1
   e11: 1
   standard_plasma_cells: 64
+# Kit entries in hotbar slots 1 through 9, from left to right.
+hotbar:
+  - blue_training_lightsaber
+  - speederbike
+  - e11
+  - dewback_leg
+  - STONE_PICKAXE
+  - STONE_AXE
+  - STONE_SHOVEL
+  - STONE_HOE
+  - standard_plasma_cells

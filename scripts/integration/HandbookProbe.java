@@ -139,8 +139,8 @@ public final class HandbookProbe extends JavaPlugin {
                     actor.getPersistentDataContainer().remove(granted);
                     kit.join(new org.bukkit.event.player.PlayerJoinEvent(returning(), net.kyori.adventure.text.Component.empty()));
                     check(!actor.getPersistentDataContainer().has(pending), "Established unmarked player is not treated as first join");
-                    // With a helmet already worn the kit needs 23 storage slots, including the handbook.
-                    for (int i = 0; i < 14; i++) inventory.setItem(i, new ItemStack(Material.DIAMOND, 64));
+                    // With a helmet already worn the kit needs 24 storage slots, including the handbook.
+                    for (int i = 0; i < 13; i++) inventory.setItem(i, new ItemStack(Material.DIAMOND, 64));
                     inventory.setHelmet(new ItemStack(Material.IRON_HELMET));
                     inventory.setItemInOffHand(new ItemStack(Material.EMERALD, 7));
                     var fullBefore = copy(inventory.getContents());
@@ -148,7 +148,7 @@ public final class HandbookProbe extends JavaPlugin {
                     later(() -> {
                         equal(fullBefore, inventory.getContents(), "Insufficient room for handbook defers entire kit atomically");
                         check(!actor.getPersistentDataContainer().has(granted) && actor.getPersistentDataContainer().has(pending), "Failed first join retains pending retry");
-                        inventory.setItem(13, null);
+                        inventory.setItem(12, null);
                         kit.join(new org.bukkit.event.player.PlayerJoinEvent(returning(), net.kyori.adventure.text.Component.empty()));
                         later(() -> {
                             check(handbooks() == 1 && actor.getPersistentDataContainer().has(granted), "Pending reconnect grants complete kit after freeing slot");
@@ -177,10 +177,11 @@ public final class HandbookProbe extends JavaPlugin {
         var before = copy(inventory.getContents());
         check(!mando.starterKit().grant(actor), "Existing book/full storage defers kit");
         equal(before, inventory.getContents(), "Failed kit does not refresh existing handbook or overwrite gear");
-        for (int i = 15; i < 36; i++) inventory.setItem(i, null);
-        check(mando.starterKit().grant(actor), "Existing book leaves 21 slots sufficient for kit");
+        for (int i = 14; i < 36; i++) inventory.setItem(i, null);
+        check(mando.starterKit().grant(actor), "Existing book leaves 22 slots sufficient for kit");
         check(handbooks() == 3, "Existing handbook stack reused without duplicates");
-        var current = offhand ? inventory.getItemInOffHand() : inventory.getItem(0);
+        var current = offhand ? inventory.getItemInOffHand() : Arrays.stream(inventory.getStorageContents())
+                .skip(9).filter(book::isHandbook).findFirst().orElseThrow();
         check(((BookMeta) current.getItemMeta()).getPageCount() == 11, "Existing handbook refreshed to current eleven pages");
         command();check(handbooks() == 3, "Tutorial still reuses starter-kit handbook stack");
     }
