@@ -11,10 +11,6 @@ final class FlightPath {
     // A linear three-tick blend retargeted each tick trails steady motion by two ticks.
     static final int CAMERA_LEAD = CAMERA_BLEND - 1;
 
-    static final int DESERT_PASS = 64, CHASE_DISTANCE = 24;
-    static final int DESERT_SKY_CENTER = 24;
-    static double planetDistance(double advance) { return 32 - 4*advance; }
-
     private FlightPath() {}
 
     static double ease(double t) {

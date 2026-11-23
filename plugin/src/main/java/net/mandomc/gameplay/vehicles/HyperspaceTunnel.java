@@ -24,15 +24,16 @@ final class HyperspaceTunnel implements AutoCloseable {
     private final Location anchor;
     private int skyShade = -1;
     private final boolean arriving;
+    private final boolean holdStarfield;
 
     HyperspaceTunnel(Plugin plugin, Location anchor, List<Player> viewers, String planetId, boolean arriving,
                      int clock, double skyOpacity, double warp) {
         this.anchor = anchor.clone();
         this.arriving = arriving;
+        this.holdStarfield = arriving && planetId.equals("tatooine");
 
         try {
-            int ahead = planetId.equals("tatooine") ? FlightPath.DESERT_SKY_CENTER : 13;
-            var center = arriving ? anchor.clone().add(anchor.getDirection().multiply(ahead)).subtract(0,12,0) : anchor;
+            var center = arriving ? anchor.clone().add(anchor.getDirection().multiply(13)).subtract(0,12,0) : anchor;
             for (int i = 0; i < sky.length; i++) {
                 sky[i] = panel(plugin, viewers, center, String.valueOf((char)(0xe020+i)));
                 sky[i].setRotation(anchor.getYaw() + 180 + (i < 4 ? -90*i : 0), i == 4 ? 90 : i == 5 ? -90 : 0);
@@ -91,7 +92,9 @@ final class HyperspaceTunnel implements AutoCloseable {
         // The scene moves toward a fixed destination disc. The three perspective layers wrap at zero opacity.
         int shade = (int)Math.round(12*warp);
         for (int i = 0; i < sky.length; i++) {
-            opacity(sky[i], skyOpacity);
+            // The Tatooine landscape would otherwise show through the fading planet.
+            // Keep its background opaque until the existing cut removes the entire space scene.
+            opacity(sky[i], holdStarfield ? 1 : skyOpacity);
             if (skyShade != shade) {
                 int v = 255 - 13*shade;
                 sky[i].text(Component.text(String.valueOf((char)(0xe020+i))).font(FONT)
@@ -116,7 +119,7 @@ final class HyperspaceTunnel implements AutoCloseable {
         if (initial || clock % STEP == 0) {
             // The globe crosses the ship's nose close to atmospheric entry.
             double size = .7 + 25 * approach * approach;
-            place(planet, FlightPath.planetDistance(approach), -32 * approach + 1, size, initial ? 0 : STEP);
+            place(planet, 32 - 4 * approach, -32 * approach + 1, size, initial ? 0 : STEP);
         }
     }
 

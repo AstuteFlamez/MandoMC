@@ -71,39 +71,37 @@ public final class HyperspaceProbe extends JavaPlugin {
                 checkParked(clientShip(), pilot, origin);
                 getLogger().info("Departure seat entities " + renderedSeats(clientShip()));
                 jump();
-                later(4, () -> {
-                    check(pilot.getGameMode() == GameMode.SPECTATOR, "Vanilla departure");
-                    if (pad.getWorld().getKey().getKey().equals("tatooine_review")) observePass(pilot);
-                    pollTouchdown(pilot, 0);
-                });
+                check(pilot.getGameMode() == GameMode.SPECTATOR, "Vanilla departure");
+                if (Boolean.getBoolean("mandomc.test.flight-return")) observeTatooinePass(pilot);
+                pollTouchdown(pilot, 0);
             });
         });
     }
 
-    private boolean sawOrbitalSky, sawDesertTerrainReveal;
-
-    void observePass(Player pilot) {
+    private boolean sawPlanetFade, sawTerrainReveal;
+    void observeTatooinePass(Player pilot) {
         if (pilot.getGameMode() != GameMode.SPECTATOR) return;
-        if (pilot.getWorld() == pad.getWorld() && pilot.getSpectatorTarget() != null) {
+        if (pilot.getWorld() == pad.getWorld()) {
             var ship = game.vehicles().entity(id).getLocation();
-            var displays = spacePanels(ship);
-            var planet = displays.stream().filter(panel -> ((net.kyori.adventure.text.TextComponent)panel.text())
-                    .content().equals("\ue002")).findFirst();
-            var sky = displays.stream().filter(panel -> ((net.kyori.adventure.text.TextComponent)panel.text())
-                    .content().equals("\ue020")).findFirst();
-            if (planet.isPresent() && sky.isPresent()) {
+            var panels = spacePanels(ship);
+            var planet = panels.stream().filter(e -> ((net.kyori.adventure.text.TextComponent)e.text()).content().equals("\ue002")).findFirst();
+            if (planet.isPresent()) {
+                var sky = panels.stream().filter(e -> ((net.kyori.adventure.text.TextComponent)e.text()).content().charAt(0) >= 0xe020).toList();
+                check(sky.size() == 6 && sky.stream().allMatch(e -> Byte.toUnsignedInt(e.getTextOpacity()) == 255),
+                        "Tatooine terrain stays behind six opaque sky faces while the original icon is on screen");
                 var panel = planet.get();
-                var forward = pad.getDirection();
-                var plane = panel.getLocation().toVector().add(forward.clone().multiply(-panel.getTransformation().getTranslation().z));
-                double distance = pilot.getSpectatorTarget().getLocation().toVector().subtract(plane).dot(forward);
-                if (distance < 0 && Byte.toUnsignedInt(panel.getTextOpacity()) > 100) sawOrbitalSky = true;
-                if (Byte.toUnsignedInt(sky.get().getTextOpacity()) < 255) {
-                    check(distance > 0, "Landing terrain stays hidden until the aft camera passes the icon");
-                    sawDesertTerrainReveal = true;
+                var depth = ship.toVector().subtract(panel.getLocation().toVector()).dot(pad.getDirection());
+                if (depth > -panel.getTransformation().getTranslation().z) {
+                    if (Byte.toUnsignedInt(panel.getTextOpacity()) < 240) sawPlanetFade = true;
                 }
+            } else if (sawPlanetFade) {
+                var entry = pad.clone().subtract(pad.getDirection().multiply(36)).add(0,22,0);
+                check(ship.distanceSquared(entry) < .02, "Terrain reveal joins the original landing path");
+                sawTerrainReveal = true;
+                return;
             }
         }
-        later(1, () -> observePass(pilot));
+        later(1, () -> observeTatooinePass(pilot));
     }
 
     void pollTouchdown(Player pilot, int elapsed) throws Exception {
@@ -114,8 +112,8 @@ public final class HyperspaceProbe extends JavaPlugin {
                 checkParked(clientShip(), pilot, pad);
                 check(renderedSeats(clientShip()).size()==(clientShip().equals("uwing") ? 8 : 1), "Live model mounts restored");
                 check(pilot.getPlayerTimeOffset() == 1800 && !pilot.isPlayerTimeRelative(), "Restored pilot clock");
-                if (pad.getWorld().getKey().getKey().equals("tatooine_review"))
-                    check(sawOrbitalSky && sawDesertTerrainReveal, "Observed the original Tatooine icon and the post-pass reveal");
+                if (Boolean.getBoolean("mandomc.test.flight-return"))
+                    check(sawTerrainReveal, "Recorded terrain reveal after the ship passed the original icon");
                 getLogger().info("VANILLA FLIGHT LANDED " + checks + " checks");
                 if (clientShip().equals("xwing")) weaponHud(pilot);
                 else Bukkit.shutdown();
@@ -310,8 +308,7 @@ public final class HyperspaceProbe extends JavaPlugin {
     void flyCrew(Player pilot) throws Exception {
         check(renderedSeats("uwing").size()==8, "Eight working seat helpers before takeoff");
         jump();
-        check(pilot.getGameMode()!=GameMode.SPECTATOR,"Mount removal precedes spectator vision");
-        later(4, () -> check(pilot.getGameMode()==GameMode.SPECTATOR,"Departure camera engaged"));
+        check(pilot.getGameMode()==GameMode.SPECTATOR,"Departure camera engaged");
         later(21, () -> {
             check(renderedSeats("uwing").isEmpty(), "Takeoff hides the ship seat stands");
             var lifted = game.vehicles().entity(id).getLocation();

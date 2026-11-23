@@ -1,8 +1,8 @@
 # Resume here
 
-## Tatooine orbital pass (2026-11-23)
+## Tatooine approach background (2026-11-23)
 
-The space shot uses the original Tatooine icon. A recorded vanilla U-wing flight stayed in stars until the ship and trailing camera passed it, then descended into the desert port. The client probe checks the camera depth at the terrain reveal. One frame of that recording caught the departing mount helpers during the spectator switch. The crew camera now waits two server ticks after the seats disappear. Next, check the approach from a passenger seat at a clan landing pad.
+Both directions use the original flight and camera paths. On arrival at Tatooine, the six starfield panels stay opaque behind the original icon until the landing shot starts. The return-flight probe checks panel opacity and the ship’s position at the reveal. Next, check this view from a passenger seat at a clan landing pad.
 
 ## U-wing spectator seats and camera motion (2026-11-23)
 

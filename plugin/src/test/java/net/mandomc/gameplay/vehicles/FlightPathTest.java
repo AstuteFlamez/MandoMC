@@ -25,12 +25,6 @@ public class FlightPathTest {
         }
     }
 
-    @Test public void theTrailingCameraHasPassedTatooineBeforeTerrainCanAppear() {
-        int reveal = APPROACH-REVEAL;
-        double slowestEye = DESERT_PASS*ramp(reveal-CAMERA_BLEND,0,APPROACH)-CHASE_DISTANCE;
-        assertTrue(slowestEye > planetDistance(ramp(reveal,0,APPROACH))+2);
-    }
-
     @Test public void cameraReturnsToTheSeatAtRestBeforeStarsStartToStretch() {
         assertEquals(0,ramp(0,0,42),0);
         assertEquals(1,ramp(TAKEOFF,48,TAKEOFF-48),0);
