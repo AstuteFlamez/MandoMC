@@ -71,9 +71,11 @@ public final class HyperspaceProbe extends JavaPlugin {
                 checkParked(clientShip(), pilot, origin);
                 getLogger().info("Departure seat entities " + renderedSeats(clientShip()));
                 jump();
-                check(pilot.getGameMode() == GameMode.SPECTATOR, "Vanilla departure");
-                if (pad.getWorld().getKey().getKey().equals("tatooine_review")) observePass(pilot);
-                pollTouchdown(pilot, 0);
+                later(4, () -> {
+                    check(pilot.getGameMode() == GameMode.SPECTATOR, "Vanilla departure");
+                    if (pad.getWorld().getKey().getKey().equals("tatooine_review")) observePass(pilot);
+                    pollTouchdown(pilot, 0);
+                });
             });
         });
     }
@@ -308,7 +310,8 @@ public final class HyperspaceProbe extends JavaPlugin {
     void flyCrew(Player pilot) throws Exception {
         check(renderedSeats("uwing").size()==8, "Eight working seat helpers before takeoff");
         jump();
-        check(pilot.getGameMode()==GameMode.SPECTATOR,"Departure camera engaged");
+        check(pilot.getGameMode()!=GameMode.SPECTATOR,"Mount removal precedes spectator vision");
+        later(4, () -> check(pilot.getGameMode()==GameMode.SPECTATOR,"Departure camera engaged"));
         later(21, () -> {
             check(renderedSeats("uwing").isEmpty(), "Takeoff hides the ship seat stands");
             var lifted = game.vehicles().entity(id).getLocation();

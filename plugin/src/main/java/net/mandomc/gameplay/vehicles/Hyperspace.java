@@ -252,6 +252,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
         final List<VehicleModels.SeatStatus> seats;
         final double departureRise, approachHeight;
         final int landingTicks;
+        int departureCameraTick;
         final boolean desert;
         int revealStart = -1;
         final Map<UUID, java.util.concurrent.CompletableFuture<byte[]>> sceneReceipts = new HashMap<>();
@@ -406,13 +407,9 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 live.model().eject(p);
             }
             freeze(origin.getYaw());
-            for (var lens : cameras.values()) {
-                var p = lens.rider;
-                p.setGameMode(GameMode.SPECTATOR);
-                p.setSpectatorTarget(lens.camera);
-                p.playSound(p, Sound.BLOCK_BEACON_ACTIVATE, .7f, .7f);
-            }
             live.model().cinematicPose(VehicleModels.Pose.LANDED, true);
+            // Give the client a full tick to discard the former seats before spectator mode can draw them.
+            departureCameraTick = Bukkit.getCurrentTick() + 2;
         }
 
         void step() {
@@ -422,6 +419,18 @@ public final class Hyperspace implements Listener, AutoCloseable {
         }
 
         void departureStep() {
+            if (age == 0) {
+                if (Bukkit.getCurrentTick() - departureCameraTick < 0) return;
+                adjusting = true;
+                try {
+                    for (var lens : cameras.values()) {
+                        var p = lens.rider;
+                        p.setGameMode(GameMode.SPECTATOR);
+                        p.setSpectatorTarget(lens.camera);
+                        p.playSound(p, Sound.BLOCK_BEACON_ACTIVATE, .7f, .7f);
+                    }
+                } finally { adjusting = false; }
+            }
             ++age;
             if (age <= TAKEOFF) {
                 var at = departureAt(age);
@@ -659,7 +668,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
 
     @EventHandler(ignoreCancelled = true) public void holdArrival(PlayerMoveEvent e) {
         var flight = passengers.get(e.getPlayer().getUniqueId());
-        if (flight != null && flight.transferred && !flight.cameras.get(e.getPlayer().getUniqueId()).attached && !flight.adjusting
+        if (flight != null && (flight.age == 0 || flight.transferred && !flight.cameras.get(e.getPlayer().getUniqueId()).attached) && !flight.adjusting
                 && (e.hasChangedPosition() || e.hasChangedOrientation())
                 && !(e instanceof PlayerTeleportEvent)) e.setCancelled(true);
     }
