@@ -159,20 +159,32 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
         }
 
         @Override
-        public void setSeatHelpersEnabled(boolean enabled) {
-            if (enabled) {
-                suspendedSeats.forEach(ModelBone::addBoneBehavior);
-                suspendedSeats.clear();
-            } else {
-                // Flush existing mounts before the first spectator frame. The normal renderer diff runs later.
-                active.getBehaviorRenderer(BoneBehaviorTypes.MOUNT)
-                        .ifPresent(renderer -> renderer.destroy(ModelEngineAPI.getNMSHandler().getGlobalParsers()));
-                // ModelEngine's mount renderer creates a virtual armor stand for each mount behavior.
-                // Keep the animated bones in place so their transforms and the visible hull still update.
-                for (var bone : active.getBones().values()) {
-                    bone.removeBoneBehavior(BoneBehaviorTypes.MOUNT).ifPresent(seat -> suspendedSeats.put(bone, seat));
-                }
+        public void beginCinematic(float heading) {
+            // A freshly created destination model can still face south even when its vehicle spawned facing north.
+            entity.setBodyYaw(heading);
+            var modeled = active.getModeledEntity();
+            modeled.setYBodyRotImmediately(heading);
+            modeled.setYHeadRotImmediately(heading);
+            active.setModelRotationLocked(true);
+            active.setLockedYBodyRot(heading);
+            active.setLockedYHeadRot(heading);
+            active.setLockedXHeadRot(0);
+            // Flush existing mounts before the spectator switch. Their renderer normally runs later.
+            active.getBehaviorRenderer(BoneBehaviorTypes.MOUNT)
+                    .ifPresent(renderer -> renderer.destroy(ModelEngineAPI.getNMSHandler().getGlobalParsers()));
+            for (var bone : active.getBones().values()) {
+                bone.removeBoneBehavior(BoneBehaviorTypes.MOUNT).ifPresent(seat -> suspendedSeats.put(bone, seat));
             }
+        }
+
+        @Override
+        public void endCinematic() {
+            if (suspendedSeats.isEmpty()) return;
+            entity.setBodyYaw(active.getLockedYBodyRot());
+            active.getModeledEntity().setYBodyRotImmediately(active.getLockedYBodyRot());
+            active.setModelRotationLocked(false);
+            suspendedSeats.forEach(ModelBone::addBoneBehavior);
+            suspendedSeats.clear();
         }
 
         @Override

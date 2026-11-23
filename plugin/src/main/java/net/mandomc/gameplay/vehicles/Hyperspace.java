@@ -354,9 +354,9 @@ public final class Hyperspace implements Listener, AutoCloseable {
             if (tunnel != null) { tunnel.close(); tunnel = null; }
         }
 
-        void freeze() {
+        void freeze(float heading) {
             var live = vehicles.active(ship.id);
-            live.model().setSeatHelpersEnabled(false);
+            live.model().beginCinematic(heading);
             var e = live.entity();
             e.setGravity(false); e.setAI(false); e.setVelocity(new Vector());
         }
@@ -377,7 +377,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 passengers.put(p.getUniqueId(),this);
                 live.model().eject(p);
             }
-            freeze();
+            freeze(origin.getYaw());
             for (var lens : cameras.values()) {
                 var p = lens.rider;
                 p.setGameMode(GameMode.SPECTATOR);
@@ -525,7 +525,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
             try {
                 openTunnel(orbit, true);
                 vehicles.moveScene(ship, orbit);
-                freeze();
+                freeze(orbit.getYaw());
                 vehicles.active(ship.id).model().cinematicPose(VehicleModels.Pose.FLYING, true);
                 for (var lens : cameras.values()) {
                     var eye = lens.seatEye(orbit);
@@ -569,7 +569,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 f.closeTunnel();
                 var live = vehicles.active(f.ship.id);
                 if (live != null) {
-                    live.model().setSeatHelpersEnabled(true);
+                    live.model().endCinematic();
                     live.entity().setAI(true);
                     live.entity().setGravity(true);
                 }

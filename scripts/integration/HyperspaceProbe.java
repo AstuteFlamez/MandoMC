@@ -90,6 +90,11 @@ public final class HyperspaceProbe extends JavaPlugin {
                 else Bukkit.shutdown();
             });
         } else {
+            if (pilot.getWorld() == pad.getWorld() && pilot.getSpectatorTarget() != null) {
+                var active = com.ticxo.modelengine.api.ModelEngineAPI.getModeledEntity(game.vehicles().entity(id))
+                        .getModel(clientShip()).orElseThrow();
+                check(Math.abs(Location.normalizeYaw(active.getYBodyRot()-pad.getYaw())) < .1, "Arrival hull follows the cockpit heading");
+            }
             check(elapsed < 1100 && pilot.isOnline(), "Vanilla arrival timed out");
             later(10, () -> pollTouchdown(pilot, elapsed+10));
         }
