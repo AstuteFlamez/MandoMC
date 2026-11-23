@@ -72,32 +72,36 @@ public final class HyperspaceProbe extends JavaPlugin {
                 getLogger().info("Departure seat entities " + renderedSeats(clientShip()));
                 jump();
                 check(pilot.getGameMode() == GameMode.SPECTATOR, "Vanilla departure");
-                if (pad.getWorld().getKey().getKey().equals("tatooine_review")) watchDesertEntry(pilot);
+                if (pad.getWorld().getKey().getKey().equals("tatooine_review")) observePass(pilot);
                 pollTouchdown(pilot, 0);
             });
         });
     }
 
-    private boolean sawDesertGlobe, sawOpaqueHaze, sawDesertReveal;
+    private boolean sawOrbitalSky, sawDesertTerrainReveal;
 
-    void watchDesertEntry(Player pilot) {
+    void observePass(Player pilot) {
         if (pilot.getGameMode() != GameMode.SPECTATOR) return;
-        if (pilot.getWorld() == pad.getWorld()) {
-            var scene = spacePanels(game.vehicles().entity(id).getLocation());
-            boolean globe = scene.stream().anyMatch(display ->
-                    ((net.kyori.adventure.text.TextComponent)display.text()).content().equals("\ue002"));
-            for (var display : scene) {
-                if (!((net.kyori.adventure.text.TextComponent)display.text()).content().equals("\ue030")) continue;
-                int alpha = Byte.toUnsignedInt(display.getTextOpacity());
-                sawDesertGlobe |= globe && alpha == 0;
-                if (!globe && !sawOpaqueHaze) {
-                    check(alpha == 255, "Opaque dust covers the first frame without the orbital set");
-                    sawOpaqueHaze = true;
+        if (pilot.getWorld() == pad.getWorld() && pilot.getSpectatorTarget() != null) {
+            var ship = game.vehicles().entity(id).getLocation();
+            var displays = spacePanels(ship);
+            var planet = displays.stream().filter(panel -> ((net.kyori.adventure.text.TextComponent)panel.text())
+                    .content().equals("\ue002")).findFirst();
+            var sky = displays.stream().filter(panel -> ((net.kyori.adventure.text.TextComponent)panel.text())
+                    .content().equals("\ue020")).findFirst();
+            if (planet.isPresent() && sky.isPresent()) {
+                var panel = planet.get();
+                var forward = pad.getDirection();
+                var plane = panel.getLocation().toVector().add(forward.clone().multiply(-panel.getTransformation().getTranslation().z));
+                double distance = pilot.getSpectatorTarget().getLocation().toVector().subtract(plane).dot(forward);
+                if (distance < 0 && Byte.toUnsignedInt(panel.getTextOpacity()) > 100) sawOrbitalSky = true;
+                if (Byte.toUnsignedInt(sky.get().getTextOpacity()) < 255) {
+                    check(distance > 0, "Landing terrain stays hidden until the aft camera passes the icon");
+                    sawDesertTerrainReveal = true;
                 }
-                sawDesertReveal |= !globe && alpha > 0 && alpha < 255;
             }
         }
-        later(1, () -> watchDesertEntry(pilot));
+        later(1, () -> observePass(pilot));
     }
 
     void pollTouchdown(Player pilot, int elapsed) throws Exception {
@@ -109,7 +113,7 @@ public final class HyperspaceProbe extends JavaPlugin {
                 check(renderedSeats(clientShip()).size()==(clientShip().equals("uwing") ? 8 : 1), "Live model mounts restored");
                 check(pilot.getPlayerTimeOffset() == 1800 && !pilot.isPlayerTimeRelative(), "Restored pilot clock");
                 if (pad.getWorld().getKey().getKey().equals("tatooine_review"))
-                    check(sawDesertGlobe && sawOpaqueHaze && sawDesertReveal, "Globe, dust, then desert terrain");
+                    check(sawOrbitalSky && sawDesertTerrainReveal, "Observed the original Tatooine icon and the post-pass reveal");
                 getLogger().info("VANILLA FLIGHT LANDED " + checks + " checks");
                 if (clientShip().equals("xwing")) weaponHud(pilot);
                 else Bukkit.shutdown();

@@ -1,8 +1,8 @@
 # Resume here
 
-## Tatooine atmospheric entry (2026-11-23)
+## Tatooine orbital pass (2026-11-23)
 
-Tatooine has a dedicated orbital globe depicting desert geography. A layer of airborne dust covers the change from space to the landing world. The previous client recording showed the chart icon’s domed building enlarging on the globe. The client rehearsal now checks the order of the globe, opaque dust and terrain reveal. Next, check the approach from a U-wing passenger seat.
+The space shot uses the original Tatooine icon. The whole orbital set clears the ground and the starfield remains opaque until the U-wing and its trailing camera are beyond the icon. The landing path joins the higher shot continuously. The client probe measures camera depth against the icon plane at the terrain reveal. Next, check the approach from a passenger seat at a clan landing pad.
 
 ## U-wing spectator seats and camera motion (2026-11-23)
 

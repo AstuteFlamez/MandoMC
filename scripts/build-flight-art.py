@@ -56,56 +56,14 @@ def preserve_width(im):
     im.putpixel((im.width-1, 0), (0, 0, 0, 1))
     return im
 
-# A globe for the close approach. The chart icon depicts buildings that would be enormous from orbit.
-def desert_globe():
-    size = 256
-    radius = 124
-    source = random.Random(5941)
-    # Sample seeded low-frequency geography on spherical coordinates to curve markings around the limb.
-    geography = Image.new('F', (512, 256))
-    for grid, weight in ((6, .48), (15, .32), (38, .15), (90, .05)):
-        octave = Image.new('F', (grid*2, grid))
-        octave.putdata([source.uniform(-1, 1) for _ in range(grid*grid*2)])
-        octave = octave.resize(geography.size, Image.Resampling.BICUBIC)
-        geography.putdata([a + weight*b for a,b in zip(geography.getdata(), octave.getdata())])
-    disc = Image.new('RGBA', (size, size))
-    for y in range(size):
-        for x in range(size):
-            nx, ny = (x+.5-size/2)/radius, (size/2-y-.5)/radius
-            r = math.hypot(nx, ny)
-            if r >= 1:
-                continue
-            nz = math.sqrt(1-r*r)
-            lat, lon = math.asin(ny), math.atan2(nx, nz)
-            u = (lon/math.tau + .5)*511
-            v = (.5-lat/math.pi)*255
-            field = geography.getpixel((int(u), int(v)))
-            dust = .5 + .5*math.sin(12*lat + 3*lon + 3.3*field)
-            sun = max(0, -.58*nx + .46*ny + .67*nz)
-            light = .29 + .69*sun**.72
-            rim = (1-nz)**3 * (.25 + .75*sun)
-            tone = 34*field + 13*dust
-            rgb = [round(min(255,(base+tone)*light + rim*glow)) for base,glow in
-                   ((229,68),(164,79),(103,97))]
-            disc.putpixel((x,y), (*rgb,round(255*min(1,(1-r)*radius))))
-    return preserve_width(disc)
-
-desert_globe().save(DEST/'tatooine.png')
-# A soft, horizonless layer covers the orbital set while the destination sky and terrain are revealed.
-haze = Image.new('RGB',(256,256))
-for y in range(haze.height):
-    t = y/(haze.height-1)
-    haze.paste(tuple(round(top + (bottom-top)*t) for top,bottom in
-                    ((231,185),(195,145),(151,103))), (0,y,haze.width,y+1))
-haze.save(DEST/'desert_haze.png')
-
-im = Image.open(ROOT/'artwork/planets/mandalore-generated.png').convert('RGBA')
-clean = im.getchannel('A').point(lambda a: 255 if a > 48 else 0).getbbox()
-im = im.crop(clean)
-im.thumbnail((250,250), Image.Resampling.LANCZOS)
-disc = Image.new('RGBA',(256,256))
-disc.paste(im, ((256-im.width)//2,(256-im.height)//2))
-preserve_width(disc).save(DEST/'mandalore.png')
+for name in ('tatooine','mandalore'):
+    im = Image.open(ROOT/f'artwork/planets/{name}-generated.png').convert('RGBA')
+    clean = im.getchannel('A').point(lambda a: 255 if a > 48 else 0).getbbox()
+    im = im.crop(clean)
+    im.thumbnail((250,250), Image.Resampling.LANCZOS)
+    disc = Image.new('RGBA',(256,256))
+    disc.paste(im, ((256-im.width)//2,(256-im.height)//2))
+    preserve_width(disc).save(DEST/(name+'.png'))
 
 for layer in range(3):
     w, h = 512, 256
@@ -126,7 +84,7 @@ for layer in range(3):
 font = ASSETS / 'mandomc/font/flight.json'
 font.parent.mkdir(parents=True,exist_ok=True)
 providers = []
-entries = [(0xe002,'tatooine'),(0xe003,'mandalore'),(0xe030,'desert_haze')]
+entries = [(0xe002,'tatooine'),(0xe003,'mandalore')]
 entries += [(0xe004+i,f'streak_{i}') for i in range(3)]
 entries += [(0xe020+i,f'sky_{i}') for i in range(6)]
 for code, name in entries:

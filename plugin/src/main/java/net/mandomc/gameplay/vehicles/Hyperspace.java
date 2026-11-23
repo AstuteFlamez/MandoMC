@@ -174,6 +174,24 @@ public final class Hyperspace implements Listener, AutoCloseable {
         return pad.clone().subtract(forward(pad).multiply(36)).add(0,22,0);
     }
 
+    /** Raise the entire orbital backdrop above every terrain column it encloses, without loading chunks on the tick thread. */
+    private static double desertLift(Location anchor) {
+        var world = anchor.getWorld();
+        var center = anchor.clone().add(forward(anchor).multiply(DESERT_SKY_CENTER));
+        // A rotated 88-block cube spans at most 125 blocks on either horizontal axis.
+        int minX = center.getBlockX()-65, maxX = center.getBlockX()+65;
+        int minZ = center.getBlockZ()-65, maxZ = center.getBlockZ()+65;
+        int high = world.getMinHeight();
+        for (int cx = minX >> 4; cx <= maxX >> 4; cx++) for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
+            if (!world.isChunkLoaded(cx,cz)) return Math.max(0, world.getMaxHeight()+64-anchor.getY());
+            for (int x = Math.max(minX,cx*16); x <= Math.min(maxX,cx*16+15); x++)
+                for (int z = Math.max(minZ,cz*16); z <= Math.min(maxZ,cz*16+15); z++)
+                    high = Math.max(high,world.getHighestBlockYAt(x,z,HeightMap.WORLD_SURFACE));
+        }
+        // The cube center is 12 blocks below the anchor and its floor is another 44 below that.
+        return Math.max(0, high+64-anchor.getY());
+    }
+
     /** Check sky, animated wing clearance and approach; the center must have a dry, supporting surface. */
     public static boolean clear(Location pad) {
         var world = pad.getWorld();
@@ -232,7 +250,10 @@ public final class Hyperspace implements Listener, AutoCloseable {
         final String route;
         final Location origin, pad, entry, orbit, departure;
         final List<VehicleModels.SeatStatus> seats;
-        final double departureRise;
+        final double departureRise, approachHeight;
+        final int landingTicks;
+        final boolean desert;
+        int revealStart = -1;
         final Map<UUID, java.util.concurrent.CompletableFuture<byte[]>> sceneReceipts = new HashMap<>();
         final NamespacedKey sceneKey = new NamespacedKey(plugin, "flight_scene/" + UUID.randomUUID());
         final Map<UUID, RiderCamera> cameras = new LinkedHashMap<>();
@@ -307,8 +328,15 @@ public final class Hyperspace implements Listener, AutoCloseable {
 
         Flight(Record ship, Player pilot, String route, Location origin, Location pad, List<VehicleModels.SeatStatus> seats) {
             this.ship = ship; this.pilot = pilot; this.route = route; this.origin = origin; this.pad = pad;
-            this.entry = approach(pad);
-            this.orbit = entry.clone().subtract(forward(pad).multiply(32)).add(0,32,0);
+            desert = pad.getWorld().getKey().toString().equals(config.getString("ports.tatooine.world"));
+            var lowEntry = approach(pad);
+            var start = lowEntry.clone().subtract(forward(pad).multiply(desert ? DESERT_PASS : 32)).add(0,32,0);
+            double lift = desert ? desertLift(start) : 0;
+            entry = lowEntry.add(0,lift,0);
+            orbit = start.add(0,lift,0);
+            approachHeight = entry.getY()-pad.getY();
+            // Bound descent speed even if an unloaded or built-up landing area needs a high orbital set.
+            landingTicks = Math.max(LANDING,(int)Math.ceil(1.875*approachHeight/3));
             this.fare = fares.get(ship.type);
             this.departureRise = Math.clamp(origin.getWorld().getMaxHeight() - origin.getY() - 10, 0, 48);
             this.departure = departureAt(TAKEOFF);
@@ -331,7 +359,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
 
         Location aft(Location at) {
             var h = forward(at);
-            var camera = at.clone().subtract(h.clone().multiply(24)).add(5*h.getZ(), 6, -5*h.getX());
+            var camera = at.clone().subtract(h.clone().multiply(CHASE_DISTANCE)).add(5*h.getZ(), 6, -5*h.getX());
             camera.setDirection(at.toVector().add(h.multiply(8)).add(new Vector(0,2.3,0)).subtract(camera.toVector()));
             return camera;
         }
@@ -455,8 +483,16 @@ public final class Hyperspace implements Listener, AutoCloseable {
             ++cruiseTicks;
             int approachTick = cruiseTicks - PLANET;
             double advance = ramp(approachTick,0,APPROACH);
-            if (approachTick == APPROACH-REVEAL) cameras.values().forEach(RiderCamera::restoreSky);
-            tunnel.arrivalFrame(age + wait + cruiseTicks, 1-ramp(cruiseTicks,CRUISE,BRAKE), approachTick, advance, cameras.get(pilot.getUniqueId()).camera.getLocation());
+            if (revealStart < 0 && approachTick >= APPROACH-REVEAL) {
+                // The aft camera is behind the whole ship. Give its client interpolation time to clear the disc too.
+                double aftDepth = DESERT_PASS * ramp(approachTick-CAMERA_BLEND,0,APPROACH) - CHASE_DISTANCE;
+                if (!desert || aftDepth > FlightPath.planetDistance(advance) + 2) {
+                    revealStart = approachTick;
+                    cameras.values().forEach(RiderCamera::restoreSky);
+                }
+            }
+            double veil = revealStart < 0 ? 0 : ramp(approachTick,revealStart,REVEAL);
+            tunnel.frame(age + wait + cruiseTicks, 1-veil, 1-ramp(cruiseTicks,CRUISE,BRAKE), advance, veil, false);
             if (approachTick <= 0) return;
             var at = blend(orbit, entry, advance);
             vehicles.moveScene(ship, at);
@@ -478,19 +514,19 @@ public final class Hyperspace implements Listener, AutoCloseable {
         }
 
         Location landingAt(double remaining) {
-            return pad.clone().subtract(forward(pad).multiply(36*remaining*remaining)).add(0,22*remaining,0);
+            return pad.clone().subtract(forward(pad).multiply(36*remaining*remaining)).add(0,approachHeight*remaining,0);
         }
 
         void landingStep() {
             ++arrival;
-            if (arrival <= LANDING) vehicles.moveScene(ship, landingAt(1-ramp(arrival,0,LANDING)));
+            if (arrival <= landingTicks) vehicles.moveScene(ship, landingAt(1-ramp(arrival,0,landingTicks)));
             int sample = arrival + CAMERA_LEAD;
-            double remaining = 1-ramp(sample,0,LANDING);
+            double remaining = 1-ramp(sample,0,landingTicks);
             var cameraAt = landingAt(remaining);
             var chase = blend(aft(cameraAt),view(cameraAt,ease(remaining*2)),ramp(sample,0,36));
-            double intoSeat = ramp(sample,LANDING-12,HANDOFF+12-CAMERA_BLEND);
+            double intoSeat = ramp(sample,landingTicks-12,HANDOFF+12-CAMERA_BLEND);
             for (var lens : cameras.values()) lens.move(blend(chase,lens.seatEye(cameraAt),intoSeat));
-            if (arrival == LANDING+HANDOFF) {
+            if (arrival == landingTicks+HANDOFF) {
                 validatePad();
                 vehicles.checkpoint(ship, pad, fare);
                 committed = true;

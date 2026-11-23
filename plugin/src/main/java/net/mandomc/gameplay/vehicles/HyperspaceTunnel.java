@@ -24,8 +24,6 @@ final class HyperspaceTunnel implements AutoCloseable {
     private final Location anchor;
     private int skyShade = -1;
     private final boolean arriving;
-    private final TextDisplay haze;
-    private static final int DUST_START = 40, DUST_OPAQUE = 59, DUST_REVEAL = 66;
 
     HyperspaceTunnel(Plugin plugin, Location anchor, List<Player> viewers, String planetId, boolean arriving,
                      int clock, double skyOpacity, double warp) {
@@ -33,7 +31,8 @@ final class HyperspaceTunnel implements AutoCloseable {
         this.arriving = arriving;
 
         try {
-            var center = arriving ? anchor.clone().add(anchor.getDirection().multiply(13)).subtract(0,12,0) : anchor;
+            int ahead = planetId.equals("tatooine") ? FlightPath.DESERT_SKY_CENTER : 13;
+            var center = arriving ? anchor.clone().add(anchor.getDirection().multiply(ahead)).subtract(0,12,0) : anchor;
             for (int i = 0; i < sky.length; i++) {
                 sky[i] = panel(plugin, viewers, center, String.valueOf((char)(0xe020+i)));
                 sky[i].setRotation(anchor.getYaw() + 180 + (i < 4 ? -90*i : 0), i == 4 ? 90 : i == 5 ? -90 : 0);
@@ -41,13 +40,6 @@ final class HyperspaceTunnel implements AutoCloseable {
             }
             for (int i = 0; i < trails.length; i++) trails[i] = panel(plugin, viewers, anchor.clone().add(0,2,0), wide(0xe004+i));
             planet = arriving ? panel(plugin, viewers, anchor.clone().add(0,2,0), planetId.equals("tatooine") ? "\ue002" : "\ue003") : null;
-            haze = arriving && planetId.equals("tatooine") ? panel(plugin, viewers, anchor, "\ue030") : null;
-            if (haze != null) {
-                // The mask must blend over the orbital display layers without writing their depth.
-                haze.setSeeThrough(true);
-                haze.setTeleportDuration(2);
-                place(haze, 0, 0, 12, 0);
-            }
             frame(clock, skyOpacity, warp, 0, 0, true);
         } catch (RuntimeException failure) {
             close();
@@ -124,31 +116,7 @@ final class HyperspaceTunnel implements AutoCloseable {
         if (initial || clock % STEP == 0) {
             // The globe crosses the ship's nose close to atmospheric entry.
             double size = .7 + 25 * approach * approach;
-            place(planet, 32 - 4 * approach, -32 * approach + 1, size, initial ? 0 : STEP);
-        }
-    }
-
-    void arrivalFrame(int clock, double warp, int tick, double advance, Location eye) {
-        if (haze == null) {
-            double veil = FlightPath.ramp(tick, FlightPath.APPROACH-FlightPath.REVEAL, FlightPath.REVEAL);
-            frame(clock, 1-veil, warp, advance, veil, false);
-            return;
-        }
-        if (tick >= DUST_START-2) {
-            // Keep the quad inside the camera near field. Distant corners would take on the world fog color.
-            var mask = eye.clone().add(eye.getDirection().multiply(7));
-            mask.setYaw(eye.getYaw()+180);
-            mask.setPitch(-eye.getPitch());
-            haze.teleport(mask);
-        }
-        if (tick <= DUST_OPAQUE) {
-            frame(clock, 1, warp, advance, 0, false);
-            opacity(haze, FlightPath.ramp(tick, DUST_START, DUST_OPAQUE-DUST_START));
-        } else if (tick == DUST_OPAQUE + 1) {
-            // A fully opaque frame separates the globe from the landing terrain, including the daylight change.
-            for (var display : entities) if (display != haze) display.remove();
-        } else if (tick >= DUST_REVEAL) {
-            opacity(haze, 1-FlightPath.ramp(tick, DUST_REVEAL, FlightPath.APPROACH-DUST_REVEAL));
+            place(planet, FlightPath.planetDistance(approach), -32 * approach + 1, size, initial ? 0 : STEP);
         }
     }
 
