@@ -17,3 +17,7 @@ During this playtest an administrator or console can fuel an online owner's depl
 - `/vehiclefuel <owner> set 0` empties the tank for testing.
 
 The permission is `mandomc.admin.vehiclefuel` and defaults to operators. The physical supply station and coaxium are deferred.
+
+### Checking the planet zoom
+
+Run `python scripts/diagnose-planet-growth.py flight.mp4 tatooine --start 10 --end 12 --csv widths.csv` with OpenCV and NumPy installed. Use the destination planet and the actual exterior approach times in the recording. The diagnostic matches landmarks on the original artwork, including when the ship covers the center or the rim leaves the screen. It measures the projected width and reports changes between consecutive frames with shared landmarks, normalized to 60 fps. The CSV includes match counts so gaps in coverage are visible.

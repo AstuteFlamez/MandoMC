@@ -467,7 +467,8 @@ public final class Hyperspace implements Listener, AutoCloseable {
             int approachTick = cruiseTicks - PLANET;
             double advance = ramp(approachTick,0,APPROACH);
             double veil = ramp(approachTick,APPROACH-REVEAL,REVEAL);
-            tunnel.frame(age + wait + cruiseTicks, 1, 1-ramp(cruiseTicks,CRUISE,BRAKE), advance, ramp(approachTick,0,PLANET_FADE_IN) * (1-veil), false);
+            double planetAlpha = ramp(approachTick, 0, PLANET_FADE_IN) * (1 - veil);
+            tunnel.frame(age + wait + cruiseTicks, 1, 1-ramp(cruiseTicks,CRUISE,BRAKE), approachTick, planetAlpha, false);
             if (approachTick <= 0) return;
             var at = blend(orbit, entry, advance);
             vehicles.moveScene(ship, at);

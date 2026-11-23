@@ -85,6 +85,8 @@ public final class HyperspaceProbe extends JavaPlugin {
     }
 
     private boolean sawPlanetFade, sawTerrainReveal;
+    private float previousPlanetScale;
+    private int previousBlendTicks;
     void observePlanetPass(Player pilot) {
         if (pilot.getGameMode() != GameMode.SPECTATOR) return;
         if (pilot.getWorld() == pad.getWorld()) {
@@ -105,6 +107,14 @@ public final class HyperspaceProbe extends JavaPlugin {
                         "Destination terrain stays behind six opaque sky faces while the original icon is on screen");
                 var panel = planet.get();
                 int opacity = Byte.toUnsignedInt(panel.getTextOpacity());
+                float scale = panel.getTransformation().getScale().x();
+                int blendTicks = panel.getInterpolationDuration();
+                if (previousBlendTicks > 0 && blendTicks == 0)
+                    check(previousPlanetScale == scale, "Ending the zoom preserves its last target size");
+                if (opacity > 0 && opacity < 255 && previousPlanetScale > 0)
+                    check(previousPlanetScale == scale, "Opacity updates keep the planet at the same physical size");
+                previousPlanetScale = scale;
+                previousBlendTicks = blendTicks;
                 if (opacity > 0 && opacity < 255)
                     check(panel.getInterpolationDuration() == 0, "Planet opacity fades without signed-byte interpolation");
                 var depth = ship.toVector().subtract(panel.getLocation().toVector()).dot(pad.getDirection());

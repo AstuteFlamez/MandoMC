@@ -19,6 +19,7 @@ final class HyperspaceTunnel implements AutoCloseable {
     private static final Key FONT = Key.key("mandomc:flight");
     private static final Display.Brightness FULL_BRIGHT = new Display.Brightness(15, 15);
     private static final int LAYERS = 3, STEP = 4, PERIOD = 48;
+    private static final int PLANET_KEYFRAME_TICKS = 16;
     private final List<Display> entities = new ArrayList<>();
     private final TextDisplay[] sky = new TextDisplay[6];
     private final TextDisplay planet;
@@ -114,7 +115,7 @@ final class HyperspaceTunnel implements AutoCloseable {
         if (e.getTextOpacity() != value) e.setTextOpacity(value);
     }
 
-    void frame(int clock, double skyOpacity, double warp, double approach, double planetAlpha, boolean initial) {
+    void frame(int clock, double skyOpacity, double warp, int approachTick, double planetAlpha, boolean initial) {
         // The scene moves toward a fixed destination disc. The three perspective layers wrap at zero opacity.
         int shade = (int)Math.round(12*warp);
         for (int i = 0; i < sky.length; i++) {
@@ -145,12 +146,21 @@ final class HyperspaceTunnel implements AutoCloseable {
         }
         if (!arriving) return;
         opacity(planet, planetAlpha);
-        if (!initial && planetAlpha == 0) return;
-        boolean interpolate = !initial && planetAlpha == 1;
-        if (!interpolate || clock % STEP == 0) {
-            // The globe crosses the ship's nose close to atmospheric entry.
-            double size = 1.8 + 24 * approach * approach;
-            place(planet, 32 - 4 * approach, -32 * approach + 1, size, interpolate ? STEP : 0);
+        int start = FlightPath.PLANET_FADE_IN;
+        int end = FlightPath.APPROACH - FlightPath.REVEAL;
+        // Opacity and matrix share a client interpolation clock. Keep a fixed pose during
+        // each fade. The moving camera still closes on the full-sized disc during the pass.
+        if (initial) {
+            place(planet, 32, 1, 1.8, 0);
+        } else if (approachTick == end) {
+            planet.setInterpolationDuration(0);
+        } else if (approachTick >= start && approachTick < end && (approachTick - start) % PLANET_KEYFRAME_TICKS == 0) {
+            // Sample the authored curve at the next endpoint. Let the client finish each
+            // blend one tick before retargeting so it cannot rewind an unfinished blend.
+            int span = Math.min(PLANET_KEYFRAME_TICKS, end - approachTick);
+            double progress = FlightPath.ramp(approachTick + span, 0, FlightPath.APPROACH);
+            place(planet, 32 - 4 * progress, 1 - 32 * progress, 1.8 + 24 * progress * progress,
+                    Math.max(1, span - 1));
         }
     }
 
