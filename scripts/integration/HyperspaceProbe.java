@@ -78,13 +78,47 @@ public final class HyperspaceProbe extends JavaPlugin {
             later(24, () -> {
                 checkParked("xwing", pilot, pad);
                 getLogger().info("VANILLA FLIGHT LANDED " + checks + " checks");
-                later(20, Bukkit::shutdown);
+                weaponHud(pilot);
             });
         } else {
             check(elapsed < 1100 && pilot.isOnline(), "Vanilla arrival timed out");
             later(10, () -> pollTouchdown(pilot, elapsed+10));
         }
     }
+    void weaponHud(Player pilot) throws Exception {
+        var inventory = pilot.getInventory();
+        inventory.clear();
+        check(!game.vehicleCannons().fire(pilot), "Empty X-wing reports missing torpedoes");
+        later(55, () -> {
+            var torpedoes = game.items().create("proton_torpedo");
+            torpedoes.setAmount(8);
+            inventory.setItem(8, torpedoes);
+            check(game.vehicleCannons().fire(pilot), "Loaded X-wing fires a volley");
+            check(!game.vehicleCannons().fire(pilot), "Second trigger reports cannon recharge");
+        });
+        later(110, () -> {
+            var loader = Bukkit.getPluginManager().getPlugin("WeaponMechanics").getClass().getClassLoader();
+            var api = Class.forName("me.deecaad.weaponmechanics.WeaponMechanicsAPI", true, loader);
+            var tags = Class.forName("me.deecaad.weaponmechanics.utils.CustomTag", true, loader);
+            var blaster = game.items().create("e11");
+            tags.getMethod("setInteger", org.bukkit.inventory.ItemStack.class, int.class)
+                    .invoke(tags.getField("AMMO_LEFT").get(null), blaster, 0);
+            inventory.setItemInMainHand(blaster);
+            var cells = game.items().create("standard_plasma_cells");
+            cells.setAmount(64);
+            inventory.setItem(7, cells);
+            check((boolean)api.getMethod("tryReload", org.bukkit.entity.LivingEntity.class).invoke(null, pilot),
+                    "Mounted E-11 starts a WeaponMechanics reload");
+            later(120, () -> {
+                check(!(boolean)api.getMethod("isReloading", org.bukkit.entity.LivingEntity.class).invoke(null, pilot),
+                        "Mounted E-11 finishes reloading");
+                inventory.setItemInMainHand(null);
+                getLogger().info("VANILLA FLIGHT HUD PASSED " + checks + " checks");
+                later(60, Bukkit::shutdown);
+            });
+        });
+    }
+
     void checkParked(String type, Player pilot, Location floor) {
         var base = game.vehicles().entity(id);
         var active = com.ticxo.modelengine.api.ModelEngineAPI.getModeledEntity(base).getModel(type).orElseThrow();
@@ -187,8 +221,15 @@ public final class HyperspaceProbe extends JavaPlugin {
         id=game.vehicles().deploy(pilot,game.items().create("uwing"),origin);
         check(id!=null,"Placed U-wing in wilderness");
         check(game.vehicles().mount(pilot,id,true),"Seated pilot");
-        check(game.vehicles().mount(crew.get(1),id,VehicleModels.Seat.GUNNER),"Seated gunner");
-        for (int i=2;i<8;i++) check(game.vehicles().mount(crew.get(i),id,VehicleModels.Seat.PASSENGER),"Passenger "+i);
+        int[] cabin = {14, 19, 20, 21, 23, 24, 25};
+        for (int i = 1; i < crew.size(); i++) {
+            Player rider = crew.get(i);
+            game.vehicles().interactWith(rider, game.vehicles().entity(id));
+            check(rider.getOpenInventory().getTopInventory().getSize() == 45, "U-wing has five rows");
+            click(rider, cabin[i - 1]);
+            String seat = i == 1 ? "seatone" : "passenger_" + (i - 1);
+            check(rider.getUniqueId().equals(seats().get(seat)), "U-wing click boards " + seat);
+        }
         assignments=seats();
         check(assignments.size()==8,"All eight unique seats mapped");
         Bukkit.getPluginCommand("vehiclefuel").execute(crew.get(1),"vehiclefuel",new String[]{pilot.getName(),"set","0"});
@@ -241,15 +282,30 @@ public final class HyperspaceProbe extends JavaPlugin {
                     "Empty top and bottom pane at column " + column);
     }
     void command(String args){Bukkit.dispatchCommand(Bukkit.getConsoleSender(),"vehiclefuel "+crew.getFirst().getName()+" "+args);}
-    void click(int slot) {
-        Player p=crew.getFirst();
+    void click(int slot) { click(crew.getFirst(), slot); }
+    void click(Player p, int slot) {
         var e=new InventoryClickEvent(p.getOpenInventory(),InventoryType.SlotType.CONTAINER,slot,ClickType.LEFT,InventoryAction.PICKUP_ALL);
         Bukkit.getPluginManager().callEvent(e);
     }
     void jump() {
         Bukkit.getPluginCommand("vehicle").execute(crew.getFirst(),"vehicle",new String[]{"menu"});
-        borders(crew.getFirst().getOpenInventory().getTopInventory());
-        click(23);
+        var seats = crew.getFirst().getOpenInventory().getTopInventory();
+        borders(seats);
+        if (seats.getSize() == 45) {
+            var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+            int[] slots = {12, 14, 19, 20, 21, 23, 24, 25};
+            for (int i = 0; i < slots.length; i++) {
+                var head = seats.getItem(slots[i]);
+                check(head.getType() == Material.PLAYER_HEAD, "U-wing seat at " + slots[i]);
+                var label = plain.serialize(head.getItemMeta().displayName());
+                check(label.contains(crew.get(i).getName()), "U-wing seat occupant at " + slots[i]);
+                if (i >= 2) check(label.contains("Passenger seat " + (i - 1)), "Numbered cabin seat");
+            }
+            check(seats.getItem(22).getType() == Material.GRAY_STAINED_GLASS_PANE
+                    && seats.getItem(30).getType() == Material.ECHO_SHARD
+                    && seats.getItem(32).getType() == Material.COMPASS, "U-wing aisle and lower controls");
+        }
+        click(seats.getSize() == 45 ? 32 : 23);
         var map = crew.getFirst().getOpenInventory().getTopInventory();
         borders(map);
         check(map.getSize() == 54 && map.getItem(22).getType() == Material.ECHO_SHARD
@@ -294,7 +350,7 @@ public final class HyperspaceProbe extends JavaPlugin {
         check(storedFuel()==110,"Single per-ship charge");
         check(assignments.equals(seats()),"Exact gunner, pilot and passenger seats restored");
         Bukkit.getPluginCommand("vehicle").execute(crew.getFirst(),"vehicle",new String[]{"menu"});
-        click(23);click(43);
+        click(32);click(43);
         later(122,()->{
             check(crew.getFirst().getWorld()==origin.getWorld(),"Return departs Mandalore");
             var obstacle = origin.clone().add(0, 4, 0).getBlock();

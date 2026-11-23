@@ -7,6 +7,7 @@ import net.mandomc.gameplay.combat.CombatService;
 import net.mandomc.gameplay.items.ItemCatalog;
 import net.mandomc.gameplay.ui.MenuItems;
 import net.mandomc.integrations.regions.VehicleProtection;
+import net.mandomc.integrations.paper.VehicleHudPackets;
 
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
@@ -80,6 +81,13 @@ public final class VehicleService implements Listener, AutoCloseable {
     private final int speederCapacity, shipCapacity;
     private final double blocksPerUnit;
     private int sampleTicks;
+    private final VehicleHud riderHud = new VehicleHud();
+    private final VehicleHudPackets hudPackets;
+
+    void weaponNotice(Player rider, net.kyori.adventure.text.Component message) {
+        riderHud.notice(rider.getUniqueId(), System.nanoTime());
+        rider.sendActionBar(message);
+    }
 
     public Hyperspace navigation() { return navigation; }
     int capacity(Record r) { return capacity(r.type); }
@@ -271,6 +279,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         restoreTask = Bukkit.getScheduler().runTaskLater(plugin, this::restore, 20);
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
         menuTask = Bukkit.getScheduler().runTaskTimer(plugin, this::refreshSeatMenus, 2, 2);
+        hudPackets = Bukkit.getPluginManager().isPluginEnabled("packetevents") ? new VehicleHudPackets(riderHud) : null;
     }
 
     public Set<String> types() {
@@ -1065,6 +1074,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         for (Live live : List.copyOf(active.values()))
             if (live.model.riders().contains(p)) live.model.eject(p);
         interactions.remove(p.getUniqueId());
+        riderHud.forget(p.getUniqueId());
     }
 
     @EventHandler
@@ -1159,9 +1169,11 @@ public final class VehicleService implements Listener, AutoCloseable {
             r.speed = r.sampledDistance * 4;
             r.sampledDistance = 0;
             for (Player rider : live.model.riders()) {
-                if (!net.mandomc.gameplay.tutorial.TutorialInventory.active(rider)) rider.sendActionBar(
+                if (net.mandomc.gameplay.tutorial.TutorialInventory.active(rider)
+                        || !riderHud.statsVisible(rider.getUniqueId(), System.nanoTime())) continue;
+                rider.sendActionBar(
                         navigation.hud((int)Math.ceil(r.health), (int)definitions.get(r.type).health(),
-                                r.fuel.units(), capacity(r), r.speed));
+                                r.fuel.units(), capacity(r), r.speed).insertion(VehicleHud.STATS));
             }
         }
         if (!active.isEmpty() && sampleTicks % 100 == 0) save();
@@ -1169,6 +1181,8 @@ public final class VehicleService implements Listener, AutoCloseable {
 
     private final class Seats implements InventoryHolder {
         final UUID id;
+        final boolean cabinLayout;
+        final int navigationSlot;
         final Inventory inventory;
         final Map<Integer, VehicleModels.SeatStatus> entries = new HashMap<>();
         List<VehicleModels.SeatStatus> displayed;
@@ -1176,7 +1190,10 @@ public final class VehicleService implements Listener, AutoCloseable {
 
         Seats(UUID id) {
             this.id = id;
-            inventory = Bukkit.createInventory(this, 36,
+            var type = definitions.get(active.get(id).record.type);
+            cabinLayout = type.id().equals("uwing") && type.gunners().size() == 1 && type.passengers().size() <= 6;
+            navigationSlot = cabinLayout ? 32 : 23;
+            inventory = Bukkit.createInventory(this, cabinLayout ? 45 : 36,
                     MiniMessage.miniMessage().deserialize(messages.getString("menu-title")));
             refresh();
         }
@@ -1186,9 +1203,9 @@ public final class VehicleService implements Listener, AutoCloseable {
             var seats = live == null ? List.<VehicleModels.SeatStatus>of() : live.model.seats();
             if (live != null && live.record.fuel.units() != displayedFuel) {
                 displayedFuel = live.record.fuel.units();
-                inventory.setItem(navigation.supports(live.record.type) ? 21 : 22, navigation.fuelItem(live.record));
+                inventory.setItem(navigation.supports(live.record.type) ? navigationSlot - 2 : 22, navigation.fuelItem(live.record));
                 if (navigation.supports(live.record.type))
-                    inventory.setItem(23, Hyperspace.button(Material.COMPASS, "Hyperspace", "Pilot • choose a destination"));
+                    inventory.setItem(navigationSlot, Hyperspace.button(Material.COMPASS, "Hyperspace", "Pilot • choose a destination"));
             }
             if (seats.equals(displayed)) return;
             displayed = seats;
@@ -1199,6 +1216,12 @@ public final class VehicleService implements Listener, AutoCloseable {
             for (int i = 0; i < seats.size(); i++) {
                 var seat = seats.get(i);
                 int slot = start + i * spacing;
+                int passenger = definitions.get(live.record.type).passengers().indexOf(seat.id());
+                if (cabinLayout) slot = switch (seat.role()) {
+                    case PILOT -> 12;
+                    case GUNNER -> 14;
+                    case PASSENGER -> 19 + passenger + (passenger >= 3 ? 1 : 0);
+                };
                 entries.put(slot, seat);
                 String headKey = seat.role() != VehicleModels.Seat.PILOT ? "rebel-gunner"
                         : live.record.type.equals("tiefighter") ? "tie-pilot"
@@ -1207,11 +1230,13 @@ public final class VehicleService implements Listener, AutoCloseable {
                 var meta = item.getItemMeta();
                 if (meta instanceof org.bukkit.inventory.meta.SkullMeta skull && seat.occupant() != null)
                     skull.setPlayerProfile(seat.occupant().getPlayerProfile());
+                var role = seat.occupant() == null && seat.role() != VehicleModels.Seat.PASSENGER
+                        ? net.kyori.adventure.text.Component.text(emptySeatTitles.get(headKey), net.kyori.adventure.text.format.NamedTextColor.YELLOW)
+                        : MiniMessage.miniMessage().deserialize(messages.getString(seat.role().name().toLowerCase(Locale.ROOT)));
+                if (cabinLayout && passenger >= 0) role = role.append(net.kyori.adventure.text.Component.text(" " + (passenger + 1)));
                 meta.displayName(MiniMessage.miniMessage().deserialize(
                         messages.getString(seat.occupant() == null ? "seat-open" : "seat-occupied"),
-                        Placeholder.component("role", seat.occupant() == null && seat.role() != VehicleModels.Seat.PASSENGER
-                                ? net.kyori.adventure.text.Component.text(emptySeatTitles.get(headKey), net.kyori.adventure.text.format.NamedTextColor.YELLOW)
-                                : MiniMessage.miniMessage().deserialize(messages.getString(seat.role().name().toLowerCase(Locale.ROOT)))),
+                        Placeholder.component("role", role),
                         Placeholder.unparsed("player", seat.occupant() == null ? "" : seat.occupant().getName())));
                 item.setItemMeta(meta);
                 inventory.setItem(slot, item);
@@ -1229,7 +1254,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         if (!(e.getWhoClicked() instanceof Player p)) return;
         // Re-read occupancy so a stale menu cannot board a different or already occupied seat.
         seats.refresh();
-        if (e.getRawSlot() == 23 && e.isLeftClick()) {
+        if (e.getRawSlot() == seats.navigationSlot && e.isLeftClick()) {
             var live = active.get(seats.id);
             if (live != null && navigation.supports(live.record.type)) navigation.open(p, live);
             return;
@@ -1250,6 +1275,7 @@ public final class VehicleService implements Listener, AutoCloseable {
     public void close() {
         items.categoryPresentation("vehicles", null);
         navigation.close();
+        if (hudPackets != null) hudPackets.close();
         closed = true;
         task.cancel();
         restoreTask.cancel();

@@ -243,7 +243,7 @@ public final class VehicleCannons implements Listener, AutoCloseable {
     }
 
     private void message(Player player, String key, String placeholder, String value) {
-        player.sendActionBar(MiniMessage.miniMessage().deserialize(language.getString(key), Placeholder.unparsed(placeholder, value)));
+        vehicles.weaponNotice(player, MiniMessage.miniMessage().deserialize(language.getString(key), Placeholder.unparsed(placeholder, value)));
     }
 
     private void remove(Bolt bolt) { bolts.remove(bolt); bolt.display().remove(); }
