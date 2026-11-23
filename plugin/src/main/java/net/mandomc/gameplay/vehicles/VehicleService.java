@@ -766,12 +766,14 @@ public final class VehicleService implements Listener, AutoCloseable {
         return live == null ? null : live.record.id;
     }
 
+    /** Handheld weapons can fire again as soon as the player leaves their vehicle seat. */
     public boolean mayShoot(Player player) {
-        for (Live live : active.values()) {
-            if (live.model.riders().contains(player)) return live.model.mayShoot(player)
-                    && mayUse(live.entity, player, player.getLocation());
-        }
-        return true;
+        return mountedType(player) == null;
+    }
+
+    public static boolean blocksHandheldWeapon(JavaPlugin plugin, Player player) {
+        return plugin instanceof net.mandomc.bootstrap.MandoPlugin mando
+                && mando.vehicles() != null && !mando.vehicles().mayShoot(player);
     }
 
     public boolean mount(Player p, UUID id, VehicleModels.Seat seat) {
@@ -984,11 +986,20 @@ public final class VehicleService implements Listener, AutoCloseable {
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void shootBow(EntityShootBowEvent event) {
+        if (event.getEntity() instanceof Player player && !mayShoot(player)) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void launch(org.bukkit.event.entity.ProjectileLaunchEvent event) {
         var projectile = event.getEntity();
         if (!(projectile.getShooter() instanceof Entity shooter)) return;
         Entity vehicle = combatVehicle(shooter);
         if (vehicle == null) return;
+        if (shooter instanceof Player && projectile instanceof AbstractArrow) {
+            event.setCancelled(true);
+            return;
+        }
         if (!mayUse(vehicle, shooter, projectile.getLocation())) { event.setCancelled(true); return; }
         projectile.getPersistentDataContainer().set(new NamespacedKey("mandomc", "vehicle_source"),
                 org.bukkit.persistence.PersistentDataType.STRING, identity(vehicle).toString());

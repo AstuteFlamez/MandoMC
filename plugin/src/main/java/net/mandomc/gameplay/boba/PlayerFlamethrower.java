@@ -44,7 +44,8 @@ public final class PlayerFlamethrower implements Listener, AutoCloseable {
     }
     private boolean wielding(Player p) { return BobaEquipment.FLAMETHROWER.equals(items.identify(p.getInventory().getItemInMainHand())); }
     private boolean valid(Player p) {
-        return !closed&&p.isOnline()&&!p.isDead()&&p.getGameMode()!=GameMode.SPECTATOR&&allowed.test(p.getLocation());
+        return !closed&&p.isOnline()&&!p.isDead()&&p.getGameMode()!=GameMode.SPECTATOR
+                && !net.mandomc.gameplay.vehicles.VehicleService.blocksHandheldWeapon(plugin, p) && allowed.test(p.getLocation());
     }
     public boolean activate(Player player) {
         if(!valid(player)||!wielding(player)) { message.accept(player,"flame-denied");return false; }

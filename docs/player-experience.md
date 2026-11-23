@@ -51,7 +51,7 @@ Clans naming is accepted; clan integration is deferred. Travel beyond the implem
 ## Vehicle baseline
 Aircraft carry players in the first integrated playtest; recovered built-in cannons use their configured ammunition. Speeders, aircraft, blasters and ammunition are part of the current all-equipment crafting direction. Preserve stable item identities and existing ownership as recipes land; do not add an initial purchase phase.
 
-Only the player who placed a vehicle can pilot it. Membership in the same group does not grant pilot access. Anyone, including an opposing player, may use an available passenger seat. The U-wing currently has one open-access gunner seat; it is the only role allowed to fire held blasters. Its actual passenger seats will be added later. Pilots and passengers cannot fire held blasters, and menus hide seat roles absent from the vehicle.
+Only the player who placed a vehicle can pilot it. Membership in the same group does not grant pilot access. Anyone, including an opposing player, may use an available passenger seat. The U-wing has one gunner and six passenger seats. Every rider stows personal ranged weapons while aboard. The pilot and gunner can operate the vehicle’s built-in cannons.
 
 Outside protected areas, enemies may destroy vehicles but cannot steal them by taking the pilot seat. Destruction permanently removes the vehicle; the player must obtain another. The placing player can pack a vehicle back into an inventory item only when it is stationary, empty and out of combat. Packing must not repair or duplicate it for free. Damage permission, piloting and other seat access are separate rules; do not infer one from another.
 

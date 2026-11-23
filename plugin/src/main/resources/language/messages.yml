@@ -142,7 +142,7 @@ vehicles:
   pilot: '<yellow>Pilot seat (placer only)'
   passenger: '<yellow>Passenger seat'
   gunner: '<yellow>Gunner seat'
-  gunner-controls: '<yellow>Use your weapon to fire. Sneak to exit.'
+  gunner-controls: '<yellow>Gunner seated. Sneak to exit.'
   passenger-controls: '<yellow>Sneak to exit. Weapons cannot be fired from this seat.'
   owner-only: '<red>Only the player who placed this vehicle can pilot or pack it.'
   occupied: '<red>That seat is unavailable.'

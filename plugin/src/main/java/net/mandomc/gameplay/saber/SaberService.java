@@ -287,6 +287,7 @@ public final class SaberService implements Listener {
         return plugin instanceof net.mandomc.bootstrap.MandoPlugin mando && mando.tutorial() != null && mando.tutorial().saberPractice(player);
     }
     public boolean launch(Player p) {
+        if (net.mandomc.gameplay.vehicles.VehicleService.blocksHandheldWeapon(plugin, p)) return false;
         if(!isSaber(p.getInventory().getItemInMainHand())||busy(p)) return false;
         if(!allowed(p.getLocation())) {message(p,"safe-zone");return false;}
         if(!training(p)&&!net.mandomc.gameplay.admin.StaffMode.active(p)&&!guard(p).canThrow(tick, settings, consumption(p.getInventory().getItemInMainHand()))) {message(p,"tired-throw");return false;}

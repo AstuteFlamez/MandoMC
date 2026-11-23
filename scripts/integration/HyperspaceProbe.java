@@ -230,6 +230,8 @@ public final class HyperspaceProbe extends JavaPlugin {
             String seat = i == 1 ? "seatone" : "passenger_" + (i - 1);
             check(rider.getUniqueId().equals(seats().get(seat)), "U-wing click boards " + seat);
         }
+        for (Player rider : crew) check(!handheldAllowed(rider), "Mounted blaster blocked for " + rider.getName());
+        check(handheldAllowed(newcomer), "Dismounted blaster retains normal access");
         assignments=seats();
         check(assignments.size()==8,"All eight unique seats mapped");
         Bukkit.getPluginCommand("vehiclefuel").execute(crew.get(1),"vehiclefuel",new String[]{pilot.getName(),"set","0"});
@@ -242,6 +244,17 @@ public final class HyperspaceProbe extends JavaPlugin {
             flyCrew(pilot);
         });
     }
+    private boolean handheldAllowed(Player rider) throws Exception {
+        var loader = Bukkit.getPluginManager().getPlugin("WeaponMechanics").getClass().getClassLoader();
+        var type = Class.forName("me.deecaad.weaponmechanics.weapon.weaponevents.WeaponPreShootEvent", true, loader);
+        var event = (org.bukkit.event.Event) type.getConstructors()[0].newInstance("E11",
+                game.items().create("e11"), rider, org.bukkit.inventory.EquipmentSlot.HAND);
+        for (var listener : event.getHandlers().getRegisteredListeners()) {
+            if (listener.getListener() instanceof net.mandomc.integrations.weapons.VehicleWeapons) listener.callEvent(event);
+        }
+        return !((org.bukkit.event.Cancellable)event).isCancelled();
+    }
+
     void flyCrew(Player pilot) throws Exception {
         jump();
         check(pilot.getGameMode()==GameMode.SPECTATOR,"Departure camera engaged");

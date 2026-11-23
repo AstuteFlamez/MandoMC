@@ -73,6 +73,7 @@ public final class BosskDioxis implements Listener, AutoCloseable {
         start.getWorld().playSound(start,Sound.ENTITY_FIREWORK_ROCKET_LAUNCH,0.65f,0.55f);return true;
     }
     public boolean launchPlayer(Player player) {
+        if (net.mandomc.gameplay.vehicles.VehicleService.blocksHandheldWeapon(plugin, player)) return false;
         int now=Bukkit.getCurrentTick();
         if(player.isDead()||player.getGameMode()!=GameMode.SURVIVAL&&player.getGameMode()!=GameMode.ADVENTURE&&player.getGameMode()!=GameMode.CREATIVE
                 ||now<playerCooldowns.getOrDefault(player.getUniqueId(),0)||!allowed.test(player.getLocation()))return false;
