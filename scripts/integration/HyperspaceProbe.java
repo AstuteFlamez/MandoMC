@@ -72,9 +72,32 @@ public final class HyperspaceProbe extends JavaPlugin {
                 getLogger().info("Departure seat entities " + renderedSeats(clientShip()));
                 jump();
                 check(pilot.getGameMode() == GameMode.SPECTATOR, "Vanilla departure");
+                if (pad.getWorld().getKey().getKey().equals("tatooine_review")) watchDesertEntry(pilot);
                 pollTouchdown(pilot, 0);
             });
         });
+    }
+
+    private boolean sawDesertGlobe, sawOpaqueHaze, sawDesertReveal;
+
+    void watchDesertEntry(Player pilot) {
+        if (pilot.getGameMode() != GameMode.SPECTATOR) return;
+        if (pilot.getWorld() == pad.getWorld()) {
+            var scene = spacePanels(game.vehicles().entity(id).getLocation());
+            boolean globe = scene.stream().anyMatch(display ->
+                    ((net.kyori.adventure.text.TextComponent)display.text()).content().equals("\ue002"));
+            for (var display : scene) {
+                if (!((net.kyori.adventure.text.TextComponent)display.text()).content().equals("\ue030")) continue;
+                int alpha = Byte.toUnsignedInt(display.getTextOpacity());
+                sawDesertGlobe |= globe && alpha == 0;
+                if (!globe && !sawOpaqueHaze) {
+                    check(alpha == 255, "Opaque dust covers the first frame without the orbital set");
+                    sawOpaqueHaze = true;
+                }
+                sawDesertReveal |= !globe && alpha > 0 && alpha < 255;
+            }
+        }
+        later(1, () -> watchDesertEntry(pilot));
     }
 
     void pollTouchdown(Player pilot, int elapsed) throws Exception {
@@ -85,6 +108,8 @@ public final class HyperspaceProbe extends JavaPlugin {
                 checkParked(clientShip(), pilot, pad);
                 check(renderedSeats(clientShip()).size()==(clientShip().equals("uwing") ? 8 : 1), "Live model mounts restored");
                 check(pilot.getPlayerTimeOffset() == 1800 && !pilot.isPlayerTimeRelative(), "Restored pilot clock");
+                if (pad.getWorld().getKey().getKey().equals("tatooine_review"))
+                    check(sawDesertGlobe && sawOpaqueHaze && sawDesertReveal, "Globe, dust, then desert terrain");
                 getLogger().info("VANILLA FLIGHT LANDED " + checks + " checks");
                 if (clientShip().equals("xwing")) weaponHud(pilot);
                 else Bukkit.shutdown();

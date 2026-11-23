@@ -20,6 +20,15 @@
     },
     {
       "type": "bitmap",
+      "file": "mandomc:font/flight/desert_haze.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue030"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "mandomc:font/flight/streak_0.png",
       "height": 128,
       "ascent": 64,
