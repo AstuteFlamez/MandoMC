@@ -1,5 +1,9 @@
 # Resume here
 
+## Ground clearance and hyperspace star tunnel (2026-11-23)
+
+Boarding preserves the model’s cockpit and hull height. On both temporary pads the X-wing and U-wing rested at the surface after boarding and touchdown. A vanilla X-wing client rendered the star tunnel on Tatooine and Mandalore and returned to its cockpit. The eight-rider rehearsal checked seat assignment, fuel, delayed world loading and crew-only tunnel visibility. Next, play the route with a passenger on a higher-latency connection to judge the handoff.
+
 ## Ship stats and landing cameras (2026-11-23)
 
 Two X-wing jumps in the dev log timed out after the world switch. Hyperspace now waits for a client round trip after destination camera tracking and chunk delivery. The X-wing and U-wing lift vertically in landing configuration, transition to flight and accelerate through a curve. A full ship pays one fare. Both menus have pane borders and the galaxy chart uses the original planet positions. Vehicle items list all four stats, including the TIE fighter’s local-only capability and the U-wing’s 36 BPS maximum. A vanilla 26.1.2 X-wing pilot saw the camera and ship on Mandalore and returned to the cockpit. The eight-rider Paper rehearsal exercised the withheld client reply, a blocked return, exact crew seats and a single ship-tank debit. Next, play the U-wing route with passengers to judge the wing and gear timing.

@@ -29,7 +29,7 @@ public final class VehicleMotion {
             previousForward = false;
             speed = towards(speed, 0, d.braking());
             double heading = Math.toRadians(input.yaw);
-            double descent = d.aerial() ? (ground ? -.04 : -.18) : verticalVelocity;
+            double descent = d.aerial() ? (ground ? 0 : -.18) : verticalVelocity;
             return new Step(-Math.sin(heading) * speed, descent, Math.cos(heading) * speed, 0, 0, false);
         }
         if (boostTicks > 0) boostTicks--;
@@ -58,12 +58,11 @@ public final class VehicleMotion {
                         target,
                         Math.abs(target) > Math.abs(speed) ? d.acceleration() : d.braking());
         float pitch = d.aerial() && !(ground && speed == 0) ? (float) Math.clamp(input.pitch, -d.pitch(), d.pitch()) : 0;
+        if (ground && pitch > 0) pitch = 0;
         double yawRad = Math.toRadians(input.yaw), pitchRad = Math.toRadians(pitch);
         double x = -Math.sin(yawRad) * Math.cos(pitchRad) * speed;
         double z = Math.cos(yawRad) * Math.cos(pitchRad) * speed;
-        // A small downward contact probe keeps a parked aircraft grounded instead of hovering
-        // with a stale native ground flag. Jump still provides explicit vertical takeoff.
-        double y = d.aerial() ? (ground && speed == 0 ? -.04 : -Math.sin(pitchRad) * speed) : verticalVelocity;
+        double y = d.aerial() ? -Math.sin(pitchRad) * speed : verticalVelocity;
         if (d.aerial()) {
             if (input.jump) y += d.speed() * .4;
             if (input.sneak) y -= d.speed() * .4;
@@ -72,6 +71,7 @@ public final class VehicleMotion {
             z += Math.sin(yawRad) * input.side * d.speed() * .35;
             if (input.jump && ground) y = .42;
         }
+        if (d.aerial() && ground && y < 0) y = 0;
         if (d.speedLimitBps() > 0) {
             double limit = d.speedLimitBps() / 20;
             double magnitude = Math.sqrt(x * x + y * y + z * z);
@@ -81,7 +81,7 @@ public final class VehicleMotion {
                 z *= limit / magnitude;
             }
         }
-        roll += ((d.aerial() ? -input.side * d.roll() : 0) - roll) * .15;
+        roll += ((d.aerial() && !ground ? -input.side * d.roll() : 0) - roll) * .15;
         return new Step(x, y, z, pitch, (float) roll, false);
     }
 

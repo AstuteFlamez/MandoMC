@@ -95,6 +95,7 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
             model.entity.setVelocity(new Vector(0, VehicleModels.grounded(model.entity) ? 0 : -.12, 0));
             model.active.getBone("body").ifPresent(b -> b.setManualAnimator(null));
             model.animate(false);
+            model.pose = VehicleModels.Pose.LANDED;
         }
     }
 
@@ -114,6 +115,7 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
         private final ActiveModel active;
         private final Access access;
         private final MountControllerType controller;
+        private Pose pose = Pose.LANDED;
         private final Set<Player> soundListeners = new HashSet<>();
 
         Model(
@@ -154,6 +156,7 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
 
         @Override
         public void cinematicPose(Pose pose, boolean immediate) {
+            this.pose = pose;
             boolean flying = pose == Pose.FLYING;
             var handler = active.getAnimationHandler();
             String clip;
@@ -170,8 +173,16 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
             handler.playAnimation(clip, immediate ? 0 : .12, 0, immediate ? 120 : 1, true);
         }
 
+        private boolean hasLandingGear() {
+            return definition.id().equals("xwing") || definition.id().equals("uwing");
+        }
+
         private void animate(boolean mounted) {
             var handler = active.getAnimationHandler();
+            if (!mounted && definition.id().equals("uwing")) {
+                for (String clip : List.of("close_doors_normal", "enter_flight", "exit_flight"))
+                    handler.forceStopAnimation(clip);
+            }
             handler.stopAnimation(mounted ? "dismount" : "mount");
             handler.playAnimation(mounted ? "mount" : "dismount", .2, .2, 1, true);
         }
@@ -241,7 +252,11 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
             if (mounted && driver) {
                 entity.setAI(true);
                 entity.setGravity(!definition.aerial());
-                if (boarding) animate(true);
+                if (boarding) {
+                    if (!hasLandingGear()) animate(true);
+                    else if (definition.id().equals("uwing") && pose == Pose.LANDED)
+                        active.getAnimationHandler().playAnimation("close_doors_normal", .15, .15, 1, true);
+                }
             }
             return mounted;
         }
@@ -333,8 +348,15 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
             var eye = player.getEyeLocation();
             var controls = model.tutorialInput(player, new VehicleMotion.Input(input.getFront(), input.getSide(),
                     input.isJump(), input.isSneak(), eye.getYaw(), eye.getPitch()));
+            boolean grounded = VehicleModels.grounded(model.entity);
+            if (model.hasLandingGear()) {
+                if (grounded && model.pose == VehicleModels.Pose.FLYING)
+                    model.cinematicPose(VehicleModels.Pose.LANDED, false);
+                else if (model.pose == VehicleModels.Pose.LANDED && !VehicleModels.supportedWithin(model.entity, 2))
+                    model.cinematicPose(VehicleModels.Pose.FLYING, false);
+            }
             var step = motion.tick(model.definition, controls,
-                            VehicleModels.grounded(model.entity),
+                            grounded,
                             controller.getVelocity().getY(), model.access.powered());
             if (step.dismount() && net.mandomc.gameplay.tutorial.TutorialInventory.active(player)) {
                 model.tutorialDenied(player);
@@ -364,8 +386,9 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
                     active.getBone("body")
                             .ifPresent(
                                     bone -> {
-                                        animator = new SimpleManualAnimator(bone);
-                                        animator.getPosition().zero();
+                                        // Apply pitch and bank on top of the authored body pivot. The copy
+                                        // constructor replaces the bind transform, including seat height.
+                                        animator = new SimpleManualAnimator();
                                         bone.setManualAnimator(animator);
                                     });
                 if (animator != null)
@@ -375,7 +398,7 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
                             .rotateZ((float) Math.toRadians(step.roll()));
             }
             boolean moving = step.x() * step.x() + step.z() * step.z() > .0001
-                    || (!VehicleModels.grounded(model.entity) && Math.abs(step.y()) > .01);
+                    || (!grounded && Math.abs(step.y()) > .01);
             if (!moving) {
                 model.stopSound();
                 soundTicks = 0;

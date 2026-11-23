@@ -9,9 +9,13 @@ import java.util.List;
 public interface VehicleModels extends AutoCloseable {
     /** Native onGround can lag after a zero-velocity hover; require actual nearby support. */
     static boolean grounded(LivingEntity entity) {
+        return supportedWithin(entity, .08);
+    }
+
+    static boolean supportedWithin(LivingEntity entity, double depth) {
         var box = entity.getBoundingBox();
         var support = new org.bukkit.util.BoundingBox(
-                box.getMinX() + .01, box.getMinY() - .08, box.getMinZ() + .01,
+                box.getMinX() + .01, box.getMinY() - depth, box.getMinZ() + .01,
                 box.getMaxX() - .01, box.getMinY() + .001, box.getMaxZ() - .01);
         return entity.getWorld().hasCollisionsIn(support);
     }

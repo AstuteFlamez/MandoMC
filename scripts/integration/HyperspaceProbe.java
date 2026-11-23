@@ -54,6 +54,8 @@ public final class HyperspaceProbe extends JavaPlugin {
         origin = new Location(Bukkit.getWorld(NamespacedKey.fromString("minecraft:tatooine_review")), -155.5,71,32.5,180,0);
         pad = new Location(Bukkit.getWorld(NamespacedKey.fromString("minecraft:mandalore_review")), 73.5,80,-173.5,0,0);
         pilot.setGameMode(GameMode.ADVENTURE);
+        pilot.setPlayerTime(1800, false);
+        pilot.setPlayerWeather(WeatherType.CLEAR);
         check(pilot.teleport(origin.clone().add(0,1,5)), "Live client at departure");
         crew.add(pilot);
         later(80, () -> {
@@ -61,6 +63,7 @@ public final class HyperspaceProbe extends JavaPlugin {
             check(id != null && game.vehicles().mount(pilot,id,true), "Live X-wing pilot seated");
             command("set 225");
             later(20, () -> {
+                checkParked("xwing", pilot, origin);
                 jump();
                 check(pilot.getGameMode() == GameMode.SPECTATOR, "Vanilla departure");
                 pollTouchdown(pilot, 0);
@@ -72,13 +75,29 @@ public final class HyperspaceProbe extends JavaPlugin {
         if (pilot.getWorld() == pad.getWorld() && pilot.getGameMode() == GameMode.ADVENTURE) {
             check(game.vehicles().occupant(id,pilot.getUniqueId()) && storedFuel() == 125, "Live seat and single fare");
             check(game.vehicles().entity(id).getLocation().distanceSquared(pad)<1, "Live touchdown");
-            getLogger().info("VANILLA FLIGHT LANDED " + checks + " checks");
-            later(45, Bukkit::shutdown);
+            later(24, () -> {
+                checkParked("xwing", pilot, pad);
+                getLogger().info("VANILLA FLIGHT LANDED " + checks + " checks");
+                later(20, Bukkit::shutdown);
+            });
         } else {
             check(elapsed < 1100 && pilot.isOnline(), "Vanilla arrival timed out");
             later(10, () -> pollTouchdown(pilot, elapsed+10));
         }
     }
+    void checkParked(String type, Player pilot, Location floor) {
+        var base = game.vehicles().entity(id);
+        var active = com.ticxo.modelengine.api.ModelEngineAPI.getModeledEntity(base).getModel(type).orElseThrow();
+        var body = active.getBone("body").orElseThrow();
+        var expected = body.getBlueprintBone().getLocalPosition();
+        var actual = body.getLocalTransform().getSafePosition();
+        getLogger().info("Parked " + type + " surface=" + floor.getY() + " base=" + base.getY()
+                + " rider=" + pilot.getY() + " body=" + actual + " bind=" + expected);
+        check(actual.distance(expected) < .05, "Piloted body retains blueprint pivot");
+        check(Math.abs(base.getY() - floor.getY()) < .08, "Stationary ship rests on the pad");
+        check(pilot.getY() >= floor.getY() && pilot.getEyeLocation().getBlock().isPassable(), "Cockpit above ground");
+    }
+
     void begin() throws Exception {
         game=(MandoPlugin)Bukkit.getPluginManager().getPlugin("MandoMC");
         var t=Bukkit.getWorld(NamespacedKey.fromString("minecraft:tatooine_review"));
@@ -153,10 +172,14 @@ public final class HyperspaceProbe extends JavaPlugin {
             Bukkit.getPluginCommand("vehicle").execute(pilot,"vehicle",new String[]{"menu"});
             check(pilot.getOpenInventory().getTopInventory().getItem(23).getType() != Material.COMPASS,
                     "TIE has no hyperspace control");
-            pilot.closeInventory(); model().eject(pilot);
-            later(10, () -> {
-                check(game.vehicles().recall(pilot), "Recalled local TIE");
-                starship(pilot);
+            pilot.closeInventory();
+            later(12, () -> {
+                checkParked("tiefighter", pilot, origin);
+                model().eject(pilot);
+                later(10, () -> {
+                    check(game.vehicles().recall(pilot), "Recalled local TIE");
+                    starship(pilot);
+                });
             });
         });
     }
@@ -172,7 +195,14 @@ public final class HyperspaceProbe extends JavaPlugin {
         check(storedFuel()==1000,"Normal passenger cannot change fuel");
         command("set 0"); jump();
         check(pilot.getGameMode()==GameMode.ADVENTURE,"Cannot jump empty");
-        command("add 210"); jump();
+        command("add 210");
+        later(20, () -> {
+            checkParked("uwing", pilot, origin);
+            flyCrew(pilot);
+        });
+    }
+    void flyCrew(Player pilot) throws Exception {
+        jump();
         check(pilot.getGameMode()==GameMode.SPECTATOR,"Departure camera engaged");
         later(21, () -> {
             var lifted = game.vehicles().entity(id).getLocation();
@@ -236,11 +266,20 @@ public final class HyperspaceProbe extends JavaPlugin {
             check(crew.getLast().getSpectatorTarget() == null, "Camera waits for the last client");
             acknowledge(crew.getLast());
             later(15, () -> {
-                check(crew.getFirst().getSpectatorTarget() instanceof org.bukkit.entity.ArmorStand,
+                check(crew.getFirst().getSpectatorTarget() instanceof org.bukkit.entity.ItemDisplay,
                         "Destination camera attached after delivery");
-                check(game.vehicles().entity(id).getLocation().distanceSquared(held) > .1, "Landing moves");
+                var tunnel = pad.getWorld().getEntitiesByClass(org.bukkit.entity.BlockDisplay.class).stream()
+                        .filter(e -> e.getLocation().distanceSquared(crew.getFirst().getLocation()) < 36
+                                && !e.isVisibleByDefault()).toList();
+                check(tunnel.size() >= 50 && tunnel.stream().noneMatch(newcomer::canSee), "Star tunnel is crew-only");
             });
-            later(110,this::finished);
+            later(78, () -> {
+                check(game.vehicles().entity(id).getLocation().distanceSquared(held) > .1, "Landing moves after exit");
+                check(pad.getWorld().getEntitiesByClass(org.bukkit.entity.TextDisplay.class).stream()
+                        .noneMatch(e -> e.isValid() && e.getText() != null && e.getText().equals("                ")
+                                && e.getLocation().distanceSquared(held) < 6400), "Transit scenery removed");
+            });
+            later(186,this::finished);
         });
     }
     void finished() throws Exception {
@@ -251,6 +290,7 @@ public final class HyperspaceProbe extends JavaPlugin {
                 "First-join pack completion leaves player inside cantina");
         check(entity.getWorld()==pad.getWorld() && entity.getLocation().distanceSquared(pad)<2,"Touchdown");
         for(Player p:crew) check(p.getGameMode()==GameMode.ADVENTURE && v.occupant(id,p.getUniqueId()),"Restored rider "+p.getName());
+        checkParked("uwing", crew.getFirst(), pad);
         check(storedFuel()==110,"Single per-ship charge");
         check(assignments.equals(seats()),"Exact gunner, pilot and passenger seats restored");
         Bukkit.getPluginCommand("vehicle").execute(crew.getFirst(),"vehicle",new String[]{"menu"});

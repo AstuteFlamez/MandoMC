@@ -32,6 +32,18 @@ public class VehicleMotionTest {
         assertEquals(0,motion.tick(bike,input(1,true,false),true,0,false).y(),0);
     }
 
+    @Test public void groundHoldsTheHullLevelWhileAirborneDescentStillWorks() {
+        var ship = definition("xwing");
+        var motion = new VehicleMotion();
+        var noseDown = new VehicleMotion.Input(1, 1, false, false, 0, 30);
+        var parked = motion.tick(ship, noseDown, true, -.1);
+        assertEquals(0, parked.y(), 0);
+        assertEquals(0, parked.pitch(), 0);
+        assertEquals(0, parked.roll(), 0);
+        assertEquals(0, motion.tick(ship, noseDown, true, -.1, false).y(), 0);
+        assertTrue(motion.tick(ship, noseDown, false, 0).y() < 0);
+    }
+
     @Test public void uwingCombinedBoostAndClimbRespectTheDisplayedMaximum() {
         var ship = definition("uwing");
         var motion = new VehicleMotion();
@@ -113,7 +125,7 @@ public class VehicleMotionTest {
         assertTrue(motion.tick(d, input(0, false, true), true, 0).dismount());
         step = motion.tick(d, input(0, false, false), true, 0);
         assertEquals(0, step.z(), 0);
-        assertEquals(-.04, step.y(), 0);
+        assertEquals(0, step.y(), 0);
         assertTrue(motion.tick(d, input(0, true, false), true, 0).y() > 0);
     }
 

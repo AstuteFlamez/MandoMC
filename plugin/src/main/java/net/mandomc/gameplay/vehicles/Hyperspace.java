@@ -25,6 +25,7 @@ import java.util.*;
 /** A jump holds its origin checkpoint until the destination, with its fuel charge, is durably committed. */
 public final class Hyperspace implements Listener, AutoCloseable {
     private static final int LIFT_TICKS = 24, DEPARTURE = 84, LANDING = 90, LOAD_TIMEOUT = 900;
+    private static final int STRETCH = 20, CRUISE = 32, REVEAL = 14, HANDOFF = 16;
     private static final TextColor BLUE = TextColor.color(0x66bbff);
     private final JavaPlugin plugin;
     private final VehicleService vehicles;
@@ -231,7 +232,11 @@ public final class Hyperspace implements Listener, AutoCloseable {
         final double departureRise;
         final Map<UUID, java.util.concurrent.CompletableFuture<byte[]>> sceneReceipts = new HashMap<>();
         final NamespacedKey sceneKey = new NamespacedKey(plugin, "flight_scene/" + UUID.randomUUID());
-        ArmorStand camera;
+        final Location pilotEye;
+        ItemDisplay camera;
+        HyperspaceTunnel tunnel;
+        int tunnelClock, cruiseTicks;
+        boolean viewingDestination;
         UUID disconnecting;
         int age, wait, arrival;
         boolean transferred, landing, committed;
@@ -239,6 +244,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
         Flight(Record ship, Player pilot, String route, Location origin, Location pad, List<VehicleModels.SeatStatus> seats) {
             this.ship = ship; this.pilot = pilot; this.route = route; this.origin = origin; this.pad = pad;
             this.entry = approach(pad);
+            this.pilotEye = pilot.getEyeLocation();
             this.fare = fares.get(ship.type);
             this.departureRise = Math.clamp(origin.getWorld().getMaxHeight() - origin.getY() - 10, 0, 18);
             this.seats = seats.stream().filter(s -> s.occupant() != null).toList();
@@ -252,18 +258,45 @@ public final class Hyperspace implements Listener, AutoCloseable {
             cam.setDirection(at.toVector().add(new Vector(0,2,0)).subtract(cam.toVector()));
             return cam;
         }
-        ArmorStand camera(Location l) {
-            return l.getWorld().spawn(l, ArmorStand.class, s -> {
-                s.setVisible(false); s.setMarker(true); s.setGravity(false); s.setPersistent(false);
-                s.setInvulnerable(true); s.setSilent(true);
+        ItemDisplay camera(Location l) {
+            return l.getWorld().spawn(l, ItemDisplay.class, e -> {
+                e.setGravity(false); e.setPersistent(false); e.setInvulnerable(true);
+                e.setTeleportDuration(2);
             });
         }
+
+        double ease(double t) {
+            t = Math.clamp(t, 0, 1);
+            return t * t * t * (10 + t * (-15 + 6 * t));
+        }
+
+        Location blend(Location start, Location end, double t) {
+            var point = start.clone().add(end.toVector().subtract(start.toVector()).multiply(t));
+            point.setYaw(start.getYaw() + (float)(Location.normalizeYaw(end.getYaw() - start.getYaw()) * t));
+            point.setPitch(start.getPitch() + (float)((end.getPitch() - start.getPitch()) * t));
+            return point;
+        }
+
+        void openTunnel(double strength) {
+            var viewers = seats.stream().map(VehicleModels.SeatStatus::occupant).toList();
+            tunnel = new HyperspaceTunnel(plugin, camera.getLocation(), viewers,
+                    ship.id.getLeastSignificantBits(), tunnelClock, strength);
+        }
+
+        void tunnelFrame(double strength) {
+            if (++tunnelClock % 2 == 0) tunnel.frame(tunnelClock, strength, false);
+        }
+
+        void closeTunnel() {
+            if (tunnel != null) { tunnel.close(); tunnel = null; }
+        }
+
         void freeze() {
             var e = vehicles.active(ship.id).entity();
             e.setGravity(false); e.setAI(false); e.setVelocity(new Vector());
         }
         void begin(Live live) {
-            camera = camera(view(origin,0));
+            camera = camera(pilotEye);
             for (var seat : seats) {
                 Player p = seat.occupant();
                 if (p.getGameMode() == GameMode.SPECTATOR || passengers.containsKey(p.getUniqueId()))
@@ -297,30 +330,51 @@ public final class Hyperspace implements Listener, AutoCloseable {
                         vehicles.active(ship.id).entity().getBoundingBox().shift(
                         at.toVector().subtract(vehicles.active(ship.id).entity().getLocation().toVector()))))
                     throw new IllegalStateException("Departure path obstructed");
-                move(at, lift * lift * (3 - 2 * lift));
+                vehicles.moveScene(ship, at);
+                if (age <= DEPARTURE - STRETCH) {
+                    var shot = view(at, ease(lift));
+                    moveCamera(blend(pilotEye, shot, ease(age / 28.0)));
+                }
+                if (age == DEPARTURE - STRETCH) {
+                    openTunnel(0);
+                    for (var seat : seats) seat.occupant().playSound(seat.occupant(), Sound.BLOCK_BEACON_POWER_SELECT, .75f, .6f);
+                }
+                if (tunnel != null) tunnelFrame(ease((age - DEPARTURE + STRETCH) / (double)STRETCH));
                 if (age == DEPARTURE) transfer();
             } else if (!landing) {
-                if (++wait > LOAD_TIMEOUT) throw new IllegalStateException("Destination scene acknowledgement timed out");
-                boolean ready = true;
-                for (var seat : seats) ready &= sceneReady(seat.occupant());
-                if (!ready) return;
-                validatePad();
-                cameraChange = true;
-                try {
-                    for (var seat : seats) {
-                        seat.occupant().clearTitle();
-                        seat.occupant().setSpectatorTarget(camera);
-                    }
-                } finally { cameraChange = false; }
+                if (!viewingDestination) {
+                    if (++wait > LOAD_TIMEOUT) throw new IllegalStateException("Destination scene acknowledgement timed out");
+                    boolean ready = true;
+                    for (var seat : seats) ready &= sceneReady(seat.occupant());
+                    if (!ready) { tunnelFrame(1); return; }
+                    validatePad();
+                    cameraChange = true;
+                    try {
+                        for (var seat : seats) seat.occupant().setSpectatorTarget(camera);
+                    } finally { cameraChange = false; }
+                    viewingDestination = true;
+                }
+                cruiseTicks++;
+                tunnelFrame(1 - ease((cruiseTicks - CRUISE) / (double)REVEAL));
+                if (cruiseTicks < CRUISE + REVEAL) return;
+                closeTunnel();
                 landing = true;
                 vehicles.active(ship.id).model().cinematicPose(VehicleModels.Pose.LANDED, false);
-                pad.getWorld().playSound(entry, Sound.ENTITY_ENDERMAN_TELEPORT, 1.2f,.65f);
+                pad.getWorld().playSound(entry, Sound.ENTITY_ENDERMAN_TELEPORT, 1.1f,.8f);
             } else {
-                double t = Math.min(1, ++arrival / (double) LANDING);
-                double progress = t*t*(3-2*t);
-                var at = entry.clone().add(pad.toVector().subtract(entry.toVector()).multiply(progress));
-                move(at, Math.min(1,(1-t)*3));
-                if (arrival == LANDING) {
+                ++arrival;
+                double remaining = 1 - ease(arrival / (double)LANDING);
+                // Shed forward speed first, flare above the pad, then settle vertically onto the gear.
+                var at = pad.clone().subtract(forward(pad).multiply(36 * remaining * remaining)).add(0,22 * remaining,0);
+                if (arrival <= LANDING) vehicles.moveScene(ship, at);
+                var shot = view(at, ease(remaining * 2));
+                if (arrival >= LANDING - 8) {
+                    var cockpit = seatLocation(vehicles.active(ship.id), VehicleModels.Seat.PILOT, "mount");
+                    cockpit.add(0, pilot.getEyeHeight(), 0);
+                    shot = blend(shot, cockpit, ease((arrival - LANDING + 8.0) / (HANDOFF + 8)));
+                }
+                moveCamera(shot);
+                if (arrival == LANDING + HANDOFF) {
                     validatePad();
                     vehicles.checkpoint(ship, pad, fare);
                     committed = true;
@@ -328,10 +382,11 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 }
             }
         }
+
         boolean sceneReady(Player viewer) {
             if (!viewer.isOnline() || viewer.getWorld() != pad.getWorld()) return false;
             if (!viewer.isChunkSent(camera.getChunk()) || !viewer.isChunkSent(entry.getChunk())
-                    || !camera.isTrackedBy(viewer)) return false;
+                    || !camera.isTrackedBy(viewer) || !tunnel.trackedBy(viewer)) return false;
             // The vanilla client processes this request on its game thread after the queued world, chunk and
             // camera-spawn packets. No cookie is stored. Paper's death/respawn event can skip ordinary teleports.
             var reply = sceneReceipts.computeIfAbsent(viewer.getUniqueId(), ignored -> viewer.retrieveCookie(sceneKey));
@@ -339,11 +394,10 @@ public final class Hyperspace implements Listener, AutoCloseable {
             return reply.isDone();
         }
 
-        void move(Location at, double pullback) {
-            vehicles.moveScene(ship, at);
-            if (!camera.teleport(view(at,pullback))) throw new IllegalStateException("Camera movement cancelled");
-            if (Bukkit.getCurrentTick()%3 == 0)
-                at.getWorld().spawnParticle(Particle.CLOUD, at.clone().add(0,2,0), 6, 1,.3,1,.02);
+        void moveCamera(Location shot) {
+            // Match the client interpolation interval instead of restarting it every server tick.
+            if ((age + arrival) % 2 == 0 && !camera.teleport(shot))
+                throw new IllegalStateException("Camera movement cancelled");
         }
         void validatePad() {
             var current = destination(pilot, route);
@@ -358,10 +412,9 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 for (var seat : seats) {
                     var p = seat.occupant();
                     p.playSound(p,Sound.ENTITY_ENDERMAN_TELEPORT,1,.65f);
-                    p.showTitle(net.kyori.adventure.title.Title.title(Component.text("✦", NamedTextColor.WHITE),
-                            Component.text("Hyperspace", NamedTextColor.AQUA)));
                     p.setSpectatorTarget(null);
                 }
+                closeTunnel();
                 camera.remove(); camera = null;
                 vehicles.moveScene(ship, entry); freeze();
                 vehicles.active(ship.id).model().cinematicPose(VehicleModels.Pose.FLYING, true);
@@ -369,9 +422,10 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 camera = camera(view);
                 for (var seat : seats) {
                     Player p = seat.occupant();
-                    if (!p.teleport(view)) throw new IllegalStateException("Rider transfer cancelled");
+                    if (!p.teleport(view.clone().subtract(0, p.getEyeHeight(), 0))) throw new IllegalStateException("Rider transfer cancelled");
                     // Keep the player self-spectating until their client can resolve the destination camera.
                 }
+                openTunnel(1);
             } finally { cameraChange = false; }
         }
     }
@@ -397,7 +451,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
             f.ship.sampledDistance = f.ship.speed = 0;
         } finally {
             try {
-                if (f.camera != null) f.camera.remove();
+                f.closeTunnel();
                 var live = vehicles.active(f.ship.id);
                 if (live != null) { live.entity().setAI(true); live.entity().setGravity(true); }
                 for (var seat : f.seats) {
@@ -411,8 +465,20 @@ public final class Hyperspace implements Listener, AutoCloseable {
                         }
                     }
                 }
-            } finally { cameraChange = false; }
+            } finally {
+                if (f.camera != null) f.camera.remove();
+                cameraChange = false;
+            }
         }
+    }
+
+    private Location seatLocation(Live live, VehicleModels.Seat role, String id) {
+        var base = live.entity().getLocation();
+        var seat = live.model().muzzle(role == VehicleModels.Seat.PILOT ? "mount" : id);
+        if (seat == null || seat.getWorld() != base.getWorld()) return base.clone().add(0, 1, 0);
+        seat.setYaw(base.getYaw());
+        seat.setPitch(0);
+        return seat;
     }
 
     private void restore(Player p) {
@@ -422,7 +488,8 @@ public final class Hyperspace implements Listener, AutoCloseable {
         var parts = raw.split(",",4);
         var live = vehicles.active(UUID.fromString(parts[1]));
         if (p.getGameMode() == GameMode.SPECTATOR) p.setSpectatorTarget(null);
-        Location at = live == null ? cantina() : live.entity().getLocation();
+        var role = VehicleModels.Seat.valueOf(parts[2]);
+        Location at = live == null ? cantina() : seatLocation(live, role, parts[3]);
         boolean positioned = p.teleport(at);
         p.setGameMode(GameMode.valueOf(parts[0]));
         p.setFallDistance(0);
@@ -431,14 +498,15 @@ public final class Hyperspace implements Listener, AutoCloseable {
             p.sendMessage("Ship recovery is pending. Rejoin to return to your vehicle.");
             return;
         }
-        if (live != null && !p.isDead()) live.model().restoreSeat(p, VehicleModels.Seat.valueOf(parts[2]), parts[3]);
+        if (live != null && !p.isDead()) live.model().restoreSeat(p, role, parts[3]);
         p.clearTitle();
         data.remove(recovery); p.saveData();
     }
 
     @EventHandler(ignoreCancelled = true) public void holdArrival(PlayerMoveEvent e) {
         var flight = passengers.get(e.getPlayer().getUniqueId());
-        if (flight != null && flight.transferred && !flight.landing && !cameraChange && e.hasChangedPosition()
+        if (flight != null && flight.transferred && !flight.viewingDestination && !cameraChange
+                && (e.hasChangedPosition() || e.hasChangedOrientation())
                 && !(e instanceof PlayerTeleportEvent)) e.setCancelled(true);
     }
 
