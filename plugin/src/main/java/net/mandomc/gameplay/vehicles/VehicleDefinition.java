@@ -16,6 +16,7 @@ public record VehicleDefinition(
         double pitch,
         double roll,
         double boost,
+        double speedLimitBps,
         int boostTicks,
         int boostCooldown,
         String sound,
@@ -32,6 +33,7 @@ public record VehicleDefinition(
                 || !finite(braking, .001, 1)
                 || !finite(pitch, 0, 60)
                 || !finite(roll, 0, 45)
+                || !finite(speedLimitBps, 0, 200)
                 || !finite(boost, 1, 2)
                 || boostTicks < 0
                 || boostTicks > 100
@@ -46,6 +48,17 @@ public record VehicleDefinition(
         }
         passengers = List.copyOf(passengers);
         gunners = List.copyOf(gunners);
+    }
+
+    /** Maximum displacement commanded by the pilot in one second, including combined inputs. */
+    public double maxBps() {
+        double forward = aerial ? speed * boost : speed;
+        double vertical = aerial ? speed * .4 : .42;
+        double squared = aerial
+                ? forward * forward + vertical * vertical + 2 * forward * vertical * Math.sin(Math.toRadians(pitch))
+                : forward * forward + Math.pow(.35 * speed, 2) + vertical * vertical;
+        double reachable = 20 * Math.sqrt(squared);
+        return speedLimitBps > 0 ? Math.min(reachable, speedLimitBps) : reachable;
     }
 
     private static boolean finite(double v, double min, double max) {
@@ -70,6 +83,7 @@ public record VehicleDefinition(
                 c.getDouble("max-pitch"),
                 c.getDouble("max-roll"),
                 c.getDouble("boost.multiplier"),
+                c.getDouble("max-bps", 0),
                 c.getInt("boost.duration-ticks"),
                 c.getInt("boost.cooldown-ticks"),
                 c.getString("sound", ""),

@@ -82,7 +82,8 @@ public final class VehicleService implements Listener, AutoCloseable {
     private int sampleTicks;
 
     public Hyperspace navigation() { return navigation; }
-    int capacity(Record r) { return r.type.equals("speederbike") ? speederCapacity : shipCapacity; }
+    int capacity(Record r) { return capacity(r.type); }
+    private int capacity(String type) { return definitions.get(type).aerial() ? shipCapacity : speederCapacity; }
     Live active(UUID id) { return active.get(id); }
     Live piloted(Player p) {
         for (Live live : active.values()) if (p.equals(live.model.driver())) return live;
@@ -245,6 +246,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         if (nav.getInt("schema-version") != 1 || speederCapacity <= 0 || shipCapacity <= 0
                 || !Double.isFinite(blocksPerUnit) || blocksPerUnit <= 0) throw new IllegalArgumentException(navPath);
         navigation = new Hyperspace(plugin, this, nav);
+        items.categoryPresentation("vehicles", this::refreshStats);
         var fuelCommand = Objects.requireNonNull(plugin.getCommand("vehiclefuel"));
         fuelCommand.setExecutor((sender, command, label, args) -> { fuelCommand(sender, args); return true; });
         fuelCommand.setTabCompleter((sender, command, label, args) -> args.length == 1 ? null :
@@ -881,6 +883,31 @@ public final class VehicleService implements Listener, AutoCloseable {
         return true;
     }
 
+    List<String> stats(String type) {
+        var definition = definitions.get(type);
+        return List.of("Hyperspace: " + (navigation.supports(type) ? "Yes" : "No"),
+                "Max Health: " + (int)definition.health(), "Max Fuel: " + capacity(type),
+                String.format(Locale.ROOT, "Max BPS: %.1f", definition.maxBps()));
+    }
+
+    private boolean refreshStats(String type, ItemStack item) {
+        var definition = definitions.get(type);
+        if (definition == null) return false;
+        var meta = item.getItemMeta();
+        var old = meta.lore();
+        var lore = new ArrayList<>(old == null ? List.<net.kyori.adventure.text.Component>of() : old);
+        // Keep the catalog badges, description, controls and packed vehicle readouts around this block.
+        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        lore.removeIf(line -> plain.serialize(line).matches("^(Hyperspace|Max Health|Max Fuel|Max BPS): .*"));
+        int index = Math.min(3, lore.size());
+        for (String stat : stats(type)) lore.add(index++, net.kyori.adventure.text.Component.text(stat,
+                net.kyori.adventure.text.format.NamedTextColor.GRAY)
+                .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+        if (lore.equals(old)) return false;
+        meta.lore(lore); item.setItemMeta(meta);
+        return true;
+    }
+
     public boolean refreshPackedHealth(ItemStack item) {
         if (!definitions.containsKey(items.identify(item))) return false;
         var meta = item.getItemMeta();
@@ -909,7 +936,11 @@ public final class VehicleService implements Listener, AutoCloseable {
     private void refreshPackedInventory(org.bukkit.inventory.Inventory inventory) {
         for (int slot = 0; slot < inventory.getSize(); slot++) {
             var item = inventory.getItem(slot);
-            if (item != null && refreshPackedHealth(item)) inventory.setItem(slot, item);
+            if (item == null || !item.hasItemMeta()) continue;
+            String type = item.getItemMeta().getPersistentDataContainer().get(ItemCatalog.ITEM_ID, PersistentDataType.STRING);
+            if (type == null || !definitions.containsKey(type)) continue;
+            boolean changed = refreshStats(type, item);
+            if (refreshPackedHealth(item) || changed) inventory.setItem(slot, item);
         }
     }
 
@@ -1145,7 +1176,7 @@ public final class VehicleService implements Listener, AutoCloseable {
 
         Seats(UUID id) {
             this.id = id;
-            inventory = Bukkit.createInventory(this, 27,
+            inventory = Bukkit.createInventory(this, 36,
                     MiniMessage.miniMessage().deserialize(messages.getString("menu-title")));
             refresh();
         }
@@ -1155,8 +1186,8 @@ public final class VehicleService implements Listener, AutoCloseable {
             var seats = live == null ? List.<VehicleModels.SeatStatus>of() : live.model.seats();
             if (live != null && live.record.fuel.units() != displayedFuel) {
                 displayedFuel = live.record.fuel.units();
-                inventory.setItem(21, navigation.fuelItem(live.record));
-                if (definitions.get(live.record.type).aerial())
+                inventory.setItem(navigation.supports(live.record.type) ? 21 : 22, navigation.fuelItem(live.record));
+                if (navigation.supports(live.record.type))
                     inventory.setItem(23, Hyperspace.button(Material.COMPASS, "Hyperspace", "Pilot • choose a destination"));
             }
             if (seats.equals(displayed)) return;
@@ -1200,7 +1231,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         seats.refresh();
         if (e.getRawSlot() == 23 && e.isLeftClick()) {
             var live = active.get(seats.id);
-            if (live != null && definitions.get(live.record.type).aerial()) navigation.open(p, live);
+            if (live != null && navigation.supports(live.record.type)) navigation.open(p, live);
             return;
         }
         var seat = seats.entries.get(e.getRawSlot());
@@ -1217,6 +1248,7 @@ public final class VehicleService implements Listener, AutoCloseable {
 
     @Override
     public void close() {
+        items.categoryPresentation("vehicles", null);
         navigation.close();
         closed = true;
         task.cancel();

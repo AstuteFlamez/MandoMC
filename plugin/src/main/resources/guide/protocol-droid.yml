@@ -191,9 +191,9 @@ knowledge:
       KOTH Crate.
   travel:
     tags: planet planets travel warp spawn fuel rhydonium ship vehicle hyperspace speeder
-    facts: First joins arrive in the Mos Eisley cantina on Tatooine. The X-wing, TIE fighter and U-wing travel
+    facts: First joins arrive in the Mos Eisley cantina on Tatooine. The X-wing and U-wing travel
       between temporary Tatooine and Mandalore landing zones. Pilots use /vehicle menu and choose Hyperspace.
-      One jump costs 100 rhydonium for everyone aboard. The 74-Z speeder uses rhydonium for local movement.
+      One jump costs 100 rhydonium for everyone aboard. The TIE fighter and 74-Z are local-only. The U-wing tops out at 36 blocks per second.
       Ships hold 1000 units and speeders hold 250. Packing and recall preserve the tank. Clan Home is a ship
       destination when the approach is clear. Leaders mark a nearby landing site with /c setlanding.
     answer: Board your starship as pilot, open /vehicle menu, then choose Hyperspace. A jump costs 100 rhydonium

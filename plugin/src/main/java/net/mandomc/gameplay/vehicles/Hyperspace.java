@@ -1,7 +1,6 @@
 package net.mandomc.gameplay.vehicles;
 
 import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
-import io.papermc.paper.event.player.PlayerClientLoadedWorldEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
@@ -25,12 +24,12 @@ import java.util.*;
 
 /** A jump holds its origin checkpoint until the destination, with its fuel charge, is durably committed. */
 public final class Hyperspace implements Listener, AutoCloseable {
-    private static final int DEPARTURE = 50, LANDING = 76, LOAD_TIMEOUT = 400;
+    private static final int LIFT_TICKS = 24, DEPARTURE = 84, LANDING = 90, LOAD_TIMEOUT = 900;
     private static final TextColor BLUE = TextColor.color(0x66bbff);
     private final JavaPlugin plugin;
     private final VehicleService vehicles;
     private final ConfigurationSection config;
-    private final int fare;
+    private final Map<String, Integer> fares = new HashMap<>();
     private final Map<UUID, Flight> flights = new HashMap<>();
     private final Map<UUID, Flight> passengers = new HashMap<>();
     private final NamespacedKey recovery;
@@ -40,8 +39,12 @@ public final class Hyperspace implements Listener, AutoCloseable {
         this.plugin = plugin;
         this.vehicles = vehicles;
         this.config = config;
-        fare = config.getInt("jump-cost");
-        if (fare < 1 || fare > config.getInt("ship-capacity")) throw new IllegalArgumentException("Invalid jump cost");
+        for (String type : List.of("xwing", "uwing")) {
+            int cost = config.getInt("jump-costs." + type, config.getInt("jump-cost"));
+            if (cost < 1 || cost > config.getInt("ship-capacity"))
+                throw new IllegalArgumentException("Invalid jump cost for " + type);
+            fares.put(type, cost);
+        }
         recovery = new NamespacedKey(plugin, "hyperspace_seat");
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
@@ -70,6 +73,8 @@ public final class Hyperspace implements Listener, AutoCloseable {
         return at != null && portWorld(at.getWorld()) ? at : null;
     }
 
+    boolean supports(String type) { return fares.containsKey(type); }
+
     boolean busy(UUID id) { return flights.containsKey(id); }
 
     Component fuelLine(int units, int capacity) {
@@ -94,7 +99,11 @@ public final class Hyperspace implements Listener, AutoCloseable {
     }
 
     ItemStack fuelItem(Record r) {
-        var item = button(Material.ECHO_SHARD, "Rhydonium tank", r.fuel.units() + "/" + vehicles.capacity(r) + " ⛽");
+        var details = new ArrayList<String>();
+        details.add(r.fuel.units() + "/" + vehicles.capacity(r) + " ⛽");
+        details.add("");
+        details.addAll(vehicles.stats(r.type));
+        var item = button(Material.ECHO_SHARD, "Rhydonium tank", details.toArray(String[]::new));
         item.editMeta(meta -> meta.setItemModel(NamespacedKey.fromString("mandomc:legacy/rhydonium_canister")));
         return item;
     }
@@ -102,33 +111,34 @@ public final class Hyperspace implements Listener, AutoCloseable {
     private static final class MapMenu implements InventoryHolder {
         final UUID ship;
         final Map<Integer,String> routes = new HashMap<>();
-        final Inventory inventory = Bukkit.createInventory(this, 27, Component.text("Hyperspace"));
+        final Inventory inventory = Bukkit.createInventory(this, 54, Component.text("Hyperspace"));
 
         MapMenu(UUID ship) { this.ship = ship; }
         @Override public Inventory getInventory() { return inventory; }
     }
 
     void open(Player p, Live live) {
-        if (vehicles.piloted(p) != live || live.record().tutorial || busy(live.record().id)) {
+        if (vehicles.piloted(p) != live || live.record().tutorial || !supports(live.record().type) || busy(live.record().id)) {
             p.sendMessage("Only the seated pilot can open hyperspace navigation."); return;
         }
+        int fare = fares.get(live.record().type);
         var menu = new MapMenu(live.record().id);
         var inv = menu.getInventory();
-        int slot = 10;
         for (String id : List.of("tatooine","mandalore","clan")) {
+            // Match the recovered galaxy chart. Clan Home occupies the former homeworld slot.
+            int slot = switch (id) { case "tatooine" -> 43; case "mandalore" -> 32; default -> 28; };
             var at = destination(p, id);
             if (at == null) continue;
             boolean local = !id.equals("clan") && at.getWorld().equals(p.getWorld());
             int remaining = live.record().fuel.units() - fare;
             String name = id.equals("clan") ? "Clan Home" : config.getString("ports." + id + ".name", id);
             var item = button(id.equals("clan") ? Material.LODESTONE : Material.STICK, name,
-                    local ? "Current planet" : fare + " rhydonium per ship",
+                    local ? "Current planet" : "Ship tank: " + fare + " rhydonium per jump",
                     local ? "Fly locally to this landing zone." : remaining < 0 ? "Need " + (-remaining) + " more rhydonium."
                             : "On arrival: " + remaining + " ⛽  •  Click to jump");
             if (!id.equals("clan")) item.editMeta(meta -> meta.setItemModel(NamespacedKey.fromString("mandomc:planets/" + id)));
             inv.setItem(slot, item);
             if (!local) menu.routes.put(slot, id);
-            slot += 3;
         }
         inv.setItem(22, fuelItem(live.record()));
         MenuItems.fill(inv);
@@ -190,9 +200,10 @@ public final class Hyperspace implements Listener, AutoCloseable {
 
     boolean launch(Player pilot, Live live, String route) {
         var r = live.record();
-        if (vehicles.piloted(pilot) != live || r.tutorial || r.type.equals("speederbike") || busy(r.id)
+        if (vehicles.piloted(pilot) != live || r.tutorial || !supports(r.type) || busy(r.id)
                 || !List.of("tatooine","mandalore","clan").contains(route)) return false;
         if (vehicles.combatLocked(live)) { pilot.sendMessage("Hyperspace is locked during combat."); return false; }
+        int fare = fares.get(r.type);
         if (r.fuel.units() < fare) { pilot.sendMessage("Need " + (fare - r.fuel.units()) + " more rhydonium."); return false; }
         var pad = destination(pilot, route);
         if (pad == null || (!route.equals("clan") && pilot.getWorld().equals(pad.getWorld()))) return false;
@@ -213,24 +224,31 @@ public final class Hyperspace implements Listener, AutoCloseable {
     private final class Flight {
         final Record ship;
         final Player pilot;
+        final int fare;
         final String route;
         final Location origin, pad, entry;
         final List<VehicleModels.SeatStatus> seats;
         final double departureRise;
-        final Set<UUID> ready = new HashSet<>();
+        final Map<UUID, java.util.concurrent.CompletableFuture<byte[]>> sceneReceipts = new HashMap<>();
+        final NamespacedKey sceneKey = new NamespacedKey(plugin, "flight_scene/" + UUID.randomUUID());
         ArmorStand camera;
+        UUID disconnecting;
         int age, wait, arrival;
         boolean transferred, landing, committed;
 
         Flight(Record ship, Player pilot, String route, Location origin, Location pad, List<VehicleModels.SeatStatus> seats) {
             this.ship = ship; this.pilot = pilot; this.route = route; this.origin = origin; this.pad = pad;
             this.entry = approach(pad);
+            this.fare = fares.get(ship.type);
             this.departureRise = Math.clamp(origin.getWorld().getMaxHeight() - origin.getY() - 10, 0, 18);
             this.seats = seats.stream().filter(s -> s.occupant() != null).toList();
         }
 
         Location view(Location at, double pullback) {
-            var cam = at.clone().subtract(forward(at).multiply(2 + 24 * pullback)).add(0, 3 + 9 * pullback, 0);
+            var heading = forward(at);
+            var side = new Vector(heading.getZ(), 0, -heading.getX());
+            var cam = at.clone().subtract(heading.multiply(14 + 11 * pullback))
+                    .add(side.multiply(13 + 7 * pullback)).add(0, 8 + 7 * pullback, 0);
             cam.setDirection(at.toVector().add(new Vector(0,2,0)).subtract(cam.toVector()));
             return cam;
         }
@@ -260,34 +278,42 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 p.playSound(origin, Sound.BLOCK_BEACON_ACTIVATE, .7f, .7f);
             }
             freeze();
-            live.model().landingAnimation(false);
+            live.model().cinematicPose(VehicleModels.Pose.LANDED, true);
         }
         void step() {
             if (!transferred) {
-                double t = Math.min(1, ++age / (double) DEPARTURE);
-                double eased = t*t;
-                Location at = origin.clone().add(forward(origin).multiply(16*eased)).add(0,departureRise*eased,0);
+                ++age;
+                double lift = Math.min(1, age / (double)LIFT_TICKS);
+                double sweep = Math.max(0, (age - LIFT_TICKS) / (double)(DEPARTURE - LIFT_TICKS));
+                double clearance = Math.min(6, departureRise);
+                // Vertical lift blends continuously into a forward arc. Its tangent is vertical at clearance.
+                double climb = departureRise - clearance;
+                double endSlope = climb * LIFT_TICKS / (DEPARTURE - LIFT_TICKS);
+                double height = clearance * lift * lift * (3 - 2 * lift)
+                        + endSlope * lift * lift * (lift - 1) + climb * sweep;
+                Location at = origin.clone().add(forward(origin).multiply(36 * sweep * sweep)).add(0, height, 0);
+                if (age == LIFT_TICKS) vehicles.active(ship.id).model().cinematicPose(VehicleModels.Pose.FLYING, false);
                 if (!at.getWorld().getWorldBorder().isInside(at) || at.getWorld().hasCollisionsIn(
                         vehicles.active(ship.id).entity().getBoundingBox().shift(
                         at.toVector().subtract(vehicles.active(ship.id).entity().getLocation().toVector()))))
                     throw new IllegalStateException("Departure path obstructed");
-                move(at, Math.min(1,t*2));
+                move(at, lift * lift * (3 - 2 * lift));
                 if (age == DEPARTURE) transfer();
             } else if (!landing) {
-                if (++wait > LOAD_TIMEOUT) throw new IllegalStateException("A rider did not finish loading");
-                if (wait < 8 || !seats.stream().allMatch(s -> ready.contains(s.occupant().getUniqueId())
-                        && s.occupant().isChunkSent(camera.getChunk().getChunkKey()))) return;
+                if (++wait > LOAD_TIMEOUT) throw new IllegalStateException("Destination scene acknowledgement timed out");
+                boolean ready = true;
+                for (var seat : seats) ready &= sceneReady(seat.occupant());
+                if (!ready) return;
                 validatePad();
                 cameraChange = true;
                 try {
-                    // Re-send the camera after entity and chunk delivery across the dimension boundary.
                     for (var seat : seats) {
-                        seat.occupant().setSpectatorTarget(null);
+                        seat.occupant().clearTitle();
                         seat.occupant().setSpectatorTarget(camera);
                     }
                 } finally { cameraChange = false; }
                 landing = true;
-                vehicles.active(ship.id).model().landingAnimation(true);
+                vehicles.active(ship.id).model().cinematicPose(VehicleModels.Pose.LANDED, false);
                 pad.getWorld().playSound(entry, Sound.ENTITY_ENDERMAN_TELEPORT, 1.2f,.65f);
             } else {
                 double t = Math.min(1, ++arrival / (double) LANDING);
@@ -302,6 +328,17 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 }
             }
         }
+        boolean sceneReady(Player viewer) {
+            if (!viewer.isOnline() || viewer.getWorld() != pad.getWorld()) return false;
+            if (!viewer.isChunkSent(camera.getChunk()) || !viewer.isChunkSent(entry.getChunk())
+                    || !camera.isTrackedBy(viewer)) return false;
+            // The vanilla client processes this request on its game thread after the queued world, chunk and
+            // camera-spawn packets. No cookie is stored. Paper's death/respawn event can skip ordinary teleports.
+            var reply = sceneReceipts.computeIfAbsent(viewer.getUniqueId(), ignored -> viewer.retrieveCookie(sceneKey));
+            if (reply.isCompletedExceptionally()) throw new IllegalStateException("Destination viewer disconnected");
+            return reply.isDone();
+        }
+
         void move(Location at, double pullback) {
             vehicles.moveScene(ship, at);
             if (!camera.teleport(view(at,pullback))) throw new IllegalStateException("Camera movement cancelled");
@@ -327,14 +364,13 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 }
                 camera.remove(); camera = null;
                 vehicles.moveScene(ship, entry); freeze();
+                vehicles.active(ship.id).model().cinematicPose(VehicleModels.Pose.FLYING, true);
                 var view = view(entry,1);
                 camera = camera(view);
                 for (var seat : seats) {
                     Player p = seat.occupant();
-                    boolean sameWorld = p.getWorld().equals(view.getWorld());
                     if (!p.teleport(view)) throw new IllegalStateException("Rider transfer cancelled");
-                    if (sameWorld) ready.add(p.getUniqueId());
-                    p.setSpectatorTarget(camera);
+                    // Keep the player self-spectating until their client can resolve the destination camera.
                 }
             } finally { cameraChange = false; }
         }
@@ -367,7 +403,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 for (var seat : f.seats) {
                     var p = seat.occupant();
                     passengers.remove(p.getUniqueId());
-                    if (p.isOnline()) {
+                    if (p.isOnline() && !p.getUniqueId().equals(f.disconnecting)) {
                         try { restore(p); }
                         catch (RuntimeException error) {
                             plugin.getLogger().log(java.util.logging.Level.SEVERE,"Recovering hyperspace rider " + p.getUniqueId(),error);
@@ -400,11 +436,10 @@ public final class Hyperspace implements Listener, AutoCloseable {
         data.remove(recovery); p.saveData();
     }
 
-    @EventHandler public void loaded(PlayerClientLoadedWorldEvent e) {
-        Flight f = passengers.get(e.getPlayer().getUniqueId());
-        if (f == null || !f.transferred || f.landing || e.getPlayer().getWorld() != f.pad.getWorld()) return;
-        if (e.isTimeout()) fail(f, new IllegalStateException("Rider world-load acknowledgement timed out"));
-        else f.ready.add(e.getPlayer().getUniqueId());
+    @EventHandler(ignoreCancelled = true) public void holdArrival(PlayerMoveEvent e) {
+        var flight = passengers.get(e.getPlayer().getUniqueId());
+        if (flight != null && flight.transferred && !flight.landing && !cameraChange && e.hasChangedPosition()
+                && !(e instanceof PlayerTeleportEvent)) e.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true) public void release(PlayerStopSpectatingEntityEvent e) {
@@ -423,7 +458,10 @@ public final class Hyperspace implements Listener, AutoCloseable {
 
     @EventHandler(priority = EventPriority.LOWEST) public void quit(PlayerQuitEvent e) {
         var f = passengers.get(e.getPlayer().getUniqueId());
-        if (f != null) fail(f,new IllegalStateException("Rider disconnected"));
+        if (f != null) {
+            f.disconnecting = e.getPlayer().getUniqueId();
+            fail(f,new IllegalStateException("Rider disconnected"));
+        }
     }
     @EventHandler public void join(PlayerJoinEvent e) {
         var p = e.getPlayer();

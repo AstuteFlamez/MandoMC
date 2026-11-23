@@ -32,6 +32,20 @@ public class VehicleMotionTest {
         assertEquals(0,motion.tick(bike,input(1,true,false),true,0,false).y(),0);
     }
 
+    @Test public void uwingCombinedBoostAndClimbRespectTheDisplayedMaximum() {
+        var ship = definition("uwing");
+        var motion = new VehicleMotion();
+        for (int i = 0; i < 60; i++) motion.tick(ship, input(1, false, false), false, 0);
+        motion.tick(ship, input(0, false, false), false, 0);
+        double fastest = 0;
+        for (int i = 0; i < 20; i++) {
+            var step = motion.tick(ship, new VehicleMotion.Input(1, 0, true, false, 0, -20), false, 0);
+            fastest = Math.max(fastest, 20 * Math.sqrt(step.x()*step.x() + step.y()*step.y() + step.z()*step.z()));
+        }
+        assertEquals(36, fastest, 1e-8);
+        assertEquals(fastest, ship.maxBps(), 1e-8);
+    }
+
     @Test public void fuelCountsTravelAcrossCheckpointsAndStopsAtZero() {
         var fuel = new VehicleFuel(2,0);
         fuel.move(39.5,40);

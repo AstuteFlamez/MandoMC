@@ -24,6 +24,8 @@ public interface VehicleModels extends AutoCloseable {
 
     record SeatStatus(String id, Seat role, Player occupant) {}
 
+    enum Pose { LANDED, FLYING }
+
     interface Handle {
         boolean mount(Player player, Seat seat);
 
@@ -33,7 +35,7 @@ public interface VehicleModels extends AutoCloseable {
 
         List<SeatStatus> seats();
 
-        default void landingAnimation(boolean arriving) {}
+        void cinematicPose(Pose pose, boolean immediate);
 
         boolean mayShoot(Player player);
 

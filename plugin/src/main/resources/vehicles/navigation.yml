@@ -2,7 +2,9 @@ schema-version: 1
 speeder-capacity: 250
 ship-capacity: 1000
 blocks-per-unit: 40
-jump-cost: 100
+jump-costs:
+  xwing: 100
+  uwing: 100
 # Feet position inside Mos Eisley's cantina, looking toward the door.
 cantina: {world: 'minecraft:tatooine_review', x: 0.5, y: 71, z: 11.5, yaw: 180}
 # Touchdown at the surface. Yaw is the final approach heading.

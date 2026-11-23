@@ -72,6 +72,15 @@ public final class VehicleMotion {
             z += Math.sin(yawRad) * input.side * d.speed() * .35;
             if (input.jump && ground) y = .42;
         }
+        if (d.speedLimitBps() > 0) {
+            double limit = d.speedLimitBps() / 20;
+            double magnitude = Math.sqrt(x * x + y * y + z * z);
+            if (magnitude > limit) {
+                x *= limit / magnitude;
+                y *= limit / magnitude;
+                z *= limit / magnitude;
+            }
+        }
         roll += ((d.aerial() ? -input.side * d.roll() : 0) - roll) * .15;
         return new Step(x, y, z, pitch, (float) roll, false);
     }

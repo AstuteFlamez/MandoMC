@@ -28,6 +28,7 @@ public final class ItemCatalog {
     private Set<String> externalIds = Set.of();
     private Map<String, Set<String>> badgeTexts = Map.of();
     private java.util.function.Consumer<ItemStack> presentation = item -> { };
+    private final Map<String, java.util.function.BiConsumer<String, ItemStack>> categoryPresentation = new java.util.HashMap<>();
     private YamlConfiguration badgeConfig;
     private final java.util.function.BiFunction<String, String, ItemStack> externalFactory;
 
@@ -95,6 +96,11 @@ public final class ItemCatalog {
         externalIds = external == null ? Set.of() : Set.copyOf(external.getKeys(false));
     }
 
+    public void categoryPresentation(String category, java.util.function.BiConsumer<String, ItemStack> update) {
+        if (update == null) categoryPresentation.remove(category);
+        else categoryPresentation.put(category, update);
+    }
+
     public boolean external(String id) { return externalIds.contains(id); }
 
     public boolean material(ItemStack item) {
@@ -124,6 +130,8 @@ public final class ItemCatalog {
         if (entry == null) return null;
         var item = entry.factory().get().clone();
         presentation.accept(item);
+        var decorate = categoryPresentation.get(entry.category());
+        if (decorate != null) decorate.accept(id, item);
         return item;
     }
 

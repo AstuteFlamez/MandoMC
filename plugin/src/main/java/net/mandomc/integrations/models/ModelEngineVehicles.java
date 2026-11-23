@@ -153,14 +153,21 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
         }
 
         @Override
-        public void landingAnimation(boolean arriving) {
+        public void cinematicPose(Pose pose, boolean immediate) {
+            boolean flying = pose == Pose.FLYING;
+            var handler = active.getAnimationHandler();
+            String clip;
             if (definition.id().equals("uwing")) {
-                var handler = active.getAnimationHandler();
-                handler.stopAnimation(arriving ? "enter_flight" : "exit_flight");
-                handler.playAnimation(arriving ? "exit_flight" : "enter_flight", .15, .15, 1, true);
+                for (String other : List.of("mount", "dismount", "enter_flight", "exit_flight"))
+                    handler.forceStopAnimation(other);
+                clip = flying ? "enter_flight" : "exit_flight";
             } else if (definition.id().equals("xwing")) {
-                animate(!arriving);
-            }
+                handler.forceStopAnimation("mount");
+                handler.forceStopAnimation("dismount");
+                clip = flying ? "mount" : "dismount";
+            } else return;
+            // These clips hold their last frame. A rebuilt model needs that pose before the first shot.
+            handler.playAnimation(clip, immediate ? 0 : .12, 0, immediate ? 120 : 1, true);
         }
 
         private void animate(boolean mounted) {

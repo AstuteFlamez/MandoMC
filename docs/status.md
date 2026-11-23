@@ -1,5 +1,9 @@
 # Resume here
 
+## Ship stats and landing cameras (2026-11-23)
+
+Two X-wing jumps in the dev log timed out after the world switch. Hyperspace now waits for a client round trip after destination camera tracking and chunk delivery. The X-wing and U-wing lift vertically in landing configuration, transition to flight and accelerate through a curve. A full ship pays one fare. Both menus have pane borders and the galaxy chart uses the original planet positions. Vehicle items list all four stats, including the TIE fighter’s local-only capability and the U-wing’s 36 BPS maximum. A vanilla 26.1.2 X-wing pilot saw the camera and ship on Mandalore and returned to the cockpit. The eight-rider Paper rehearsal exercised the withheld client reply, a blocked return, exact crew seats and a single ship-tank debit. Next, play the U-wing route with passengers to judge the wing and gear timing.
+
 ## Vehicle rhydonium and hyperspace (2026-11-22)
 
 The 74-Z, X-wing, TIE fighter and U-wing carry persistent rhydonium. Starships can jump between the temporary Tatooine and Mandalore ports and to an eligible clan home. First arrivals stay in the Mos Eisley cantina after the resource pack loads. Players can click the invitation to enter the tutorial. Admins use `/vehiclefuel` during the playtest. See [vehicle fuel and hyperspace](features/vehicle-hyperspace.md).
