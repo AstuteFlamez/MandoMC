@@ -1,5 +1,15 @@
 # Resume here
 
+## Hyperspace timing, planet fade and combat chat (2026-11-23)
+
+Local development runs `e465c4b4f20c`. In two unedited vanilla U-wing flights, the star stretch overlapped the return to the cockpit and the destination icon appeared during braking. Both routes used the same exterior pass. Each original icon faded once against the crew’s starfield, with destination terrain first visible in the landing shot. The recordings retain the native world switch and cockpit handoff.
+
+On the previous Tatooine pass, the client’s rendered opacity rebounded from 13 to 249 out of 255. The text display interpolated its opacity as a signed byte. Both corrected fades decreased through the midpoint without rebounding. The client also reproduced the bare combat-lock notice and then displayed `ᴍᴀɴᴅᴏᴍᴄ » Hyperspace is locked during combat.` in the shared error style. Ordinary player chat retained its own name and separator.
+
+All 412 Java tests and 102 tooling tests passed. The eight-rider Paper rehearsal held for a delayed passenger, rejected camera and movement changes, restored the original seats and charged the ship once. It also passed interruption and restart recovery. The local dev restart verified chat presentation, hyperspace, cantina placement and the exact-build knowledge bundle.
+
+Next, playtest the shared sequence from a passenger seat on a higher-latency connection.
+
 ## Tatooine approach background (2026-11-23)
 
 Both directions use the original flight and camera paths. A vanilla client recording showed sand and buildings through Tatooine’s fading icon even with opaque starfield glyphs. The Tatooine panels now have a solid, crew-only backing above the sand for the duration of the space shot. The return-flight probe checks the backdrop and the ship’s position at the reveal. Next, check this view from a passenger seat at a clan landing pad.
