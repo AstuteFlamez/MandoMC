@@ -48,6 +48,7 @@ public final class StarterKitProbe extends JavaPlugin {
                 var sabers = Arrays.stream(inventory.getStorageContents()).filter(mando.sabers()::isSaber).toList();
                 check(sabers.size() == 1 && "blue_training_lightsaber".equals(mando.items().identify(sabers.getFirst())), "one blue saber");
                 var saber = sabers.getFirst();
+                verifyHotbar(player);
                 mando.enchantments().maintain(saber);
                 check(damageBonus(saber) == damageBonus(new ItemStack(Material.WOODEN_SWORD)), "wooden sword damage after item maintenance");
                 check(!mando.starterKit().grant(player), "once per player");
@@ -67,17 +68,32 @@ public final class StarterKitProbe extends JavaPlugin {
                 .mapToDouble(entry -> entry.modifier().getAmount()).sum();
     }
 
+    private void verifyHotbar(Player player) {
+        var inventory = player.getInventory();
+        check("blue_training_lightsaber".equals(mando.items().identify(inventory.getItem(0))), "training saber in slot 1");
+        check(mando.items().create("speederbike").equals(inventory.getItem(1)), "one catalog 74-Z in slot 2");
+        check(mando.items().create("e11").isSimilar(inventory.getItem(2)), "E-11 in slot 3");
+        check(mando.items().create("dewback_leg").asQuantity(64).equals(inventory.getItem(3)), "64 Dewback Legs in slot 4");
+        var tools = List.of(Material.STONE_PICKAXE, Material.STONE_AXE, Material.STONE_SHOVEL, Material.STONE_HOE);
+        for (int i = 0; i < tools.size(); i++) {
+            check(new ItemStack(tools.get(i)).equals(inventory.getItem(4 + i)), "stone tool in slot " + (5 + i));
+        }
+        check(mando.items().create("standard_plasma_cells").asQuantity(64).equals(inventory.getItem(8)), "64 plasma cells in slot 9");
+    }
+
     private void verifyRetry(Player player) {
         var marker = new NamespacedKey(mando, "starter_kit_v1");
         player.getPersistentDataContainer().remove(marker);
         var inventory = player.getInventory();
         inventory.clear();
-        for (int i = 0; i < 14; i++) inventory.setItem(i, new ItemStack(Material.DIAMOND, 64));
+        for (int i = 0; i < 13; i++) inventory.setItem(i, new ItemStack(Material.DIAMOND, 64));
         inventory.setHelmet(new ItemStack(Material.IRON_HELMET));
         var before = Arrays.stream(inventory.getContents()).map(i -> i == null ? null : i.clone()).toArray(ItemStack[]::new);
         check(!mando.starterKit().grant(player) && Arrays.equals(before, inventory.getContents()), "full kit deferred without partial changes");
-        inventory.setItem(13, null);
+        inventory.setItem(12, null);
         check(mando.starterKit().grant(player), "kit fits after freeing one slot");
+        verifyHotbar(player);
+        check(inventory.containsAtLeast(new ItemStack(Material.DIAMOND), 12 * 64), "all displaced hotbar stacks preserved");
         check(inventory.getHelmet().getType() == Material.IRON_HELMET && inventory.containsAtLeast(mando.items().create("robes_helmet"), 1),
                 "existing helmet preserved and spare robe stored");
     }
