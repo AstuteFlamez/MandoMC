@@ -4,6 +4,9 @@ import com.ticxo.modelengine.api.ModelEngineAPI;
 import com.ticxo.modelengine.api.events.*;
 import com.ticxo.modelengine.api.model.ActiveModel;
 import com.ticxo.modelengine.api.model.bone.SimpleManualAnimator;
+import com.ticxo.modelengine.api.model.bone.ModelBone;
+import com.ticxo.modelengine.api.model.bone.BoneBehaviorTypes;
+import com.ticxo.modelengine.api.model.bone.behavior.BoneBehavior;
 import com.ticxo.modelengine.api.model.bone.type.Mount;
 import com.ticxo.modelengine.api.mount.controller.MountControllerType;
 import com.ticxo.modelengine.api.mount.controller.impl.AbstractMountController;
@@ -116,6 +119,7 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
         private final Access access;
         private final MountControllerType controller;
         private Pose pose = Pose.LANDED;
+        private final Map<ModelBone, BoneBehavior> suspendedSeats = new LinkedHashMap<>();
         private final Set<Player> soundListeners = new HashSet<>();
 
         Model(
@@ -150,6 +154,20 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
                 if (player.getLocation().distanceSquared(location) <= 256) {
                     player.playSound(location, definition.sound(), .7f, 1);
                     soundListeners.add(player);
+                }
+            }
+        }
+
+        @Override
+        public void setSeatHelpersEnabled(boolean enabled) {
+            if (enabled) {
+                suspendedSeats.forEach(ModelBone::addBoneBehavior);
+                suspendedSeats.clear();
+            } else {
+                // ModelEngine's mount renderer creates a virtual armor stand for each mount behavior.
+                // Keep the animated bones in place so their transforms and the visible hull still update.
+                for (var bone : active.getBones().values()) {
+                    bone.removeBoneBehavior(BoneBehaviorTypes.MOUNT).ifPresent(seat -> suspendedSeats.put(bone, seat));
                 }
             }
         }

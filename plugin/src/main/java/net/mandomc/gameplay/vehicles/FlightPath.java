@@ -6,7 +6,10 @@ final class FlightPath {
     static final int TRANSFER = TAKEOFF + STARS + STRETCH + FULL_SPEED;
     static final int CRUISE = 20, BRAKE = 26, EXIT_STARS = 20, APPROACH = 82, REVEAL = 18;
     static final int PLANET = CRUISE + BRAKE + EXIT_STARS;
-    static final int LANDING = 90, HANDOFF = 24, CAMERA_STEP = 3;
+    static final int LANDING = 90, HANDOFF = 24, CAMERA_BLEND = 3;
+
+    // A linear three-tick blend retargeted each tick trails steady motion by two ticks.
+    static final int CAMERA_LEAD = CAMERA_BLEND - 1;
 
     private FlightPath() {}
 

@@ -46,6 +46,8 @@ public final class HyperspaceProbe extends JavaPlugin {
         else later(70,this::begin);
     }
 
+    private String clientShip() { return Boolean.getBoolean("mandomc.test.flight-uwing") ? "uwing" : "xwing"; }
+
     // Optional client rehearsal on a disposable, offline, loopback fixture.
     void awaitVanillaPilot() throws Exception {
         var pilot = Bukkit.getPlayerExact("FlightViewer");
@@ -62,11 +64,12 @@ public final class HyperspaceProbe extends JavaPlugin {
         check(pilot.teleport(origin.clone().add(0,1,5)), "Live client at departure");
         crew.add(pilot);
         later(80, () -> {
-            id = game.vehicles().deploy(pilot, game.items().create("xwing"), origin);
-            check(id != null && game.vehicles().mount(pilot,id,true), "Live X-wing pilot seated");
+            id = game.vehicles().deploy(pilot, game.items().create(clientShip()), origin);
+            check(id != null && game.vehicles().mount(pilot,id,true), "Live pilot seated");
             command("set 225");
             later(20, () -> {
-                checkParked("xwing", pilot, origin);
+                checkParked(clientShip(), pilot, origin);
+                getLogger().info("Departure seat entities " + renderedSeats(clientShip()));
                 jump();
                 check(pilot.getGameMode() == GameMode.SPECTATOR, "Vanilla departure");
                 pollTouchdown(pilot, 0);
@@ -79,10 +82,12 @@ public final class HyperspaceProbe extends JavaPlugin {
             check(game.vehicles().occupant(id,pilot.getUniqueId()) && storedFuel() == 125, "Live seat and single fare");
             check(game.vehicles().entity(id).getLocation().distanceSquared(pad)<1, "Live touchdown");
             later(24, () -> {
-                checkParked("xwing", pilot, pad);
+                checkParked(clientShip(), pilot, pad);
+                check(renderedSeats(clientShip()).size()==(clientShip().equals("uwing") ? 8 : 1), "Live model mounts restored");
                 check(pilot.getPlayerTimeOffset() == 1800 && !pilot.isPlayerTimeRelative(), "Restored pilot clock");
                 getLogger().info("VANILLA FLIGHT LANDED " + checks + " checks");
-                weaponHud(pilot);
+                if (clientShip().equals("xwing")) weaponHud(pilot);
+                else Bukkit.shutdown();
             });
         } else {
             check(elapsed < 1100 && pilot.isOnline(), "Vanilla arrival timed out");
@@ -259,10 +264,19 @@ public final class HyperspaceProbe extends JavaPlugin {
         return !((org.bukkit.event.Cancellable)event).isCancelled();
     }
 
+    Set<Integer> renderedSeats(String type) {
+        var active = com.ticxo.modelengine.api.ModelEngineAPI.getModeledEntity(game.vehicles().entity(id)).getModel(type).orElseThrow();
+        var renderer = (com.ticxo.modelengine.api.model.bone.render.renderer.MountRenderer)
+                active.getBehaviorRenderer(com.ticxo.modelengine.api.model.bone.BoneBehaviorTypes.MOUNT).orElseThrow();
+        return renderer.getRendered().values().stream().map(seat -> seat.getMountId()).collect(java.util.stream.Collectors.toSet());
+    }
+
     void flyCrew(Player pilot) throws Exception {
+        check(renderedSeats("uwing").size()==8, "Eight working seat helpers before takeoff");
         jump();
         check(pilot.getGameMode()==GameMode.SPECTATOR,"Departure camera engaged");
         later(21, () -> {
+            check(renderedSeats("uwing").isEmpty(), "Takeoff hides the ship seat stands");
             var lifted = game.vehicles().entity(id).getLocation();
             check(lifted.getY() > origin.getY() + 3 && Math.abs(lifted.getZ() - origin.getZ()) < .05,
                     "Takeoff clears the ground vertically");
@@ -330,7 +344,7 @@ public final class HyperspaceProbe extends JavaPlugin {
                 var head = seats.getItem(slots[i]);
                 check(head.getType() == Material.PLAYER_HEAD, "U-wing seat at " + slots[i]);
                 var label = plain.serialize(head.getItemMeta().displayName());
-                check(label.contains(crew.get(i).getName()), "U-wing seat occupant at " + slots[i]);
+                if (i < crew.size()) check(label.contains(crew.get(i).getName()), "U-wing seat occupant at " + slots[i]);
                 if (i >= 2) check(label.contains("Passenger seat " + (i - 1)), "Numbered cabin seat");
             }
             check(seats.getItem(22).getType() == Material.GRAY_STAINED_GLASS_PANE
@@ -360,6 +374,7 @@ public final class HyperspaceProbe extends JavaPlugin {
             later(15, () -> {
                 check(crew.getFirst().getSpectatorTarget() instanceof org.bukkit.entity.ItemDisplay,
                         "Destination camera attached after delivery");
+                check(renderedSeats("uwing").isEmpty(), "Arrival model also hides the ship seat stands");
                 var scenery = spacePanels(held);
                 check(scenery.size() == 10 && scenery.stream().allMatch(e -> !e.isVisibleByDefault()
                         && !newcomer.canSee(e)), "The orbital sky and planet are private to the flight");
@@ -388,6 +403,7 @@ public final class HyperspaceProbe extends JavaPlugin {
         for(Player p:crew) check(p.getGameMode()==GameMode.ADVENTURE && v.occupant(id,p.getUniqueId()),"Restored rider "+p.getName());
         checkParked("uwing", crew.getFirst(), pad);
         check(storedFuel()==110,"Single per-ship charge");
+        check(renderedSeats("uwing").size()==8, "Touchdown restores the eight seat helpers");
         check(assignments.equals(seats()),"Exact gunner, pilot and passenger seats restored");
         Bukkit.getPluginCommand("vehicle").execute(crew.getFirst(),"vehicle",new String[]{"menu"});
         click(32);click(43);
@@ -413,6 +429,7 @@ public final class HyperspaceProbe extends JavaPlugin {
                     new org.bukkit.event.player.PlayerJoinEvent(rider, (net.kyori.adventure.text.Component)null).callEvent();
                     later(30, () -> {
                         check(rider.getGameMode()==GameMode.ADVENTURE && assignments.equals(seats()), "Reconnect restores the assigned seat");
+                        check(renderedSeats("uwing").size()==8, "An interrupted flight restores all eight mount helpers");
                         saveRestart();
                     });
                 });

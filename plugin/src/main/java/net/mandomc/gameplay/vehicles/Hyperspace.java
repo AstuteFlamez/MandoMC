@@ -8,7 +8,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.mandomc.gameplay.clans.ClanService;
-import net.mandomc.integrations.paper.FlightLoadingScreen;
+import net.mandomc.integrations.paper.FlightPackets;
 import net.mandomc.gameplay.ui.MenuItems;
 import net.mandomc.gameplay.vehicles.VehicleService.Live;
 import net.mandomc.gameplay.vehicles.VehicleService.Record;
@@ -36,7 +36,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
     private final Map<UUID, Flight> flights = new HashMap<>();
     private final Map<UUID, Flight> passengers = new HashMap<>();
     private final NamespacedKey recovery;
-    private final FlightLoadingScreen loadingScreen;
+    private final FlightPackets packets;
 
     Hyperspace(JavaPlugin plugin, VehicleService vehicles, ConfigurationSection config) {
         this.plugin = plugin;
@@ -48,7 +48,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 throw new IllegalArgumentException("Invalid jump cost for " + type);
             fares.put(type, cost);
         }
-        loadingScreen = Bukkit.getPluginManager().isPluginEnabled("packetevents") ? new FlightLoadingScreen() : null;
+        packets = Bukkit.getPluginManager().isPluginEnabled("packetevents") ? new FlightPackets() : null;
         recovery = new NamespacedKey(plugin, "hyperspace_seat");
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
@@ -246,7 +246,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
             final Location initial;
             final double side, height, along;
             ItemDisplay camera;
-            boolean attached;
+            boolean attached, preciseCamera;
             int attachedAt;
             long savedTime;
             boolean relativeTime, orbitalNight;
@@ -286,17 +286,22 @@ public final class Hyperspace implements Listener, AutoCloseable {
                     e.setGravity(false);
                     e.setInvulnerable(true);
                     e.setVisibleByDefault(false);
-                    e.setTeleportDuration(CAMERA_STEP);
+                    e.setTeleportDuration(CAMERA_BLEND);
                 });
+                preciseCamera = packets != null && packets.trackCamera(rider, camera.getEntityId());
                 rider.showEntity(plugin, camera);
             }
 
             void move(Location eye) {
                 if (!camera.teleport(eye)) throw new IllegalStateException("Camera movement cancelled");
+                if (preciseCamera) packets.moveCamera(rider, camera.getEntityId(), eye);
             }
 
             void remove() {
-                if (camera != null) { camera.remove(); camera = null; }
+                if (camera == null) return;
+                if (preciseCamera) packets.releaseCamera(rider, camera.getEntityId());
+                camera.remove();
+                camera = null;
             }
         }
 
@@ -350,7 +355,9 @@ public final class Hyperspace implements Listener, AutoCloseable {
         }
 
         void freeze() {
-            var e = vehicles.active(ship.id).entity();
+            var live = vehicles.active(ship.id);
+            live.model().setSeatHelpersEnabled(false);
+            var e = live.entity();
             e.setGravity(false); e.setAI(false); e.setVelocity(new Vector());
         }
 
@@ -369,11 +376,14 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 p.saveData();
                 passengers.put(p.getUniqueId(),this);
                 live.model().eject(p);
+            }
+            freeze();
+            for (var lens : cameras.values()) {
+                var p = lens.rider;
                 p.setGameMode(GameMode.SPECTATOR);
                 p.setSpectatorTarget(lens.camera);
                 p.playSound(p, Sound.BLOCK_BEACON_ACTIVATE, .7f, .7f);
             }
-            freeze();
             live.model().cinematicPose(VehicleModels.Pose.LANDED, true);
         }
 
@@ -393,17 +403,18 @@ public final class Hyperspace implements Listener, AutoCloseable {
                         live.entity().getBoundingBox().shift(at.toVector().subtract(live.entity().getLocation().toVector()))))
                     throw new IllegalStateException("Departure path obstructed");
                 vehicles.moveScene(ship, at);
-                if (age % CAMERA_STEP == 0) {
-                    double boom = ramp(age,0,42) * (1 - ramp(age,48,TAKEOFF-48));
-                    var chase = view(at, .35);
-                    for (var lens : cameras.values()) {
-                        var eye = lens.seatEye(at);
-                        eye.setYaw(lens.initial.getYaw() + (float)(Location.normalizeYaw(at.getYaw() - lens.initial.getYaw()) * ramp(age,0,42)));
-                        eye.setPitch((float)(lens.initial.getPitch() * (1-ramp(age,0,42))));
-                        var shot = blend(eye, chase, boom);
-                        shot.add(0, 42 * boom * Math.pow(1-boom, 2), 0);
-                        lens.move(shot);
-                    }
+                int sample = Math.min(age + CAMERA_LEAD, TAKEOFF);
+                var cameraAt = departureAt(sample);
+                double outward = ramp(sample, 0, 42);
+                double boom = outward * (1 - ramp(sample, 48, TAKEOFF-48));
+                var chase = view(cameraAt, .35);
+                for (var lens : cameras.values()) {
+                    var eye = lens.seatEye(cameraAt);
+                    eye.setYaw(lens.initial.getYaw() + (float)(Location.normalizeYaw(cameraAt.getYaw() - lens.initial.getYaw()) * outward));
+                    eye.setPitch((float)(lens.initial.getPitch() * (1-outward)));
+                    var shot = blend(eye, chase, boom);
+                    shot.add(0, 42 * boom * Math.pow(1-boom, 2), 0);
+                    lens.move(shot);
                 }
             }
             if (age == TAKEOFF - 18) openTunnel(departure, false);
@@ -427,11 +438,11 @@ public final class Hyperspace implements Listener, AutoCloseable {
                         lens.attachedAt = wait;
                     }
                     // Let the client render the new target before dismissing its panorama.
-                    boolean settled = lens.attached && wait - lens.attachedAt >= CAMERA_STEP;
+                    boolean settled = lens.attached && wait - lens.attachedAt >= CAMERA_BLEND;
                     ready &= settled;
-                    if (settled && loadingScreen != null) loadingScreen.reveal(lens.rider);
+                    if (settled && packets != null) packets.reveal(lens.rider);
                     // A client or proxy may wait for the finish signal before reporting its chunks.
-                    if (wait == 30 && loadingScreen != null) loadingScreen.reveal(lens.rider);
+                    if (wait == 30 && packets != null) packets.reveal(lens.rider);
                 }
             } finally { adjusting = false; }
             if (!ready) return false;
@@ -444,20 +455,20 @@ public final class Hyperspace implements Listener, AutoCloseable {
             ++cruiseTicks;
             int approachTick = cruiseTicks - PLANET;
             double advance = ramp(approachTick,0,APPROACH);
-            double peel = ramp(approachTick,12,48);
             double veil = ramp(approachTick,APPROACH-REVEAL,REVEAL);
             if (approachTick == APPROACH-REVEAL) cameras.values().forEach(RiderCamera::restoreSky);
             tunnel.frame(age + wait + cruiseTicks, 1-veil, 1-ramp(cruiseTicks,CRUISE,BRAKE), advance, veil, false);
             if (approachTick <= 0) return;
             var at = blend(orbit, entry, advance);
             vehicles.moveScene(ship, at);
-            if (cruiseTicks % CAMERA_STEP == 0 || approachTick == APPROACH) {
-                var chase = aft(at);
-                for (var lens : cameras.values()) {
-                    var shot = blend(lens.seatEye(at),chase,peel);
-                    shot.add(0, 52 * peel * Math.pow(1-peel, 2), 0);
-                    lens.move(shot);
-                }
+            int sample = Math.min(approachTick + CAMERA_LEAD, APPROACH);
+            var cameraAt = blend(orbit, entry, ramp(sample, 0, APPROACH));
+            double peel = ramp(sample,12,48);
+            var chase = aft(cameraAt);
+            for (var lens : cameras.values()) {
+                var shot = blend(lens.seatEye(cameraAt),chase,peel);
+                shot.add(0, 52 * peel * Math.pow(1-peel, 2), 0);
+                lens.move(shot);
             }
             if (approachTick >= APPROACH) {
                 closeTunnel();
@@ -467,16 +478,19 @@ public final class Hyperspace implements Listener, AutoCloseable {
             }
         }
 
+        Location landingAt(double remaining) {
+            return pad.clone().subtract(forward(pad).multiply(36*remaining*remaining)).add(0,22*remaining,0);
+        }
+
         void landingStep() {
             ++arrival;
-            double remaining = 1-ramp(arrival,0,LANDING);
-            var at = pad.clone().subtract(forward(pad).multiply(36*remaining*remaining)).add(0,22*remaining,0);
-            if (arrival <= LANDING) vehicles.moveScene(ship, at);
-            if (arrival % CAMERA_STEP == 0) {
-                var chase = blend(aft(at),view(at,ease(remaining*2)),ramp(arrival,0,36));
-                double intoSeat = ramp(arrival,LANDING-12,HANDOFF+12-CAMERA_STEP);
-                for (var lens : cameras.values()) lens.move(blend(chase,lens.seatEye(at),intoSeat));
-            }
+            if (arrival <= LANDING) vehicles.moveScene(ship, landingAt(1-ramp(arrival,0,LANDING)));
+            int sample = arrival + CAMERA_LEAD;
+            double remaining = 1-ramp(sample,0,LANDING);
+            var cameraAt = landingAt(remaining);
+            var chase = blend(aft(cameraAt),view(cameraAt,ease(remaining*2)),ramp(sample,0,36));
+            double intoSeat = ramp(sample,LANDING-12,HANDOFF+12-CAMERA_BLEND);
+            for (var lens : cameras.values()) lens.move(blend(chase,lens.seatEye(cameraAt),intoSeat));
             if (arrival == LANDING+HANDOFF) {
                 validatePad();
                 vehicles.checkpoint(ship, pad, fare);
@@ -519,7 +533,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
                     lens.rider.setSpectatorTarget(null);
                     lens.remove();
                     lens.spawn(eye);
-                    if (loadingScreen != null && origin.getWorld() != pad.getWorld()) loadingScreen.hold(lens.rider);
+                    if (packets != null && origin.getWorld() != pad.getWorld()) packets.hold(lens.rider);
                     if (!lens.rider.teleport(eye.clone().subtract(0,lens.rider.getEyeHeight(),0)))
                         throw new IllegalStateException("Rider transfer cancelled");
                 }
@@ -551,10 +565,14 @@ public final class Hyperspace implements Listener, AutoCloseable {
             f.ship.sampledDistance = f.ship.speed = 0;
         } finally {
             try {
-                if (loadingScreen != null) for (var lens : f.cameras.values()) loadingScreen.reveal(lens.rider);
+                if (packets != null) for (var lens : f.cameras.values()) packets.reveal(lens.rider);
                 f.closeTunnel();
                 var live = vehicles.active(f.ship.id);
-                if (live != null) { live.entity().setAI(true); live.entity().setGravity(true); }
+                if (live != null) {
+                    live.model().setSeatHelpersEnabled(true);
+                    live.entity().setAI(true);
+                    live.entity().setGravity(true);
+                }
                 for (var seat : f.seats) {
                     var p = seat.occupant();
                     if (!passengers.remove(p.getUniqueId(), f)) continue;
@@ -650,7 +668,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
     }
     @Override public void close() {
         for (var f : List.copyOf(flights.values())) finish(f);
-        if (loadingScreen != null) loadingScreen.close();
+        if (packets != null) packets.close();
         HandlerList.unregisterAll(this);
     }
 }

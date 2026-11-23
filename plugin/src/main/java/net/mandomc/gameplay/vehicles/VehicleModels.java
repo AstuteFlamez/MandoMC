@@ -41,6 +41,9 @@ public interface VehicleModels extends AutoCloseable {
 
         void cinematicPose(Pose pose, boolean immediate);
 
+        /** Suspend the empty mount helpers while the crew uses spectator cameras. */
+        void setSeatHelpersEnabled(boolean enabled);
+
         boolean mayShoot(Player player);
 
         Location muzzle(String bone);

@@ -1,5 +1,9 @@
 # Resume here
 
+## U-wing spectator seats and camera motion (2026-11-23)
+
+A vanilla client showed all eight U-wing seat armor stands before the change. The ship now suspends its empty mount helpers for both halves of the cinematic and restores them on touchdown or interruption. Each moving camera receives a full-precision position and orientation every tick with three ticks of client interpolation. A matching client rehearsal showed the U-wing hull and cockpit with the seat helpers gone, including after the planet switch. In the same two-second landing pan, frames with less than 0.01 degrees of view rotation fell from 44 of 72 to 13 of 73. The eight-rider Paper rehearsal checked the renderers and the original seat assignments. Next, judge the motion with a U-wing passenger on a higher-latency connection.
+
 ## Cockpit hyperspace and planetary approach (2026-11-23)
 
 The takeoff camera returns each rider to their assigned cockpit view. A starfield stretches through the jump and a destination globe fills the approach before the camera follows the ship down. The vanilla loading panorama uses the flight starfield. A vanilla X-wing client rendered the flight to Mandalore. The eight-seat U-wing rehearsal exercised distinct viewpoints, spectator exit and target changes, a delayed client and exact seat restoration. Next, judge the cockpit transition with a crew playing over a higher-latency connection.
