@@ -1,5 +1,13 @@
 # Resume here
 
+## Smooth planet enlargement (2026-11-23)
+
+Local development runs `dbf34d94e332`. The original planet icon briefly shrank as the client received a new size every four ticks, then jumped forward as its fade began. The client now finishes three longer blends along the approach curve before the fade. The moving camera carries the ship through the icon into the terrain reveal.
+
+The frame diagnostic tracked landmarks in the original artwork throughout the same two seconds of each unedited U-wing approach. Both old recordings had eight contractions over 1%. Both new recordings had zero. Peak growth per 1/60 second fell from 12.14% to 3.73% for Mandalore and from 10.43% to 3.03% for Tatooine. Both flights landed. All 412 Java tests, 102 tooling tests and the eight-rider restart rehearsal passed. The restarted development server loaded the verified build.
+
+Next, check the planet enlargement from a passenger seat on a higher-latency connection.
+
 ## Hyperspace timing, planet fade and combat chat (2026-11-23)
 
 Local development runs `e465c4b4f20c`. In two unedited vanilla U-wing flights, the star stretch overlapped the return to the cockpit and the destination icon appeared during braking. Both routes used the same exterior pass. Each original icon faded once against the crew’s starfield, with destination terrain first visible in the landing shot. The recordings retain the native world switch and cockpit handoff.
