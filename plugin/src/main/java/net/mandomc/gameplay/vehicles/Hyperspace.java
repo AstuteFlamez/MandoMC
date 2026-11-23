@@ -410,6 +410,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
             if (tunnel != null) tunnel.frame(age, ramp(age,TAKEOFF-18,26), ramp(age,TAKEOFF+STARS,STRETCH),0,0,false);
             if (age == TAKEOFF+STARS) for (var seat : seats)
                 seat.occupant().playSound(seat.occupant(), Sound.BLOCK_BEACON_POWER_SELECT, .8f, .65f);
+            if (age == TRANSFER - 8) cameras.values().forEach(RiderCamera::darkenSky);
             if (age == TRANSFER) transfer();
         }
 
@@ -505,25 +506,27 @@ public final class Hyperspace implements Listener, AutoCloseable {
             validatePad();
             transferred = true;
             adjusting = true;
+            var departureSky = tunnel;
+            tunnel = null;
             try {
+                openTunnel(orbit, true);
+                vehicles.moveScene(ship, orbit);
+                freeze();
+                vehicles.active(ship.id).model().cinematicPose(VehicleModels.Pose.FLYING, true);
                 for (var lens : cameras.values()) {
+                    var eye = lens.seatEye(orbit);
                     lens.rider.playSound(lens.rider,Sound.ENTITY_ENDERMAN_TELEPORT,1,.65f);
                     lens.rider.setSpectatorTarget(null);
                     lens.remove();
-                }
-                closeTunnel();
-                vehicles.moveScene(ship, orbit); freeze();
-                vehicles.active(ship.id).model().cinematicPose(VehicleModels.Pose.FLYING, true);
-                openTunnel(orbit, true);
-                for (var lens : cameras.values()) {
-                    var eye = lens.seatEye(orbit);
                     lens.spawn(eye);
-                    lens.darkenSky();
                     if (loadingScreen != null && origin.getWorld() != pad.getWorld()) loadingScreen.hold(lens.rider);
                     if (!lens.rider.teleport(eye.clone().subtract(0,lens.rider.getEyeHeight(),0)))
                         throw new IllegalStateException("Rider transfer cancelled");
                 }
-            } finally { adjusting = false; }
+            } finally {
+                departureSky.close();
+                adjusting = false;
+            }
         }
     }
 
