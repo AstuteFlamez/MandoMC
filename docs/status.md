@@ -1,5 +1,9 @@
 # Resume here
 
+## Cockpit hyperspace and planetary approach (2026-11-23)
+
+The takeoff camera returns each rider to their assigned cockpit view. A starfield stretches through the jump and a destination globe fills the approach before the camera follows the ship down. The vanilla loading panorama uses the flight starfield. A vanilla X-wing client rendered the flight to Mandalore. The eight-seat U-wing rehearsal exercised distinct viewpoints, spectator exit and target changes, a delayed client and exact seat restoration. Next, judge the cockpit transition with a crew playing over a higher-latency connection.
+
 ## Ground clearance and hyperspace star tunnel (2026-11-23)
 
 The U-wing menu separates the cockpit from its two banks of numbered passenger seats. A vanilla client showed the missing-torpedo and recharge messages for two seconds each. Cockpit stats yield throughout a blaster reload. The native test boarded the gunner and all six passengers through their individual menu slots. All occupied seats block personal ranged weapons. Boarding preserves the model’s cockpit and hull height. On both temporary pads the X-wing and U-wing rested at the surface after boarding and touchdown. A vanilla X-wing client rendered the star tunnel on Tatooine and Mandalore and returned to its cockpit. The eight-rider rehearsal checked seat assignment, fuel, delayed world loading and crew-only tunnel visibility. Next, play the route with a passenger on a higher-latency connection to judge the handoff.

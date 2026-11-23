@@ -2,108 +2,127 @@ package net.mandomc.gameplay.vehicles;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.SplittableRandom;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.plugin.Plugin;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 
-/** A private camera-space starfield. Reusing a seed and clock carries the shot across the world change. */
+/** Crew-only space scenery. The client animates the streak layers between sparse keyframes. */
 final class HyperspaceTunnel implements AutoCloseable {
-    private static final int COUNT = 72;
-    private static final float DEPTH = 4.5f;
+    private static final Key FONT = Key.key("mandomc:flight");
     private static final Display.Brightness FULL_BRIGHT = new Display.Brightness(15, 15);
-    private static final Material[] COLORS = {Material.WHITE_CONCRETE, Material.LIGHT_BLUE_CONCRETE,
-            Material.BLUE_ICE, Material.CYAN_CONCRETE};
-    private final List<Display> entities = new ArrayList<>();
-    private final List<Star> stars = new ArrayList<>();
-    private final Quaternionf orientation;
-    private final TextDisplay sky;
+    private static final int LAYERS = 3, STEP = 4, PERIOD = 48;
+    private final List<TextDisplay> entities = new ArrayList<>();
+    private final TextDisplay[] sky = new TextDisplay[6];
+    private final TextDisplay planet;
+    private final TextDisplay[] trails = new TextDisplay[LAYERS];
+    private final Location anchor;
+    private int skyShade = -1;
+    private final boolean arriving;
 
-    private record Star(BlockDisplay entity, float x, float y, float offset, float rate, float width, float length) {}
+    HyperspaceTunnel(Plugin plugin, Location anchor, List<Player> viewers, String planetId, boolean arriving,
+                     int clock, double skyOpacity, double warp) {
+        this.anchor = anchor.clone();
+        this.arriving = arriving;
 
-    HyperspaceTunnel(Plugin plugin, Location eye, List<Player> viewers, long seed, int clock, double strength) {
-        orientation = new Quaternionf().rotateY((float)Math.toRadians(-eye.getYaw()))
-                .rotateX((float)Math.toRadians(eye.getPitch()));
-        var world = eye.getWorld();
-        var anchor = eye.clone();
-        // The entity rotation stays neutral. All star geometry uses the camera frame exactly once.
-        anchor.setYaw(0);
-        anchor.setPitch(0);
         try {
-            var back = eye.clone().add(eye.getDirection().multiply(DEPTH + .8));
-            sky = world.spawn(back, TextDisplay.class, e -> {
-                privateDisplay(e);
-                e.text(Component.text("                "));
-                e.setBillboard(Display.Billboard.CENTER);
-                e.setDefaultBackground(false);
-                e.setTransformationMatrix(new Matrix4f().translate(0,-12,0).scale(100));
-                e.setBackgroundColor(Color.fromARGB(0, 4, 9, 27));
-            });
-            entities.add(sky);
-            var random = new SplittableRandom(seed);
-            for (int i = 0; i < COUNT; i++) {
-                double angle = random.nextDouble(2 * Math.PI);
-                double radius = .14 + 2.3 * Math.pow(random.nextDouble(), .8);
-                var material = COLORS[i % COLORS.length];
-                var star = world.spawn(anchor, BlockDisplay.class, e -> {
-                    privateDisplay(e);
-                    e.setBlock(material.createBlockData());
-                });
-                entities.add(star);
-                stars.add(new Star(star, (float)(radius * Math.cos(angle)), (float)(radius * Math.sin(angle)),
-                        (float)random.nextDouble(), (float)random.nextDouble(.010, .022),
-                        (float)random.nextDouble(.009, .023), (float)random.nextDouble(.38, 1.18)));
+            var center = arriving ? anchor.clone().add(anchor.getDirection().multiply(13)).subtract(0,12,0) : anchor;
+            for (int i = 0; i < sky.length; i++) {
+                sky[i] = panel(plugin, viewers, center, String.valueOf((char)(0xe020+i)));
+                sky[i].setRotation(anchor.getYaw() + 180 + (i < 4 ? -90*i : 0), i == 4 ? 90 : i == 5 ? -90 : 0);
+                place(sky[i], 44, 0, 27.9, 0);
             }
-            frame(clock, strength, true);
-            for (var viewer : viewers) for (var entity : entities) viewer.showEntity(plugin, entity);
-        } catch (RuntimeException error) {
+            for (int i = 0; i < trails.length; i++) trails[i] = panel(plugin, viewers, anchor.clone().add(0,2,0), wide(0xe004+i));
+            planet = arriving ? panel(plugin, viewers, anchor.clone().add(0,2,0), planetId.equals("tatooine") ? "\ue002" : "\ue003") : null;
+            frame(clock, skyOpacity, warp, 0, 0, true);
+        } catch (RuntimeException failure) {
             close();
-            throw error;
+            throw failure;
         }
     }
 
-    private static void privateDisplay(Display e) {
-        e.setVisibleByDefault(false);
-        e.setPersistent(false);
-        e.setGravity(false);
-        e.setInvulnerable(true);
-        e.setShadowRadius(0);
-        e.setBrightness(FULL_BRIGHT);
-        e.setViewRange(.65f);
+    private static String wide(int glyph) {
+        return "" + (char)glyph + '\ue00f' + (char)(glyph + 16);
     }
 
-    void frame(int clock, double strength, boolean initial) {
-        int alpha = (int)Math.round(255 * strength);
-        sky.setBackgroundColor(Color.fromARGB(alpha, 4, 9, 27));
-        for (var star : stars) {
-            double travel = star.offset + star.rate * clock;
-            double progress = travel - Math.floor(travel);
-            float z = (float)((1 - progress) * DEPTH + .025);
-            float width = Math.max(.0001f, star.width * (float)strength);
-            float length = Math.max(.0001f, star.length * (float)(strength * (.45 + progress)));
-            var transform = new Matrix4f().rotate(orientation)
-                    .translate(star.x - width / 2, star.y - width / 2, z)
-                    .scale(width, width, Math.min(length, DEPTH + .65f - z));
-            // A recycled star reappears at the vanishing point without interpolating backwards.
-            star.entity.setInterpolationDuration(initial || progress < 2 * star.rate ? 0 : 2);
-            star.entity.setInterpolationDelay(0);
-            star.entity.setTransformationMatrix(transform);
+    private TextDisplay panel(Plugin plugin, List<Player> viewers, Location at, String glyph) {
+        // Text faces the viewer. Offset its render matrix, keeping the tracked entity in the crew's chunk.
+        var e = anchor.getWorld().spawn(at, TextDisplay.class, display -> {
+            display.setRotation(anchor.getYaw()+180, 0);
+            display.setPersistent(false);
+            display.setVisibleByDefault(false);
+            display.setInvulnerable(true);
+            display.setGravity(false);
+            display.setShadowed(false);
+            display.setBrightness(FULL_BRIGHT);
+            display.setDefaultBackground(false);
+            display.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+            display.setBillboard(Display.Billboard.FIXED);
+            display.setLineWidth(4096);
+            display.setViewRange(2);
+            display.setTextOpacity((byte)0);
+            display.text(Component.text(glyph).font(FONT));
+        });
+        entities.add(e);
+        for (var viewer : viewers) viewer.showEntity(plugin, e);
+        return e;
+    }
+
+    // Fixed billboard local +Z faces the reader. Turn the panel towards the stern of the ship.
+    private static void place(TextDisplay e, double z, double y, double scale, int duration) {
+        e.setInterpolationDuration(duration);
+        e.setInterpolationDelay(0);
+        e.setTransformationMatrix(new Matrix4f().translate(0, (float)(y - scale * .075), (float)-z)
+                .scale((float)scale));
+    }
+
+    private static void opacity(TextDisplay e, double alpha) {
+        byte value = (byte)Math.round(255 * Math.clamp(alpha, 0, 1));
+        if (e.getTextOpacity() != value) e.setTextOpacity(value);
+    }
+
+    void frame(int clock, double skyOpacity, double warp, double approach, double veil, boolean initial) {
+        // The scene moves toward a fixed destination disc. The three perspective layers wrap at zero opacity.
+        int shade = (int)Math.round(12*warp);
+        for (int i = 0; i < sky.length; i++) {
+            opacity(sky[i], skyOpacity);
+            if (skyShade != shade) {
+                int v = 255 - 13*shade;
+                sky[i].text(Component.text(String.valueOf((char)(0xe020+i))).font(FONT)
+                        .color(net.kyori.adventure.text.format.TextColor.color(v,v,Math.min(255,v+shade))));
+            }
+        }
+        skyShade = shade;
+        for (int i = 0; i < LAYERS; i++) {
+            int phase = Math.floorMod(clock + i * PERIOD / LAYERS, PERIOD);
+            double t = phase / (double)PERIOD;
+            double edge = FlightPath.ease(Math.min(t, 1-t) * 7);
+            opacity(trails[i], warp * edge);
+            if (initial || phase % STEP == 0) {
+                double next = Math.min(1, (phase + STEP) / (double)PERIOD);
+                // A constant forward speed projects as 1/depth on the image plane.
+                double scale = 16 / (1 - .80 * next);
+                place(trails[i], 28 + i*.12, 1, scale, initial || phase == 0 ? 0 : STEP);
+            }
+        }
+        if (!arriving) return;
+        opacity(planet, FlightPath.ease(approach * 9) * (1 - veil));
+        if (initial || clock % STEP == 0) {
+            // The globe crosses the ship's nose close to atmospheric entry.
+            double size = .7 + 25 * approach * approach;
+            place(planet, 32 - 4 * approach, -32 * approach + 1, size, initial ? 0 : STEP);
         }
     }
 
-    boolean trackedBy(Player viewer) { return sky.isTrackedBy(viewer); }
+    boolean trackedBy(Player viewer) { return sky[0].isTrackedBy(viewer); }
 
     @Override public void close() {
         entities.forEach(Display::remove);
         entities.clear();
-        stars.clear();
     }
 }

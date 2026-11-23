@@ -1,11 +1,14 @@
 package net.mandomc.gameplay.vehicles;
 
+import static net.mandomc.gameplay.vehicles.FlightPath.*;
+import com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent;
 import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.mandomc.gameplay.clans.ClanService;
+import net.mandomc.integrations.paper.FlightLoadingScreen;
 import net.mandomc.gameplay.ui.MenuItems;
 import net.mandomc.gameplay.vehicles.VehicleService.Live;
 import net.mandomc.gameplay.vehicles.VehicleService.Record;
@@ -24,8 +27,7 @@ import java.util.*;
 
 /** A jump holds its origin checkpoint until the destination, with its fuel charge, is durably committed. */
 public final class Hyperspace implements Listener, AutoCloseable {
-    private static final int LIFT_TICKS = 24, DEPARTURE = 84, LANDING = 90, LOAD_TIMEOUT = 900;
-    private static final int STRETCH = 20, CRUISE = 32, REVEAL = 14, HANDOFF = 16;
+    private static final int LOAD_TIMEOUT = 900;
     private static final TextColor BLUE = TextColor.color(0x66bbff);
     private final JavaPlugin plugin;
     private final VehicleService vehicles;
@@ -34,7 +36,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
     private final Map<UUID, Flight> flights = new HashMap<>();
     private final Map<UUID, Flight> passengers = new HashMap<>();
     private final NamespacedKey recovery;
-    private boolean cameraChange;
+    private final FlightLoadingScreen loadingScreen;
 
     Hyperspace(JavaPlugin plugin, VehicleService vehicles, ConfigurationSection config) {
         this.plugin = plugin;
@@ -46,6 +48,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 throw new IllegalArgumentException("Invalid jump cost for " + type);
             fares.put(type, cost);
         }
+        loadingScreen = Bukkit.getPluginManager().isPluginEnabled("packetevents") ? new FlightLoadingScreen() : null;
         recovery = new NamespacedKey(plugin, "hyperspace_seat");
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
@@ -214,8 +217,8 @@ public final class Hyperspace implements Listener, AutoCloseable {
         flights.put(r.id, flight);
         try {
             vehicles.checkpoint(r, start, 0);
-            cameraChange = true;
-            try { flight.begin(live); } finally { cameraChange = false; }
+            flight.adjusting = true;
+            try { flight.begin(live); } finally { flight.adjusting = false; }
             return true;
         } catch (RuntimeException error) {
             fail(flight, error); return false;
@@ -227,47 +230,105 @@ public final class Hyperspace implements Listener, AutoCloseable {
         final Player pilot;
         final int fare;
         final String route;
-        final Location origin, pad, entry;
+        final Location origin, pad, entry, orbit, departure;
         final List<VehicleModels.SeatStatus> seats;
         final double departureRise;
         final Map<UUID, java.util.concurrent.CompletableFuture<byte[]>> sceneReceipts = new HashMap<>();
         final NamespacedKey sceneKey = new NamespacedKey(plugin, "flight_scene/" + UUID.randomUUID());
-        final Location pilotEye;
-        ItemDisplay camera;
+        final Map<UUID, RiderCamera> cameras = new LinkedHashMap<>();
         HyperspaceTunnel tunnel;
-        int tunnelClock, cruiseTicks;
-        boolean viewingDestination;
+        int age, wait, arrival, cruiseTicks;
+        boolean viewingDestination, transferred, landing, committed, adjusting;
         UUID disconnecting;
-        int age, wait, arrival;
-        boolean transferred, landing, committed;
+
+        final class RiderCamera {
+            final Player rider;
+            final Location initial;
+            final double side, height, along;
+            ItemDisplay camera;
+            boolean attached;
+            int attachedAt;
+            long savedTime;
+            boolean relativeTime, orbitalNight;
+
+            void darkenSky() {
+                savedTime = rider.getPlayerTimeOffset();
+                relativeTime = rider.isPlayerTimeRelative();
+                orbitalNight = true;
+                rider.setPlayerTime(18000, false);
+            }
+
+            void restoreSky() {
+                if (orbitalNight) {
+                    rider.setPlayerTime(savedTime, relativeTime);
+                    orbitalNight = false;
+                }
+            }
+
+            RiderCamera(Player rider) {
+                this.rider = rider;
+                initial = rider.getEyeLocation();
+                var offset = initial.toVector().subtract(origin.toVector());
+                var heading = forward(origin);
+                side = offset.getX() * heading.getZ() - offset.getZ() * heading.getX();
+                along = offset.dot(heading);
+                height = offset.getY();
+            }
+
+            Location seatEye(Location shipAt) {
+                var h = forward(shipAt);
+                return shipAt.clone().add(h.getX()*along + h.getZ()*side, height, h.getZ()*along - h.getX()*side);
+            }
+
+            void spawn(Location eye) {
+                camera = eye.getWorld().spawn(eye, ItemDisplay.class, e -> {
+                    e.setPersistent(false);
+                    e.setGravity(false);
+                    e.setInvulnerable(true);
+                    e.setVisibleByDefault(false);
+                    e.setTeleportDuration(CAMERA_STEP);
+                });
+                rider.showEntity(plugin, camera);
+            }
+
+            void move(Location eye) {
+                if (!camera.teleport(eye)) throw new IllegalStateException("Camera movement cancelled");
+            }
+
+            void remove() {
+                if (camera != null) { camera.remove(); camera = null; }
+            }
+        }
 
         Flight(Record ship, Player pilot, String route, Location origin, Location pad, List<VehicleModels.SeatStatus> seats) {
             this.ship = ship; this.pilot = pilot; this.route = route; this.origin = origin; this.pad = pad;
             this.entry = approach(pad);
-            this.pilotEye = pilot.getEyeLocation();
+            this.orbit = entry.clone().subtract(forward(pad).multiply(32)).add(0,32,0);
             this.fare = fares.get(ship.type);
-            this.departureRise = Math.clamp(origin.getWorld().getMaxHeight() - origin.getY() - 10, 0, 18);
+            this.departureRise = Math.clamp(origin.getWorld().getMaxHeight() - origin.getY() - 10, 0, 48);
+            this.departure = departureAt(TAKEOFF);
             this.seats = seats.stream().filter(s -> s.occupant() != null).toList();
+            for (var seat : this.seats) cameras.put(seat.occupant().getUniqueId(), new RiderCamera(seat.occupant()));
+        }
+
+        Location departureAt(int tick) {
+            return origin.clone().add(forward(origin).multiply(36 * ramp(tick, LIFT, TAKEOFF-LIFT)))
+                    .add(0, takeoffHeight(tick, departureRise), 0);
         }
 
         Location view(Location at, double pullback) {
-            var heading = forward(at);
-            var side = new Vector(heading.getZ(), 0, -heading.getX());
-            var cam = at.clone().subtract(heading.multiply(14 + 11 * pullback))
-                    .add(side.multiply(13 + 7 * pullback)).add(0, 8 + 7 * pullback, 0);
-            cam.setDirection(at.toVector().add(new Vector(0,2,0)).subtract(cam.toVector()));
-            return cam;
-        }
-        ItemDisplay camera(Location l) {
-            return l.getWorld().spawn(l, ItemDisplay.class, e -> {
-                e.setGravity(false); e.setPersistent(false); e.setInvulnerable(true);
-                e.setTeleportDuration(2);
-            });
+            var h = forward(at);
+            var camera = at.clone().add(h.getZ()*(13+7*pullback), 8+7*pullback, -h.getX()*(13+7*pullback))
+                    .subtract(h.multiply(14 + 11 * pullback));
+            camera.setDirection(at.toVector().add(new Vector(0,2,0)).subtract(camera.toVector()));
+            return camera;
         }
 
-        double ease(double t) {
-            t = Math.clamp(t, 0, 1);
-            return t * t * t * (10 + t * (-15 + 6 * t));
+        Location aft(Location at) {
+            var h = forward(at);
+            var camera = at.clone().subtract(h.clone().multiply(24)).add(5*h.getZ(), 6, -5*h.getX());
+            camera.setDirection(at.toVector().add(h.multiply(8)).add(new Vector(0,2.3,0)).subtract(camera.toVector()));
+            return camera;
         }
 
         Location blend(Location start, Location end, double t) {
@@ -277,14 +338,11 @@ public final class Hyperspace implements Listener, AutoCloseable {
             return point;
         }
 
-        void openTunnel(double strength) {
-            var viewers = seats.stream().map(VehicleModels.SeatStatus::occupant).toList();
-            tunnel = new HyperspaceTunnel(plugin, camera.getLocation(), viewers,
-                    ship.id.getLeastSignificantBits(), tunnelClock, strength);
-        }
-
-        void tunnelFrame(double strength) {
-            if (++tunnelClock % 2 == 0) tunnel.frame(tunnelClock, strength, false);
+        void openTunnel(Location anchor, boolean arrives) {
+            String planetId = pad.getWorld().getKey().toString().equals(config.getString("ports.tatooine.world"))
+                    ? "tatooine" : "mandalore";
+            tunnel = new HyperspaceTunnel(plugin, anchor, seats.stream().map(VehicleModels.SeatStatus::occupant).toList(),
+                    planetId, arrives, age, arrives ? 1 : 0, arrives ? 1 : 0);
         }
 
         void closeTunnel() {
@@ -295,138 +353,177 @@ public final class Hyperspace implements Listener, AutoCloseable {
             var e = vehicles.active(ship.id).entity();
             e.setGravity(false); e.setAI(false); e.setVelocity(new Vector());
         }
+
         void begin(Live live) {
-            camera = camera(pilotEye);
             for (var seat : seats) {
                 Player p = seat.occupant();
                 if (p.getGameMode() == GameMode.SPECTATOR || passengers.containsKey(p.getUniqueId()))
                     throw new IllegalStateException("A rider is already spectating");
+            }
+            for (var seat : seats) {
+                Player p = seat.occupant();
+                var lens = cameras.get(p.getUniqueId());
+                lens.spawn(lens.initial);
                 p.getPersistentDataContainer().set(recovery, PersistentDataType.STRING,
                         p.getGameMode().name() + "," + ship.id + "," + seat.role() + "," + seat.id());
                 p.saveData();
                 passengers.put(p.getUniqueId(),this);
                 live.model().eject(p);
                 p.setGameMode(GameMode.SPECTATOR);
-                p.setSpectatorTarget(camera);
-                p.playSound(origin, Sound.BLOCK_BEACON_ACTIVATE, .7f, .7f);
+                p.setSpectatorTarget(lens.camera);
+                p.playSound(p, Sound.BLOCK_BEACON_ACTIVATE, .7f, .7f);
             }
             freeze();
             live.model().cinematicPose(VehicleModels.Pose.LANDED, true);
         }
+
         void step() {
-            if (!transferred) {
-                ++age;
-                double lift = Math.min(1, age / (double)LIFT_TICKS);
-                double sweep = Math.max(0, (age - LIFT_TICKS) / (double)(DEPARTURE - LIFT_TICKS));
-                double clearance = Math.min(6, departureRise);
-                // Vertical lift blends continuously into a forward arc. Its tangent is vertical at clearance.
-                double climb = departureRise - clearance;
-                double endSlope = climb * LIFT_TICKS / (DEPARTURE - LIFT_TICKS);
-                double height = clearance * lift * lift * (3 - 2 * lift)
-                        + endSlope * lift * lift * (lift - 1) + climb * sweep;
-                Location at = origin.clone().add(forward(origin).multiply(36 * sweep * sweep)).add(0, height, 0);
-                if (age == LIFT_TICKS) vehicles.active(ship.id).model().cinematicPose(VehicleModels.Pose.FLYING, false);
+            if (!transferred) departureStep();
+            else if (landing) landingStep();
+            else if (viewingDestination || destinationReady()) orbitStep();
+        }
+
+        void departureStep() {
+            ++age;
+            if (age <= TAKEOFF) {
+                var at = departureAt(age);
+                var live = vehicles.active(ship.id);
+                if (age == LIFT) live.model().cinematicPose(VehicleModels.Pose.FLYING, false);
                 if (!at.getWorld().getWorldBorder().isInside(at) || at.getWorld().hasCollisionsIn(
-                        vehicles.active(ship.id).entity().getBoundingBox().shift(
-                        at.toVector().subtract(vehicles.active(ship.id).entity().getLocation().toVector()))))
+                        live.entity().getBoundingBox().shift(at.toVector().subtract(live.entity().getLocation().toVector()))))
                     throw new IllegalStateException("Departure path obstructed");
                 vehicles.moveScene(ship, at);
-                if (age <= DEPARTURE - STRETCH) {
-                    var shot = view(at, ease(lift));
-                    moveCamera(blend(pilotEye, shot, ease(age / 28.0)));
+                if (age % CAMERA_STEP == 0) {
+                    double boom = ramp(age,0,42) * (1 - ramp(age,48,TAKEOFF-48));
+                    var chase = view(at, .35);
+                    for (var lens : cameras.values()) {
+                        var eye = lens.seatEye(at);
+                        eye.setYaw(lens.initial.getYaw() + (float)(Location.normalizeYaw(at.getYaw() - lens.initial.getYaw()) * ramp(age,0,42)));
+                        eye.setPitch((float)(lens.initial.getPitch() * (1-ramp(age,0,42))));
+                        var shot = blend(eye, chase, boom);
+                        shot.add(0, 42 * boom * Math.pow(1-boom, 2), 0);
+                        lens.move(shot);
+                    }
                 }
-                if (age == DEPARTURE - STRETCH) {
-                    openTunnel(0);
-                    for (var seat : seats) seat.occupant().playSound(seat.occupant(), Sound.BLOCK_BEACON_POWER_SELECT, .75f, .6f);
+            }
+            if (age == TAKEOFF - 18) openTunnel(departure, false);
+            if (tunnel != null) tunnel.frame(age, ramp(age,TAKEOFF-18,26), ramp(age,TAKEOFF+STARS,STRETCH),0,0,false);
+            if (age == TAKEOFF+STARS) for (var seat : seats)
+                seat.occupant().playSound(seat.occupant(), Sound.BLOCK_BEACON_POWER_SELECT, .8f, .65f);
+            if (age == TRANSFER) transfer();
+        }
+
+        boolean destinationReady() {
+            if (++wait > LOAD_TIMEOUT) throw new IllegalStateException("Destination scene acknowledgement timed out");
+            tunnel.frame(age + wait, 1, 1, 0, 0, false);
+            boolean ready = true;
+            adjusting = true;
+            try {
+                for (var lens : cameras.values()) {
+                    if (!lens.attached && sceneReady(lens)) {
+                        lens.rider.setSpectatorTarget(lens.camera);
+                        lens.attached = true;
+                        lens.attachedAt = wait;
+                    }
+                    // Let the client render the new target before dismissing its panorama.
+                    boolean settled = lens.attached && wait - lens.attachedAt >= CAMERA_STEP;
+                    ready &= settled;
+                    if (settled && loadingScreen != null) loadingScreen.reveal(lens.rider);
+                    // A client or proxy may wait for the finish signal before reporting its chunks.
+                    if (wait == 30 && loadingScreen != null) loadingScreen.reveal(lens.rider);
                 }
-                if (tunnel != null) tunnelFrame(ease((age - DEPARTURE + STRETCH) / (double)STRETCH));
-                if (age == DEPARTURE) transfer();
-            } else if (!landing) {
-                if (!viewingDestination) {
-                    if (++wait > LOAD_TIMEOUT) throw new IllegalStateException("Destination scene acknowledgement timed out");
-                    boolean ready = true;
-                    for (var seat : seats) ready &= sceneReady(seat.occupant());
-                    if (!ready) { tunnelFrame(1); return; }
-                    validatePad();
-                    cameraChange = true;
-                    try {
-                        for (var seat : seats) seat.occupant().setSpectatorTarget(camera);
-                    } finally { cameraChange = false; }
-                    viewingDestination = true;
+            } finally { adjusting = false; }
+            if (!ready) return false;
+            validatePad();
+            viewingDestination = true;
+            return true;
+        }
+
+        void orbitStep() {
+            ++cruiseTicks;
+            int approachTick = cruiseTicks - PLANET;
+            double advance = ramp(approachTick,0,APPROACH);
+            double peel = ramp(approachTick,12,48);
+            double veil = ramp(approachTick,APPROACH-REVEAL,REVEAL);
+            if (approachTick == APPROACH-REVEAL) cameras.values().forEach(RiderCamera::restoreSky);
+            tunnel.frame(age + wait + cruiseTicks, 1-veil, 1-ramp(cruiseTicks,CRUISE,BRAKE), advance, veil, false);
+            if (approachTick <= 0) return;
+            var at = blend(orbit, entry, advance);
+            vehicles.moveScene(ship, at);
+            if (cruiseTicks % CAMERA_STEP == 0 || approachTick == APPROACH) {
+                var chase = aft(at);
+                for (var lens : cameras.values()) {
+                    var shot = blend(lens.seatEye(at),chase,peel);
+                    shot.add(0, 52 * peel * Math.pow(1-peel, 2), 0);
+                    lens.move(shot);
                 }
-                cruiseTicks++;
-                tunnelFrame(1 - ease((cruiseTicks - CRUISE) / (double)REVEAL));
-                if (cruiseTicks < CRUISE + REVEAL) return;
+            }
+            if (approachTick >= APPROACH) {
                 closeTunnel();
                 landing = true;
                 vehicles.active(ship.id).model().cinematicPose(VehicleModels.Pose.LANDED, false);
-                pad.getWorld().playSound(entry, Sound.ENTITY_ENDERMAN_TELEPORT, 1.1f,.8f);
-            } else {
-                ++arrival;
-                double remaining = 1 - ease(arrival / (double)LANDING);
-                // Shed forward speed first, flare above the pad, then settle vertically onto the gear.
-                var at = pad.clone().subtract(forward(pad).multiply(36 * remaining * remaining)).add(0,22 * remaining,0);
-                if (arrival <= LANDING) vehicles.moveScene(ship, at);
-                var shot = view(at, ease(remaining * 2));
-                if (arrival >= LANDING - 8) {
-                    var cockpit = seatLocation(vehicles.active(ship.id), VehicleModels.Seat.PILOT, "mount");
-                    cockpit.add(0, pilot.getEyeHeight(), 0);
-                    shot = blend(shot, cockpit, ease((arrival - LANDING + 8.0) / (HANDOFF + 8)));
-                }
-                moveCamera(shot);
-                if (arrival == LANDING + HANDOFF) {
-                    validatePad();
-                    vehicles.checkpoint(ship, pad, fare);
-                    committed = true;
-                    finish(this);
-                }
+                pad.getWorld().playSound(entry, Sound.ENTITY_ENDERMAN_TELEPORT, 1.1f, .8f);
             }
         }
 
-        boolean sceneReady(Player viewer) {
+        void landingStep() {
+            ++arrival;
+            double remaining = 1-ramp(arrival,0,LANDING);
+            var at = pad.clone().subtract(forward(pad).multiply(36*remaining*remaining)).add(0,22*remaining,0);
+            if (arrival <= LANDING) vehicles.moveScene(ship, at);
+            if (arrival % CAMERA_STEP == 0) {
+                var chase = blend(aft(at),view(at,ease(remaining*2)),ramp(arrival,0,36));
+                double intoSeat = ramp(arrival,LANDING-12,HANDOFF+12-CAMERA_STEP);
+                for (var lens : cameras.values()) lens.move(blend(chase,lens.seatEye(at),intoSeat));
+            }
+            if (arrival == LANDING+HANDOFF) {
+                validatePad();
+                vehicles.checkpoint(ship, pad, fare);
+                committed = true;
+                finish(this);
+            }
+        }
+
+        boolean sceneReady(RiderCamera lens) {
+            var viewer = lens.rider;
             if (!viewer.isOnline() || viewer.getWorld() != pad.getWorld()) return false;
-            if (!viewer.isChunkSent(camera.getChunk()) || !viewer.isChunkSent(entry.getChunk())
-                    || !camera.isTrackedBy(viewer) || !tunnel.trackedBy(viewer)) return false;
-            // The vanilla client processes this request on its game thread after the queued world, chunk and
-            // camera-spawn packets. No cookie is stored. Paper's death/respawn event can skip ordinary teleports.
+            if (!viewer.isChunkSent(lens.camera.getChunk()) || !viewer.isChunkSent(orbit.getChunk())
+                    || !lens.camera.isTrackedBy(viewer) || !tunnel.trackedBy(viewer)) return false;
+            // The client processes the cookie on its game thread after the preceding chunk and spawn packets.
             var reply = sceneReceipts.computeIfAbsent(viewer.getUniqueId(), ignored -> viewer.retrieveCookie(sceneKey));
             if (reply.isCompletedExceptionally()) throw new IllegalStateException("Destination viewer disconnected");
             return reply.isDone();
         }
 
-        void moveCamera(Location shot) {
-            // Match the client interpolation interval instead of restarting it every server tick.
-            if ((age + arrival) % 2 == 0 && !camera.teleport(shot))
-                throw new IllegalStateException("Camera movement cancelled");
-        }
         void validatePad() {
             var current = destination(pilot, route);
             if (current == null || current.getWorld()!=pad.getWorld() || current.distanceSquared(pad)>.01
                     || reserved(pad, ship.id) || !clear(pad)) throw new IllegalStateException("Landing zone changed");
         }
+
         void transfer() {
             validatePad();
             transferred = true;
-            cameraChange = true;
+            adjusting = true;
             try {
-                for (var seat : seats) {
-                    var p = seat.occupant();
-                    p.playSound(p,Sound.ENTITY_ENDERMAN_TELEPORT,1,.65f);
-                    p.setSpectatorTarget(null);
+                for (var lens : cameras.values()) {
+                    lens.rider.playSound(lens.rider,Sound.ENTITY_ENDERMAN_TELEPORT,1,.65f);
+                    lens.rider.setSpectatorTarget(null);
+                    lens.remove();
                 }
                 closeTunnel();
-                camera.remove(); camera = null;
-                vehicles.moveScene(ship, entry); freeze();
+                vehicles.moveScene(ship, orbit); freeze();
                 vehicles.active(ship.id).model().cinematicPose(VehicleModels.Pose.FLYING, true);
-                var view = view(entry,1);
-                camera = camera(view);
-                for (var seat : seats) {
-                    Player p = seat.occupant();
-                    if (!p.teleport(view.clone().subtract(0, p.getEyeHeight(), 0))) throw new IllegalStateException("Rider transfer cancelled");
-                    // Keep the player self-spectating until their client can resolve the destination camera.
+                openTunnel(orbit, true);
+                for (var lens : cameras.values()) {
+                    var eye = lens.seatEye(orbit);
+                    lens.spawn(eye);
+                    lens.darkenSky();
+                    if (loadingScreen != null && origin.getWorld() != pad.getWorld()) loadingScreen.hold(lens.rider);
+                    if (!lens.rider.teleport(eye.clone().subtract(0,lens.rider.getEyeHeight(),0)))
+                        throw new IllegalStateException("Rider transfer cancelled");
                 }
-                openTunnel(1);
-            } finally { cameraChange = false; }
+            } finally { adjusting = false; }
         }
     }
 
@@ -444,19 +541,20 @@ public final class Hyperspace implements Listener, AutoCloseable {
 
     private void finish(Flight f) {
         flights.remove(f.ship.id);
-        cameraChange = true;
+        f.adjusting = true;
         try {
             if (!f.committed) vehicles.moveScene(f.ship, f.origin);
             f.ship.lastSample = null;
             f.ship.sampledDistance = f.ship.speed = 0;
         } finally {
             try {
+                if (loadingScreen != null) for (var lens : f.cameras.values()) loadingScreen.reveal(lens.rider);
                 f.closeTunnel();
                 var live = vehicles.active(f.ship.id);
                 if (live != null) { live.entity().setAI(true); live.entity().setGravity(true); }
                 for (var seat : f.seats) {
                     var p = seat.occupant();
-                    passengers.remove(p.getUniqueId());
+                    if (!passengers.remove(p.getUniqueId(), f)) continue;
                     if (p.isOnline() && !p.getUniqueId().equals(f.disconnecting)) {
                         try { restore(p); }
                         catch (RuntimeException error) {
@@ -466,8 +564,8 @@ public final class Hyperspace implements Listener, AutoCloseable {
                     }
                 }
             } finally {
-                if (f.camera != null) f.camera.remove();
-                cameraChange = false;
+                for (var lens : f.cameras.values()) { lens.restoreSky(); lens.remove(); }
+                f.adjusting = false;
             }
         }
     }
@@ -505,17 +603,28 @@ public final class Hyperspace implements Listener, AutoCloseable {
 
     @EventHandler(ignoreCancelled = true) public void holdArrival(PlayerMoveEvent e) {
         var flight = passengers.get(e.getPlayer().getUniqueId());
-        if (flight != null && flight.transferred && !flight.viewingDestination && !cameraChange
+        if (flight != null && flight.transferred && !flight.cameras.get(e.getPlayer().getUniqueId()).attached && !flight.adjusting
                 && (e.hasChangedPosition() || e.hasChangedOrientation())
                 && !(e instanceof PlayerTeleportEvent)) e.setCancelled(true);
     }
 
-    @EventHandler(ignoreCancelled = true) public void release(PlayerStopSpectatingEntityEvent e) {
-        if (!cameraChange && passengers.containsKey(e.getPlayer().getUniqueId())) e.setCancelled(true);
+    private boolean locked(Player p) {
+        var flight = passengers.get(p.getUniqueId());
+        return flight != null && !flight.adjusting;
     }
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true) public void teleport(PlayerTeleportEvent e) {
-        if (!cameraChange && passengers.containsKey(e.getPlayer().getUniqueId())) e.setCancelled(true);
-    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void release(PlayerStopSpectatingEntityEvent e) { if (locked(e.getPlayer())) e.setCancelled(true); }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void switchCamera(PlayerStartSpectatingEntityEvent e) { if (locked(e.getPlayer())) e.setCancelled(true); }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void changeMode(PlayerGameModeChangeEvent e) { if (locked(e.getPlayer())) e.setCancelled(true); }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void teleport(PlayerTeleportEvent e) { if (locked(e.getPlayer())) e.setCancelled(true); }
+
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void command(PlayerCommandPreprocessEvent e) {
         if (passengers.containsKey(e.getPlayer().getUniqueId())) {
@@ -538,6 +647,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
     }
     @Override public void close() {
         for (var f : List.copyOf(flights.values())) finish(f);
+        if (loadingScreen != null) loadingScreen.close();
         HandlerList.unregisterAll(this);
     }
 }

@@ -53,6 +53,9 @@ public final class HyperspaceProbe extends JavaPlugin {
         game = (MandoPlugin) Bukkit.getPluginManager().getPlugin("MandoMC");
         origin = new Location(Bukkit.getWorld(NamespacedKey.fromString("minecraft:tatooine_review")), -155.5,71,32.5,180,0);
         pad = new Location(Bukkit.getWorld(NamespacedKey.fromString("minecraft:mandalore_review")), 73.5,80,-173.5,0,0);
+        if (Boolean.getBoolean("mandomc.test.flight-return")) {
+            var departure = pad; pad = origin; origin = departure;
+        }
         pilot.setGameMode(GameMode.ADVENTURE);
         pilot.setPlayerTime(1800, false);
         pilot.setPlayerWeather(WeatherType.CLEAR);
@@ -77,6 +80,7 @@ public final class HyperspaceProbe extends JavaPlugin {
             check(game.vehicles().entity(id).getLocation().distanceSquared(pad)<1, "Live touchdown");
             later(24, () -> {
                 checkParked("xwing", pilot, pad);
+                check(pilot.getPlayerTimeOffset() == 1800 && !pilot.isPlayerTimeRelative(), "Restored pilot clock");
                 getLogger().info("VANILLA FLIGHT LANDED " + checks + " checks");
                 weaponHud(pilot);
             });
@@ -268,7 +272,22 @@ public final class HyperspaceProbe extends JavaPlugin {
             check(arc.getY() > origin.getY() + 8 && Math.abs(arc.getZ() - origin.getZ()) > 5,
                     "Ship curves forward after clearance");
         });
-        later(125,this::arrivedWorld);
+        later(112, () -> {
+            var cameras = new HashSet<UUID>();
+            for (Player p : crew) {
+                var target = p.getSpectatorTarget();
+                check(target != null && cameras.add(target.getUniqueId()), "Each rider has a seat camera");
+                p.setSpectatorTarget(null);
+                check(p.getSpectatorTarget() == target, "Sneak cannot detach the cockpit camera");
+                p.setSpectatorTarget(newcomer);
+                check(p.getSpectatorTarget() == target, "A rider cannot select another spectator target");
+                p.setGameMode(GameMode.ADVENTURE);
+                check(p.getGameMode() == GameMode.SPECTATOR, "Controls remain locked");
+            }
+            var eyes = crew.stream().map(p -> p.getSpectatorTarget().getLocation().toVector()).distinct().count();
+            check(eyes == 8, "All eight assigned viewpoints are spatially distinct");
+        });
+        later(201,this::arrivedWorld);
     }
     private final Map<UUID,Object> requests = new HashMap<>();
     private void readSceneRequest(Player player) throws Exception {
@@ -324,7 +343,7 @@ public final class HyperspaceProbe extends JavaPlugin {
         check(map.getSize() == 54 && map.getItem(22).getType() == Material.ECHO_SHARD
                 && map.getItem(32).getType() == Material.STICK && map.getItem(43).getType() == Material.STICK,
                 "Galaxy chart layout and central tank");
-        click(32);
+        click(crew.getFirst().getWorld().getKey().getKey().equals("mandalore_review") ? 43 : 32);
     }
     void arrivedWorld() throws Exception {
         for (Player p:crew) check(p.getWorld()==pad.getWorld()&&p.getGameMode()==GameMode.SPECTATOR,"World bridge "+p.getName());
@@ -333,23 +352,31 @@ public final class HyperspaceProbe extends JavaPlugin {
         later(18,()->{
             check(game.vehicles().entity(id).getLocation().distanceSquared(held)<.01,"Late rider holds arrival");
             check(crew.getLast().getSpectatorTarget() == null, "Camera waits for the last client");
-            acknowledge(crew.getLast());
+            var last = crew.getLast();
+            last.setSpectatorTarget(crew.getFirst());
+            check(last.getSpectatorTarget() == null, "World handoff rejects spectator target changes");
+            check(!last.teleport(pad), "World handoff rejects manual teleports");
+            acknowledge(last);
             later(15, () -> {
                 check(crew.getFirst().getSpectatorTarget() instanceof org.bukkit.entity.ItemDisplay,
                         "Destination camera attached after delivery");
-                var tunnel = pad.getWorld().getEntitiesByClass(org.bukkit.entity.BlockDisplay.class).stream()
-                        .filter(e -> e.getLocation().distanceSquared(crew.getFirst().getLocation()) < 36
-                                && !e.isVisibleByDefault()).toList();
-                check(tunnel.size() >= 50 && tunnel.stream().noneMatch(newcomer::canSee), "Star tunnel is crew-only");
+                var scenery = spacePanels(held);
+                check(scenery.size() == 10 && scenery.stream().allMatch(e -> !e.isVisibleByDefault()
+                        && !newcomer.canSee(e)), "The orbital sky and planet are private to the flight");
             });
-            later(78, () -> {
-                check(game.vehicles().entity(id).getLocation().distanceSquared(held) > .1, "Landing moves after exit");
-                check(pad.getWorld().getEntitiesByClass(org.bukkit.entity.TextDisplay.class).stream()
-                        .noneMatch(e -> e.isValid() && e.getText() != null && e.getText().equals("                ")
-                                && e.getLocation().distanceSquared(held) < 6400), "Transit scenery removed");
+            later(120, () -> {
+                check(game.vehicles().entity(id).getLocation().distanceSquared(held) > 4, "Ship flies into the planet");
+                check(spacePanels(held).stream().anyMatch(e -> ((net.kyori.adventure.text.TextComponent)e.text())
+                        .content().equals("\ue003") && Byte.toUnsignedInt(e.getTextOpacity()) > 128), "Mandalore is visible");
             });
-            later(186,this::finished);
+            later(175, () -> check(spacePanels(held).isEmpty(), "Orbital scenery removed before touchdown"));
+            later(279,this::finished);
         });
+    }
+    List<org.bukkit.entity.TextDisplay> spacePanels(Location at) {
+        return at.getWorld().getEntitiesByClass(org.bukkit.entity.TextDisplay.class).stream()
+                .filter(e -> e.getLocation().distanceSquared(at) < 6400 && e.text() != null
+                        && net.kyori.adventure.key.Key.key("mandomc:flight").equals(e.text().font())).toList();
     }
     void finished() throws Exception {
         var v=game.vehicles();var entity=v.entity(id);
@@ -364,18 +391,31 @@ public final class HyperspaceProbe extends JavaPlugin {
         check(assignments.equals(seats()),"Exact gunner, pilot and passenger seats restored");
         Bukkit.getPluginCommand("vehicle").execute(crew.getFirst(),"vehicle",new String[]{"menu"});
         click(32);click(43);
-        later(122,()->{
+        later(201,()->{
             check(crew.getFirst().getWorld()==origin.getWorld(),"Return departs Mandalore");
             var obstacle = origin.clone().add(0, 4, 0).getBlock();
             var original = obstacle.getBlockData();
             obstacle.setType(Material.GLASS, false);
             for (Player rider : crew) acknowledge(rider);
-            later(5, () -> {
+            later(10, () -> {
                 obstacle.setBlockData(original, false);
                 check(storedFuel()==110 && v.entity(id).getWorld()==pad.getWorld(),"Interrupted return refunds and restores origin");
                 check(assignments.equals(seats()),"Interrupted return restores exact seats");
                 for(Player p:crew) check(p.getGameMode()==GameMode.ADVENTURE,"No stranded spectator");
-                saveRestart();
+                jump();
+                later(8, () -> {
+                    var rider = crew.getLast();
+                    new org.bukkit.event.player.PlayerQuitEvent(rider, (net.kyori.adventure.text.Component)null).callEvent();
+                    check(storedFuel()==110 && v.entity(id).getWorld()==pad.getWorld(), "Disconnect retains fuel and ship");
+                    for (var remaining : crew.subList(0,crew.size()-1))
+                        check(remaining.getGameMode()==GameMode.ADVENTURE && v.occupant(id,remaining.getUniqueId()),
+                                "Other riders regain their seats on interruption");
+                    new org.bukkit.event.player.PlayerJoinEvent(rider, (net.kyori.adventure.text.Component)null).callEvent();
+                    later(30, () -> {
+                        check(rider.getGameMode()==GameMode.ADVENTURE && assignments.equals(seats()), "Reconnect restores the assigned seat");
+                        saveRestart();
+                    });
+                });
             });
         });
     }
