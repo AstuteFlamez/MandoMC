@@ -1169,8 +1169,14 @@ public final class VehicleService implements Listener, AutoCloseable {
             r.speed = r.sampledDistance * 4;
             r.sampledDistance = 0;
             for (Player rider : live.model.riders()) {
-                if (net.mandomc.gameplay.tutorial.TutorialInventory.active(rider)
-                        || !riderHud.statsVisible(rider.getUniqueId(), System.nanoTime())) continue;
+                if (net.mandomc.gameplay.tutorial.TutorialInventory.active(rider)) continue;
+                long now = System.nanoTime();
+                // Some blasters update the overlay only at the start and end of a long reload.
+                if (net.mandomc.integrations.weapons.WeaponMechanicsItems.reloading(rider)) {
+                    riderHud.notice(rider.getUniqueId(), now);
+                    continue;
+                }
+                if (!riderHud.statsVisible(rider.getUniqueId(), now)) continue;
                 rider.sendActionBar(
                         navigation.hud((int)Math.ceil(r.health), (int)definitions.get(r.type).health(),
                                 r.fuel.units(), capacity(r), r.speed).insertion(VehicleHud.STATS));

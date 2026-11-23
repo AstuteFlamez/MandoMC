@@ -2,7 +2,7 @@
 
 ## Ground clearance and hyperspace star tunnel (2026-11-23)
 
-The U-wing menu separates the cockpit from its two banks of numbered passenger seats. Ammo and reload feedback takes priority over the vehicle stats for the affected rider. Boarding preserves the model’s cockpit and hull height. On both temporary pads the X-wing and U-wing rested at the surface after boarding and touchdown. A vanilla X-wing client rendered the star tunnel on Tatooine and Mandalore and returned to its cockpit. The eight-rider rehearsal checked seat assignment, fuel, delayed world loading and crew-only tunnel visibility. Next, play the route with a passenger on a higher-latency connection to judge the handoff.
+The U-wing menu separates the cockpit from its two banks of numbered passenger seats. A vanilla client showed the missing-torpedo and recharge messages for two seconds each. Cockpit stats yield throughout a blaster reload. The native test boarded the gunner and all six passengers through their individual menu slots. Boarding preserves the model’s cockpit and hull height. On both temporary pads the X-wing and U-wing rested at the surface after boarding and touchdown. A vanilla X-wing client rendered the star tunnel on Tatooine and Mandalore and returned to its cockpit. The eight-rider rehearsal checked seat assignment, fuel, delayed world loading and crew-only tunnel visibility. Next, play the route with a passenger on a higher-latency connection to judge the handoff.
 
 ## Ship stats and landing cameras (2026-11-23)
 
