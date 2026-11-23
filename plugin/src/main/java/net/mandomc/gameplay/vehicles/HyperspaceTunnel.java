@@ -43,8 +43,10 @@ final class HyperspaceTunnel implements AutoCloseable {
             planet = arriving ? panel(plugin, viewers, anchor.clone().add(0,2,0), planetId.equals("tatooine") ? "\ue002" : "\ue003") : null;
             haze = arriving && planetId.equals("tatooine") ? panel(plugin, viewers, anchor, "\ue030") : null;
             if (haze != null) {
-                // Ahead of the pulled-back camera and close enough to mask both the set and the surface.
-                place(haze, 18, -23, 94, 0);
+                // The mask must blend over the orbital display layers without writing their depth.
+                haze.setSeeThrough(true);
+                haze.setTeleportDuration(2);
+                place(haze, 0, 0, 12, 0);
             }
             frame(clock, skyOpacity, warp, 0, 0, true);
         } catch (RuntimeException failure) {
@@ -126,11 +128,18 @@ final class HyperspaceTunnel implements AutoCloseable {
         }
     }
 
-    void arrivalFrame(int clock, double warp, int tick, double advance) {
+    void arrivalFrame(int clock, double warp, int tick, double advance, Location eye) {
         if (haze == null) {
             double veil = FlightPath.ramp(tick, FlightPath.APPROACH-FlightPath.REVEAL, FlightPath.REVEAL);
             frame(clock, 1-veil, warp, advance, veil, false);
             return;
+        }
+        if (tick >= DUST_START-2) {
+            // Keep the quad inside the camera near field. Distant corners would take on the world fog color.
+            var mask = eye.clone().add(eye.getDirection().multiply(7));
+            mask.setYaw(eye.getYaw()+180);
+            mask.setPitch(-eye.getPitch());
+            haze.teleport(mask);
         }
         if (tick <= DUST_OPAQUE) {
             frame(clock, 1, warp, advance, 0, false);
