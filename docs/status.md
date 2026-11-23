@@ -1,5 +1,13 @@
 # Resume here
 
+## Planet pass into terrain (2026-11-23)
+
+Local dev runs `e72bf19629b2`. Once the ship crosses the original planet icon, the starfield and the icon dissolve into the destination terrain. The ship picks up the rider’s destination lighting during the dissolve. Both routes use the existing flight path and landing camera.
+
+In the previous U-wing recordings, terrain landmarks first appeared 0.03 seconds after the client’s last planet display sample. In the new unedited flights, Mandalore’s ridges appeared 0.50 seconds before that sample and Tatooine’s buildings appeared 0.53 seconds before it. Both recordings show the artwork and real terrain together. The zoom check found zero contractions over 1% during either measured approach. Both flights returned to the cockpit after touchdown. All 412 Java tests, 102 tooling tests and the eight-rider delayed-load and restart rehearsal passed. The local restart verified the exact build.
+
+Next, check the dissolve from a passenger seat on a night arrival.
+
 ## Smooth planet enlargement (2026-11-23)
 
 Local development runs `dbf34d94e332`. The original planet icon briefly shrank as the client received a new size every four ticks, then jumped forward as its fade began. The client now finishes three longer blends along the approach curve before the fade. The moving camera carries the ship through the icon into the terrain reveal.
