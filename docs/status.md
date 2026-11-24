@@ -2,7 +2,7 @@
 
 ## Player-relative blaster scale and sights (2026-11-24)
 
-Nine third-person models have been resized against their weapon bones and the standing player. The Cycler and Amban now approach their authored rifle lengths, and the GALAAR remains 1.25 times the WESTAR’s length. The E-11 and IB-94 retain their compact third-person sizes. The Jawa and Cycler sights center on a target in either hand. The Cycler has a shouldered idle pose. The three revised moving sprints lower the muzzle across the screen. Next, compare the running carry and the long rifles in a DevWorld encounter.
+Nine third-person models have been resized against their weapon bones and the standing player. The Cycler and Amban now approach their authored rifle lengths, and the GALAAR remains 1.25 times the WESTAR’s length. The E-11 and IB-94 retain their compact third-person sizes. The Jawa and Cycler sights center on a target in either hand. The Cycler has a shouldered idle pose. The three revised moving sprints lower the muzzle across the screen. Vanilla 26.1.2 checked all eleven side-on and in front and rear F5 with both hand preferences, plus eighteen first-person poses and four long-rifle running checks. Local dev served the same pack, `4ea4153df090`, and reopened all eleven exhibits and Beskar Breakout. Next, compare the running carry and the long rifles in a DevWorld encounter.
 
 ## Din’s Amban sling and walking recovery (2026-11-24)
 
