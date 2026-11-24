@@ -26,7 +26,11 @@
       },
       "Weapon_Info_Display": {
         "Action_Bar": {
-          "Message": "<gray>Ion Blaster<firearm_state> <gray>«<blue><ammo_left><gray>»<aqua><reload>"
+          "Message": "<gray>Ion Blaster<firearm_state> <gray>«<blue><ammo_left><gray>»<aqua><reload>",
+          "Dual_Wield": {
+            "Main_Hand": "<insert:'mandomc:blaster_hud'><gray>Ion Blaster<firearm_state> <gray>«<blue><ammo_left><gray>»<aqua><reload></insert>",
+            "Off_Hand": "<insert:'mandomc:blaster_hud'><gray>Ion Blaster<firearm_state> <gray>«<blue><ammo_left><gray>»<aqua><reload></insert>"
+          }
         }
       },
       "Weapon_Get_Mechanics": [

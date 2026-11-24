@@ -26,6 +26,9 @@ TwilekA280:
     Weapon_Info_Display:
       Action_Bar:
         Message: "<aqua>A280<firearm_state> <gray>«<red><ammo_left><gray>»<aqua><reload>"
+        Dual_Wield:
+          Main_Hand: &blaster_hud "<insert:'mandomc:blaster_hud'><aqua>A280<firearm_state> <gray>«<red><ammo_left><gray>»<aqua><reload></insert>"
+          Off_Hand: *blaster_hud
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=1.2, listeners=Source{}}"
     Weapon_Equip_Delay: 20

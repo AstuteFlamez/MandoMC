@@ -1,5 +1,9 @@
 # Resume here
 
+## Single active blaster and Cycler running carry (2026-11-24)
+
+The main-hand blaster takes priority for firing, aiming, reloading and the action bar. A lone offhand blaster supports the same controls with an empty main hand or a held item. The Cycler lowers alongside the player during a sprint. Vanilla 26.1.2 movement checks covered both hands and both main-hand preferences. The input rehearsal checked burst ammo, sights and the action-bar text received by the client. Next, playtest switching between an offhand rifle and a main-hand sidearm at the DevWorld gallery.
+
 ## Din’s grappling hook (2026-11-24)
 
 A successful hook now reels a miner to about 1.5 blocks from Din. The cable slows on arrival and releases at obstructions. A stationary vanilla client settled 1.67–1.78 blocks away from starts at 6, 18 and 32 blocks, including a two-block ledge. A low wall placed mid-pull stopped the player on its far side. The Mandalore rehearsal passed 148 checks. Private dev loaded `35de89da5e65` and reopened Beskar Breakout with ten seams and eleven defenders. Next, check the spacing while two miners strafe Din in the mine.

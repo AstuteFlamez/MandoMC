@@ -24,6 +24,9 @@ IB94:
     Weapon_Info_Display:
       Action_Bar:
         Message: "<light_purple>IB-94<firearm_state> <gray>«<red><ammo_left><gray>»<gold><reload>"
+        Dual_Wield:
+          Main_Hand: &blaster_hud "<insert:'mandomc:blaster_hud'><light_purple>IB-94<firearm_state> <gray>«<red><ammo_left><gray>»<gold><reload></insert>"
+          Off_Hand: *blaster_hud
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=0.75, listeners=Source{}}"
     Weapon_Equip_Delay: 20

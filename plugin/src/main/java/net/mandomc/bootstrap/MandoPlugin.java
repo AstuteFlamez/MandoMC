@@ -21,6 +21,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
     private net.mandomc.gameplay.ranks.RankService ranks;
     private net.mandomc.gameplay.admin.StaffMode staff;
     private net.mandomc.integrations.paper.InventoryBadges inventoryBadges;
+    private net.mandomc.integrations.paper.BlasterPackets blasterPackets;
     private net.mandomc.integrations.permissions.WorldEditRanks worldEditRanks;
     private net.mandomc.gameplay.mobs.MobExperience mobExperience;
     private net.mandomc.gameplay.spawners.MobSpawners spawners;
@@ -186,6 +187,11 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
                 }
             }
             presentation.save(presentationFile);
+            var blasterHands = new net.mandomc.integrations.weapons.BlasterHands(this,
+                    Objects.requireNonNull(presentation.getConfigurationSection("external-items")));
+            if (getServer().getPluginManager().isPluginEnabled("packetevents")) {
+                blasterPackets = new net.mandomc.integrations.paper.BlasterPackets(this, blasterHands);
+            }
             items = new net.mandomc.gameplay.items.ItemCatalog(getDataFolder().toPath(),
                     new net.mandomc.integrations.weapons.WeaponMechanicsItems()::generate);
             itemCommands = new net.mandomc.commands.ItemCommand(this, items, language, root);
@@ -346,6 +352,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (blasterPackets != null) blasterPackets.close();
         if (inventoryBadges != null) inventoryBadges.close();
         if (discordDroid != null) discordDroid.close();
         if (discord != null) discord.close();

@@ -125,7 +125,7 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
             check(scope!=null && scope.getMainhand().name().equals("RIGHT_CLICK") && scope.getOffhand()==scope.getMainhand(),
                     "both ADS inputs " + id);
             check(!wm.getWeaponHandler().getInfoHandler().denyDualWielding(shoot.getMainhand(),player,id,"Westar35"),
-                    "vendor permits dual wield " + id);
+                    "vendor permits the selected main hand with a second gun equipped " + id);
         }
         var main = mando.items().create("galaar15");
         var off = mando.items().create("westar35");
@@ -140,14 +140,14 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
                 && mode.getInteger(legacy)==1, "retired EE-3 automatic mode moves to burst");
         later(35, () -> {
             click(player, org.bukkit.event.block.Action.LEFT_CLICK_AIR);
-            check(playerShots.containsAll(List.of("Galaar15:HAND","Westar35:OFF_HAND")), "dual gun click fires both hands " + playerShots);
-            check(tag.getInteger(player.getInventory().getItemInMainHand())==7 && tag.getInteger(player.getInventory().getItemInOffHand())==7,
-                    "each hand spent one round on left click");
+            check(playerShots.contains("Galaar15:HAND") && !playerShots.contains("Westar35:OFF_HAND"), "two guns select the main hand " + playerShots);
+            check(tag.getInteger(player.getInventory().getItemInMainHand())==7 && tag.getInteger(player.getInventory().getItemInOffHand())==8,
+                    "only the main hand spent a round");
             var wrapper = wm.getPlayerWrapper(player);
             check(!wrapper.isZooming(), "shooting does not zoom");
             click(player, org.bukkit.event.block.Action.RIGHT_CLICK_AIR);
-            check(wrapper.isZooming(), "right click enters ADS with two guns");
-            check(tag.getInteger(player.getInventory().getItemInMainHand())==7 && tag.getInteger(player.getInventory().getItemInOffHand())==7,
+            check(wrapper.getMainHandData().getZoomData().isZooming() && !wrapper.getOffHandData().getZoomData().isZooming(), "only the main hand enters ADS");
+            check(tag.getInteger(player.getInventory().getItemInMainHand())==7 && tag.getInteger(player.getInventory().getItemInOffHand())==8,
                     "right click spent no ammo");
             wrapper.getMainHandData().getZoomData().ifZoomingForceZoomOut();
             wrapper.getOffHandData().getZoomData().ifZoomingForceZoomOut();
@@ -159,10 +159,17 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
             later(35,()->{
                 click(player, org.bukkit.event.block.Action.LEFT_CLICK_AIR);
                 later(12,()->{
-                    check(Collections.frequency(playerShots,"E11:HAND")==1 && Collections.frequency(playerShots,"A280:OFF_HAND")==3,
-                            "tap and three-shot burst on a mixed pair: "+playerShots);
-                    check(tag.getInteger(player.getInventory().getItemInMainHand())==7 && tag.getInteger(player.getInventory().getItemInOffHand())==5,
-                            "tap and burst keep separate magazines");
+                    check(Collections.frequency(playerShots,"E11:HAND")==1 && Collections.frequency(playerShots,"A280:OFF_HAND")==0,
+                            "offhand burst suppressed while main gun is equipped: "+playerShots);
+                    check(tag.getInteger(player.getInventory().getItemInMainHand())==7 && tag.getInteger(player.getInventory().getItemInOffHand())==8,
+                            "offhand burst magazine stays full");
+                    player.getInventory().setItemInMainHand(new org.bukkit.inventory.ItemStack(org.bukkit.Material.STICK));
+                    later(35, () -> {
+                        click(player, org.bukkit.event.block.Action.LEFT_CLICK_AIR);
+                        later(12, () -> check(Collections.frequency(playerShots,"A280:OFF_HAND")==3
+                                && tag.getInteger(player.getInventory().getItemInOffHand())==5,
+                                "standalone offhand can fire its three-shot burst"));
+                    });
                 });
             });
         });
