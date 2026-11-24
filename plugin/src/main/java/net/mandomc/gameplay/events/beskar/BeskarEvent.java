@@ -11,6 +11,10 @@ import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
+import org.bukkit.event.world.EntitiesLoadEvent;
+import net.mandomc.integrations.mobs.MythicMobAccess;
 import org.bukkit.event.*;
 import org.bukkit.event.block.*;
 import org.bukkit.persistence.PersistentDataType;
@@ -29,6 +33,13 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
     private final TerritoryService territory;
     private final List<Pos> walkway;
     private final List<Host> hosts;
+    private static final String DEFENDER_TAG = "mandomc_beskar_defender";
+    private final MythicMobAccess mobs;
+    private final BeskarCombat combat;
+    private BukkitTask combatTask;
+    private final Map<UUID, Location> defenders = new LinkedHashMap<>();
+    private final Pos bossFloor;
+    private final int leashBlocks;
     private final Pos entrance;
     private final int maximumSeconds;
     private final Path directory;
@@ -57,6 +68,14 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
         for(Object raw:Objects.requireNonNull(config.getList("nodes"))){var list=(List<?>)raw;if(list.size()!=6)throw new IllegalArgumentException("Beskar node requires host and stand");nodes.add(new Host(point(list,0),point(list,3)));}
         hosts=List.copyOf(nodes);
         if(hosts.size()!=10||hosts.stream().map(Host::ore).distinct().count()!=10||hosts.stream().anyMatch(h->!walkway.contains(h.stand)||walkway.contains(h.ore)))throw new IllegalArgumentException("10 distinct reachable wall hosts required");
+        bossFloor = config.contains("boss-floor") ? point(config.getIntegerList("boss-floor"), 0) : new Pos(11, 0, 0);
+        leashBlocks = config.getInt("leash-blocks", 18);
+        if (!walkway.contains(bossFloor) || leashBlocks < 3 || leashBlocks > 32)
+            throw new IllegalArgumentException("Invalid Beskar boss floor or defender leash");
+        mobs = new MythicMobAccess();
+        combat = new BeskarCombat(config, location -> territory.zone(location) == TerritoryPolicy.Zone.WARZONE);
+        for (var entity : world.getEntities())
+            if (entity.getScoreboardTags().contains(DEFENDER_TAG)) mobs.remove(entity);
         Objects.requireNonNull(items.create("beskar_scrap"),"Missing Beskar catalog scrap");
         marker=new NamespacedKey(plugin,"beskar_generation_v1");directory=plugin.getDataFolder().toPath().resolve("data/beskar-events");Files.createDirectories(directory);
         try(var files=Files.list(directory)){files.filter(p->p.getFileName().toString().endsWith(".yml")).sorted().forEach(recovery::add);}
@@ -74,13 +93,13 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
         if(Math.abs(p.x())>250||Math.abs(p.z())>250||p.y()< -64||p.y()>200)throw new IllegalArgumentException("Mine coordinate outside survey bounds");return p;
     }
     public String id(){return "beskar";}
-    public String displayName(){return config.getString("display-name","Beskar Rush");}
+    public String displayName(){return config.getString("display-name","Beskar Breakout");}
     public boolean running(){return active||preparing;}
     public boolean miningActive(){return active;}
     public int remainingCount(){return active?hosts.size()-minedCount():0;}
     public net.kyori.adventure.text.Component status(){
         String text=active?config.getString("messages.remaining","<yellow>Beskar Ore Blocks Left: <white><remaining>/10")
-                :config.getString(preparing?"messages.preparing-status":"messages.inactive","<gray>Beskar Rush: Inactive");
+                :config.getString(preparing?"messages.preparing-status":"messages.inactive","<gray>Beskar Breakout: Inactive");
         return MiniMessage.miniMessage().deserialize(text,net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("remaining",Integer.toString(remainingCount())));
     }
     public boolean recovering(){return recoverer!=null||recoveryFailed;}
@@ -114,9 +133,59 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
         for(var node:state.nodes()){
             var b=node.position().block(world);if(b.getChunk().addPluginChunkTicket(plugin))tickets.add(b.getChunk());b.getChunk().getPersistentDataContainer().set(marker,PersistentDataType.STRING,state.generation());b.setType(Material.ANCIENT_DEBRIS,false);
         }
+        spawnDefender("DinDjarin", bossFloor);
+        for (int i = 0; i < hosts.size(); i++)
+            spawnDefender(i % 2 == 0 ? "BeskarGunslinger" : "BeskarSentry", hosts.get(i).stand());
+        combatTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            try { combat.tick(); }
+            catch (RuntimeException error) {
+                plugin.getLogger().log(java.util.logging.Level.SEVERE, "Beskar encounter stopped after combat error", error);
+                stop(false);
+            }
+        }, 1, 1);
         preparing=false;active=true;deadline=(long)Bukkit.getCurrentTick()+maximumSeconds*20L;announce("start");
         plugin.getLogger().info("Beskar event activated 10 reachable deepslate nodes; connected walk tiles="+survey.reachedCount());survey=null;
     }
+    private void spawnDefender(String type, Pos floor) {
+        if (!survey.reached(floor)) throw new IllegalStateException("Unreachable defender floor " + floor);
+        Location home = new Location(world, floor.x() + 0.5, survey.feet(floor), floor.z() + 0.5);
+        if (territory.zone(home) != TerritoryPolicy.Zone.WARZONE)
+            throw new IllegalStateException("Defender outside the warzone " + floor);
+        var chunk = home.getChunk();
+        if (chunk.addPluginChunkTicket(plugin)) tickets.add(chunk);
+        LivingEntity entity = Objects.requireNonNull(mobs.spawn(type, home, 1), "Missing defender " + type);
+        defenders.put(entity.getUniqueId(), home);
+        entity.addScoreboardTag(DEFENDER_TAG);
+        if (entity instanceof org.bukkit.entity.Villager villager) {
+            villager.setAdult();
+            villager.setAgeLock(true);
+            villager.setProfession(org.bukkit.entity.Villager.Profession.NITWIT);
+        }
+        entity.setPersistent(false);
+        if (entity instanceof Mob mob) mob.setRemoveWhenFarAway(false);
+        mobs.persist(entity);
+        combat.add((Mob) entity, type);
+    }
+
+    @EventHandler
+    public void onLoad(EntitiesLoadEvent event) {
+        for (var entity : event.getEntities())
+            if (entity.getScoreboardTags().contains(DEFENDER_TAG) && !defenders.containsKey(entity.getUniqueId()))
+                mobs.remove(entity);
+    }
+
+    private void keepDefendersAtMine() {
+        for (var entry : defenders.entrySet()) {
+            var entity = Bukkit.getEntity(entry.getKey());
+            if (!(entity instanceof Mob mob) || mob.isDead()) continue;
+            var home = entry.getValue();
+            if (mob.getWorld() != world || mob.getLocation().distanceSquared(home) > leashBlocks * leashBlocks) {
+                mob.setTarget(null);
+                mob.teleport(home);
+            }
+        }
+    }
+
     private int index(Block block){
         if(state==null||!block.getWorld().getKey().toString().equals(state.world()))return -1;
         var p=new Pos(block.getX(),block.getY(),block.getZ());for(int i=0;i<state.nodes().size();i++)if(state.nodes().get(i).position().equals(p))return i;return -1;
@@ -159,7 +228,11 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
             var scrap=Objects.requireNonNull(items.create("beskar_scrap"));scrap.setAmount(amount);world.dropItemNaturally(p.block(world).getLocation().add(.5,.5,.5),scrap);
         });
     }
-    public void tick(){if(active&&Bukkit.getCurrentTick()>=deadline)stop(true);}
+    public void tick(){
+        if (!active) return;
+        if (Bukkit.getCurrentTick() >= deadline) stop(true);
+        else keepDefendersAtMine();
+    }
     public long endingInTicks(){return active?Math.max(0,deadline-Bukkit.getCurrentTick()):Long.MAX_VALUE;}
     public boolean relevant(Player player){return player.getWorld()==world&&territory.zone(player.getLocation())==TerritoryPolicy.Zone.WARZONE;}
     private void restore(BeskarJournal.State saved){
@@ -178,6 +251,13 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
     }
     public void stop(boolean announce){
         if(preparation!=null){preparation.cancel();preparation=null;}boolean wasActive=active;active=false;preparing=false;pending.clear();breaks.clear();survey=null;
+        if (combatTask != null) { combatTask.cancel(); combatTask = null; }
+        combat.clear();
+        for (var id : defenders.keySet()) {
+            var entity = Bukkit.getEntity(id);
+            if (entity != null) mobs.remove(entity);
+        }
+        defenders.clear();
         if(state!=null)restore(state);
         // Remove only this feature's tickets, not the main plugin's unrelated tickets.
         for(var chunk:tickets)chunk.removePluginChunkTicket(plugin);tickets.clear();

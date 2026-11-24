@@ -406,6 +406,10 @@
       "target": "plugins/ModelEngine/blueprints/dewback.bbmodel"
     },
     {
+      "source": "server/config/common/modelengine/blueprints/din_djarin.bbmodel",
+      "target": "plugins/ModelEngine/blueprints/din_djarin.bbmodel"
+    },
+    {
       "source": "server/config/common/modelengine/blueprints/gamorrean_guard.bbmodel",
       "target": "plugins/ModelEngine/blueprints/gamorrean_guard.bbmodel"
     },
@@ -416,6 +420,14 @@
     {
       "source": "server/config/common/modelengine/blueprints/jawa_brown.bbmodel",
       "target": "plugins/ModelEngine/blueprints/jawa_brown.bbmodel"
+    },
+    {
+      "source": "server/config/common/modelengine/blueprints/mandalorian_c.bbmodel",
+      "target": "plugins/ModelEngine/blueprints/mandalorian_c.bbmodel"
+    },
+    {
+      "source": "server/config/common/modelengine/blueprints/mandalorian_j.bbmodel",
+      "target": "plugins/ModelEngine/blueprints/mandalorian_j.bbmodel"
     },
     {
       "source": "server/config/common/modelengine/blueprints/massiff.bbmodel",
@@ -460,6 +472,10 @@
     {
       "source": "server/config/common/mythicmobs/boba-mob.yml",
       "target": "plugins/MythicMobs/Mobs/boba-mob.yml"
+    },
+    {
+      "source": "server/config/common/mythicmobs/beskar-mobs.yml",
+      "target": "plugins/MythicMobs/Mobs/mandomc-beskar.yml"
     },
     {
       "source": "server/config/common/mythicmobs/bossk-mob.yml",
@@ -530,6 +546,10 @@
       "target": "plugins/WeaponMechanics/ammos/ionized_energy_cells.yml"
     },
     {
+      "source": "server/config/common/weaponmechanics/precision_power_cells.yml",
+      "target": "plugins/WeaponMechanics/ammos/precision_power_cells.yml"
+    },
+    {
       "source": "server/config/common/weaponmechanics/standard_plasma_cells.yml",
       "target": "plugins/WeaponMechanics/ammos/standard_plasma_cells.yml"
     },
@@ -540,6 +560,10 @@
     {
       "source": "server/config/common/weaponmechanics/redlaser.yml",
       "target": "plugins/WeaponMechanics/projectiles/redlaser.yml"
+    },
+    {
+      "source": "server/config/common/weaponmechanics/yellowlaser.yml",
+      "target": "plugins/WeaponMechanics/projectiles/yellowlaser.yml"
     },
     {
       "source": "server/config/common/weaponmechanics/ee3.yml",
@@ -554,12 +578,24 @@
       "target": "plugins/WeaponMechanics/weapons/mandomc/a280_guard.yml"
     },
     {
+      "source": "server/config/common/weaponmechanics/amban.yml",
+      "target": "plugins/WeaponMechanics/weapons/mandomc/amban.yml"
+    },
+    {
       "source": "server/config/common/weaponmechanics/cycler.yml",
       "target": "plugins/WeaponMechanics/weapons/mandomc/cycler.yml"
     },
     {
       "source": "server/config/common/weaponmechanics/e11.yml",
       "target": "plugins/WeaponMechanics/weapons/mandomc/e11.yml"
+    },
+    {
+      "source": "server/config/common/weaponmechanics/galaar15.yml",
+      "target": "plugins/WeaponMechanics/weapons/mandomc/galaar15.yml"
+    },
+    {
+      "source": "server/config/common/weaponmechanics/ib94.yml",
+      "target": "plugins/WeaponMechanics/weapons/mandomc/ib94.yml"
     },
     {
       "source": "server/config/common/weaponmechanics/jawa_ionization.yml",
@@ -576,6 +612,10 @@
     {
       "source": "server/config/common/weaponmechanics/se14c_guard.yml",
       "target": "plugins/WeaponMechanics/weapons/mandomc/se14c_guard.yml"
+    },
+    {
+      "source": "server/config/common/weaponmechanics/westar35.yml",
+      "target": "plugins/WeaponMechanics/weapons/mandomc/westar35.yml"
     },
     {
       "source": "access/target/MandoAccess.jar",

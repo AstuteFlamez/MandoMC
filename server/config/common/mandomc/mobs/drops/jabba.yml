@@ -42,3 +42,25 @@ drops:
       - rough_power_cell
       - basic_emitter_coil
       - makeshift_recoil_buffer
+
+  BeskarGunslinger:
+    weapon: westar35
+    weapon-chance: 0.20
+    ammo: precision_power_cells
+    ammo-chance: 0.65
+    ammo-rolls: 12
+  BeskarSentry:
+    weapon: galaar15
+    weapon-chance: 0.20
+    ammo: precision_power_cells
+    ammo-chance: 0.65
+    ammo-rolls: 12
+  DinDjarin:
+    weapon: ib94
+    weapon-chance: 0.5
+    guarantee-equipment: true
+    equipment:
+      amban: 0.30
+    ammo: standard_plasma_cells
+    ammo-chance: 0.6
+    ammo-rolls: 20

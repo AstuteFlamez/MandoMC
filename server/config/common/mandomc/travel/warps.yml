@@ -21,7 +21,7 @@
       "material": "STICK",
       "item-model": "mandomc:planets/mandalore",
       "slot": 32,
-      "description": "<green>Contested mining\n<gray>Resources: Beskar only during Beskar Rush\n<gray>Bases: Claim in Wilderness; mines are Warzone\n<gray>Danger: Expect PvP competition\n<gray>Activities: Beskar Rush: 10 ore nodes",
+      "description": "<green>Contested mining\n<gray>Resources: Beskar only during Beskar Breakout\n<gray>Bases: Claim in Wilderness; mines are Warzone\n<gray>Danger: Expect PvP competition\n<gray>Activities: Beskar Breakout: 10 ore nodes",
       "badges": "<white>Ēġ"
     }
   }

@@ -31,6 +31,7 @@ def entries():
     for source in sorted((ROOT / 'server/config/common/modelengine/blueprints').glob('*.bbmodel')):
         files['plugins/ModelEngine/blueprints/' + source.name] = str(source.relative_to(ROOT))
     mythic = {
+        'Mobs/mandomc-beskar.yml': 'beskar-mobs.yml',
         'Mobs/mandomc-bossk.yml': 'bossk-mob.yml', 'Skills/mandomc-bossk.yml': 'bossk-skills.yml',
         'Mobs/boba-mob.yml': 'boba-mob.yml', 'Skills/boba-skills.yml': 'boba-skills.yml',
         'Mobs/mandomc-jabba.yml': 'jabba-mobs.yml', 'Skills/mandomc-jabba.yml': 'jabba-skills.yml',
@@ -43,9 +44,9 @@ def entries():
     for target, source in mythic.items():
         files['plugins/MythicMobs/' + target] = 'server/config/common/mythicmobs/' + source
     for source in sorted((ROOT / 'server/config/common/weaponmechanics').glob('*.yml')):
-        if source.stem in ('ionized_energy_cells', 'standard_plasma_cells'):
+        if source.stem in ('ionized_energy_cells', 'standard_plasma_cells', 'precision_power_cells'):
             folder = 'ammos'
-        elif source.stem in ('redlaser', 'jawabluelaser'):
+        elif source.stem in ('redlaser', 'jawabluelaser', 'yellowlaser'):
             folder = 'projectiles'
         elif source.stem == 'ee3':
             folder = 'weapons'

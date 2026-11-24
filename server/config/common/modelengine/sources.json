@@ -78,6 +78,24 @@
       "sha256": "a6d5c0f86e0f5dc4831f374bde97690c4d3ee3b9710c4d078a7e8ef40382a125",
       "destination": "server/config/common/modelengine/blueprints/jawa_black.bbmodel",
       "changes": "Rebuilt with the working brown Jawa geometry, full bone hierarchy and unchanged animations. Preserve original gray robe atlas; use the brown face atlas on the restored face bone only. Runtime face-only red tint and full brightness produce red eyes without tinting the gray hood."
+    },
+    {
+      "source": "din_djarin.bbmodel",
+      "sha256": "9e268b8c1227e1c26c9ed43f038efaaba6e8dac116afbced096779dc82c9353e",
+      "destination": "server/config/common/modelengine/blueprints/din_djarin.bbmodel",
+      "changes": "Embed the supplied matching PNG and remove the local texture path. Attack animations return to locomotion."
+    },
+    {
+      "source": "mandalorian_j.bbmodel",
+      "sha256": "6a2999a95de28b7f3ac8da31ed5dece750b4db78afa4e70ba5cb5e28581a99b8",
+      "destination": "server/config/common/modelengine/blueprints/mandalorian_j.bbmodel",
+      "changes": "Embed the supplied matching PNG and remove the local texture path. Attack animations return to locomotion."
+    },
+    {
+      "source": "mandalorian_c.bbmodel",
+      "sha256": "5f24e40a6944515feb380fb7aa80c191dafdccb9f107cf67de9032312ac9717f",
+      "destination": "server/config/common/modelengine/blueprints/mandalorian_c.bbmodel",
+      "changes": "Embed the supplied matching PNG and remove the local texture path. Attack animations return to locomotion."
     }
   ]
 }

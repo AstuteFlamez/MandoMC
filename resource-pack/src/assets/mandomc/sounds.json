@@ -320,5 +320,19 @@
       }
     ],
     "subtitle": "Blaster fires"
+  },
+  "shoot.westar": {
+    "sounds": [
+      {
+        "name": "mandomc:shoot/westar"
+      }
+    ]
+  },
+  "shoot.pulsecannon": {
+    "sounds": [
+      {
+        "name": "mandomc:shoot/pulsecannon"
+      }
+    ]
   }
 }

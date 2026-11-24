@@ -22,7 +22,7 @@ public class HandbookDefinitionTest {
         assertFalse(book.pages().stream().anyMatch(page->page.id().equals("armor_repairs")));
         assertEquals(1,book.pages().stream().filter(page->page.id().equals("jawas")).count());
         assertEquals("Events",book.pages().get(8).heading());
-        assertTrue(book.pages().get(8).body().contains("Beskar Rush"));
+        assertTrue(book.pages().get(8).body().contains("Beskar Breakout"));
         assertTrue(book.pages().get(8).body().contains("Tatooine"));
         assertFalse(book.pages().stream().anyMatch(page->List.of("koth","jabba").contains(page.id())));
         for(var page:book.pages()) {

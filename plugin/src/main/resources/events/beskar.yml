@@ -1,13 +1,19 @@
 schema-version: 1
 id: beskar
 enabled: true
-display-name: Beskar Rush
+display-name: Beskar Breakout
 weight: 10
 rotation-version: 1
 cooldown-cycles: 1
 world: minecraft:mandalore_review
 maximum-seconds: 3300
 node-count: 10
+# Surveyed floor near the middle of the mine. Each ore seam has one defender.
+boss-floor: [11, 0, 0]
+leash-blocks: 18
+target-range: 25
+whistling-bird-damage: 4
+grapple-strength: 1.2
 entrance:
 - 0
 - 7
@@ -4132,10 +4138,10 @@ nodes:
   - -82
 
 messages:
-  start: <gold><bold>Beskar Rush</bold> has started! <gray>10 Beskar nodes are exposed
-    in the Mandalore mines. <yellow>Fly to Mandalore.
-  end: <yellow>Beskar Rush ended. The mine has returned to its original rock.
+  start: <gold><bold>Beskar Breakout</bold> has started! <gray>10 Beskar nodes are exposed
+    in the Mandalore mines. <yellow>Din Djarin holds the center and his guards defend the seams.
+  end: <yellow>Beskar Breakout ended. The mine has returned to its original rock.
   preparing: <gray>Surveying reachable Beskar seams...
   remaining: '<yellow>Beskar Ore Blocks Left: <white><remaining>/10'
-  inactive: '<gray>Beskar Rush: Inactive'
-  preparing-status: '<gray>Beskar Rush: Preparing'
+  inactive: '<gray>Beskar Breakout: Inactive'
+  preparing-status: '<gray>Beskar Breakout: Preparing'

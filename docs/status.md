@@ -1,5 +1,9 @@
 # Resume here
 
+## Beskar Breakout (2026-11-24)
+
+Din Djarin and ten cave guards defend the active Mandalore seams. A three-player Paper rehearsal on peaceful Mandalore passed 45 checks covering all four blasters, successful whistling-bird and grapple hits, crafting and consuming Precision Power Cells, and event cleanup. The full Java build passed 412 tests. The tooling suite ran 103 tests with seven environment skips. Next, play the encounter on local dev to judge the sightlines and wind-up timing. See [Beskar Breakout](features/mandalore-beskar-event.md).
+
 ## Planet pass into terrain (2026-11-23)
 
 Local dev runs `e72bf19629b2`. Once the ship crosses the original planet icon, the starfield and the icon dissolve into the destination terrain. The ship picks up the rider’s destination lighting during the dissolve. Both routes use the existing flight path and landing camera.

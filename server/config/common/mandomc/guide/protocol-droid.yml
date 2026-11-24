@@ -120,14 +120,14 @@ knowledge:
     tags: mining ore ores scrap scraps dust fortune yield
     facts: Agrinium, Electrum and Durasteel have the same relative rarity in the mineable wilderness of Tatooine, Hoth,
       Mandalore and Naboo. Agrinium is the most common of the three, followed by Electrum, then Durasteel. Beskar Ore is
-      available in the Mandalore mine during Beskar Rush. Coal Ore is found in Tatooine, Hoth and Naboo. Each themed ore
+      available in the Mandalore mine during Beskar Breakout. Coal Ore is found in Tatooine, Hoth and Naboo. Each themed ore
       drops one matching material, Electrum Dust for Electrum Ore and scraps for the other themed ores. Fortune adds none.
       Native tools, protection and Silk Touch still apply. Use Electrum Dust in circuit recipes, place it as Electrum Wire, or fuel enchanting tables.
       Smelt one Electrum Dust in a normal furnace for one Electrum Ingot. Either intact Electrum Ore variant collected
       with Silk Touch also smelts into one ingot.
     answer: Each themed ore gives exactly one matching material, traveler. Electrum gives dust and the others give scraps.
       Fortune adds none. Agrinium, Electrum and Durasteel occur on the four resource planets. Beskar Ore appears on Mandalore
-      during Beskar Rush.
+      during Beskar Breakout.
   death:
     tags: death die dying killed respawn
     facts: Normal survival death immediately drops the player's carried gear at the death location. Gear does not return automatically

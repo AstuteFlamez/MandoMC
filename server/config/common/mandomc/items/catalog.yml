@@ -60,3 +60,23 @@ external-items:
     kind: ammo
     vendor-id: Ionized_Energy_Cells
     category: ammo
+  westar35:
+    kind: weapon
+    vendor-id: Westar35
+    category: weapons
+  galaar15:
+    kind: weapon
+    vendor-id: Galaar15
+    category: weapons
+  ib94:
+    kind: weapon
+    vendor-id: IB94
+    category: weapons
+  amban:
+    kind: weapon
+    vendor-id: AmbanRifle
+    category: weapons
+  precision_power_cells:
+    kind: ammo
+    vendor-id: Precision_Power_Cells
+    category: ammo

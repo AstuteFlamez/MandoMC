@@ -132,8 +132,8 @@ events:
       the Rancor, then collect your loot.<newline><gray>Watch for rival players: the loot is shared.<newline><yellow>/events
       shows when it opens.'
   2:
-    action: <gold>Beskar Rush <gray>| Finish in <seconds>s
-    hologram: <gold><bold>Beskar Rush</bold><newline><white>Mine the event’s limited Beskar deposits.<newline><white>Compete
+    action: <gold>Beskar Breakout <gray>| Finish in <seconds>s
+    hologram: <gold><bold>Beskar Breakout</bold><newline><white>Mine the event’s limited Beskar deposits.<newline><white>Compete
       with other players on Mandalore.<newline><gray>Bring equipment and watch your surroundings.<newline><yellow>/events
       shows the next event.
 guard-types:

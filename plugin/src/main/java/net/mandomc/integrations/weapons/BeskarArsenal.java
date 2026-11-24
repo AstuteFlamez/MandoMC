@@ -1,0 +1,34 @@
+package net.mandomc.integrations.weapons;
+
+import com.ticxo.modelengine.api.ModelEngineAPI;
+import java.lang.reflect.Method;
+import net.mandomc.integrations.models.ModelFacing;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.entity.LivingEntity;
+
+/** Animates the supplied rig and fires the same WeaponMechanics definition carried by players. */
+public final class BeskarArsenal {
+    private final ModelFacing facing = new ModelFacing();
+    private final Method shoot;
+
+    public BeskarArsenal() throws ReflectiveOperationException {
+        var vendor = Bukkit.getPluginManager().getPlugin("WeaponMechanics");
+        shoot = Class.forName("me.deecaad.weaponmechanics.WeaponMechanicsAPI", true, vendor.getClass().getClassLoader())
+                .getMethod("shoot", LivingEntity.class, String.class, Location.class);
+    }
+
+    public void aim(LivingEntity actor, Location aim) { facing.face(actor, aim, 360); }
+
+    public void animate(LivingEntity actor, String rig, String clip) {
+        var model = ModelEngineAPI.getModeledEntity(actor);
+        if (model != null) model.getModel(rig).ifPresent(active ->
+                active.getAnimationHandler().playAnimation(clip, 0.05, 0.15, 1, true));
+    }
+
+    public void fire(LivingEntity actor, String weapon, Location aim) {
+        aim(actor, aim);
+        try { shoot.invoke(null, actor, weapon, aim); }
+        catch (ReflectiveOperationException error) { throw new IllegalStateException("Cannot fire " + weapon, error); }
+    }
+}
