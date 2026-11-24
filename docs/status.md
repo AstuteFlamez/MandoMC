@@ -4,7 +4,7 @@
 
 Players can enter six private lessons from cantina instructors, their floating signs or `/tutorial <type>`. The Rebel Pilot teaches fuel, X-wing controls and planetary travel in one session. Din teaches sabers and the Gamorrean group teaches blasters. Each section has a once-only reward. `/tutorial leave` and normal completion restore the player's original location and inventory.
 
-A disposable Paper walkthrough checked all twelve instructor bodies, six sign hitboxes, loading cancellation, inventory restoration and the pilot's route through its final destination choice. Minecraft client captures show the transparent, shadowed lettering, the three floating models, and a single flight-school sign above the pilot. Next, play the six stations on local dev before revising the lesson content.
+A 683-check Paper walkthrough exercised all twelve instructor bodies, six sign hitboxes, loading cancellation, inventory restoration, all six completions and their separate rewards. All 414 Java tests and 109 tooling tests passed. Local development loaded `ece6fa9af8a7` and verified six signs, six click targets, the X-wing, saber and blaster displays, and removal of the pilot nameplate. Minecraft client captures show the transparent, shadowed lettering, the three floating models, and a single flight-school sign above the pilot. Next, play the six stations on local dev before revising the lesson content.
 
 ## Din’s beskar finish (2026-11-24)
 
