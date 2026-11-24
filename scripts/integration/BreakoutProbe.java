@@ -26,7 +26,6 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
     private boolean pulled, struck, blasterHit;
     private int checks;
     private final List<String> playerShots = new ArrayList<>();
-    private boolean testingRange;
     private double pulledAt, birdSpacing;
 
     public void onEnable() {
@@ -220,14 +219,20 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
             wall.add(block.getState());
             block.setType(Material.STONE,false);
         }
-        testingRange=true;
+        // This socket-free actor does not acknowledge movement packets after its teleport.
+        var survey = Bukkit.getScheduler().runTaskTimer(this, () -> {
+            var towardBoss = boss.getLocation().toVector().subtract(bossTarget.getLocation().toVector());
+            var velocity = bossTarget.getVelocity();
+            if (pulledAt == 0 && velocity.lengthSquared() > 0.7 && velocity.dot(towardBoss) > 0)
+                pulledAt = towardBoss.length();
+        }, 1, 1);
         later(105,()->{
             check(pulledAt==0, "a stone wall prevents the distant grapple");
             wall.forEach(b->b.update(true,false));
             later(150,()->{
+                survey.cancel();
                 check(pulledAt>=30 && pulledAt<=36,"particle grapple pulled from " + pulledAt + " blocks");
                 getLogger().info("Measured grapple pull at "+pulledAt+" blocks and three simultaneous bird trails spaced at least "+birdSpacing+" blocks apart.");
-                testingRange=false;
                 boss.teleport(home);boss.setGravity(true);bossTarget.teleport(mine);
                 verifyPursuit();
             });
@@ -330,10 +335,7 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
     @EventHandler public void pull(PlayerVelocityEvent e) {
         if (e.getPlayer() == bossTarget && e.getVelocity().lengthSquared() > 0.7) {
             var towardBoss = enemies.get("DinDjarin").getLocation().subtract(bossTarget.getLocation()).toVector();
-            if (e.getVelocity().dot(towardBoss) > 0) {
-                pulled = true;
-                if (testingRange && pulledAt == 0) pulledAt=towardBoss.length();
-            }
+            if (e.getVelocity().dot(towardBoss) > 0) pulled = true;
         }
     }
 }
