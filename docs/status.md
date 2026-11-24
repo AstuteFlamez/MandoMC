@@ -4,7 +4,7 @@
 
 The E-11 uses a smaller first-person scale. The Jawa and Cycler seat the gauntlet at the trigger, with separate sight and moving carry poses. The Jawa sits higher in third person. The Cycler, EE-3, A280 and Relby have longer third-person silhouettes. A vanilla 26.1.2 client checked the three first-person fits in both equipped hands during idle, aim and moving sprint. All six passed front and rear F5 checks with both main-hand preferences and a WESTAR in the other hand.
 
-The Cycler is Uncommon, the A280 is Rare and the Relby is Epic. A Paper rehearsal checked new items, migration of renamed partially loaded weapons, all eleven gallery claims and reloads across the three ammo families. Next, compare the rifle lengths and sight pictures during a DevWorld playtest.
+The Cycler is Uncommon, the A280 is Rare and the Relby is Epic. A Paper rehearsal checked new items, migration of renamed partially loaded weapons, all eleven gallery claims and reloads across the three ammo families. Local dev loaded build `97286fc91039` and served pack `9501d5696525`. Live checks read all three new badges directly from their displays, counted eleven claim targets and completed a reload with each ammo family. Beskar Breakout reopened after startup. Next, compare the rifle lengths and sight pictures during a DevWorld playtest.
 
 ## Beskar defender attacks and target tracking (2026-11-24)
 
