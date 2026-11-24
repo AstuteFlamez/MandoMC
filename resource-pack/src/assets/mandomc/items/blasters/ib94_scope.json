@@ -1,12 +1,49 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "mandomc:item/blasters/ib94_scope",
-    "tints": [
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
       {
-        "type": "minecraft:constant",
-        "value": 16777215
+        "when": [
+          "firstperson_righthand",
+          "firstperson_lefthand"
+        ],
+        "model": {
+          "type": "minecraft:composite",
+          "models": [
+            {
+              "type": "minecraft:model",
+              "model": "mandomc:item/blasters/ib94_scope",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 16777215
+                }
+              ]
+            },
+            {
+              "type": "minecraft:model",
+              "model": "mandomc:item/blasters/grips/ib94_scope",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 16777215
+                }
+              ]
+            }
+          ]
+        }
       }
-    ]
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "mandomc:item/blasters/ib94_scope",
+      "tints": [
+        {
+          "type": "minecraft:constant",
+          "value": 16777215
+        }
+      ]
+    }
   }
 }

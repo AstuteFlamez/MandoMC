@@ -3,13 +3,13 @@
   "display": {
     "firstperson_righthand": {
       "rotation": [
-        0,
-        0,
+        9,
+        -3,
         0
       ],
       "translation": [
-        -8.95,
-        4.54,
+        -8.973,
+        2.677,
         -7.4
       ],
       "scale": [
@@ -20,13 +20,13 @@
     },
     "firstperson_lefthand": {
       "rotation": [
-        0,
-        0,
+        9,
+        -3,
         0
       ],
       "translation": [
-        -8.95,
-        4.54,
+        -8.973,
+        2.677,
         -7.4
       ],
       "scale": [

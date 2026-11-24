@@ -5,6 +5,7 @@
     128
   ],
   "textures": {
+    "particle": "#3",
     "3": "mandomc:item/projectiles/yellowlaser"
   },
   "elements": [

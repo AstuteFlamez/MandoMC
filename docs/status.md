@@ -1,5 +1,11 @@
 # Resume here
 
+## Beskar Breakout weapons and pursuit (2026-11-24)
+
+The WESTAR-35 and GALAAR-15 are Rare, the IB-94 is Epic and the Amban is Legendary. The items use their defenders’ gun geometry. A vanilla 26.1.2 client checked all four inventory icons and captured 24 first-person poses across both hands, including aimed and sprinting states. Each grip meets a first-person Mandalorian gauntlet. A Paper rehearsal passed 97 checks, including all 20 animation overrides, existing gun badges, pursuit beyond the old recall distance and encounter cleanup.
+
+Next, play through a full mining run with the new poses and check how Din’s pursuit feels between caves.
+
 ## Beskar Breakout (2026-11-24)
 
 Din Djarin and ten cave guards defend the active Mandalore seams. A three-player Paper rehearsal on peaceful Mandalore passed 45 checks covering all four blasters, successful whistling-bird and grapple hits, crafting and consuming Precision Power Cells, and event cleanup. The full Java build passed 412 tests. The tooling suite ran 103 tests with seven environment skips. Local dev activated build `f13301deb4f7` on November 24 at 10:11 a.m. Central. The live scheduler reported Beskar Breakout, and the entity query returned five gunslingers, five sentries and Din at (11.5, 1, 0.5). The dev client pack was downloaded and hash-verified on loopback. Next, play the encounter in a Minecraft client to judge the sightlines, weapon poses and wind-up timing. See [Beskar Breakout](features/mandalore-beskar-event.md).
