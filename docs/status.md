@@ -2,7 +2,7 @@
 
 ## Cycler and Amban sprint carry (2026-11-24)
 
-The Cycler uses the Amban’s first-person sprint angle and gauntlet, with its trigger aligned to the same palm point at its own scale. A vanilla 26.1.2 survival client checked both rifles from idle through movement and back to idle in the main hand and offhand with both hand preferences. Next, compare the two rifles on a run from the DevWorld gallery.
+The Cycler uses the Amban’s first-person sprint angle and gauntlet, with its trigger aligned to the same palm point at its own scale. A vanilla 26.1.2 survival client checked both rifles from idle through movement and back to idle in the main hand and offhand with both hand preferences. Local dev served the tested pack `9640686705f7` and reopened all eleven exhibits and Beskar Breakout. Next, compare the two rifles on a run from the DevWorld gallery.
 
 ## Single active blaster and Cycler running carry (2026-11-24)
 
