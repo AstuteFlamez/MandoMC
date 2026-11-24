@@ -2,7 +2,7 @@
 
 ## Beskar Breakout (2026-11-24)
 
-Din Djarin and ten cave guards defend the active Mandalore seams. A three-player Paper rehearsal on peaceful Mandalore passed 45 checks covering all four blasters, successful whistling-bird and grapple hits, crafting and consuming Precision Power Cells, and event cleanup. The full Java build passed 412 tests. The tooling suite ran 103 tests with seven environment skips. Next, play the encounter on local dev to judge the sightlines and wind-up timing. See [Beskar Breakout](features/mandalore-beskar-event.md).
+Din Djarin and ten cave guards defend the active Mandalore seams. A three-player Paper rehearsal on peaceful Mandalore passed 45 checks covering all four blasters, successful whistling-bird and grapple hits, crafting and consuming Precision Power Cells, and event cleanup. The full Java build passed 412 tests. The tooling suite ran 103 tests with seven environment skips. Local dev activated build `f13301deb4f7` on November 24 at 10:11 a.m. Central. The live scheduler reported Beskar Breakout, and the entity query returned five gunslingers, five sentries and Din at (11.5, 1, 0.5). The dev client pack was downloaded and hash-verified on loopback. Next, play the encounter in a Minecraft client to judge the sightlines, weapon poses and wind-up timing. See [Beskar Breakout](features/mandalore-beskar-event.md).
 
 ## Planet pass into terrain (2026-11-23)
 
