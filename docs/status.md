@@ -2,7 +2,7 @@
 
 ## Blaster ground use and reload indicators (2026-11-24)
 
-Aiming at the ground with a blaster leaves the soil intact in either hand. Accepted reloads shade the active weapon’s icon until completion or cancellation. A disposable Paper server passed 269 checks covering all eleven player blasters, both guard variants, an ordinary diamond hoe, and the per-item reload sweep. Next, verify the connected-client hotbar and activate the checked build on local development.
+Aiming at the ground with a blaster leaves the soil intact in either hand. Accepted reloads shade the active weapon’s icon until completion or cancellation. All 414 Java tests, 109 tooling tests and 269 Paper checks passed, covering all eleven player blasters and both guard variants. A connected Minecraft 26.1.2 client aimed at grass, tilled it with an ordinary hoe and saw the reload sweep advance and clear while a spare E-11 stayed clear. At the DevWorld range it fired and reloaded the E-11 in each hand. Local dev loaded build `75a93f14b296` and restored Jabba’s Palace with Beskar Breakout queued. Next, playtest the controls in a normal encounter on local dev.
 
 ## Cantina lighting and tutorial displays (2026-11-24)
 
