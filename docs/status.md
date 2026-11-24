@@ -2,7 +2,7 @@
 
 ## Din’s Amban sling and walking recovery (2026-11-24)
 
-Din’s rifle now rests at its slung angle between poses. He finishes an attack before advancing. The original display renderer showed up to 60° of unintended rifle rotation and a ten-tick frozen leg during movement. The corrected model showed under 0.2° of sling drift in a vanilla-client rehearsal, and the original and corrected firing poses matched. Next, check the release on dev while Din pursues a miner around a cave bend.
+Din’s rifle now rests at its slung angle between poses. He finishes an attack before advancing. The original display renderer showed up to 60° of unintended rifle rotation and a ten-tick frozen leg during movement. The corrected model showed under 0.2° of sling drift in a vanilla-client rehearsal, and the original and corrected firing poses matched. The final Paper run recorded 190 moving samples, all with walk active, including 98 during combat. Maximum slung drift was 0.43°. The 148 encounter and 45 DevWorld checks passed. Local dev loaded `2dacb0f36d26` and reopened Beskar Breakout with eleven defenders. Next, watch Din pursue a second miner around a cave bend.
 
 ## Blaster fit and rarity playtest (2026-11-24)
 
