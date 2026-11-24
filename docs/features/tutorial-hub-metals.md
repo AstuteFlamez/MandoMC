@@ -14,6 +14,12 @@ At the Mos Eisley cantina, click a group label or any of its instructors to star
 | Jawas | `/tutorial shops` | Buy a component and sell salvage |
 | Bossk and Boba Fett | `/tutorial survival` | Mine Agrinium, smelt the scrap and craft a pickaxe |
 
+The cantina uses sea lanterns where light gray terracotta marked the tables and fixtures. To apply the lighting to an older copy of the Mos Eisley map, run this once from the server console.
+
+```mcfunction
+execute in minecraft:tatooine_review run minecraft:fill -16 68 8 17 70 49 minecraft:sea_lantern replace minecraft:light_gray_terracotta
+```
+
 Each of the six lessons pays $500 on first completion. All three stages with the Rebel Pilot share one reward. Existing Combat rewards count toward Blaster. Saber has its own reward.
 
 ## Metal progression

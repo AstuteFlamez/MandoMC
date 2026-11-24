@@ -2,7 +2,7 @@
 
 ## Cantina Darksaber (2026-11-24)
 
-Din stands one block west and one block north of his original cantina position, on the same sandstone floor. His Saber Training sign, click target and floating Darksaber share that anchor. The practice loadout is configured separately. Next, verify the new position and model on local dev.
+Din stands one block west and one block north of his original cantina position, on the same sandstone floor. His Saber Training sign, click target and floating Darksaber share that anchor. The saved cantina had 181 light gray terracotta blocks beneath its tables and around the fixtures. The cantina feature notes record the bounded replacement for older maps. Next, verify the lighting, position and Darksaber on local dev.
 
 ## Cantina tutorial entrances (2026-11-24)
 
