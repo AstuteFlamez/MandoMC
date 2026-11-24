@@ -8,9 +8,9 @@ CyclerRifle:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 7
       Item_Model: "mandomc:blasters/cycler"
-      Name: "<light_purple><bold><italic>Cycler Rifle"
+      Name: "<green><bold><italic>Cycler Rifle"
       Lore:
-        - "<white>ĕĐ"
+        - "<white>ĖĐ"
         - ""
         - "<gray>Tusken slugthrower prized for its range and power."
         - "<gray>Single-shot and deadly at long distances."
@@ -25,7 +25,7 @@ CyclerRifle:
       Deny_Use_In_Crafting: true
     Weapon_Info_Display:
       Action_Bar:
-        Message: "<light_purple>Cycler Rifle<firearm_state> <gray>«<red><ammo_left><gray>»<gold><reload>"
+        Message: "<green>Cycler Rifle<firearm_state> <gray>«<red><ammo_left><gray>»<gold><reload>"
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=0.85, listeners=Source{}}"
     Weapon_Equip_Delay: 35

@@ -40,6 +40,7 @@
     "cycler_rifle": {
       "kind": "weapon",
       "vendor-id": "CyclerRifle",
+      "rarity": "uncommon",
       "category": "weapons"
     },
     "se14c": {
@@ -50,11 +51,13 @@
     "a280": {
       "kind": "weapon",
       "vendor-id": "A280",
+      "rarity": "rare",
       "category": "weapons"
     },
     "relby_v10": {
       "kind": "weapon",
       "vendor-id": "RelbyV10",
+      "rarity": "epic",
       "category": "weapons"
     },
     "ee3": {

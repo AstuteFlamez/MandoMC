@@ -12,8 +12,16 @@ public final class WeaponMechanicsItems {
 
     private static final org.bukkit.NamespacedKey TITLE = new org.bukkit.NamespacedKey("weaponmechanics", "weapon-title");
     private static final org.bukkit.NamespacedKey FIRE_MODE = new org.bukkit.NamespacedKey("weaponmechanics", "selective-fire");
-    private static final java.util.Map<String, String> BREAKOUT_GUNS = java.util.Map.of(
-            "Westar35", "westar35", "Galaar15", "galaar15", "IB94", "ib94", "AmbanRifle", "amban");
+    private record BadgeChange(String catalogId, String previousTier) { }
+    private static final java.util.Map<String, BadgeChange> BADGE_CHANGES = java.util.Map.of(
+            "Westar35", new BadgeChange("westar35", "uncommon"),
+            "Galaar15", new BadgeChange("galaar15", "uncommon"),
+            "IB94", new BadgeChange("ib94", "uncommon"),
+            "AmbanRifle", new BadgeChange("amban", "uncommon"),
+            "A280", new BadgeChange("a280", "epic"),
+            "TwilekA280", new BadgeChange("a280", "epic"),
+            "RelbyV10", new BadgeChange("relby_v10", "rare"),
+            "CyclerRifle", new BadgeChange("cycler_rifle", "rare"));
 
     /** Refresh changed vendor presentation and retired fire modes without regenerating loaded weapons. */
     public static boolean refreshPresentation(net.mandomc.gameplay.items.ItemCatalog items, ItemStack stack) {
@@ -24,25 +32,24 @@ public final class WeaponMechanicsItems {
             if (!Integer.valueOf(2).equals(mode)) return false;
             return stack.editPersistentDataContainer(data -> data.set(FIRE_MODE, org.bukkit.persistence.PersistentDataType.INTEGER, 1));
         }
-        if ("A280".equals(title) || "TwilekA280".equals(title)) {
-            var meta = stack.getItemMeta();
-            if (meta.lore() == null) return false;
-            var updated = meta.lore().stream().map(line -> line.replaceText(replacement -> replacement
-                    .matchLiteral("Capable of semi and fully-automatic fire.").replacement("Fires a three-shot burst."))).toList();
-            if (updated.equals(meta.lore())) return false;
+        var change = title == null ? null : BADGE_CHANGES.get(title);
+        if (change == null) return false;
+        var meta = stack.getItemMeta();
+        var original = meta.lore();
+        if (original == null || original.isEmpty()) return false;
+        var updated = new java.util.ArrayList<>(original);
+        if (change.catalogId().equals("a280")) {
+            updated.replaceAll(line -> line.replaceText(replacement -> replacement
+                    .matchLiteral("Capable of semi and fully-automatic fire.").replacement("Fires a three-shot burst.")));
+        }
+        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        if (!plain.serialize(original.getFirst()).equals(plain.serialize(items.badges(change.previousTier(), "weapons")))) {
+            if (updated.equals(original)) return false;
             meta.lore(updated);
             stack.setItemMeta(meta);
             return true;
         }
-        String id = title == null ? null : BREAKOUT_GUNS.get(title);
-        if (id == null) return false;
-        var meta = stack.getItemMeta();
-        var lore = meta.lore();
-        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
-        if (lore == null || lore.isEmpty() || !plain.serialize(lore.getFirst()).equals(
-                plain.serialize(items.badges("uncommon", "weapons")))) return false;
-        var template = items.create(id).getItemMeta();
-        var updated = new java.util.ArrayList<>(lore);
+        var template = items.create(change.catalogId()).getItemMeta();
         updated.set(0, template.lore().getFirst());
         meta.lore(updated);
         if (meta.hasDisplayName() && template.hasDisplayName()

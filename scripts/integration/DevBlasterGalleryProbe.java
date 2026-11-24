@@ -2,7 +2,9 @@ package net.mandomc.verification;
 
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.ChannelFutureListener;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Map;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -49,6 +51,7 @@ public final class DevBlasterGalleryProbe extends JavaPlugin {
         targets = world.getNearbyEntitiesByType(Interaction.class, origin, 18, 3, 1).stream()
                 .sorted(Comparator.comparingDouble(e -> e.getX())).toList();
         var catalog = JavaPlugin.getPlugin(MandoPlugin.class).items();
+        checkRarityChanges(catalog);
         for (var id : catalog.ids("weapons")) {
             String title = WeaponMechanicsAPI.getWeaponTitle(catalog.create(id));
             if (title != null) expected.add(title);
@@ -74,6 +77,39 @@ public final class DevBlasterGalleryProbe extends JavaPlugin {
         click(targets.getFirst());
         require(inventory.firstEmpty() == 35 && inventory.all(Material.STONE).size() == 35, "full inventory atomicity");
         later(2, this::claim);
+    }
+
+    private void checkRarityChanges(net.mandomc.gameplay.items.ItemCatalog catalog) {
+        var previous = Map.of("a280", "epic", "cycler_rifle", "rare", "relby_v10", "rare");
+        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        for (var entry : Map.of("a280", "rare", "cycler_rifle", "uncommon", "relby_v10", "epic").entrySet()) {
+            var id = entry.getKey();
+            var stack = catalog.create(id);
+            var meta = stack.getItemMeta();
+            var expected = plain.serialize(catalog.badges(entry.getValue(), "weapons"));
+            require(expected.equals(plain.serialize(meta.lore().getFirst()))
+                    && expected.equals(plain.serialize(catalog.catalogBadges().get(id))), "new rarity " + id);
+            var original = new ArrayList<>(meta.lore());
+            var legacy = new ArrayList<>(original);
+            legacy.set(0, catalog.badges(previous.get(id), "weapons"));
+            if (id.equals("a280")) {
+                legacy.replaceAll(line -> line.replaceText(r -> r.matchLiteral("Fires a three-shot burst.")
+                        .replacement("Capable of semi and fully-automatic fire.")));
+            }
+            var name = net.kyori.adventure.text.Component.text("Gallery rehearsal");
+            meta.displayName(name);
+            meta.lore(legacy);
+            stack.setItemMeta(meta);
+            CustomTag.AMMO_LEFT.setInteger(stack, 1);
+            require(net.mandomc.gameplay.items.ItemPresentationRefresh.refresh(catalog, stack), "refresh " + id);
+            var updated = stack.getItemMeta();
+            require(plain.serialize(updated.displayName()).equals(plain.serialize(name))
+                    && updated.lore().stream().map(plain::serialize).toList()
+                        .equals(original.stream().map(plain::serialize).toList())
+                    && CustomTag.AMMO_LEFT.getInteger(stack) == 1, "preserved renamed loaded weapon " + id);
+            require(!net.mandomc.gameplay.items.ItemPresentationRefresh.refresh(catalog, stack), "repeat refresh " + id);
+            getLogger().info("RARITY " + id + " " + entry.getValue() + " (new and existing)");
+        }
     }
 
     private void click(Interaction target) {

@@ -7,9 +7,9 @@ A280:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 1
       Item_Model: "mandomc:blasters/a280"
-      Name: "<light_purple>A280 Blaster Rifle"
+      Name: "<aqua>A280 Blaster Rifle"
       Lore:
-        - "<white>ĒĐ"
+        - "<white>ĕĐ"
         - ""
         - "<gray>Standard-issue Rebel Alliance blaster rifle."
         - "<gray>Fires a three-shot burst."
@@ -24,7 +24,7 @@ A280:
       Deny_Use_In_Crafting: true
     Weapon_Info_Display:
       Action_Bar:
-        Message: "<light_purple>A280<firearm_state> <gray>«<red><ammo_left><gray>»<aqua><reload>"
+        Message: "<aqua>A280<firearm_state> <gray>«<red><ammo_left><gray>»<aqua><reload>"
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=1.2, listeners=Source{}}"
     Weapon_Equip_Delay: 20
