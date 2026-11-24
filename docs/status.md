@@ -6,6 +6,8 @@ The four event guns sit in the palm with a 14° forward cant on pistols and 16°
 
 All MandoMC blasters use left-click to fire and right-click to aim. The A280 fires three-round bursts, the EE-3 supports burst and single fire, and other blasters fire once per click. A Paper rehearsal exercised both hands firing together, independent magazines, migration of an older EE-3, a mixed burst and tap-fire pair, a 32-block grapple, solid cover, and encounter cleanup.
 
+Local dev loaded the combined release `f67e5aa6f42d` in one restart and restored Beskar Breakout with ten seams and eleven defenders. The served pack matched the vanilla client captures. The combined rehearsal passed 148 encounter and input checks and 28 DevWorld and staff checks. Din pulled a miner from 32 blocks. At one point during a volley, each of the three birds was at least 2.21 blocks from the other two.
+
 Next, try the grapple while crossing a cave opening and check the third-person cant during a running turn.
 
 ## DevWorld guard and staff playtesting (2026-11-24)
