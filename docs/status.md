@@ -2,7 +2,7 @@
 
 ## Din’s grappling hook (2026-11-24)
 
-A successful hook now reels a miner to about 1.5 blocks from Din. The cable slows on arrival and releases at obstructions. A stationary vanilla client settled 1.67–1.78 blocks away from starts at 6, 18 and 32 blocks, including a two-block ledge. A low wall placed mid-pull stopped the player on its far side. Next, check the spacing while two miners strafe Din in the mine.
+A successful hook now reels a miner to about 1.5 blocks from Din. The cable slows on arrival and releases at obstructions. A stationary vanilla client settled 1.67–1.78 blocks away from starts at 6, 18 and 32 blocks, including a two-block ledge. A low wall placed mid-pull stopped the player on its far side. The Mandalore rehearsal passed 148 checks. Private dev loaded `35de89da5e65` and reopened Beskar Breakout with ten seams and eleven defenders. Next, check the spacing while two miners strafe Din in the mine.
 
 ## Player-relative blaster scale and sights (2026-11-24)
 
