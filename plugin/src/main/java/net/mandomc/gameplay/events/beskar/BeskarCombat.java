@@ -130,7 +130,7 @@ final class BeskarCombat {
         Mob mob = guard.mob;
         var path = mob.getPathfinder();
         if (approach && mob.hasAI()) {
-            if (tick % 10 == 0) path.moveTo(point, 1);
+            if (tick % 10 == 0 || (!path.hasPath() && tick % 4 == 0)) path.moveTo(point, 1);
         } else if (path.hasPath()) path.stopPathfinding();
         var aim = point.clone().add(0, 1.35, 0);
         mob.lookAt(aim, 360, 360);

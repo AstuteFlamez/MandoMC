@@ -60,6 +60,12 @@ public final class DevWorldPlaytestProbe extends JavaPlugin implements Listener 
             world.getChunkAt(cx, cz).addPluginChunkTicket(this);
         for (int x = 37; x <= 44; x++)
             for (int z = 30; z <= 43; z++) world.getBlockAt(x, 79, z).setType(Material.STONE);
+        // Previous interrupted runs can leave manual guards in this disposable arena.
+        for (Villager prior : world.getNearbyEntitiesByType(Villager.class, start, 25)) {
+            var active = MythicBukkit.inst().getAPIHelper().getMythicMobInstance(prior);
+            if (active != null && Set.of("BeskarGunslinger", "BeskarSentry", "DinDjarin").contains(active.getMobType()))
+                prior.remove();
+        }
         player = actors.createTracked(start);
         player.setOp(true);
         mando.ranks().apply(player);
@@ -192,9 +198,11 @@ public final class DevWorldPlaytestProbe extends JavaPlugin implements Listener 
             world.getBlockAt(x, y, z).setType(Material.STONE);
         var far = center.clone().add(11, 0, 0);
         player.teleport(far);
+        int lane = -2;
         for (var id : guards.keySet()) {
             Mob mob = (Mob)world.getEntity(id);
-            mob.teleport(center.clone().add(-5, 0, 0));
+            mob.teleport(center.clone().add(-5, 0, lane));
+            lane += 2;
         }
         later(35, () -> {
             int before = flameHits;
@@ -205,9 +213,12 @@ public final class DevWorldPlaytestProbe extends JavaPlugin implements Listener 
                     world.getBlockAt(x, y, z).setType(Material.AIR);
                 later(140, () -> {
                     checkShots();
-                    for (var entry : guards.entrySet())
-                        check(world.getEntity(entry.getKey()).getLocation().distance(far) < 13,
-                                entry.getValue()+" approaches the visible miner");
+                    for (var entry : guards.entrySet()) {
+                        Mob mob = (Mob)world.getEntity(entry.getKey());
+                        double separation = mob.getLocation().distance(player.getLocation());
+                        getLogger().info(entry.getValue() + " closed to " + separation + " blocks after cover opened.");
+                        check(separation < 13, entry.getValue()+" approaches the visible miner: " + separation);
+                    }
                     int lastHits = flameHits;
                     player.setGameMode(GameMode.SPECTATOR);
                     shots.clear();
