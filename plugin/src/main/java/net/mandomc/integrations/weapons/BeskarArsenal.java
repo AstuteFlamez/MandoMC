@@ -35,6 +35,16 @@ public final class BeskarArsenal {
         return actor.getLocation().add(0, actor.getHeight() * 0.74, 0);
     }
 
+    public Location flameWrist(LivingEntity actor) {
+        var model = ModelEngineAPI.getModeledEntity(actor);
+        if (model != null) {
+            var arm = model.getModel("mandalorian_j").flatMap(active -> active.getBone("left_arm"));
+            if (arm.isPresent()) return arm.get().getLocation(com.ticxo.modelengine.api.utils.OffsetMode.LOCAL,
+                    new org.joml.Vector3f(0, -0.48f, 0), true);
+        }
+        return actor.getEyeLocation().subtract(0, 0.25, 0);
+    }
+
     public void fire(LivingEntity actor, String weapon, Location aim) {
         aim(actor, aim);
         try { shoot.invoke(null, actor, weapon, aim); }

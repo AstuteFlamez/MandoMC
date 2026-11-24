@@ -1,5 +1,7 @@
 package net.mandomc.verification;
 
+import com.ticxo.modelengine.api.ModelEngineAPI;
+import java.util.HashSet;
 import io.lumine.mythic.bukkit.MythicBukkit;
 import java.util.HashMap;
 import java.util.Map;
@@ -22,7 +24,12 @@ public final class DevWorldPlaytestProbe extends JavaPlugin implements Listener 
     private MandoPlugin mando;
     private Player player;
     private World world;
-    private int checks;
+    private int checks, observedTicks, flameHits;
+    private final Map<String, Integer> aligned = new HashMap<>();
+    private final Map<String, Set<String>> clips = new HashMap<>();
+    private final Map<String, Integer> shotsByClip = new HashMap<>();
+    private Mob gunslinger;
+    private boolean testingGuards;
 
     @Override public void onEnable() {
         if (Bukkit.getPort() != 25586) throw new IllegalStateException("Disposable test server required");
@@ -115,21 +122,125 @@ public final class DevWorldPlaytestProbe extends JavaPlugin implements Listener 
             shots.clear();
             later(140, () -> {
                 checkShots();
-                for (var id : guards.keySet()) world.getEntity(id).remove();
-                actors.close();
-                getLogger().info("DEVWORLD PASSED " + checks + " checks " + shots);
-                Bukkit.shutdown();
+                rehearseCombat();
             });
         });
     }
+    private void rehearseCombat() throws Exception {
+        for (int x = 27; x <= 53; x++) for (int z = 24; z <= 52; z++) {
+            world.getBlockAt(x, 79, z).setType(Material.STONE);
+            for (int y = 80; y < 85; y++) world.getBlockAt(x, y, z).setType(Material.AIR);
+        }
+        Location center = new Location(world, 40.5, 80, 38.5);
+        for (var entry : guards.entrySet()) {
+            Mob mob = (Mob)world.getEntity(entry.getKey());
+            boolean westar = entry.getValue().equals("BeskarGunslinger");
+            if (westar) gunslinger = mob;
+            mob.teleport(center.clone().add(westar ? -1.5 : 1.5, 0, 0));
+            mob.setAI(true);
+        }
+        Mob din = (Mob)MythicBukkit.inst().getAPIHelper().spawnMythicMob("DinDjarin", center.clone().add(0, 0, -1));
+        guards.put(din.getUniqueId(), "DinDjarin");
+        testingGuards = true;
+        observe(0, center);
+    }
+    private static String rig(String type) {
+        return switch (type) {
+            case "BeskarGunslinger" -> "mandalorian_j";
+            case "BeskarSentry" -> "mandalorian_c";
+            default -> "din_djarin";
+        };
+    }
+    private void observe(int tick, Location center) {
+        if (tick == 600) {
+            getLogger().info("Guard clips " + clips + ", shots by clip " + shotsByClip + ", facing " + aligned
+                    + "/" + observedTicks + ", flame hits " + flameHits);
+            check(clips.get("BeskarGunslinger").containsAll(Set.of("attack1","attack2","attack3","dodge_left","dodge_right")),
+                    "all five gunslinger combat poses " + clips);
+            check(clips.get("BeskarSentry").containsAll(Set.of("attack1","attack2")), "both sentry combat poses");
+            for (String id : Set.of("Westar35/attack1","Westar35/attack2","Galaar15/attack1","Galaar15/attack2"))
+                check(shotsByClip.getOrDefault(id,0)>0, "live projectile during " + id);
+            check(!shotsByClip.containsKey("Westar35/attack3") && flameHits > 0, "gauntlet flame hits without a pistol shot");
+            for (String type : guards.values())
+                check(aligned.getOrDefault(type,0) >= observedTicks * 0.99, "rendered head and body track while moving and cooling down " + type);
+            checkCoverAndPursuit(center);
+            return;
+        }
+        if (tick == 65 || tick == 315) gunslinger.damage(1, player);
+        if (tick >= 10) observedTicks++;
+        for (var entry : guards.entrySet()) {
+            Mob mob = (Mob)world.getEntity(entry.getKey());
+            var model = ModelEngineAPI.getModeledEntity(mob);
+            if (model == null) continue;
+            String type = entry.getValue();
+            var handler = model.getModel(rig(type)).orElseThrow().getAnimationHandler();
+            for (String name : Set.of("attack1","attack2","attack3","dodge_left","dodge_right"))
+                if (handler.isPlayingAnimation(name)) clips.computeIfAbsent(type, ignored -> new HashSet<>()).add(name);
+            float yaw = mob.getLocation().setDirection(player.getLocation().toVector().subtract(mob.getLocation().toVector())).getYaw();
+            if (tick >= 10 && Math.abs(Math.IEEEremainder(model.getYHeadRot() - yaw, 360)) < 12
+                    && Math.abs(Math.IEEEremainder(model.getYBodyRot() - yaw, 360)) < 12
+                    && Math.abs(Math.IEEEremainder(model.getBase().getYBodyRot() - yaw, 360)) < 12)
+                aligned.merge(type, 1, Integer::sum);
+        }
+        double angle = tick * 0.017;
+        player.teleport(center.clone().add(5.2 * Math.sin(angle), 0, 5.2 * Math.cos(angle)));
+        later(1, () -> observe(tick + 1, center));
+    }
+    private void checkCoverAndPursuit(Location center) {
+        int x = center.getBlockX();
+        for (int z = 24; z <= 52; z++) for (int y = 80; y <= 84; y++)
+            world.getBlockAt(x, y, z).setType(Material.STONE);
+        var far = center.clone().add(11, 0, 0);
+        player.teleport(far);
+        for (var id : guards.keySet()) {
+            Mob mob = (Mob)world.getEntity(id);
+            mob.teleport(center.clone().add(-5, 0, 0));
+        }
+        later(35, () -> {
+            int before = flameHits;
+            shots.clear();
+            later(100, () -> {
+                check(shots.isEmpty() && flameHits == before, "solid cover blocks fire");
+                for (int z = 24; z <= 52; z++) for (int y = 80; y <= 84; y++)
+                    world.getBlockAt(x, y, z).setType(Material.AIR);
+                later(140, () -> {
+                    checkShots();
+                    for (var entry : guards.entrySet())
+                        check(world.getEntity(entry.getKey()).getLocation().distance(far) < 13,
+                                entry.getValue()+" approaches the visible miner");
+                    int lastHits = flameHits;
+                    player.setGameMode(GameMode.SPECTATOR);
+                    shots.clear();
+                    later(100, () -> {
+                        check(shots.isEmpty() && flameHits == lastHits, "lost targets do not receive attacks");
+                        for (var id : guards.keySet()) world.getEntity(id).remove();
+                        actors.close();
+                        getLogger().info("DEVWORLD PASSED " + checks + " checks");
+                        Bukkit.shutdown();
+                    });
+                });
+            });
+        });
+    }
+
     private void checkShots() {
         check(shots.getOrDefault("Westar35", 0) > 0, "manual Gunslinger fired WESTAR in DevWorld " + shots);
         check(shots.getOrDefault("Galaar15", 0) > 0, "manual Sentry fired GALAAR in DevWorld " + shots);
     }
     @EventHandler public void shot(WeaponShootEvent event) {
+        String type = guards.get(event.getShooter().getUniqueId());
+        if (testingGuards && type != null) {
+            var handler = ModelEngineAPI.getModeledEntity(event.getShooter()).getModel(rig(type)).orElseThrow().getAnimationHandler();
+            for (String clip : Set.of("attack1", "attack2", "attack3"))
+                if (handler.isPlayingAnimation(clip)) shotsByClip.merge(event.getWeaponTitle()+"/"+clip,1,Integer::sum);
+        }
         if (guards.containsKey(event.getShooter().getUniqueId())) shots.merge(event.getWeaponTitle(), 1, Integer::sum);
     }
     @EventHandler public void damage(org.bukkit.event.entity.EntityDamageEvent event) {
-        if (event.getEntity() == player) event.setCancelled(true);
+        if (event.getEntity() == player) {
+            if (testingGuards && event.getDamageSource().getDirectEntity() == gunslinger
+                    && event.getDamageSource().getDamageType() == org.bukkit.damage.DamageType.IN_FIRE) flameHits++;
+            event.setCancelled(true);
+        }
     }
 }

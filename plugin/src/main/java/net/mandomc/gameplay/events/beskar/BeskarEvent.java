@@ -178,6 +178,12 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
         else pendingCombatRegistration.put(villager.getUniqueId(), villager);
     }
 
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHit(org.bukkit.event.entity.EntityDamageByEntityEvent event) {
+        if (event.getFinalDamage() > 0 && event.getEntity() instanceof Mob mob
+                && event.getDamageSource().getCausingEntity() instanceof Player attacker) combat.onPlayerHit(mob, attacker);
+    }
+
     private void tickCombat() {
         // Mythic assigns its type after the native spawn event. Resolve new and restored mobs on the next tick.
         for (var mob : pendingCombatRegistration.values()) {

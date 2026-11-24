@@ -6,6 +6,8 @@ Fly to Mandalore during Beskar Breakout and enter the central mine. Din Djarin g
 
 Five Mandalorian Gunslingers and five Mandalorian Sentries defend the ten exposed seams. Gunslingers carry WESTAR-35 pistols and sentries carry GALAAR-15 carbines. Both guard weapons are Rare. They fire yellow bolts, can drop their gun and drop Precision Power Cells. Craft 32 cells with one Agrinium above a Basic Power Cell and one Electrum on each side of the cell. Din’s guns reload with Standard Plasma Cells. Left-click fires equipped blasters, including a gun in each hand. Right-click aims.
 
+Watch the gunslinger’s hands. He fires four alternating WESTAR shots, takes a single shot from a jetpack hop, and holsters both pistols to sweep his left wrist flamethrower at miners within nine blocks. Rock stops the flame. A hit from a miner can make him dodge sideways after his current move. Sentries alternate a braced three-shot burst with a quicker, one-handed burst. Both guards and Din keep facing their chosen miner through the pauses between attacks. Ducking behind rock breaks their firing line.
+
 Each seam yields one Raw Beskar Scrap when mined with a diamond or netherite pickaxe. The event counter tracks the ten seams. Guards and ore reset when the event ends. Operators can start the encounter with `/event start beskar`.
 
 ## Event lifecycle

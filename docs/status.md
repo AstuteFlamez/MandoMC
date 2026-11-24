@@ -1,5 +1,9 @@
 # Resume here
 
+## Beskar defender attacks and target tracking (2026-11-24)
+
+The gunslinger uses the dual-pistol burst, jetpack shot and left-wrist flame sweep. Hits from a player can trigger either dodge. The sentry uses both authored carbine bursts. All three defenders track one visible target through attacks and cooldowns. In the first DevWorld rehearsal, every defender faced a circling miner on all 590 sampled ticks, and the probe recorded every guard combat clip and four flame hits. Next, verify cover, pursuit and the final release on dev.
+
 ## DevWorld blaster gallery and give menu (2026-11-24)
 
 The local-dev gallery places all eleven player blasters north of DevWorld spawn. A vanilla 26.1.2 survival client claimed each catalog gun with one compatible stack. Paper exercised the interaction and reload paths across all three ammo families and preserved a full inventory. The give menu separates Sabers and Other weapons. Third-person lengths now use the WESTAR as a reference, with the GALAAR at 1.25× and the E-11 at 1.20×. Local dev loaded build `04f0c08e4049` and served pack `1cfb683515b9`. The on-server check passed all eleven stands, completed a reload from each ammo family and verified duplicate-hand and full-inventory behavior. The temporary check was removed after it disabled itself. A survival client exercised both F5 views, both main-hand preferences, actual offhand items and moving sprints for every gun. The give menu granted items from both sections and paginated all 78 sabers. Next, playtest the resized long guns in a moving dual-wield encounter.

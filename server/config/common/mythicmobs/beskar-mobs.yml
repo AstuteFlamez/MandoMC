@@ -1,4 +1,4 @@
-# Adult villagers keep the humanoid hitbox on peaceful Mandalore. Mythic owns targeting.
+# Adult villagers keep the humanoid hitbox on peaceful Mandalore. BeskarCombat owns pursuit, gaze and attack timing.
 DinDjarin:
   Type: VILLAGER
   Display: '&6&lDin Djarin'
@@ -24,12 +24,8 @@ DinDjarin:
     FollowRange: 28
   AIGoalSelectors:
     - clear
-    - lookattarget
-    - moveWithinDistanceOfTarget{speed=1;minrange=8;maxrange=28}
-    - lookatplayers
   AITargetSelectors:
     - clear
-    - players
   Modules:
     ThreatTable: true
   Skills:
@@ -55,12 +51,8 @@ BeskarGunslinger:
     FollowRange: 28
   AIGoalSelectors:
     - clear
-    - lookattarget
-    - moveWithinDistanceOfTarget{speed=1;minrange=8;maxrange=28}
-    - lookatplayers
   AITargetSelectors:
     - clear
-    - players
   Modules:
     ThreatTable: true
   Skills:
@@ -86,12 +78,8 @@ BeskarSentry:
     FollowRange: 28
   AIGoalSelectors:
     - clear
-    - lookattarget
-    - moveWithinDistanceOfTarget{speed=1;minrange=8;maxrange=28}
-    - lookatplayers
   AITargetSelectors:
     - clear
-    - players
   Modules:
     ThreatTable: true
   Skills:

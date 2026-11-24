@@ -14,7 +14,10 @@ import org.bukkit.util.Vector;
 /** A mine defender locks onto one player for the duration of each animation. */
 final class BeskarCombat {
     private enum Attack {
-        WESTAR("attack1", "Westar35", 14, 3, 72), GALAAR("attack1", "Galaar15", 18, 3, 84),
+        WESTAR("attack1", "Westar35", 14, 4, 72), JET_SHOT("attack2", "Westar35", 20, 1, 72),
+        FLAME("attack3", "", 20, 8, 85), DODGE_LEFT("dodge_left", "", 5, 1, 50),
+        DODGE_RIGHT("dodge_right", "", 5, 1, 45),
+        GALAAR("attack1", "Galaar15", 18, 3, 84), GALAAR_QUICK("attack2", "Galaar15", 9, 3, 65),
         PISTOL("pistol", "IB94", 9, 1, 50), RIFLE("rifle", "AmbanRifle", 30, 1, 82),
         BIRDS("whistling_birds", "", 14, 1, 66), HOOK("grappling_hook", "", 20, 1, 82);
         final String clip, weapon;
@@ -24,12 +27,17 @@ final class BeskarCombat {
         }
     }
     private static final List<Attack> BOSS = List.of(Attack.PISTOL, Attack.BIRDS, Attack.RIFLE, Attack.HOOK);
+    private static final List<Attack> GUNSLINGER = List.of(Attack.WESTAR, Attack.JET_SHOT, Attack.FLAME);
     private static final Particle.DustOptions CABLE = new Particle.DustOptions(Color.fromRGB(145, 156, 164), 0.6f);
 
     private static final class Guard {
         final Mob mob;
         final String rig;
         int turn, next, fired, started;
+        boolean dodgePending, dodgeRight;
+        int nextDodge;
+        Location lastSeen;
+        int seenAt;
         Attack attack;
         Player target;
         Guard(Mob mob, String rig) { this.mob = mob; this.rig = rig; }
@@ -49,7 +57,7 @@ final class BeskarCombat {
     private final List<Dart> darts = new ArrayList<>();
     private final BeskarArsenal weapons = new BeskarArsenal();
     private final Predicate<Location> allowed;
-    private final double birdDamage, range, hookRange, pull;
+    private final double birdDamage, range, hookRange, pull, flameReach, flameDamage;
     private int tick;
 
     BeskarCombat(ConfigurationSection config, Predicate<Location> allowed) throws ReflectiveOperationException {
@@ -57,6 +65,10 @@ final class BeskarCombat {
         birdDamage = config.getDouble("whistling-bird-damage", 4);
         range = config.getDouble("target-range", 25);
         hookRange = config.getDouble("grapple-range", 36);
+        flameReach = config.getDouble("gunslinger-flame-range", 9);
+        flameDamage = config.getDouble("gunslinger-flame-damage", 2);
+        if (!(flameReach >= 2 && flameReach <= range && flameDamage > 0 && flameDamage <= 20))
+            throw new IllegalArgumentException("Invalid gunslinger flame range or damage");
         pull = config.getDouble("grapple-strength", 1.2);
         if (!(birdDamage > 0 && birdDamage <= 20 && range >= 5 && range <= 32 && hookRange >= range && hookRange <= 48 && pull > 0 && pull <= 2))
             throw new IllegalArgumentException("Invalid Beskar combat settings");
@@ -92,33 +104,83 @@ final class BeskarCombat {
                 .sorted(Comparator.comparingDouble(p -> p.getLocation().distanceSquared(mob.getLocation()))).toList();
     }
 
+    void onPlayerHit(Mob mob, Player attacker) {
+        Guard guard = guards.get(mob.getUniqueId());
+        if (guard != null && guard.rig.equals("mandalorian_j") && tick >= guard.nextDodge
+                && allowed.test(mob.getLocation()) && eligible(attacker, mob, range)) guard.dodgePending = true;
+    }
+
+    private Attack nextAttack(Guard guard, double distance) {
+        if (guard.rig.equals("din_djarin"))
+            return distance > range ? Attack.HOOK : BOSS.get(Math.floorMod(guard.turn++, BOSS.size()));
+        if (guard.rig.equals("mandalorian_c")) return (guard.turn++ & 1) == 0 ? Attack.GALAAR : Attack.GALAAR_QUICK;
+        if (guard.dodgePending) {
+            guard.dodgePending = false;
+            guard.nextDodge = tick + 125;
+            guard.dodgeRight = !guard.dodgeRight;
+            return guard.dodgeRight ? Attack.DODGE_RIGHT : Attack.DODGE_LEFT;
+        }
+        Attack attack = GUNSLINGER.get(Math.floorMod(guard.turn++, GUNSLINGER.size()));
+        if (attack == Attack.FLAME && distance > flameReach)
+            attack = GUNSLINGER.get(Math.floorMod(guard.turn++, GUNSLINGER.size()));
+        return attack;
+    }
+
+    private void track(Guard guard, Location point, boolean approach) {
+        Mob mob = guard.mob;
+        var path = mob.getPathfinder();
+        if (approach && mob.hasAI()) {
+            if (tick % 10 == 0) path.moveTo(point, 1);
+        } else if (path.hasPath()) path.stopPathfinding();
+        var aim = point.clone().add(0, 1.35, 0);
+        mob.lookAt(aim, 360, 360);
+        weapons.aim(mob, aim);
+    }
+
     private void advance(Guard guard) {
         Mob mob = guard.mob;
+        boolean boss = guard.rig.equals("din_djarin");
+        double sight = boss ? hookRange : Math.max(28, range);
+        boolean permitted = allowed.test(mob.getLocation());
+        if (!permitted || !eligible(guard.target, mob, sight) || !mob.hasLineOfSight(guard.target)) {
+            guard.attack = null;
+            guard.target = null;
+            if (permitted && tick % 5 == 0) guard.target = visible(mob, sight).stream().findFirst().orElse(null);
+            if (guard.target == null) {
+                if (permitted && guard.lastSeen != null && guard.lastSeen.getWorld() == mob.getWorld() && tick - guard.seenAt <= 30)
+                    track(guard, guard.lastSeen, mob.getLocation().distanceSquared(guard.lastSeen) > 4);
+                else if (guard.lastSeen != null) {
+                    mob.getPathfinder().stopPathfinding();
+                    guard.lastSeen = null;
+                    guard.dodgePending = false;
+                }
+                return;
+            }
+        }
+        Player player = guard.target;
+        guard.lastSeen = player.getLocation();
+        guard.seenAt = tick;
+        double distance = guard.lastSeen.distance(mob.getLocation());
+        track(guard, guard.lastSeen, guard.attack == null && distance > 8);
         if (guard.attack == null) {
-            if (tick < guard.next || tick % 5 != 0 || !allowed.test(mob.getLocation())) return;
-            var players = visible(mob, guard.rig.equals("din_djarin") ? hookRange : range);
-            if (players.isEmpty()) return;
-            guard.target = players.getFirst();
-            guard.attack = switch (guard.rig) {
-                case "din_djarin" -> guard.target.getLocation().distanceSquared(mob.getLocation()) > range * range
-                        ? Attack.HOOK : BOSS.get(Math.floorMod(guard.turn++, BOSS.size()));
-                case "mandalorian_j" -> Attack.WESTAR;
-                default -> Attack.GALAAR;
-            };
+            if (tick < guard.next || distance > (boss ? hookRange : range)) return;
+            guard.attack = nextAttack(guard, distance);
             guard.started = tick;
             guard.next = tick + guard.attack.interval;
             guard.fired = 0;
-            weapons.aim(mob, guard.target.getEyeLocation());
             weapons.animate(mob, guard.rig, guard.attack.clip);
+            if (guard.attack == Attack.JET_SHOT) {
+                mob.getWorld().playSound(mob.getLocation(), "mandomc:mobs.jetpack", 1, 1);
+                if (mob.isOnGround() && !mob.collidesAt(mob.getLocation().add(0, 0.7, 0)))
+                    mob.setVelocity(mob.getVelocity().setY(0.4));
+            }
         }
-        Player player = guard.target;
-        if (!eligible(player, mob, guard.attack == Attack.HOOK ? hookRange : range) || !allowed.test(mob.getLocation()) || !mob.hasLineOfSight(player)) {
+        Attack attack = guard.attack;
+        if (distance > (attack == Attack.HOOK ? hookRange : range)) {
             guard.attack = null;
             return;
         }
-        var aim = player.getLocation().add(0, player.getHeight() * 0.65, 0);
-        if (tick % 3 == 0) weapons.aim(mob, aim);
-        Attack attack = guard.attack;
+        var aim = chest(player);
         if (tick - guard.started < attack.windup + guard.fired * 4) return;
         if (attack == Attack.BIRDS) {
             var players = visible(mob, range);
@@ -135,8 +197,44 @@ final class BeskarCombat {
         } else if (attack == Attack.HOOK) {
             mob.getWorld().playSound(mob.getEyeLocation(), Sound.ITEM_CROSSBOW_SHOOT, 1, 0.8f);
             launch(mob, player, weapons.gauntlet(mob), null);
+        } else if (attack == Attack.FLAME) {
+            spray(guard, aim);
+        } else if (attack == Attack.DODGE_LEFT || attack == Attack.DODGE_RIGHT) {
+            var side = new Vector(1, 0, 0).rotateAroundY(-Math.toRadians(mob.getYaw()));
+            side.multiply(attack == Attack.DODGE_LEFT ? 0.32 : -0.32);
+            var landing = mob.getLocation().add(side.clone().multiply(3));
+            if (allowed.test(landing) && !mob.collidesAt(landing) && !landing.clone().subtract(0, 1, 0).getBlock().isPassable())
+                mob.setVelocity(side.setY(0.15));
         } else weapons.fire(mob, attack.weapon, aim);
         if (++guard.fired >= attack.rounds) guard.attack = null;
+    }
+
+    private void spray(Guard guard, Location aim) {
+        Mob mob = guard.mob;
+        Location wrist = weapons.flameWrist(mob);
+        World world = wrist.getWorld();
+        Vector fromEye = wrist.toVector().subtract(mob.getEyeLocation().toVector());
+        if (fromEye.lengthSquared() > 0.0001 && world.rayTraceBlocks(mob.getEyeLocation(), fromEye, fromEye.length(),
+                FluidCollisionMode.NEVER, true) != null) return;
+        Vector direction = aim.toVector().subtract(wrist.toVector());
+        if (direction.lengthSquared() < 0.0001) return;
+        direction.normalize().rotateAroundY(Math.toRadians(6 * Math.sin(guard.fired * Math.PI / 3.5)));
+        var wall = world.rayTraceBlocks(wrist, direction, flameReach, FluidCollisionMode.NEVER, true);
+        double reach = wall == null ? flameReach : wrist.toVector().distance(wall.getHitPosition());
+        if (guard.fired == 0) world.playSound(wrist, "mandomc:mobs.flamethrower", 1, 1);
+        for (double d = 0; d < reach; d += 0.4) {
+            Location at = wrist.clone().add(direction.clone().multiply(d));
+            if (!allowed.test(at)) { reach = d; break; }
+            world.spawnParticle(Particle.FLAME, at, 3, 0.08, 0.08, 0.08, 0.012);
+            world.spawnParticle(Particle.LARGE_SMOKE, at, 1, 0.06, 0.06, 0.06, 0.005);
+        }
+        if (guard.fired % 3 != 0 || reach < 0.01) return;
+        for (Player p : world.getNearbyPlayers(wrist, flameReach + 1)) {
+            if (!eligible(p, mob, range) || !mob.hasLineOfSight(p)) continue;
+            var box = p.getBoundingBox().expand(0.18);
+            if (box.contains(wrist.toVector()) || box.rayTrace(wrist.toVector(), direction, reach) != null)
+                p.damage(flameDamage, DamageSource.builder(DamageType.IN_FIRE).withDirectEntity(mob).build());
+        }
     }
 
     private void launch(Mob mob, Player player, Location wrist, BirdFlight bird) {
