@@ -1,6 +1,12 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "mandomc:item/blasters/galaar15"
+    "model": "mandomc:item/blasters/galaar15",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 16777215
+      }
+    ]
   }
 }

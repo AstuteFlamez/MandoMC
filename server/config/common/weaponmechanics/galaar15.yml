@@ -4,9 +4,9 @@ Galaar15:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 51
       Item_Model: "mandomc:blasters/galaar15"
-      Name: "<green>GALAAR-15 Blaster Carbine"
+      Name: "<aqua>GALAAR-15 Blaster Carbine"
       Lore:
-        - "<white>ĖĐ"
+        - "<white>ĕĐ"
         - ""
         - "<gray>A compact carbine carried by the cave sentries."
         - ""
@@ -20,7 +20,7 @@ Galaar15:
       Deny_Use_In_Crafting: true
     Weapon_Info_Display:
       Action_Bar:
-        Message: "<green>GALAAR-15<firearm_state> <gray>«<gold><ammo_left><gray>»<gold><reload>"
+        Message: "<aqua>GALAAR-15<firearm_state> <gray>«<gold><ammo_left><gray>»<gold><reload>"
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=0.75, listeners=Source{}}"
     Weapon_Equip_Delay: 20

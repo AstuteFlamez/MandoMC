@@ -4,9 +4,9 @@ IB94:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 52
       Item_Model: "mandomc:blasters/ib94"
-      Name: "<green>IB-94 Blaster Pistol"
+      Name: "<light_purple>IB-94 Blaster Pistol"
       Lore:
-        - "<white>ĖĐ"
+        - "<white>ĒĐ"
         - ""
         - "<gray>Din Djarin’s close-range sidearm."
         - ""
@@ -20,7 +20,7 @@ IB94:
       Deny_Use_In_Crafting: true
     Weapon_Info_Display:
       Action_Bar:
-        Message: "<green>IB-94<firearm_state> <gray>«<red><ammo_left><gray>»<gold><reload>"
+        Message: "<light_purple>IB-94<firearm_state> <gray>«<red><ammo_left><gray>»<gold><reload>"
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=0.75, listeners=Source{}}"
     Weapon_Equip_Delay: 20

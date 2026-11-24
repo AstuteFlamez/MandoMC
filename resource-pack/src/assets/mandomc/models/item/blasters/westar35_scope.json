@@ -1,93 +1,38 @@
 {
   "parent": "mandomc:item/blasters/westar35",
   "display": {
-    "thirdperson_righthand": {
-      "rotation": [
-        0,
-        90,
-        0
-      ],
-      "scale": [
-        0.5,
-        0.5,
-        0.5
-      ]
-    },
-    "thirdperson_lefthand": {
-      "rotation": [
-        1,
-        -90,
-        0
-      ],
-      "scale": [
-        0.5,
-        0.5,
-        0.5
-      ]
-    },
     "firstperson_righthand": {
       "rotation": [
         0,
-        76,
+        0,
         0
       ],
       "translation": [
-        -4,
-        1.8,
-        -2
+        -8.95,
+        4.95,
+        -2.154
+      ],
+      "scale": [
+        1.18,
+        1.18,
+        1.18
       ]
     },
     "firstperson_lefthand": {
       "rotation": [
         0,
-        -104,
+        0,
         0
       ],
       "translation": [
-        -4,
-        1.8,
-        -2
-      ]
-    },
-    "ground": {
-      "scale": [
-        0.5,
-        0.5,
-        0.5
-      ]
-    },
-    "gui": {
-      "rotation": [
-        -1,
-        -28,
-        13
-      ],
-      "translation": [
-        -0.25,
-        -0.5,
-        0
+        -8.95,
+        4.95,
+        -2.154
       ],
       "scale": [
-        0.6,
-        0.6,
-        0.6
-      ]
-    },
-    "fixed": {
-      "rotation": [
-        0,
-        -180,
-        0
-      ],
-      "translation": [
-        0,
-        0,
-        -1
-      ],
-      "scale": [
-        0.5,
-        0.5,
-        0.5
+        1.18,
+        1.18,
+        1.18
       ]
     }
   }

@@ -75,22 +75,26 @@
     "westar35": {
       "kind": "weapon",
       "vendor-id": "Westar35",
-      "category": "weapons"
+      "category": "weapons",
+      "rarity": "rare"
     },
     "galaar15": {
       "kind": "weapon",
       "vendor-id": "Galaar15",
-      "category": "weapons"
+      "category": "weapons",
+      "rarity": "rare"
     },
     "ib94": {
       "kind": "weapon",
       "vendor-id": "IB94",
-      "category": "weapons"
+      "category": "weapons",
+      "rarity": "epic"
     },
     "amban": {
       "kind": "weapon",
       "vendor-id": "AmbanRifle",
-      "category": "weapons"
+      "category": "weapons",
+      "rarity": "legendary"
     },
     "precision_power_cells": {
       "kind": "ammo",

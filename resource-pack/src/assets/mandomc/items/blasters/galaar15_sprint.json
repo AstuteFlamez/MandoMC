@@ -1,6 +1,12 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "mandomc:item/blasters/galaar15_sprint"
+    "model": "mandomc:item/blasters/galaar15_sprint",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 16777215
+      }
+    ]
   }
 }

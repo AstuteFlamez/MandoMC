@@ -10,7 +10,6 @@ maximum-seconds: 3300
 node-count: 10
 # Surveyed floor near the middle of the mine. Each ore seam has one defender.
 boss-floor: [11, 0, 0]
-leash-blocks: 18
 target-range: 25
 whistling-bird-damage: 4
 grapple-strength: 1.2

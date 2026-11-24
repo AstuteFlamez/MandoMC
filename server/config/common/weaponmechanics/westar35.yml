@@ -4,9 +4,9 @@ Westar35:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 11
       Item_Model: "mandomc:blasters/westar35"
-      Name: "<green>WESTAR-35 Blaster Pistol"
+      Name: "<aqua>WESTAR-35 Blaster Pistol"
       Lore:
-        - "<white>ĖĐ"
+        - "<white>ĕĐ"
         - ""
         - "<gray>A quick-draw Mandalorian sidearm."
         - ""
@@ -20,7 +20,7 @@ Westar35:
       Deny_Use_In_Crafting: true
     Weapon_Info_Display:
       Action_Bar:
-        Message: "<green>WESTAR-35<firearm_state> <gray>«<gold><ammo_left><gray>»<gold><reload>"
+        Message: "<aqua>WESTAR-35<firearm_state> <gray>«<gold><ammo_left><gray>»<gold><reload>"
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=0.75, listeners=Source{}}"
     Weapon_Equip_Delay: 20

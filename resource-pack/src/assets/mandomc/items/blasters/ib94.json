@@ -1,6 +1,12 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "mandomc:item/blasters/ib94"
+    "model": "mandomc:item/blasters/ib94",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 16777215
+      }
+    ]
   }
 }

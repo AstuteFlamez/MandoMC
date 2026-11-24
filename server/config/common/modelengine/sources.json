@@ -83,19 +83,19 @@
       "source": "din_djarin.bbmodel",
       "sha256": "9e268b8c1227e1c26c9ed43f038efaaba6e8dac116afbced096779dc82c9353e",
       "destination": "server/config/common/modelengine/blueprints/din_djarin.bbmodel",
-      "changes": "Embed the supplied matching PNG and remove the local texture path. Attack animations return to locomotion."
+      "changes": "Embed the supplied matching PNG and remove the local texture path. Attack animations return to locomotion. Enable Override on every animation."
     },
     {
       "source": "mandalorian_j.bbmodel",
       "sha256": "6a2999a95de28b7f3ac8da31ed5dece750b4db78afa4e70ba5cb5e28581a99b8",
       "destination": "server/config/common/modelengine/blueprints/mandalorian_j.bbmodel",
-      "changes": "Embed the supplied matching PNG and remove the local texture path. Attack animations return to locomotion."
+      "changes": "Embed the supplied matching PNG and remove the local texture path. Attack animations return to locomotion. Enable Override on every animation."
     },
     {
       "source": "mandalorian_c.bbmodel",
       "sha256": "5f24e40a6944515feb380fb7aa80c191dafdccb9f107cf67de9032312ac9717f",
       "destination": "server/config/common/modelengine/blueprints/mandalorian_c.bbmodel",
-      "changes": "Embed the supplied matching PNG and remove the local texture path. Attack animations return to locomotion."
+      "changes": "Embed the supplied matching PNG and remove the local texture path. Attack animations return to locomotion. Enable Override on every animation."
     }
   ]
 }

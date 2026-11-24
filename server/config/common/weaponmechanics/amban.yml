@@ -4,9 +4,9 @@ AmbanRifle:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 53
       Item_Model: "mandomc:blasters/amban"
-      Name: "<green>Amban Phase-Pulse Rifle"
+      Name: "<gold>Amban Phase-Pulse Rifle"
       Lore:
-        - "<white>ĖĐ"
+        - "<white>ēĐ"
         - ""
         - "<gray>A fork-barreled rifle with a powerful single shot."
         - ""
@@ -20,7 +20,7 @@ AmbanRifle:
       Deny_Use_In_Crafting: true
     Weapon_Info_Display:
       Action_Bar:
-        Message: "<green>Amban<firearm_state> <gray>«<red><ammo_left><gray>»<gold><reload>"
+        Message: "<gold>Amban<firearm_state> <gray>«<red><ammo_left><gray>»<gold><reload>"
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=0.75, listeners=Source{}}"
     Weapon_Equip_Delay: 20

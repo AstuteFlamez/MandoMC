@@ -55,6 +55,12 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
             var stack = mando.items().create(id);
             check(stack != null && stack.getItemMeta().getItemModel().getKey().endsWith(id), "vendor item " + id);
         }
+        for (var rig : Map.of("din_djarin",7,"mandalorian_j",8,"mandalorian_c",5).entrySet()) {
+            var animations = ModelEngineAPI.getBlueprint(rig.getKey()).getAnimations();
+            check(animations.size() == rig.getValue(), "animation count " + rig.getKey());
+            for (var clip : animations.values()) check(clip.isOverride(), rig.getKey() + " override " + clip.getName());
+        }
+        checkRarities();
         check(mando.events().start("beskar"), "normal event entry point");
         later(45, this::inspect);
     }
@@ -94,6 +100,49 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
             check(struck, "homing bird damages a survival player");
             check(pulled, "hook impact pulls a survival player");
             check(blasterHit, "enemy blaster damages a survival player");
+            verifyPursuit();
+        });
+    }
+    private void checkRarities() {
+        var items = mando.items();
+        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        for (var tier : Map.of("westar35","rare","galaar15","rare","ib94","epic","amban","legendary").entrySet()) {
+            var stack = items.create(tier.getKey());
+            var meta = stack.getItemMeta();
+            var lore = new ArrayList<>(meta.lore());
+            var expected = plain.serialize(items.badges(tier.getValue(),"weapons"));
+            check(plain.serialize(items.catalogBadges().get(tier.getKey())).equals(expected), "catalog badge " + tier);
+            check(plain.serialize(lore.getFirst()).equals(expected), "new weapon badge " + tier);
+            lore.set(0, items.badges("uncommon","weapons"));
+            meta.lore(lore);
+            var name = net.kyori.adventure.text.Component.text("Named for the rehearsal");
+            meta.displayName(name);
+            stack.setItemMeta(meta);
+            var dataBefore = stack.getPersistentDataContainer().getKeys();
+            check(net.mandomc.gameplay.items.ItemPresentationRefresh.refresh(items,stack), "legacy weapon refresh " + tier);
+            var after = stack.getItemMeta();
+            check(plain.serialize(after.displayName()).equals(plain.serialize(name))
+                    && plain.serialize(after.lore().getFirst()).equals(expected)
+                    && after.lore().subList(1,lore.size()).equals(lore.subList(1,lore.size()))
+                    && dataBefore.equals(stack.getPersistentDataContainer().getKeys()), "preserves weapon data " + tier);
+            check(!net.mandomc.gameplay.items.ItemPresentationRefresh.refresh(items,stack), "repeat refresh " + tier);
+        }
+    }
+    private void verifyPursuit() {
+        var origins = new HashMap<Mob,Location>();
+        var posts = defenders().stream().map(Entity::getLocation).toList();
+        for (var mob : enemies.values()) {
+            var home = mob.getLocation();
+            origins.put(mob,home);
+            var far = posts.stream().max(Comparator.comparingDouble(home::distanceSquared)).orElseThrow();
+            check(far.distance(home) > 36, "distant cave post");
+            mob.setAI(false);
+            check(mob.teleport(far), "move defender to distant cave");
+        }
+        later(45, () -> {
+            for (var entry : origins.entrySet())
+                check(entry.getKey().isValid() && entry.getKey().getLocation().distance(entry.getValue()) > 30,
+                        "defender stays beyond old recall distance");
             mando.events().stop(false);
             check(defenders().isEmpty(), "stop removes all defenders");
             check(!event.miningActive(), "mine closes");

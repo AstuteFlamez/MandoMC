@@ -77,7 +77,9 @@ public final class ItemCatalog {
                         || !category.matches("[a-z0-9_]+")) {
                     throw new IllegalArgumentException("items/catalog.yml: invalid external item fields for " + id);
                 }
-                if (candidate.putIfAbsent(id, new Entry(category, "common", () -> externalFactory.apply(kind, vendorId))) != null) {
+                String rarity = section.getString("rarity", "common");
+                badge(presentation, "rarities", rarity);
+                if (candidate.putIfAbsent(id, new Entry(category, rarity, () -> externalFactory.apply(kind, vendorId))) != null) {
                     throw new IllegalArgumentException("items/catalog.yml: duplicate item ID " + id);
                 }
             }

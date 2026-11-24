@@ -63,18 +63,22 @@ external-items:
   westar35:
     kind: weapon
     vendor-id: Westar35
+    rarity: rare
     category: weapons
   galaar15:
     kind: weapon
     vendor-id: Galaar15
+    rarity: rare
     category: weapons
   ib94:
     kind: weapon
     vendor-id: IB94
+    rarity: epic
     category: weapons
   amban:
     kind: weapon
     vendor-id: AmbanRifle
+    rarity: legendary
     category: weapons
   precision_power_cells:
     kind: ammo

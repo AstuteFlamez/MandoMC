@@ -37,9 +37,8 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
     private final MythicMobAccess mobs;
     private final BeskarCombat combat;
     private BukkitTask combatTask;
-    private final Map<UUID, Location> defenders = new LinkedHashMap<>();
+    private final Map<UUID, String> defenders = new LinkedHashMap<>();
     private final Pos bossFloor;
-    private final int leashBlocks;
     private final Pos entrance;
     private final int maximumSeconds;
     private final Path directory;
@@ -69,11 +68,10 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
         hosts=List.copyOf(nodes);
         if(hosts.size()!=10||hosts.stream().map(Host::ore).distinct().count()!=10||hosts.stream().anyMatch(h->!walkway.contains(h.stand)||walkway.contains(h.ore)))throw new IllegalArgumentException("10 distinct reachable wall hosts required");
         bossFloor = config.contains("boss-floor") ? point(config.getIntegerList("boss-floor"), 0) : new Pos(11, 0, 0);
-        leashBlocks = config.getInt("leash-blocks", 18);
-        if (!walkway.contains(bossFloor) || leashBlocks < 3 || leashBlocks > 32)
-            throw new IllegalArgumentException("Invalid Beskar boss floor or defender leash");
+        if (!walkway.contains(bossFloor)) throw new IllegalArgumentException("Invalid Beskar boss floor");
         mobs = new MythicMobAccess();
-        combat = new BeskarCombat(config, location -> territory.zone(location) == TerritoryPolicy.Zone.WARZONE);
+        combat = new BeskarCombat(config, location -> location.getWorld() == world
+                && territory.zone(location) == TerritoryPolicy.Zone.WARZONE);
         for (var entity : world.getEntities())
             if (entity.getScoreboardTags().contains(DEFENDER_TAG)) mobs.remove(entity);
         Objects.requireNonNull(items.create("beskar_scrap"),"Missing Beskar catalog scrap");
@@ -154,14 +152,14 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
         var chunk = home.getChunk();
         if (chunk.addPluginChunkTicket(plugin)) tickets.add(chunk);
         LivingEntity entity = Objects.requireNonNull(mobs.spawn(type, home, 1), "Missing defender " + type);
-        defenders.put(entity.getUniqueId(), home);
+        defenders.put(entity.getUniqueId(), type);
         entity.addScoreboardTag(DEFENDER_TAG);
         if (entity instanceof org.bukkit.entity.Villager villager) {
             villager.setAdult();
             villager.setAgeLock(true);
             villager.setProfession(org.bukkit.entity.Villager.Profession.NITWIT);
         }
-        entity.setPersistent(false);
+        entity.setPersistent(true);
         if (entity instanceof Mob mob) mob.setRemoveWhenFarAway(false);
         mobs.persist(entity);
         combat.add((Mob) entity, type);
@@ -169,20 +167,11 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
 
     @EventHandler
     public void onLoad(EntitiesLoadEvent event) {
-        for (var entity : event.getEntities())
-            if (entity.getScoreboardTags().contains(DEFENDER_TAG) && !defenders.containsKey(entity.getUniqueId()))
-                mobs.remove(entity);
-    }
-
-    private void keepDefendersAtMine() {
-        for (var entry : defenders.entrySet()) {
-            var entity = Bukkit.getEntity(entry.getKey());
-            if (!(entity instanceof Mob mob) || mob.isDead()) continue;
-            var home = entry.getValue();
-            if (mob.getWorld() != world || mob.getLocation().distanceSquared(home) > leashBlocks * leashBlocks) {
-                mob.setTarget(null);
-                mob.teleport(home);
-            }
+        for (var entity : event.getEntities()) {
+            if (!entity.getScoreboardTags().contains(DEFENDER_TAG)) continue;
+            String type = defenders.get(entity.getUniqueId());
+            if (type == null) mobs.remove(entity);
+            else if (entity instanceof Mob mob) combat.add(mob, type);
         }
     }
 
@@ -229,9 +218,7 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
         });
     }
     public void tick(){
-        if (!active) return;
-        if (Bukkit.getCurrentTick() >= deadline) stop(true);
-        else keepDefendersAtMine();
+        if (active && Bukkit.getCurrentTick() >= deadline) stop(true);
     }
     public long endingInTicks(){return active?Math.max(0,deadline-Bukkit.getCurrentTick()):Long.MAX_VALUE;}
     public boolean relevant(Player player){return player.getWorld()==world&&territory.zone(player.getLocation())==TerritoryPolicy.Zone.WARZONE;}
