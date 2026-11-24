@@ -2,7 +2,9 @@
 
 ## Beskar defender attacks and target tracking (2026-11-24)
 
-The gunslinger uses the dual-pistol burst, jetpack shot and left-wrist flame sweep. Hits from a player can trigger either dodge. The sentry uses both authored carbine bursts. All three defenders track one visible target through attacks and cooldowns. In the first DevWorld rehearsal, every defender faced a circling miner on all 590 sampled ticks, and the probe recorded every guard combat clip and four flame hits. Next, verify cover, pursuit and the final release on dev.
+The gunslinger uses the dual-pistol burst, jetpack shot and left-wrist flame sweep. Hits from a player can trigger either dodge. The sentry uses both authored carbine bursts. All three defenders track one visible target through attacks and cooldowns. The final DevWorld rehearsal recorded every guard combat clip, three flame hits, and correct head and body facing on all 590 sampled ticks for each defender. All three stopped firing behind a wall and approached to within eight blocks after it opened. The DevWorld and mine rehearsals passed 45 and 148 checks respectively.
+
+Local dev loaded plugin build `006af473475f` with the current gallery pack. Beskar Breakout reopened with ten seams and eleven defenders. Next, playtest a moving two-miner fight through adjoining caves to judge target changes at the corners.
 
 ## DevWorld blaster gallery and give menu (2026-11-24)
 
