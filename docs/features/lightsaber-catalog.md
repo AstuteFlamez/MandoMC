@@ -1,7 +1,7 @@
 # Feature: JustTimm lightsaber catalog
 
 ## Player experience
-All 78 distinct named sabers from the pinned JustTimm Lightsaber Workshop 3.2.2 pack appear in Weapons in `/mmc items`. Give one with `/mmc give <id>`; `/mmc give vader` retains its existing identity. Full names, IDs, rarity decisions and upstream references are recorded in `resource-pack/sabers.json`. Character aliases that share the same artwork are one item; optional recolors, animation intermediate frames and template helpers are excluded by the user's selection. Crafting recipes remain deferred.
+All 78 distinct named sabers from the pinned JustTimm Lightsaber Workshop 3.2.2 pack appear under Sabers in `/mmc give`. Give one with `/mmc give <id>`; `/mmc give vader` retains its existing identity. Full names, IDs, rarity decisions and upstream references are recorded in `resource-pack/sabers.json`. Character aliases that share the same artwork are one item; optional recolors, animation intermediate frames and template helpers are excluded by the user's selection. Crafting recipes remain deferred.
 
 The five previously recovered IDs (`obiwan`, `cal_survivor_crossguard`, `windu`, `quigon`, `ventress_yellow`) are retained and moved into the family definition without duplicate items. Their existing recipes are preserved; no new recipes are added. Titles explicitly disable bold. Rarity reflects the user's character-coolness preference: two common training sabers, five uncommon, eighteen rare, twenty-seven epic and twenty-six legendary variants. Vader is legendary alongside Ahsoka, Anakin, Obi-Wan, Luke, Maul, Yoda, Mace, Revan and the Darksaber. Rarity is presentation only; all new sabers use the accepted 10.5 melee damage, 1.0 attack speed and shared Vader behavior.
 
