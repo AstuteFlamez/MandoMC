@@ -100,37 +100,14 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
         }
         checkCells(bossTarget);
         checkClicks(bossTarget);
-        // Sample the packet positions actually sent to a miner, grouped by server tick.
-        var packets = Class.forName("net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket");
-        var count = packets.getMethod("getCount");
-        var particle = packets.getMethod("getParticle");
-        var x = packets.getMethod("getX");var y = packets.getMethod("getY");var z = packets.getMethod("getZ");
-        var spark = Class.forName("net.minecraft.core.particles.ParticleTypes").getField("ELECTRIC_SPARK").get(null);
-        var trails = Bukkit.getScheduler().runTaskTimer(this, () -> {
-            var points = new ArrayList<org.bukkit.util.Vector>();
-            for (Object packet : actors.drainPackets(bossTarget)) {
-                if (!packets.isInstance(packet)) continue;
-                try {
-                    if (!Integer.valueOf(2).equals(count.invoke(packet)) || particle.invoke(packet)!=spark) continue;
-                    points.add(new org.bukkit.util.Vector((double)x.invoke(packet),(double)y.invoke(packet),(double)z.invoke(packet)));
-                } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
-            }
-            if (points.size()==3) {
-                double closest = Math.min(points.get(0).distance(points.get(1)), Math.min(
-                        points.get(1).distance(points.get(2)),points.get(2).distance(points.get(0))));
-                birdSpacing=Math.max(birdSpacing,closest);
-            }
-        },1,1);
         later(340, () -> {
-            trails.cancel();
-            check(birdSpacing>0.4, "three separately visible bird trails, minimum pair spacing "+birdSpacing);
             getLogger().info("Observed shots " + shots + ", bird=" + struck + ", hook=" + pulled + ", bolt hit=" + blasterHit);
             for (String id : List.of("Westar35","Galaar15","IB94","AmbanRifle"))
                 check(shots.containsKey(id), "live weapon projectile " + id + " " + shots);
             check(struck, "homing bird damages a survival player");
             check(pulled, "hook impact pulls a survival player");
             check(blasterHit, "enemy blaster damages a survival player");
-            checkHookRange();
+            checkBirdVolley();
         });
     }
     private void checkClicks(Player player) {
@@ -195,6 +172,37 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
         var event = new org.bukkit.event.player.PlayerInteractEvent(player,action,player.getInventory().getItemInMainHand(),
                 null, org.bukkit.block.BlockFace.SELF, org.bukkit.inventory.EquipmentSlot.HAND);
         Bukkit.getPluginManager().callEvent(event);
+    }
+    private void checkBirdVolley() throws Exception {
+        var boss=enemies.get("DinDjarin");
+        var home=boss.getLocation();
+        var mine=bossTarget.getLocation();
+        miners.stream().filter(p->p!=bossTarget).forEach(p->p.setGameMode(GameMode.SPECTATOR));
+        Location lane=home.clone();lane.setY(180);
+        boss.setGravity(false);boss.teleport(lane);bossTarget.teleport(lane.clone().add(14,0,0));
+        var combatField=BeskarEvent.class.getDeclaredField("combat");combatField.setAccessible(true);
+        var combat=combatField.get(event);
+        var dartsField=combat.getClass().getDeclaredField("darts");dartsField.setAccessible(true);
+        var dart=Class.forName(combat.getClass().getName()+"$Dart");
+        var bird=dart.getDeclaredField("bird");bird.setAccessible(true);
+        var position=dart.getDeclaredField("pos");position.setAccessible(true);
+        var peaks=new ArrayList<Double>();
+        var survey=Bukkit.getScheduler().runTaskTimer(this,()->{
+            var points=new ArrayList<Location>();
+            try {
+                for(Object flight:(List<?>)dartsField.get(combat))
+                    if(bird.get(flight)!=null)points.add(((Location)position.get(flight)).clone());
+            } catch(IllegalAccessException error){throw new IllegalStateException(error);}
+            if(points.size()!=3)return;
+            double min=Math.min(points.get(0).distance(points.get(1)),Math.min(points.get(1).distance(points.get(2)),points.get(2).distance(points.get(0))));
+            peaks.add(min);birdSpacing=Math.max(birdSpacing,min);
+        },1,1);
+        later(350,()->{
+            survey.cancel();
+            check(peaks.size()>5 && birdSpacing>0.7,"three live birds fly distinct lanes: "+peaks);
+            boss.teleport(home);bossTarget.teleport(mine);
+            checkHookRange();
+        });
     }
     private void checkHookRange() {
         var boss = enemies.get("DinDjarin");

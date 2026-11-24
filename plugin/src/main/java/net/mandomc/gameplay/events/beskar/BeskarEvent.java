@@ -13,6 +13,8 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
+import org.bukkit.entity.Villager;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import net.mandomc.integrations.mobs.MythicMobAccess;
 import org.bukkit.event.*;
@@ -36,8 +38,9 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
     private static final String DEFENDER_TAG = "mandomc_beskar_defender";
     private final MythicMobAccess mobs;
     private final BeskarCombat combat;
-    private BukkitTask combatTask;
-    private final Map<UUID, String> defenders = new LinkedHashMap<>();
+    private final BukkitTask combatTask;
+    private final Set<UUID> defenders = new LinkedHashSet<>();
+    private final Map<UUID, Villager> pendingCombatRegistration = new LinkedHashMap<>();
     private final Pos bossFloor;
     private final Pos entrance;
     private final int maximumSeconds;
@@ -70,14 +73,14 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
         bossFloor = config.contains("boss-floor") ? point(config.getIntegerList("boss-floor"), 0) : new Pos(11, 0, 0);
         if (!walkway.contains(bossFloor)) throw new IllegalArgumentException("Invalid Beskar boss floor");
         mobs = new MythicMobAccess();
-        combat = new BeskarCombat(config, location -> location.getWorld() == world
-                && territory.zone(location) == TerritoryPolicy.Zone.WARZONE);
-        for (var entity : world.getEntities())
-            if (entity.getScoreboardTags().contains(DEFENDER_TAG)) mobs.remove(entity);
+        combat = new BeskarCombat(config, territory::combat);
         Objects.requireNonNull(items.create("beskar_scrap"),"Missing Beskar catalog scrap");
         marker=new NamespacedKey(plugin,"beskar_generation_v1");directory=plugin.getDataFolder().toPath().resolve("data/beskar-events");Files.createDirectories(directory);
         try(var files=Files.list(directory)){files.filter(p->p.getFileName().toString().endsWith(".yml")).sorted().forEach(recovery::add);}
         Bukkit.getServicesManager().register(EventMining.class,this,plugin,ServicePriority.Normal);Bukkit.getPluginManager().registerEvents(this,plugin);
+        for (var loadedWorld : Bukkit.getWorlds())
+            loadedWorld.getEntitiesByClass(Villager.class).forEach(this::registerOrRemoveStale);
+        combatTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickCombat, 1, 1);
         // One small journal per tick. Receipts stay durable across future events: an old
         // chunk snapshot can still carry an older generation after a crash during cleanup.
         if(!recovery.isEmpty())recoverer=Bukkit.getScheduler().runTaskTimer(plugin,()->{
@@ -134,13 +137,6 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
         spawnDefender("DinDjarin", bossFloor);
         for (int i = 0; i < hosts.size(); i++)
             spawnDefender(i % 2 == 0 ? "BeskarGunslinger" : "BeskarSentry", hosts.get(i).stand());
-        combatTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            try { combat.tick(); }
-            catch (RuntimeException error) {
-                plugin.getLogger().log(java.util.logging.Level.SEVERE, "Beskar encounter stopped after combat error", error);
-                stop(false);
-            }
-        }, 1, 1);
         preparing=false;active=true;deadline=(long)Bukkit.getCurrentTick()+maximumSeconds*20L;announce("start");
         plugin.getLogger().info("Beskar event activated 10 reachable deepslate nodes; connected walk tiles="+survey.reachedCount());survey=null;
     }
@@ -152,27 +148,46 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
         var chunk = home.getChunk();
         if (chunk.addPluginChunkTicket(plugin)) tickets.add(chunk);
         LivingEntity entity = Objects.requireNonNull(mobs.spawn(type, home, 1), "Missing defender " + type);
-        defenders.put(entity.getUniqueId(), type);
+        defenders.add(entity.getUniqueId());
         entity.addScoreboardTag(DEFENDER_TAG);
-        if (entity instanceof org.bukkit.entity.Villager villager) {
+        if (entity instanceof Villager villager) {
             villager.setAdult();
             villager.setAgeLock(true);
-            villager.setProfession(org.bukkit.entity.Villager.Profession.NITWIT);
+            villager.setProfession(Villager.Profession.NITWIT);
         }
         entity.setPersistent(true);
         if (entity instanceof Mob mob) mob.setRemoveWhenFarAway(false);
         mobs.persist(entity);
-        combat.add((Mob) entity, type);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSpawn(CreatureSpawnEvent event) {
+        if (event.getEntity() instanceof Villager villager) pendingCombatRegistration.put(villager.getUniqueId(), villager);
     }
 
     @EventHandler
     public void onLoad(EntitiesLoadEvent event) {
         for (var entity : event.getEntities()) {
-            if (!entity.getScoreboardTags().contains(DEFENDER_TAG)) continue;
-            String type = defenders.get(entity.getUniqueId());
-            if (type == null) mobs.remove(entity);
-            else if (entity instanceof Mob mob) combat.add(mob, type);
+            if (entity instanceof Villager villager) registerOrRemoveStale(villager);
         }
+    }
+
+    private void registerOrRemoveStale(Villager villager) {
+        if (villager.getScoreboardTags().contains(DEFENDER_TAG) && !defenders.contains(villager.getUniqueId()))
+            mobs.remove(villager);
+        else pendingCombatRegistration.put(villager.getUniqueId(), villager);
+    }
+
+    private void tickCombat() {
+        // Mythic assigns its type after the native spawn event. Resolve new and restored mobs on the next tick.
+        for (var mob : pendingCombatRegistration.values()) {
+            if (!mob.isValid() || mob.isDead()) continue;
+            String type = mobs.type(mob);
+            if (type.equals("BeskarGunslinger") || type.equals("BeskarSentry") || type.equals("DinDjarin"))
+                combat.add(mob, type);
+        }
+        pendingCombatRegistration.clear();
+        combat.tick();
     }
 
     private int index(Block block){
@@ -238,9 +253,7 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
     }
     public void stop(boolean announce){
         if(preparation!=null){preparation.cancel();preparation=null;}boolean wasActive=active;active=false;preparing=false;pending.clear();breaks.clear();survey=null;
-        if (combatTask != null) { combatTask.cancel(); combatTask = null; }
-        combat.clear();
-        for (var id : defenders.keySet()) {
+        for (var id : defenders) {
             var entity = Bukkit.getEntity(id);
             if (entity != null) mobs.remove(entity);
         }
@@ -250,5 +263,15 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
         for(var chunk:tickets)chunk.removePluginChunkTicket(plugin);tickets.clear();
         if(announce&&wasActive)announce("end");
     }
-    public void close(){if(closed)return;stop(false);closed=true;if(recoverer!=null)recoverer.cancel();Bukkit.getServicesManager().unregister(EventMining.class,this);HandlerList.unregisterAll(this);}
+    public void close() {
+        if (closed) return;
+        stop(false);
+        closed = true;
+        combatTask.cancel();
+        combat.clear();
+        pendingCombatRegistration.clear();
+        if (recoverer != null) recoverer.cancel();
+        Bukkit.getServicesManager().unregister(EventMining.class, this);
+        HandlerList.unregisterAll(this);
+    }
 }

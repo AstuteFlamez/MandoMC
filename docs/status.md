@@ -8,6 +8,10 @@ All MandoMC blasters use left-click to fire and right-click to aim. The A280 fir
 
 Next, try the grapple while crossing a cave opening and check the third-person cant during a running turn.
 
+## DevWorld guard and staff playtesting (2026-11-24)
+
+A disposable Paper server recorded WESTAR-35 and GALAAR-15 shots in DevWorld after using the real `/spawnmob` command outside an event. Both guards survived an event start and stop and continued shooting. Staff picked up and dropped a five-item stack in Creative and Survival, then exited staff mode with the original inventory restored. Next, repeat the encounter with a second player in DevWorld.
+
 ## Beskar Breakout weapons and pursuit (2026-11-24)
 
 The WESTAR-35 and GALAAR-15 are Rare, the IB-94 is Epic and the Amban is Legendary. The items use their defenders’ gun geometry. A vanilla 26.1.2 client checked all four inventory icons and captured 24 first-person poses across both hands, including aimed and sprinting states. Each grip meets a first-person Mandalorian gauntlet. A Paper rehearsal passed 97 checks, including all 20 animation overrides, existing gun badges, pursuit beyond the old recall distance and encounter cleanup.
