@@ -36,7 +36,7 @@ public final class LandRestoration implements AutoCloseable {
     private final ExecutorService io;
     private final Path folder;
     private final OreTerrainOverlay ores;
-    private final long delay;
+    private final Set<Land> abandoned = new LinkedHashSet<>();
     private final int budget;
     private final Predicate<ClanState.Chunk> claimed;
     private final Map<ClanState.Chunk,Land> lands = new LinkedHashMap<>();
@@ -46,9 +46,9 @@ public final class LandRestoration implements AutoCloseable {
     private volatile boolean closed;
 
 
-    public LandRestoration(JavaPlugin plugin, ExecutorService io, long delay, int budget,
+    public LandRestoration(JavaPlugin plugin, ExecutorService io, int budget,
                            Predicate<ClanState.Chunk> claimed) throws Exception {
-        this.plugin=plugin; this.io=io; this.delay=delay; this.budget=budget; this.claimed=claimed;
+        this.plugin=plugin; this.io=io; this.budget=budget; this.claimed=claimed;
         folder=plugin.getDataFolder().toPath().resolve("data/land-baselines");
         var data=plugin.getDataFolder().toPath().resolve("data");
         var oreTerrain=data.resolve("planet-ore-terrain.yml");
@@ -63,6 +63,14 @@ public final class LandRestoration implements AutoCloseable {
                     if(land.cursor<0||land.cursor>=(land.maxY-land.minY)*256)throw new IOException("Invalid restore cursor");
                     land.staff.or(BitSet.valueOf(Base64.getDecoder().decode(lines[2])));
                     land.forced=lines.length>3&&Boolean.parseBoolean(lines[3]);
+                }
+                if (land.forced) {
+                    abandoned.add(land);
+                } else if (land.due != 0 || land.cursor != 0) {
+                    // Retire old wilderness deadlines, including partially applied resets.
+                    land.due = 0;
+                    land.cursor = 0;
+                    checkpoint(land);
                 }
                 land.ready=true; lands.put(land.chunk,land);
             }
@@ -123,30 +131,12 @@ public final class LandRestoration implements AutoCloseable {
         var land=lands.get(chunk); return land!=null && (land.cursor>0||land.forced);
     }
     public boolean hasBaseline(ClanState.Chunk chunk) { return lands.containsKey(chunk); }
-    public void touch(ClanState.Chunk chunk) {
-        var land=lands.get(chunk);
-        if (land==null || !land.ready || land.cursor>0 || land.forced) return;
-        land.due=System.currentTimeMillis()+delay; checkpoint(land);
-    }
-    public void inherit(ClanState.Chunk from,ClanState.Chunk to) {
-        var source=lands.get(from);var target=lands.get(to);
-        if(source!=null&&target!=null&&source.due>target.due){target.due=source.due;checkpoint(target);}
-    }
-    public void inherit(Set<ClanState.Chunk> chunks) {
-        var affected = chunks.stream().map(lands::get).filter(java.util.Objects::nonNull).toList();
-        long latest = affected.stream().mapToLong(land -> land.due).max().orElse(0);
-        for (var land : affected) {
-            if (land.due < latest) {
-                land.due = latest;
-                checkpoint(land);
-            }
-        }
-    }
-    public void release(ClanState.Chunk chunk, boolean immediate) {
-        var land=lands.get(chunk);
-        if (land==null) throw new IllegalStateException("Missing land baseline for "+chunk);
-        land.forced=immediate;
-        land.due=immediate?System.currentTimeMillis():System.currentTimeMillis()+delay;
+    public void restoreAbandoned(ClanState.Chunk chunk) {
+        var land = lands.get(chunk);
+        if (land == null) throw new IllegalStateException("Missing land baseline for " + chunk);
+        land.forced = true;
+        land.due = System.currentTimeMillis();
+        abandoned.add(land);
         checkpoint(land);
     }
     public void staffEdit(Block block) {
@@ -167,10 +157,10 @@ public final class LandRestoration implements AutoCloseable {
         if(failed)return;
         int remaining=budget;
         int scanBudget=4096;
-        long now=System.currentTimeMillis();
-        for(var land:List.copyOf(lands.values())) {
+        for(var iterator=abandoned.iterator();iterator.hasNext();) {
+            var land=iterator.next();
             if(remaining<=0||scanBudget<=0)break;
-            if(!land.ready||land.due==0||land.due>now||claimed.test(land.chunk))continue;
+            if(!land.ready||claimed.test(land.chunk))continue;
             World world=Bukkit.getWorld(NamespacedKey.fromString(land.chunk.world()));
             if(world==null||!world.isChunkLoaded(land.chunk.x(),land.chunk.z()))continue;
             if(land.blocks==null) {
@@ -202,7 +192,7 @@ public final class LandRestoration implements AutoCloseable {
             }
             if(land.cursor==land.blocks.length) {
                 // Keep the same immutable terrain baseline for future edits; staff exclusions survive.
-                land.cursor=0; land.due=0; land.forced=false; land.blocks=null; checkpoint(land);
+                land.cursor=0; land.due=0; land.forced=false; land.blocks=null; iterator.remove(); checkpoint(land);
             } else if(changed||scanned>1) checkpoint(land);
         }
     }

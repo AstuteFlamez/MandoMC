@@ -103,7 +103,7 @@ The first successful explosive breach starts a fixed one-hour raid. That pair's 
 
 An unrelated group may enter through an existing breach and pick up dropped items, but cannot break blocks or open the defender's chests. An eligible raider's permissions do not transfer to other groups. This base protection rule is distinct from Jabba's open chest/boss loot.
 
-Clanmates cannot damage one another. Seven days with nobody online starts an irreversible 24-hour public-loot announcement/window; then the clan disbands, claims become wilderness and blocks gradually return to their pre-edit baseline. Wilderness resets 24 hours after the latest Survival edit in its chunk, with snapshots preserving imported terrain. See [native clans](features/native-clans.md) for permissions, timers and restoration limits.
+Clanmates cannot damage one another. Seven days with nobody online starts an irreversible 24-hour public-loot announcement/window; then the clan disbands, claims become wilderness and blocks gradually return to their pre-edit baseline. Ordinary wilderness edits persist until staff restore the pre-release world save during a planned server reset. See [native clans](features/native-clans.md) for permissions, timers and restoration limits.
 
 ## Public world travel
 Ships use rhydonium for both local and hyperspace travel. The ship menu offers planetary navigation.

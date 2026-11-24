@@ -10,6 +10,8 @@ Watch the gunslinger’s hands. He fires four alternating WESTAR shots, takes a 
 
 Each seam yields one Raw Beskar Scrap when mined with a diamond or netherite pickaxe. The event counter tracks the ten seams. Guards and ore reset when the event ends. Operators can start the encounter with `/event start beskar`.
 
+At Tatooine spawn, Din Djarin, a Mandalorian Gunslinger and a Mandalorian Sentry greet travelers. Their spawn appearances are peaceful and stay in place.
+
 ## Event lifecycle
 
 The shared scheduler registers this event as `beskar` with a rotation weight of 10 and a one-cycle cooldown. The mine stays open for up to 55 minutes. Use `/events` for its status and remaining ore count. Operators can queue the next run with `/event next beskar`.

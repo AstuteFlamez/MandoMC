@@ -203,7 +203,7 @@ knowledge:
     facts: Use /c for clan commands and /c map for zones and claims. Wilderness is claimable subject to clan limits and spacing.
       A +10 pairwise net-kill lead permits an approved explosive breach against that rival; the first breach begins a fixed
       one-hour raid and resets/freezes that rivalry for the hour. Clanmates cannot damage one another. Safezones stay protected.
-      Unclaimed wilderness edits restore after 24 hours without edits.
+      Wilderness edits last until a server reset restores the original pre-release world save.
     answer: Use /c for clan commands and /c map to inspect zones and claims. Build in eligible Wilderness, traveler. Safezones
       are protected, and rival raids require a pairwise ten-kill lead before an approved breach.
   credits:

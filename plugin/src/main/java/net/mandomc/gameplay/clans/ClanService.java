@@ -48,7 +48,7 @@ public final class ClanService implements Listener, AutoCloseable {
         path=plugin.getDataFolder().toPath().resolve("data/clans.yml");
         state=ClanStorage.load(path);
         updateChatSnapshot();
-        land=new LandRestoration(plugin,io,settings.resetMillis(),settings.restoreBudget(),
+        land=new LandRestoration(plugin,io,settings.restoreBudget(),
                 c->state.owner(c)!=null||!territory.policy().wildernessChunk(c.world(),c.x(),c.z()));
         for(var chunk:state.claims.keySet())if(!land.hasBaseline(chunk))
             throw new IllegalStateException("Claim has no original terrain baseline: "+chunk);
@@ -203,7 +203,7 @@ public final class ClanService implements Listener, AutoCloseable {
                     clan.lastActive=now;dirty=true;
                 }
             } else if(now-clan.abandonedAt>=settings.lootMillis()) {
-                for(var e:List.copyOf(state.claims.entrySet()))if(e.getValue().equals(clan.id))land.release(e.getKey(),true);
+                for(var e:List.copyOf(state.claims.entrySet()))if(e.getValue().equals(clan.id))land.restoreAbandoned(e.getKey());
                 state.remove(clan);dirty=true;
                 Bukkit.broadcast(message("reclaimed","clan",clan.name));
             }

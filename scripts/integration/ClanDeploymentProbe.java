@@ -48,7 +48,7 @@ public final class ClanDeploymentProbe extends JavaPlugin {
         check(clans.settings().members()==5&&clans.settings().chunks()==4,"Membership and claim limits");
         check(clans.settings().raidThreshold()==10&&clans.settings().raidMillis()==3600000,"Raid parameters");
         check(clans.settings().inactiveMillis()==604800000&&clans.settings().lootMillis()==86400000,"Abandonment parameters");
-        check(clans.settings().resetMillis()==86400000&&!clans.settings().friendlyFire(),"Reset and friendly fire defaults");
+        check(!clans.settings().friendlyFire(),"Friendly fire default");
         var territory=Bukkit.getServicesManager().load(TerritoryService.class);
         var tatooine=Bukkit.getWorld(NamespacedKey.minecraft("tatooine_review"));check(tatooine!=null,"Tatooine world retained");
         var atlas=territory.policy().map(tatooine.getKey().toString(),0,0);check(atlas!=null,"Tatooine full atlas");

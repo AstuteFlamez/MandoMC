@@ -89,8 +89,7 @@ pages:
 
     Leave one chunk between your claim and rivals or zones.
 
-    Wilderness resets after 24h
-    without edits.'
+    Wilderness edits last until a server reset.'
 - id: raids_warpoints
   topic: Raids & Warpoints
   heading: Raids & Warpoints

@@ -41,7 +41,6 @@ public final class ClanProtection implements Listener {
                 || net.mandomc.gameplay.tutorial.TutorialInventory.world(world)
                 || clans.land().prepare(world, location.getBlockX() >> 4, location.getBlockZ() >> 4);
     }
-    private void touch(Player p,Block b){if(!net.mandomc.gameplay.tutorial.TutorialInventory.world(b.getWorld()) && p.getGameMode()==GameMode.SURVIVAL)clans.land().touch(LandRestoration.chunk(b));}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void breakBlock(BlockBreakEvent e){
         boolean storage=e.getBlock().getState() instanceof Container||e.getBlock().getType()==org.bukkit.Material.ENDER_CHEST;
@@ -54,20 +53,10 @@ public final class ClanProtection implements Listener {
     public void place(BlockPlaceEvent e){if(!edit(e.getPlayer(),e.getBlock()))e.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void multi(BlockMultiPlaceEvent e){for(var s:e.getReplacedBlockStates())if(!edit(e.getPlayer(),s.getBlock()))e.setCancelled(true);}
-    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void broke(BlockBreakEvent e){if(!net.mandomc.gameplay.events.EventMining.owns(e.getBlock()))touch(e.getPlayer(),e.getBlock());}
-    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void placed(BlockPlaceEvent e){touch(e.getPlayer(),e.getBlock());}
-    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void multiPlaced(BlockMultiPlaceEvent e){e.getReplacedBlockStates().forEach(s->touch(e.getPlayer(),s.getBlock()));}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void fill(PlayerBucketFillEvent e){if(!edit(e.getPlayer(),e.getBlock()))e.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void empty(PlayerBucketEmptyEvent e){if(!edit(e.getPlayer(),e.getBlockClicked().getRelative(e.getBlockFace())))e.setCancelled(true);}
-    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void filled(PlayerBucketFillEvent e){touch(e.getPlayer(),e.getBlock());}
-    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void emptied(PlayerBucketEmptyEvent e){touch(e.getPlayer(),e.getBlockClicked().getRelative(e.getBlockFace()));}
     @EventHandler(priority=EventPriority.HIGHEST)
     public void interact(PlayerInteractEvent e) {
         Block b=e.getClickedBlock();if(b==null||e.useInteractedBlock()==Event.Result.DENY||staff(e.getPlayer()))return;
@@ -94,7 +83,6 @@ public final class ClanProtection implements Listener {
                 ||Set.of("BONE_MEAL","FLINT_AND_STEEL","FIRE_CHARGE","SHEARS","SWEET_BERRIES").contains(item)
                 ||e.getAction()==Action.PHYSICAL;
         if(modifies&&!edit(e.getPlayer(),b)){e.setUseInteractedBlock(Event.Result.DENY);e.setUseItemInHand(Event.Result.DENY);}
-        else if(modifies)touch(e.getPlayer(),b);
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void inventory(InventoryOpenEvent e) {
@@ -143,7 +131,6 @@ public final class ClanProtection implements Listener {
         if(clans.land().hasBaseline(chunk)&&!clans.land().hasBaseline(LandRestoration.chunk(to))) {
             clans.land().prepare(to.getWorld(),to.getX()>>4,to.getZ()>>4);return false;
         }
-        if(clans.land().hasBaseline(chunk))clans.land().inherit(chunk,LandRestoration.chunk(to));
         return !clans.land().hasBaseline(LandRestoration.chunk(to))||clans.land().ready(LandRestoration.chunk(to));
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
@@ -171,18 +158,6 @@ public final class ClanProtection implements Listener {
         // wilderness needs a durable original for every affected chunk.
         if (chunks.stream().anyMatch(land::hasBaseline) && !chunks.stream().allMatch(land::ready))
             event.setCancelled(true);
-    }
-
-    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void pistonExtended(BlockPistonExtendEvent event) { journalPiston(event); }
-
-    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void pistonRetracted(BlockPistonRetractEvent event) { journalPiston(event); }
-
-    private void journalPiston(BlockPistonEvent event) {
-        var chunks = new HashSet<ClanState.Chunk>();
-        for (var block : PistonBlocks.affected(event)) chunks.add(LandRestoration.chunk(block));
-        if (chunks.size() > 1) clans.land().inherit(chunks);
     }
 
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)

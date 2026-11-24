@@ -115,7 +115,7 @@ public final class ClanCommands implements CommandExecutor, TabCompleter, AutoCl
                 case "unclaim" -> {
                     length(args,1);var chunk=LandRestoration.chunk(p.getLocation());
                     state.checkUnclaim(clan,chunk);
-                    clans.land().release(chunk,false);state.unclaim(clan,chunk);
+                    state.unclaim(clan,chunk);
                     if(clan.home!=null&&chunk.equals(new ClanState.Chunk(clan.home.world(),((int)Math.floor(clan.home.x()))>>4,
                             ((int)Math.floor(clan.home.z()))>>4)))clan.home=null;
                     clans.saved(p,"unclaimed");
@@ -125,7 +125,7 @@ public final class ClanCommands implements CommandExecutor, TabCompleter, AutoCl
                     var owned=state.claims.entrySet().stream().filter(entry->entry.getValue().equals(clan.id))
                             .map(Map.Entry::getKey).toList();
                     for(var chunk:owned)if(!clans.land().hasBaseline(chunk))throw new IllegalArgumentException("failed");
-                    for(var chunk:owned){clans.land().release(chunk,false);state.claims.remove(chunk);}
+                    owned.forEach(state.claims::remove);
                     clan.home=null;clan.landing=null;clans.saved(p,"unclaimed-all");
                 }
                 case "setlanding" -> {
@@ -150,7 +150,6 @@ public final class ClanCommands implements CommandExecutor, TabCompleter, AutoCl
                 }
                 case "disband" -> {
                     length(args,1);
-                    for(var e:List.copyOf(state.claims.entrySet()))if(e.getValue().equals(clan.id))clans.land().release(e.getKey(),false);
                     state.remove(clan);allianceRequests.remove(clan.id);clans.saved(p,"disbanded","clan",clan.name);
                 }
                 default -> throw new IllegalArgumentException("usage");

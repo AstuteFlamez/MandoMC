@@ -153,7 +153,6 @@ public final class MobSpawners implements Listener, AutoCloseable {
             state.getPersistentDataContainer().set(COUNT,PersistentDataType.INTEGER,count(state)+amount);
             if(!state.update())return;
             if(player.getGameMode()!=GameMode.CREATIVE){item.setAmount(item.getAmount()-amount);player.getInventory().setItemInMainHand(item);}
-            clans.land().touch(net.mandomc.gameplay.clans.LandRestoration.chunk(block));
             var site=Site.of(block);
             sites.computeIfPresent(site,(ignored,due)->Math.min(due,clock+delayTicks(count(state))));
             preview(site,block,id);

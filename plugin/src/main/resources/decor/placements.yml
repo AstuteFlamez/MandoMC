@@ -218,3 +218,63 @@ placements:
   - Watch the sky. There is always another ship coming.
   - Some travelers talk too much. I prefer to listen.
   - Utinni! Safe travels, friend.
+
+- id: spawn_din
+  name: Din Djarin
+  type: din_djarin
+  model: din_djarin
+  scale: 1
+  location:
+    world: minecraft:tatooine_review
+    x: 10.806929078324702
+    y: 69.0
+    z: 18.362678962974197
+    yaw: 89.10001
+    pitch: -1.0499836
+  mode: stationary_idle
+  animations:
+  - idle
+  dialogue:
+  - Keep your helmet close.
+  - A quiet landing is a good landing.
+  - Stay in the shade while you wait.
+
+- id: spawn_gunslinger
+  name: Mandalorian Gunslinger
+  type: mandalorian_j
+  model: mandalorian_j
+  scale: 1
+  location:
+    world: minecraft:tatooine_review
+    x: -5.586287149221002
+    y: 69.0
+    z: 40.00913110688901
+    yaw: 89.69994
+    pitch: 1.1999787
+  mode: stationary_idle
+  animations:
+  - idle
+  dialogue:
+  - I have this side of the street.
+  - The sentry keeps telling me to hold still.
+  - Dust gets into everything out here.
+
+- id: spawn_sentry
+  name: Mandalorian Sentry
+  type: mandalorian_c
+  model: mandalorian_c
+  scale: 1
+  location:
+    world: minecraft:tatooine_review
+    x: -7.067387176462508
+    y: 69.0
+    z: 40.01173018359664
+    yaw: -89.85007
+    pitch: 0.14996053
+  mode: stationary_idle
+  animations:
+  - idle
+  dialogue:
+  - I asked for a quiet watch. They sent me a gunslinger.
+  - All clear at the gate.
+  - I can see the whole street from here.

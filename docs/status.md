@@ -1,5 +1,9 @@
 # Resume here
 
+## Tatooine spawn and wilderness persistence (2026-11-24)
+
+Din Djarin, a Mandalorian Gunslinger and a Mandalorian Sentry have three individually captured Tatooine spawn positions. Ordinary wilderness edits and voluntary unclaims persist until a planned world reset. Staff will capture the finished world before release. The inactive-clan public-loot window and abandoned-claim cleanup retain their existing rules. All 414 Java tests and 107 tooling tests passed. Two Paper boots verified each spawn anchor, retained ordinary edits with expired and partially applied legacy deadlines, and completed a forced abandoned-claim restore. Next, verify the placements and timer migration on local dev.
+
 ## Cycler and Amban sprint carry (2026-11-24)
 
 The Cycler uses the Amban’s first-person sprint angle and gauntlet, with its trigger aligned to the same palm point at its own scale. A vanilla 26.1.2 survival client checked both rifles from idle through movement and back to idle in the main hand and offhand with both hand preferences. Local dev served the tested pack `9640686705f7` and reopened all eleven exhibits and Beskar Breakout. Next, compare the two rifles on a run from the DevWorld gallery.
