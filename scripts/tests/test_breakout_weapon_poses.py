@@ -65,4 +65,28 @@ class BreakoutWeaponPoses(unittest.TestCase):
                         direction = [a-b for a,b in zip(muzzle, (0,-2,1))]
                         angle = math.degrees(math.acos(-direction[2] / math.hypot(*direction)))
                         self.assertGreater(direction[1], 0, "muzzle cants forward of the arm")
-                        self.assertTrue(12 <= angle <= 18, "barrel follows the forearm")
+                        if name == "amban":
+                            self.assertAlmostEqual(angle, 35, places=2, msg="full-length prongs clear the ground")
+                        else:
+                            self.assertTrue(12 <= angle <= 18, "barrel follows the forearm")
+
+class GallerySightLines(unittest.TestCase):
+    def test_front_and_rear_sights_in_both_hands(self):
+        points = {
+            "cycler": ((8.5, 9, -5.8), (8.5, 9, 6)),
+            "jawa_ionization": ((7.5, 11.5, 1.25), (7.5, 11.25, 9)),
+        }
+        for gun, (front, rear) in points.items():
+            for hand in HANDS:
+                with self.subTest(gun=gun, hand=hand):
+                    left = hand == "firstperson_lefthand"
+                    pose = model("mandomc:item/blasters/" + gun + "_scope")["display"][hand]
+                    # Vanilla offsets the held item 0.56 blocks to the side and 0.52 below the eye.
+                    center_x = 8.96 if left else -8.96
+                    tip = transform(front, pose, left)
+                    back = transform(rear, pose, left)
+                    self.assertAlmostEqual(tip[0], center_x, places=2)
+                    self.assertLess(abs(back[0] - center_x), 0.15)
+                    self.assertTrue(7.95 < tip[1] < 8.32)
+                    self.assertLess(back[1], tip[1])
+                    self.assertGreater(back[2], tip[2])

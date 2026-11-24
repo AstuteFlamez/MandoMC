@@ -7,12 +7,12 @@ ASSETS = Path(__file__).resolve().parents[2] / "resource-pack/src/assets"
 MODELS = ASSETS / "mandomc/models/item/blasters"
 # Length along the mesh's barrel axis after its independent F5 scale is applied.
 GUNS = {
-    "e11": (None, 10.1), "se14c": ("quarren_guard/blaster", 8.4),
-    "a280": ("twilek_guard/rifle", 17.0), "ee3": ("boba_fett/rifle", 15.5),
-    "relbyv10": ("bossk/rifle", 17.8), "cycler": ("ranged_raider/rifle", 15.1),
-    "jawa_ionization": ("jawa_brown/blaster", 8.9), "westar35": ("mandalorian_j/right_blaster", 8.4),
-    "galaar15": ("mandalorian_c/blaster", 10.5), "ib94": ("din_djarin/blaster", 8.2),
-    "amban": ("din_djarin/rifle", 13.1),
+    "e11": (None, 10.1), "se14c": ("quarren_guard/blaster", 11.3),
+    "a280": ("twilek_guard/rifle", 24.7), "ee3": ("boba_fett/rifle", 18.0),
+    "relbyv10": ("bossk/rifle", 25.7), "cycler": ("ranged_raider/rifle", 25.0),
+    "jawa_ionization": ("jawa_brown/blaster", 10.8), "westar35": ("mandalorian_j/right_blaster", 10.0),
+    "galaar15": ("mandalorian_c/blaster", 12.5), "ib94": ("din_djarin/blaster", 8.2),
+    "amban": ("din_djarin/rifle", 28.5),
 }
 
 

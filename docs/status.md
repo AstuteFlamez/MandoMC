@@ -1,5 +1,9 @@
 # Resume here
 
+## Player-relative blaster scale and sights (2026-11-24)
+
+Nine third-person models have been resized against their weapon bones and the standing player. The Cycler and Amban now approach their authored rifle lengths, and the GALAAR remains 1.25 times the WESTAR’s length. The E-11 and IB-94 retain their compact third-person sizes. The Jawa and Cycler sights center on a target in either hand. The Cycler has a shouldered idle pose. The three revised moving sprints lower the muzzle across the screen. Next, compare the running carry and the long rifles in a DevWorld encounter.
+
 ## Din’s Amban sling and walking recovery (2026-11-24)
 
 Din’s rifle now rests at its slung angle between poses. He finishes an attack before advancing. The original display renderer showed up to 60° of unintended rifle rotation and a ten-tick frozen leg during movement. The corrected model showed under 0.2° of sling drift in a vanilla-client rehearsal, and the original and corrected firing poses matched. The final Paper run recorded 190 moving samples, all with walk active, including 98 during combat. Maximum slung drift was 0.43°. The 148 encounter and 45 DevWorld checks passed. Local dev loaded `2dacb0f36d26` and reopened Beskar Breakout with eleven defenders. Next, watch Din pursue a second miner around a cave bend.
