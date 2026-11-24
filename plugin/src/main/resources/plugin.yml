@@ -107,8 +107,8 @@ commands:
     usage: /mandomc [give [player] [item] [quantity] | items reload]
     aliases: [mmc]
   tutorial:
-    description: Read the MandoMC introduction
-    usage: /tutorial [end]
+    description: Start a private cantina lesson or leave your current tutorial
+    usage: /tutorial <type|leave>
     permission: mandomc.arrival
   flyspeed:
     description: Set flight speed

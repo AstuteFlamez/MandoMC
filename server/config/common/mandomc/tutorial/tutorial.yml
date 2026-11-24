@@ -14,21 +14,22 @@ items:
   vehicle: xwing
 messages:
   players-only: <gray>Join the server to start /tutorial.
-  usage: <yellow>/tutorial <gray>| <yellow>/tutorial end
-  bossbar: <gold>Tutorial <gray>· <white>/tutorial end <gray>to leave
+  choose-section: <gold>Choose a tutorial <gray>· Click a lesson to join. Use /tutorial leave to exit.
+  invitation: <gold>Click to try Survival, <gray>or visit a cantina instructor.
+  lesson-bar: <gold>Tutorial <gray>· <white><type> <gray>· /tutorial leave
   cannons: '<yellow>Attack: fire cannons'
   seat-busy: <yellow>That seat is unavailable.
   vehicle-unavailable: <red>Training ship unavailable.
   saber-return: <gold>Wait for your saber to return.
   saber-hold: <gold>Hold your saber for a moment.
-  event-bar: <gold>Event <page>/3 <gray>· <white>Auto-continue in <seconds>s <gray>· /tutorial end to leave
+  event-bar: <gold>Event <page>/3 <gray>· <white>Auto-continue in <seconds>s <gray>· /tutorial leave to leave
   event-next: <yellow>No action needed · Next page automatically in <seconds>s
   event-finish: <yellow>No action needed · Tutorial completes in <seconds>s
   place-position: <yellow>Right-click the flat training pad.
-  loading-bar: <gold>Preparing your tutorial <gray>· <white>/tutorial end <gray>to cancel
+  loading-bar: <gold>Preparing your tutorial <gray>· <white>/tutorial leave <gray>to cancel
   loading: <yellow>Preparing your training area...
   pack: <yellow>Load the pack, then use /tutorial.
-  already: <yellow>Follow your current objective.
+  already: <yellow>/tutorial leave <gray>to change lessons.
   unsafe: <yellow>Finish combat or your activity.
   cursor: <yellow>Clear cursor and crafting grid.
   full: <yellow>Rooms full. Try /tutorial later.
@@ -49,7 +50,7 @@ messages:
   clan-name: '<yellow>Name: 3-16 letters, digits or _'
   claim-position: <yellow>Walk to X 48-63, then /c claim.
   sell-junk: <yellow>Add all 8 scrap, then click Sell.
-  hub-bar: <gold>Tutorial <done>/5 <gray>· /tutorial end to leave
+  fuel-retry: <yellow>Look for a rhydonium canister.
   shop-route: 'Follow the particles to the practice gray Jawa.'
   sell-inside: '<yellow>Gray Jawa: sell your 16 String.'
   open-recipes: <yellow>Open /recipes before crafting.
@@ -64,7 +65,7 @@ steps:
   saber: '<yellow>Sneak + attack: throw your saber'
   buy: '<gold>Brown Jawa: buy Wiring Coil'
   sell: '<yellow>Gray Jawa: sell 16 String'
-  recipes: '<yellow>Recipes: search for an item'
+  recipes: '<yellow>/recipes <gray>→ Lightsabers'
   place: <gold>Hold X-wing; right-click pad.
   flight: '<yellow>Fly <seconds>/<total>s | Mouse: steer'
   right: '<yellow>Hold D: tilt right'
@@ -75,13 +76,13 @@ steps:
   events: <gold>Read the event guide. No action.
   board: <gold>Right-click X-wing to board.
   takeoff: '<yellow>Look up + W: take off and fly'
-  hub: <yellow>Click a lesson hologram.
+  fuel: <yellow>/vehicle menu <gray>· Identify fuel
   mining: <yellow>Mine the three Agrinium ores.
   smelting: '<yellow>Furnace: smelt all three scraps.'
   crafting: <yellow>/recipes <gray>→ Tools → Craft pickaxe
 menus:
   warp: <gold>Galaxy Map
-  tutorial: <green>Continue to mining
+  fuel: <gold>Which item carries rhydonium?
   buy: <gold>Brown Jawa · Components
   saplings: <yellow>Wiring Coil
   buy-hint: <yellow>Click to buy one Wiring Coil for $24.
@@ -91,7 +92,8 @@ menus:
   sell-button: <green>Sell items » $6
   close: <red>Return items & close
 holograms:
-  warp: <gold>Ship navigation<newline><white>Choose a planet from the ship menu. One jump moves the crew.<newline><yellow>Click Continue.
+  fuel: <gold>Rhydonium fuel<newline><white>Speeders and starships run on rhydonium.<newline><yellow>Choose the fuel canister in /vehicle menu.
+  warp: <gold>Planetary travel<newline><white>A ship carries its crew through hyperspace.<newline><yellow>Pick a destination in the practice chart.
   create: <gold>Make a home with your clan<newline><white>/c create <name><newline><gray>This practice clan will
     not affect your real clan.
   claim: <gold>Protect your base<newline><white>Walk along the path to X 48–63.<newline><yellow>/c claim<newline><gray>Leave
@@ -99,7 +101,7 @@ holograms:
   disband: <gold>Your practice chunk is claimed<newline><white>/c disband<newline><gray>Disbanding removes the practice
     clan and its claim.
   combat: '<gold>Blaster practice<newline><white>Defeat the Gamorrean, Quarren and Twi’lek targets.<newline><yellow>Use:
-    fire · Drop key: reload<newline><gray>Ammo refills when empty.'
+    aim · Attack: fire · Drop key: reload<newline><gray>Ammo refills when empty.'
   saber: '<gold>Lightsaber throw practice<newline><yellow>Sneak + attack: hit the Gamorrean.<newline><white>Missed?
     Catch your saber and retry after one second.<newline><gray>Ilum awards keys for the Kyber crystal crate.'
   buy: <gold>Brown Jawas · Components<newline><white>Basic parts are always stocked.<newline><gray>Each Jawa spawns
@@ -140,15 +142,37 @@ guard-types:
 - GamorreanGuard
 - QuarrenGuard
 - TwilekGuard
-hub:
-  survival: <green>Survival / Planets<newline><gray>Start here · 2–3 min
-  clans: <gold>Clans<newline><gray>Claim a practice base · 1 min
-  combat: <red>Combat<newline><gray>Blasters & sabers · 2 min
-  shops: <yellow>Shops<newline><gray>Buy supplies & sell salvage · 2 min
-  vehicles: <aqua>Vehicles<newline><gray>Learn to fly · 2 min
-  exit: <green>Enter the server<newline><yellow>Click to leave anytime
-  available: '<yellow>Click to start · First completion: $500'
-  completed: <green>Completed ✓<newline><gray>Click to practice again
+station-hint: '<white>Click to join'
+stations:
+  vehicles:
+    members: [rebel_pilot]
+    height: 2.25
+    width: 3.5
+    icon: {model: mandomc:vehicles/xwing, height: 1.22, scale: 1.25}
+    title: '<gradient:#54dce6:#adc9ff><bold>Flight School</bold></gradient>'
+    subtitle: '<aqua>Fuel <dark_gray>· <aqua>Vehicles <dark_gray>· <aqua>Planetary Travel'
+  saber:
+    members: [spawn_din]
+    icon: {model: mandomc:sabers/vader, context: NONE, height: 0.94, scale: 0.55, tilt: -62}
+    height: 2.45
+    title: '<gradient:#8cf7df:#48baff><bold>Saber Training</bold></gradient>'
+  clans:
+    members: [spawn_gunslinger, spawn_sentry]
+    height: 2.45
+    title: '<gradient:#f8cf75:#f19352><bold>Clans</bold></gradient>'
+  blaster:
+    members: [point5_gamorrean, point6_quarren, point7_twilek]
+    icon: {model: mandomc:blasters/se14c, height: 1.04, scale: 1.25}
+    height: 2.45
+    title: '<gradient:#ffae72:#ff697c><bold>Blaster Training</bold></gradient>'
+  shops:
+    members: [brown_jawa_01, brown_jawa_02, brown_jawa_03]
+    height: 1.65
+    title: '<gradient:#ffe29b:#e7af64><bold>Shops</bold></gradient>'
+  survival:
+    members: [point4_bossk, point3_boba_fett]
+    height: 2.45
+    title: '<gradient:#bcf5a1:#53d8a7><bold>Survival</bold></gradient>'
 shop-route:
 - x: -0.5
   y: 93

@@ -103,11 +103,11 @@ knowledge:
   beginner:
     tags: beginner beginners new starting recommend recommended recommendations advice bored progression next
     facts: When a player asks what to do or requests beginner advice, recommend a short achievable progression plan. Start
-      with /tutorial and its optional Survival, Clans, Combat, Shops and Vehicles sections; each first completion awards 500
+      with /tutorial survival, clans, blaster, saber, shops or vehicles; each first completion awards 500
       credits. Begin on Tatooine and use /c map to check zones before building
       in eligible Wilderness. Mine Coal Ore on Tatooine with a pickaxe. New players get a blue Training Lightsaber.
       Check /recipes for equipment and /events for activities on Tatooine and Mandalore.
-    answer: Start with /tutorial, traveler. Each lesson earns 500 credits on its first completion. Then use /c map
+    answer: Start with /tutorial survival, traveler. Each lesson earns 500 credits on its first completion. Then use /c map
       on Tatooine to find land for your first base. Mine coal or visit the brown Jawas in Mos Eisley for components.
   recipes:
     tags: recipe recipes craft crafting ingredient ingredients search equipment
@@ -215,11 +215,11 @@ knowledge:
       section pays 500 credits on its first completion.
   tutorial:
     tags: tutorial start starting beginner beginners learn learning guide help
-    facts: 'Use /tutorial for five optional sections: Survival, Clans, Combat, Shops and Vehicles. Each pays 500 credits once
-      on its first completion. Sections may be replayed without repeating the reward. /tutorial end restores your normal inventory
+    facts: 'Choose a cantina instructor or use /tutorial with survival, clans, blaster, saber, shops or vehicles. Vehicles covers fuel, flight and planetary travel in one lesson. Each pays 500 credits once
+      on its first completion. Sections may be replayed without repeating the reward. /tutorial leave restores your normal inventory
       and leaves the lesson.'
-    answer: Start /tutorial and choose a lesson, traveler. Each section awards 500 credits the first time you complete it.
-      Use /tutorial end whenever you wish to leave.
+    answer: Click an instructor or try /tutorial survival, traveler. Each section awards 500 credits the first time you complete it.
+      Use /tutorial leave whenever you wish to leave.
   jetpack:
     tags: jetpack enchant enchantment book books coal thrust flight flying
     facts: Jetpack I is an enchanted book from Boba Fett or the KOTH crate. At an Agrinium Anvil, combine two Jetpack I books

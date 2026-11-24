@@ -40,7 +40,8 @@ Operator nodes use `mandomc.admin.<command>` (`gamemode` for all mode aliases); 
 | --- | --- | --- | --- |
 | `/event` | `mandomc.event` | Current/next event and selection chances; alias `/events` | Implemented |
 | `/event start koth`, `stop`, `forceend`, `next koth`, `reroll`, `status`, `list`, `reload`, `enable koth`, `disable koth` | `mandomc.event.admin` (op) | Manage shared event lifecycle; reload/enable/disable only while idle | Implemented |
-| `/tutorial` | `mandomc.arrival` | Replay current introductory text | Temporary implementation |
+| `/tutorial <type>` | `mandomc.arrival` | Start survival, clans, blaster, saber, shops or vehicles. The bare command lists clickable lessons. | Implemented |
+| `/tutorial leave` | `mandomc.arrival` | Cancel entry or leave practice and restore your inventory and location. | Implemented |
 | `/mandomc give [player] [item]` | `mandomc.items.give` (op) | Give custom items or open recipient browser | Implemented |
 | `/mandomc items reload` | `mandomc.items.reload` (op) | Validate and atomically reload item catalog | Implemented |
 | `/mandomc` | `mandomc.admin.status` | Validate arrivals/status | Operator diagnostic |
@@ -67,7 +68,6 @@ Configuration: `travel/teleport.yml` owns schema version, warmup seconds (1..30)
 CombatService owns one 15-second mob/PvP tag shared by travel, sidebar and logout death. Uncancelled positive-damage attributed hits refresh it for involved players, including WeaponMechanics E-11. The sidebar counts down with one decimal. Environmental damage cancels travel without tagging. External voluntary Bukkit teleports are also denied while tagged. Tagged logout causes death and full carried-item drops; clean server shutdowns are exempt. `travel/teleport.yml` no longer owns `combat-block-seconds`; delete that old key and use `combat/combat.yml:tag-seconds`. Future damage paths that bypass Bukkit events must integrate with CombatService. See [combat basics](features/combat-basics.md).
 
 ## Tutorial direction — deferred
-The eventual `/tutorial` will give short text and transport the player to a library building in SpawnWorld. Players can take specific guidebooks for individual features there. Implement the library destination, books and distribution much later; the current replayable text remains a temporary development aid. Reuse TeleportService for the future library trip. No library coordinates or book content have been invented.
 
 ## Design references
 PirateCraft documents movement during the stationary period as a way to cancel teleports: https://wiki.piratemc.com/Commands . EssentialsSMP documents warmups for spawn and movement cancellation: https://wiki.chunklabs.net/essentials-smp/mechanics/teleportation.html . These are published precedents, not claims that their current visuals were tested. The colored countdown, sound progression and spiral are MandoMC's chosen presentation.

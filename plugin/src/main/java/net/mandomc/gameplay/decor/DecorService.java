@@ -125,6 +125,7 @@ public final class DecorService implements Listener,AutoCloseable {
     }
     private void talk(Player player,Live value){
         if(!value.definition.npc()||!player.getWorld().equals(value.base.getWorld())||player.getLocation().distanceSquared(value.base.getLocation())>36)return;
+        if (plugin.tutorial() != null && plugin.tutorial().entrances().useNpc(player, value.definition.id())) return;
         long now=System.currentTimeMillis();if(now-interactions.getOrDefault(player.getUniqueId(),0L)<3000)return;
         interactions.put(player.getUniqueId(),now);
         int lineIndex=dialogueCursor.computeIfAbsent(player.getUniqueId(),id->new HashMap<>()).merge(value.definition.id(),1,Integer::sum)-1;

@@ -4,9 +4,9 @@ author: MandoMC
 page-count: 11
 lore:
 - A quick guide to life on the server.
-- Use /tutorial for guided practice.
+- Use /tutorial to choose a lesson.
 messages:
-  given: <gold>Handbook added. <gray>Open it any time, or use /tutorial for guided practice.
+  given: <gold>Handbook added. <gray>Open it any time, or use /tutorial to choose a lesson.
   updated: <gold>Your handbook is up to date.
   full: <yellow>Your inventory is full. <gray>Read the handbook now; make room for your starter kit.
   busy: <yellow>Put away your cursor item and crafting ingredients, then use /tutorial.
@@ -35,7 +35,7 @@ pages:
   heading: Jawa Shops
   body: 'Brown Jawas on Tatooine sell components. Each keeps its own stock.
 
-    Use /tutorial to practice selling salvage to a gray Jawa.'
+    Use /tutorial shops to practice selling salvage to a gray Jawa.'
 - id: mining_materials
   topic: Mining & Materials
   heading: Mining & Materials

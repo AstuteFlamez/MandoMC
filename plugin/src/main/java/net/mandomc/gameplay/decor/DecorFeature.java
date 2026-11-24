@@ -34,6 +34,12 @@ public final class DecorFeature implements AutoCloseable {
                     guides=new TravelGuides(plugin,guideConfig);
                     Bukkit.getServicesManager().register(TravelGuides.class,guides,plugin,ServicePriority.Normal);
                 }
+                if (plugin.tutorial() != null) {
+                    var anchors = new java.util.HashMap<String, org.bukkit.Location>();
+                    service.definitions().forEach(npc -> anchors.put(npc.id(), npc.location()));
+                    if (guides != null) guides.bodies().forEach((id, body) -> anchors.put(id, body.getLocation()));
+                    plugin.tutorial().entrances().place(anchors);
+                }
                 if(guideConfig.getBoolean("massiffs.enabled",false)){
                     massiffs=new AmbientMassiffs(plugin,guideConfig.getConfigurationSection("massiffs"));
                     Bukkit.getServicesManager().register(AmbientMassiffs.class,massiffs,plugin,ServicePriority.Normal);

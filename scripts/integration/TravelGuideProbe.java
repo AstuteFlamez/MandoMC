@@ -41,14 +41,14 @@ public final class TravelGuideProbe extends JavaPlugin {
   var plugin=(MandoPlugin)Bukkit.getPluginManager().getPlugin("MandoMC");guides=Bukkit.getServicesManager().load(TravelGuides.class);
   check(guides!=null,"Guides started through deployed decor lifecycle");monitorMassiffs();
   check(Bukkit.getServicesManager().load(DecorService.class).bases().size()==9,"Nine scenery anchors preserved");
-  check(guides.bodies().size()==2&&guides.titles().size()==2,"Exactly two guide bodies and titles");
+  check(guides.bodies().containsKey("rebel_pilot"),"Pilot is present");
   check(Bukkit.getWorld(NamespacedKey.minecraft("spawnworld")).getEntities().stream().filter(e->e.getPersistentDataContainer().has(TravelGuides.MARKER,PersistentDataType.STRING)).count()==4,"No stale guide duplicates");
   var pilot=guides.bodies().get("rebel_pilot");var cassian=guides.bodies().get("cassian_andor");
   check(pilot.getLocation().distanceSquared(new Location(pilot.getWorld(),12.481200700988325,93,2.0938902873735747))<1e-12,"Pilot uses immutable capture");
   check(cassian.getLocation().distanceSquared(new Location(pilot.getWorld(),-4.382061352772387,93,-14.50740707472801))<1e-12,"Cassian uses immutable capture");
   for(var e:guides.bodies().values())check(e.isInvulnerable()&&e.isImmovable()&&!e.hasGravity()&&!e.isPersistent()&&!e.isCollidable(),"Native stationary protected mannequin "+e.getEntityId());
   for(var e:guides.titles().values())check(e.getBackgroundColor().getAlpha()==0&&!e.isDefaultBackground(),"Transparent title background");
-  check(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(guides.titles().get("rebel_pilot").text()).equals("Click to Travel"),"Exact travel title");
+  check(!guides.titles().containsKey("rebel_pilot"),"Pilot uses the flight school sign");
   guides.close();Bukkit.getServicesManager().unregister(TravelGuides.class,guides);
   var ctor=TravelGuides.class.getDeclaredConstructor(MandoPlugin.class,YamlConfiguration.class,Clock.class);ctor.setAccessible(true);guides=ctor.newInstance(plugin,YamlConfiguration.loadConfiguration(new java.io.File(plugin.getDataFolder(),"decor/travel-guides.yml")),clock);
   Bukkit.getServicesManager().register(TravelGuides.class,guides,plugin,org.bukkit.plugin.ServicePriority.Normal);

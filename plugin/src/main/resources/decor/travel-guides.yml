@@ -9,11 +9,10 @@ messages:
 hints:
 - 'Planetary travel uses a starship. Board as pilot and open /vehicle menu.'
 - 'Public travel can be interrupted by movement or combat. Find a quiet place first.'
-- 'Use /tutorial for guided practice. Each section pays $500 on its first completion.'
+- 'Try /tutorial vehicles for fuel, flight and planetary travel. Each section pays $500 on its first completion.'
 - 'Keep your handbook handy for the current server commands and activities.'
 npcs:
   rebel_pilot:
-    title: Click to Travel
     world: minecraft:tatooine_review
     x: 9.509033612306455
     y: 68.0

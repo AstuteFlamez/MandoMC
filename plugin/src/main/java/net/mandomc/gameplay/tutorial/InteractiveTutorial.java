@@ -22,19 +22,21 @@ import org.bukkit.event.player.*;
 import org.bukkit.inventory.*;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
-import static net.mandomc.gameplay.tutorial.TutorialProgress.Step;
+import net.mandomc.gameplay.tutorial.TutorialProgress.Section;
+import net.mandomc.gameplay.tutorial.TutorialProgress.Step;
 
 /** Owns the per-player lesson. Normal clans, shops, inventory and vehicle ownership are never mutated. */
 public final class InteractiveTutorial implements Listener, AutoCloseable {
     private static final NamespacedKey SECTIONS = NamespacedKey.fromString("mandomc:tutorial_sections_v2");
     private static final NamespacedKey PAID = NamespacedKey.fromString("mandomc:tutorial_sections_paid_v2");
-    private static final NamespacedKey HUB_CHOICE = NamespacedKey.fromString("mandomc:tutorial_hub_choice");
     private static final NamespacedKey ELIGIBLE = NamespacedKey.fromString("mandomc:interactive_tutorial_eligible");
     private final Set<UUID> requiredPacks = new HashSet<>();
     private final Map<UUID, Set<UUID>> loadedPacks = new HashMap<>();
     private final MandoPlugin plugin;
     private final YamlConfiguration config;
     private final TutorialWorlds pool;
+    private final CantinaTutorials entrances;
+    public CantinaTutorials entrances() { return entrances; }
     private final MythicMobAccess mobs;
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final Map<UUID, TutorialWorlds.Lease> waiting = new HashMap<>();
@@ -47,7 +49,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         final Player player;
         final TutorialWorlds.Lease lease;
         final World world;
-        final TutorialProgress progress = new TutorialProgress();
+        final TutorialProgress progress;
         final Set<UUID> guards = new HashSet<>();
         final List<Entity> entities = new ArrayList<>();
         final BossBar bar;
@@ -66,23 +68,21 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         final Set<org.bukkit.block.Block> ores = new HashSet<>();
         org.bukkit.block.Block furnace, bench;
         int mined;
-        final List<Entity> hubEntities = new ArrayList<>();
         int wallet = 100;
-        Session(Player player, TutorialWorlds.Lease lease, World world, Component title) {
+        Session(Player player, TutorialWorlds.Lease lease, World world, Section section, Component title) {
+            progress = new TutorialProgress(section);
             this.player = player; this.lease = lease; this.world = world;
             bar = BossBar.bossBar(title, 0, BossBar.Color.BLUE, BossBar.Overlay.PROGRESS);
         }
     }
-    private enum MenuKind { WARP, BUY, SELL }
+    private enum MenuKind { FUEL, WARP, BUY, SELL }
     private static final class Menu implements InventoryHolder {
         final UUID owner;
         final MenuKind kind;
         final Inventory inventory;
-        final int continueSlot;
         Menu(Player player, MenuKind kind, Component title, net.mandomc.gameplay.travel.WarpService warps) {
             this.owner = player.getUniqueId(); this.kind = kind;
             inventory = kind == MenuKind.WARP ? warps.createMenu(this) : Bukkit.createInventory(this, 36, title);
-            continueSlot = ((inventory.getSize() / 9 - 1) / 2) * 9 + 4;
             MenuItems.fill(inventory);
             if (kind == MenuKind.SELL) for (int i = 0; i < 27; i++) inventory.setItem(i, null);
         }
@@ -90,6 +90,10 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
     }
     public InteractiveTutorial(MandoPlugin plugin, YamlConfiguration config) throws Exception {
         this.plugin = plugin; this.config = config;
+        try (var reader = new java.io.InputStreamReader(Objects.requireNonNull(plugin.getResource("tutorial/tutorial.yml")),
+                java.nio.charset.StandardCharsets.UTF_8)) {
+            config.setDefaults(YamlConfiguration.loadConfiguration(reader));
+        }
         if (config.getInt("schema-version") != 1) throw new IllegalArgumentException("tutorial/tutorial.yml: schema 1 required");
         if (config.getInt("guards") != 3 || config.getInt("flight-seconds") < 1 || config.getInt("flight-seconds") > 300
                 || config.getInt("event-page-seconds") < 3 || config.getInt("event-page-seconds") > 120
@@ -104,17 +108,37 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             requiredPacks.add(UUID.fromString(saberConfig.getString("upstream-pack." + path)));
         mobs = new MythicMobAccess();
         pool = new TutorialWorlds(plugin, config.getInt("warm-worlds"), config.getInt("maximum-worlds"));
+        entrances = new CantinaTutorials(plugin, config);
         Bukkit.getPluginManager().registerEvents(this, plugin);
         var command = Objects.requireNonNull(plugin.getCommand("tutorial"));
         command.setExecutor((sender, cmd, label, args) -> {
             if (!(sender instanceof Player player)) { sender.sendMessage(text("messages.players-only")); return true; }
-            if (args.length == 1 && args[0].equalsIgnoreCase("end")) end(player, false);
-            else if (args.length == 0) request(player);
-            else player.sendActionBar(text("messages.usage"));
+            tutorialCommand(player, args);
             return true;
         });
-        command.setTabCompleter((sender, cmd, label, args) -> args.length == 1 && "end".startsWith(args[0]) ? List.of("end") : List.of());
+        command.setTabCompleter((sender, cmd, label, args) -> {
+            if (args.length != 1) return List.of();
+            return java.util.stream.Stream.concat(Arrays.stream(Section.values()).map(Section::id), java.util.stream.Stream.of("leave"))
+                    .filter(id -> id.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        });
         ticker = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
+    }
+    private void tutorialCommand(Player player, String[] args) {
+        if (args.length == 1 && args[0].equalsIgnoreCase("leave")) {
+            end(player, false);
+            return;
+        }
+        Section section = args.length == 1 ? Section.parse(args[0]) : null;
+        if (section != null) request(player, section);
+        else {
+            player.sendMessage(text("messages.choose-section"));
+            for (Section choice : Section.values()) {
+                String command = "/tutorial " + choice.id();
+                player.sendMessage(text("stations." + choice.id() + ".title")
+                        .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand(command))
+                        .hoverEvent(Component.text(command)));
+            }
+        }
     }
     private Component text(String key, String... values) {
         var tags = new ArrayList<net.kyori.adventure.text.minimessage.tag.resolver.TagResolver>();
@@ -161,7 +185,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         return player.getOpenInventory().getTopInventory() instanceof CraftingInventory crafting
                 && Arrays.stream(crafting.getMatrix()).anyMatch(item -> item != null && !item.isEmpty());
     }
-    public void request(Player player) {
+    public void request(Player player, Section section) {
         if (closed) return;
         if (TutorialInventory.active(player)) { if (!sessions.containsKey(player.getUniqueId())) recover(player); else hint(player, "already"); return; }
         if (waiting.containsKey(player.getUniqueId())) { hint(player, "loading"); return; }
@@ -182,7 +206,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
                 cancelWaiting(player, false);
                 if (error != null) { pool.release(lease); fail(player, error); return; }
                 if (!player.isOnline() || busy(player)) { pool.release(lease); if (player.isOnline()) hint(player, "unsafe"); return; }
-                begin(player, lease, world);
+                begin(player, lease, world, section);
             });
         });
     }
@@ -191,21 +215,20 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         var bar = waitBars.remove(player.getUniqueId()); if (bar != null) player.hideBossBar(bar);
         if (release && lease != null) pool.release(lease);
     }
-    private void begin(Player player, TutorialWorlds.Lease lease, World world) {
+    private void begin(Player player, TutorialWorlds.Lease lease, World world, Section section) {
         if (inventoryBusy(player)) { pool.release(lease); hint(player, "cursor"); return; }
         try {
             player.closeInventory();
             net.mandomc.integrations.weapons.WeaponMechanicsItems.stopActions(player);
             plugin.sabers().finish(player.getUniqueId());
             TutorialInventory.capture(player);
-            var session = new Session(player, lease, world, text("messages.bossbar"));
+            var session = new Session(player, lease, world, section, text("messages.lesson-bar", "type", section.id()));
             sessions.put(player.getUniqueId(), session);
             player.getInventory().clear(); player.setGameMode(GameMode.ADVENTURE);
             player.setAllowFlight(false); player.setInvulnerable(true); player.setFoodLevel(20); player.setSaturation(20);
             player.setHealth(player.getMaxHealth()); player.setFireTicks(0); player.setWalkSpeed(.2f);
             for (var effect : List.copyOf(player.getActivePotionEffects())) player.removePotionEffect(effect.getType());
             player.showBossBar(session.bar);
-            if (!teleport(player, at(session, 8.5, 65, .5, 180))) throw new IllegalStateException("Tutorial arrival was cancelled");
             enter(session);
         } catch (RuntimeException error) { fail(player, error); if (TutorialInventory.active(player)) end(player, false); else pool.release(lease); }
     }
@@ -214,48 +237,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         hint(player, "error");
     }
     private int sections(Player player) { return player.getPersistentDataContainer().getOrDefault(SECTIONS, PersistentDataType.INTEGER, 0); }
-    private void hub(Session session) {
-        session.player.closeInventory(); removeVehicle(session); clearItems(session);
-        for (var entity : List.copyOf(session.entities)) { if (entity.isValid()) mobs.remove(entity); }
-        session.entities.clear(); session.hubEntities.clear(); session.hologram = null; session.guards.clear();
-        for (var state : session.practiceBlocks.values()) state.update(true, false);
-        session.practiceBlocks.clear(); session.targetBlocks.clear(); session.ores.clear();
-        session.furnace = null; session.bench = null; session.clan = null;
-        session.progress.hub(); session.player.setGameMode(GameMode.ADVENTURE);
-        if (!teleport(session.player, at(session, 8.5, 65, .5, 180))) throw new IllegalStateException("Hub teleport denied");
-        enter(session);
-    }
-    private void hubDisplays(Session session) {
-        int done = sections(session.player);
-        session.bar.name(text("messages.hub-bar", "done", Integer.toString(Integer.bitCount(done))));
-        var choices = TutorialProgress.Section.values();
-        for (int i = 0; i <= choices.length; i++) {
-            double angle = Math.PI * 2 * i / 6 - Math.PI / 2;
-            var at = at(session, 8.5 + Math.cos(angle) * 7, 65, .5 + Math.sin(angle) * 7, 0);
-            String label = i == choices.length ? "exit" : choices[i].name().toLowerCase(Locale.ROOT);
-            String state = i == choices.length ? "" : config.getString((done & (1 << i)) != 0 ? "hub.completed" : "hub.available");
-            var display = session.world.spawn(at.clone().add(0, 2.3, 0), TextDisplay.class, e -> {
-                e.setPersistent(false); e.setBillboard(Display.Billboard.CENTER); e.setLineWidth(180);
-                e.text(text("hub." + label).append(Component.newline()).append(MiniMessage.miniMessage().deserialize(state)));
-            });
-            var click = session.world.spawn(at.clone().add(0, .3, 0), Interaction.class, e -> {
-                e.setPersistent(false); e.setInteractionWidth(3); e.setInteractionHeight(3); e.setResponsive(true);
-                e.getPersistentDataContainer().set(HUB_CHOICE, PersistentDataType.STRING, label);
-            });
-            session.entities.add(display); session.entities.add(click); session.hubEntities.add(display); session.hubEntities.add(click);
-        }
-    }
-    private void choose(Session session, Entity entity) {
-        if (session.progress.step() != Step.HUB || !session.hubEntities.contains(entity)
-                || entity.getLocation().distanceSquared(session.player.getLocation()) > 64) return;
-        String choice = entity.getPersistentDataContainer().get(HUB_CHOICE, PersistentDataType.STRING);
-        if (choice == null) return;
-        if (choice.equals("exit")) { end(session.player, false); session.player.sendMessage(text("messages.start-naboo")); return; }
-        for (var e : session.hubEntities) { e.remove(); session.entities.remove(e); }
-        session.hubEntities.clear(); session.recipeSeen = false; session.mined = 0; session.saberHit = false;
-        session.wallet = 100;
-        session.progress.start(TutorialProgress.Section.valueOf(choice.toUpperCase(Locale.ROOT))); enter(session);
-    }
     private void advance(Session session, Step step) { if (session.progress.advance(step)) enter(session); }
     private void later(Session session, Step expected, long ticks, Runnable action) {
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -273,11 +254,15 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
     private void enter(Session session) {
         var player = session.player; var step = session.progress.step(); session.transitioning = false;
         session.messageUntil = 0; session.controlMillis = 0; session.correctControl = false;
-        session.bar.progress(Math.min(1, (float) step.ordinal() / Step.COMPLETE.ordinal()));
+        session.bar.progress(session.progress.fraction());
         if (session.hologram != null) { session.entities.remove(session.hologram); session.hologram.remove(); session.hologram = null; }
         switch (step) {
-            case HUB -> hubDisplays(session);
-            case WARP -> { if (!teleport(player, at(session, 8.5, 65, .5, 180))) throw new IllegalStateException("Planet arrival cancelled");
+            case FUEL -> {
+                if (!teleport(player, at(session, 44.5, 65, 44.5, 0))) throw new IllegalStateException("Fuel lesson arrival cancelled");
+                fuel(player);
+            }
+            case WARP -> { removeVehicle(session); clearItems(session);
+                if (!teleport(player, at(session, 8.5, 65, .5, 180))) throw new IllegalStateException("Planet arrival cancelled");
                 warp(player); }
             case MINING -> {
                 clearItems(session); player.setGameMode(GameMode.SURVIVAL);
@@ -338,7 +323,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             case COMPLETE -> { complete(session); return; }
             default -> { }
         }
-        if (step != Step.HUB && step != Step.SELL && step != Step.MAP && step != Step.WILDERNESS && !flightStep(step)) hologram(session);
+        if (step != Step.SELL && step != Step.MAP && step != Step.WILDERNESS && !flightStep(step)) hologram(session);
         if (step == Step.EVENTS) eventTimer(session);
         plugin.territories().announce(player);
         player.sendActionBar(instruction(session));
@@ -451,7 +436,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             case CREATE, CLAIM, DISBAND -> at(session, 53, 68, .5, 0);
             case BUY -> at(session, 116, 68, -32.5, 0);
             case SELL -> at(session, 116, 68, -8.5, 0);
-            case PLACE -> at(session, 50, 68, 50, 0);
+            case FUEL, PLACE -> at(session, 50, 68, 50, 0);
             case WARP -> at(session, 14, 68, .5, 0);
             default -> at(session, 14, 68, .5, 0);
         };
@@ -541,6 +526,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
                 var step = session.progress.step();
                 if (player.getWorld() != session.world) { end(player, false); continue; }
                 player.setFireTicks(0); player.setFallDistance(0);
+                if (step == Step.COMPLETE) continue; // Final guard death finishes on the next tick.
                 if (step == Step.WILDERNESS && player.getLocation().getX() >= 32) advance(session, Step.WILDERNESS);
                 if (step == Step.COMBAT) {
                     replenish(player, "ammo", 1);
@@ -577,6 +563,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
                     session.pageAt = now; session.eventSeconds = -1;
                 }
                 if (step == Step.EVENTS) eventTimer(session);
+                if (sessions.get(player.getUniqueId()) != session) continue;
                 if (Bukkit.getCurrentTick() % 10 == 0) guidance(session);
                 if (Bukkit.getCurrentTick() % 5 == 0) player.sendActionBar(now < session.messageUntil ? session.message : instruction(session));
             } catch (RuntimeException error) { fail(session.player, error); end(session.player, false); }
@@ -608,7 +595,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             case CLAIM -> at(session, 55, 65.25, .5, 0);
             case BUY -> at(session, 119, 65.25, -32.5, 0);
             case SELL -> at(session, 119, 65.25, -8.5, 0);
-            case PLACE -> at(session, 50, 65.25, 50, 0);
+            case FUEL, PLACE -> at(session, 50, 65.25, 50, 0);
             case BOARD -> plugin.vehicles().entity(session.vehicle).getLocation().add(0, .3, 0);
             default -> null;
         };
@@ -639,22 +626,22 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         finally { internal.remove(session.player.getUniqueId()); }
     }
     private void complete(Session session) {
-        var player = session.player; int bit = 1 << session.progress.section().ordinal();
+        var player = session.player; int bit = session.progress.section().bit();
         player.getPersistentDataContainer().set(SECTIONS, PersistentDataType.INTEGER, sections(player) | bit);
-        player.saveData(); sectionRewards(player); hub(session);
+        player.saveData(); end(player, true); sectionRewards(player);
     }
     private void sectionRewards(Player player) {
         if (!player.isOnline() || !paying.add(player.getUniqueId())) return;
         int done = sections(player), paid = player.getPersistentDataContainer().getOrDefault(PAID, PersistentDataType.INTEGER, 0);
-        var pending = Arrays.stream(TutorialProgress.Section.values()).filter(section -> (done & ~paid & (1 << section.ordinal())) != 0).findFirst();
+        var pending = Arrays.stream(TutorialProgress.Section.values()).filter(section -> (done & ~paid & section.bit()) != 0).findFirst();
         if (pending.isEmpty()) { paying.remove(player.getUniqueId()); return; }
         var section = pending.get(); UUID id = player.getUniqueId();
-        plugin.credits().auctionTask(() -> plugin.credits().ledger().rewardTutorialSection(id, section.name(), config.getLong("reward-credits") * 100), (added, error) -> {
+        plugin.credits().auctionTask(() -> plugin.credits().ledger().rewardTutorialSection(id, section.receipt(), config.getLong("reward-credits") * 100), (added, error) -> {
             paying.remove(id); var online = Bukkit.getPlayer(id);
             if (error != null) { plugin.getLogger().log(java.util.logging.Level.SEVERE, "Section reward retained for retry: " + id, error); return; }
             if (online != null) {
                 int receipts = online.getPersistentDataContainer().getOrDefault(PAID, PersistentDataType.INTEGER, 0);
-                online.getPersistentDataContainer().set(PAID, PersistentDataType.INTEGER, receipts | (1 << section.ordinal())); online.saveData();
+                online.getPersistentDataContainer().set(PAID, PersistentDataType.INTEGER, receipts | section.bit()); online.saveData();
                 if (Boolean.TRUE.equals(added)) hint(online, "reward");
                 sectionRewards(online);
             }
@@ -732,7 +719,14 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
     }
     private void warp(Player player) {
         var menu = new Menu(player, MenuKind.WARP, text("menus.warp"), plugin.warps());
-        menu.inventory.setItem(menu.continueSlot, icon(Material.DIAMOND, "menus.tutorial")); player.openInventory(menu.inventory);
+        player.openInventory(menu.inventory);
+    }
+    private void fuel(Player player) {
+        var menu = new Menu(player, MenuKind.FUEL, text("menus.fuel"), plugin.warps());
+        menu.inventory.setItem(11, plugin.items().create("wiring_coil"));
+        menu.inventory.setItem(13, plugin.items().create("rhydonium_canister"));
+        menu.inventory.setItem(15, plugin.items().create(config.getString("items.ammo")));
+        player.openInventory(menu.inventory);
     }
     public boolean selling(Player player) {
         var session = sessions.get(player.getUniqueId());
@@ -765,14 +759,16 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         String root = parts[0].toLowerCase(Locale.ROOT);
         if (root.startsWith("mandomc:")) root = root.substring(8);
         if (root.equals("tutorial")) {
-            if (parts.length == 2 && parts[1].equalsIgnoreCase("end")) end(player, false);
-            else { var current = sessions.get(player.getUniqueId()); if (current != null) hub(current); else hint(player, "loading"); }
+            tutorialCommand(player, Arrays.copyOfRange(parts, 1, parts.length));
             return;
         }
         var session = sessions.get(player.getUniqueId());
         if (session == null) { hint(player, "loading"); return; }
         var step = session.progress.step();
-        if (root.equals("vehicle") && parts.length == 2 && parts[1].equalsIgnoreCase("menu") && step == Step.WARP) { warp(player); return; }
+        if (root.equals("vehicle") && parts.length == 2 && parts[1].equalsIgnoreCase("menu")) {
+            if (step == Step.WARP) { warp(player); return; }
+            if (step == Step.FUEL) { fuel(player); return; }
+        }
         if (Set.of("c", "cl", "clan").contains(root)) {
             if (parts.length == 2 && parts[1].equalsIgnoreCase("map") && step.ordinal() >= Step.MAP.ordinal() && step.ordinal() <= Step.DISBAND.ordinal()) {
                 Objects.requireNonNull(plugin.getCommand("c")).execute(player, "c", new String[]{"map"}); return;
@@ -820,8 +816,11 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             event.setCancelled(true);
             if (event.getClick() != ClickType.LEFT && event.getClick() != ClickType.SHIFT_LEFT) return;
             int slot = event.getRawSlot();
-            if (menu.kind == MenuKind.WARP && slot == menu.continueSlot && session.progress.step() == Step.WARP) {
-                Bukkit.getScheduler().runTask(plugin, () -> { if (sessions.get(player.getUniqueId()) == session) { player.closeInventory(); advance(session, Step.WARP); } });
+            if (menu.kind == MenuKind.FUEL && session.progress.step() == Step.FUEL) {
+                if (slot == 13) later(session, Step.FUEL, 1, () -> { player.closeInventory(); advance(session, Step.FUEL); });
+                else if (slot == 11 || slot == 15) hint(player, "fuel-retry");
+            } else if (menu.kind == MenuKind.WARP && plugin.warps().isDestinationSlot(slot) && session.progress.step() == Step.WARP) {
+                later(session, Step.WARP, 1, () -> { player.closeInventory(); advance(session, Step.WARP); });
             } else if (menu.kind == MenuKind.BUY && slot == 13 && session.progress.step() == Step.BUY && session.wallet >= 24) {
                 session.wallet -= 24; player.getInventory().setItem(0, plugin.items().create("wiring_coil"));
                 player.getInventory().addItem(new ItemStack(Material.STRING,16));
@@ -916,7 +915,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         if (session == null) { event.setCancelled(true); return; }
         event.setCancelled(true);
         if (event.getHand() != EquipmentSlot.HAND) return;
-        if (session.progress.step() == Step.HUB) { choose(session, event.getRightClicked()); return; }
         if (session.vehicle != null && session.vehicle.equals(plugin.vehicles().id(event.getRightClicked()))) {
             board(event.getPlayer(), session.vehicle); return;
         }
@@ -924,10 +922,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
     }
     @EventHandler(priority = EventPriority.HIGHEST)
     public void damage(EntityDamageEvent event) {
-        if (event instanceof EntityDamageByEntityEvent hit && hit.getDamager() instanceof Player player) {
-            var session = sessions.get(player.getUniqueId());
-            if (session != null && session.progress.step() == Step.HUB) { event.setCancelled(true); choose(session, event.getEntity()); return; }
-        }
         if (event.getEntity() instanceof Player player && TutorialInventory.active(player)) { event.setCancelled(true); return; }
         if (!TutorialInventory.world(event.getEntity().getWorld())) return;
         // Only the current player's owned guards are damageable, and only during combat.
@@ -943,7 +937,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         for (var session : List.copyOf(sessions.values())) if (session.guards.remove(event.getEntity().getUniqueId())) {
             if (session.progress.step() == Step.SABER) break;
             if (session.player.equals(event.getDamageSource().getCausingEntity()) || session.player.equals(event.getEntity().getKiller())) {
-                if (session.progress.kill(config.getInt("guards"))) later(session, Step.RECIPES, 1, () -> enter(session));
+                if (session.progress.kill(config.getInt("guards"))) later(session, Step.COMPLETE, 1, () -> enter(session));
             } else later(session, Step.COMBAT, 1, () -> spawnGuard(session, session.guards.size()));
             break;
         }
@@ -1017,12 +1011,12 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         var to = event.getTo(); var step = session.progress.step();
         if (flightStep(step) || step == Step.SELL) return;
         boolean outside = to.getY() < 64 || to.getY() > 77 || switch (step) {
-            case HUB, WARP -> to.getX() < -3 || to.getX() > 30 || Math.abs(to.getZ()) > 12;
+            case WARP -> to.getX() < -3 || to.getX() > 30 || Math.abs(to.getZ()) > 12;
             case MINING, SMELTING, CRAFTING -> to.getX() < 36 || to.getX() > 50 || to.getZ() < 18 || to.getZ() > 31;
             case MAP -> to.getX() < 0 || to.getX() >= 30 || Math.abs(to.getZ()) > 10;
             case WILDERNESS, CREATE, CLAIM, DISBAND -> to.getX() < 0 || to.getX() >= 64 || Math.abs(to.getZ()) > 10;
             case COMBAT, SABER -> to.getX() < 64 || to.getX() > 90 || Math.abs(to.getZ()) > 16;
-            case PLACE -> to.getX() < 34 || to.getX() > 66 || to.getZ() < 34 || to.getZ() > 66;
+            case FUEL, PLACE -> to.getX() < 34 || to.getX() > 66 || to.getZ() < 34 || to.getZ() > 66;
             case BUY -> to.getX() < 100 || to.getX() > 132 || to.getZ() < -43 || to.getZ() > -21;
             case SELL -> to.getX() < 100 || to.getX() > 132 || to.getZ() < -20 || to.getZ() > 3;
             default -> to.getX() < 0 || to.getX() > 30 || Math.abs(to.getZ()) > 10;
@@ -1059,8 +1053,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         if (!loadedPacks.get(player.getUniqueId()).containsAll(requiredPacks)) return;
         packReady.add(player.getUniqueId());
         if (TutorialInventory.has(player, ELIGIBLE) && !TutorialInventory.has(player, TutorialInventory.OFFERED)) {
-            player.sendMessage(Component.text("Explore the cantina, or click here to start /tutorial.")
-                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/tutorial")));
+            player.sendMessage(text("messages.invitation").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/tutorial survival")));
             TutorialInventory.flag(player, TutorialInventory.OFFERED);
             player.saveData();
         }
@@ -1076,6 +1069,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         for (var player : Bukkit.getOnlinePlayers()) {
             cancelWaiting(player, true); if (TutorialInventory.active(player)) end(player, false);
         }
-        pool.close(); HandlerList.unregisterAll(this);
+        entrances.close(); pool.close(); HandlerList.unregisterAll(this);
     }
 }

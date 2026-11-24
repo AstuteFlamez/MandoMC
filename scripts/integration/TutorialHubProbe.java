@@ -36,11 +36,11 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
     private void command(String text) { var event=new PlayerCommandPreprocessEvent(player,text); Bukkit.getPluginManager().callEvent(event); check(event.isCancelled(),"Lesson owns command "+text); }
     private void click(int slot) { Bukkit.getPluginManager().callEvent(new InventoryClickEvent(player.getOpenInventory(),InventoryType.SlotType.CONTAINER,slot,ClickType.LEFT,InventoryAction.PICKUP_ALL)); }
     private void put(Player p, Location at) throws Exception { var m=InteractiveTutorial.class.getDeclaredMethod("teleport",Player.class,Location.class);m.setAccessible(true);check((boolean)m.invoke(mando.tutorial(),p,at),"Native teleport"); }
-    private void choose(String section) throws Exception {
-        stage("HUB");
-        var target=player.getWorld().getEntitiesByClass(Interaction.class).stream().filter(e->section.equals(e.getPersistentDataContainer().get(NamespacedKey.fromString("mandomc:tutorial_hub_choice"),PersistentDataType.STRING))).findFirst().orElseThrow();
-        put(player,target.getLocation().clone().add(0,0,2));
-        Bukkit.getPluginManager().callEvent(new PlayerInteractEntityEvent(player,target,EquipmentSlot.HAND));
+    private void choose(String section, Work joined) {
+        check(!TutorialInventory.active(player), "Previous lesson returned player to the cantina");
+        if (mando.credits().auctions().pending(player)) { later(1, () -> choose(section, joined)); return; }
+        check(Bukkit.dispatchCommand(player, "tutorial " + section), "Registered command starts " + section);
+        later(5, joined);
     }
     private void packs(Player p) { var c=org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.File(mando.getDataFolder(),"combat/sabers.yml"));for(String k:List.of("main-pack-id","id","base-pack.id"))mando.tutorial().pack(new PlayerResourcePackStatusEvent(p,UUID.fromString(c.getString("upstream-pack."+k)),PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED)); }
     @Override public void onEnable() { Bukkit.getPluginManager().registerEvents(this,this); later(320,this::start); }
@@ -48,6 +48,17 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
         check(Bukkit.getPort()==25590,"Disposable localhost fixture only");
         mobs=new net.mandomc.integrations.mobs.MythicMobAccess();
         mando=(MandoPlugin)Bukkit.getPluginManager().getPlugin("MandoMC");check(mando.tutorial()!=null,"Tutorial initialized");
+        if (Files.exists(getDataFolder().toPath().resolve("cantina-only"))) {
+            actors = new NativeProbePlayers("Cantina");
+            player = actors.create(mando.vehicles().navigation().cantina());
+            player.getPersistentDataContainer().set(NamespacedKey.fromString("mandomc:starter_kit_v1"), PersistentDataType.BYTE, (byte) 1);
+            player.getInventory().setItem(0, new ItemStack(Material.EMERALD, 13));
+            original = player.getInventory().getContents();
+            balance = mando.credits().ledger().balance(player.getUniqueId());
+            packs(player);
+            entrances();
+            return;
+        }
         var weaponType = Class.forName("me.deecaad.weaponmechanics.WeaponMechanics",true,
                 Bukkit.getPluginManager().getPlugin("WeaponMechanics").getClass().getClassLoader());
         var weapons = weaponType.getMethod("getInstance").invoke(null);
@@ -66,8 +77,8 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
         player=actors.create(mando.worlds().spawn("Batuu"));observer=actors.create(mando.worlds().spawn("Batuu"));
         player.getPersistentDataContainer().set(NamespacedKey.fromString("mandomc:starter_kit_v1"),PersistentDataType.BYTE,(byte)1);
         player.getInventory().setItem(0,new ItemStack(Material.EMERALD,13));original=player.getInventory().getContents();balance=mando.credits().ledger().balance(player.getUniqueId());
-        if (shopsOnly) { packs(player);mando.tutorial().request(player);later(40,this::shops);return; }
-        exportTemplates();checkMetals();packs(player);mando.tutorial().request(player);later(40,this::hub);
+        if (shopsOnly) { packs(player);shops();return; }
+        exportTemplates();checkMetals();packs(player);choose("survival",this::mine);
     }
     private void exportTemplates() throws Exception {
         var c=new org.bukkit.configuration.file.YamlConfiguration();
@@ -96,10 +107,69 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
         var converted=normalization.canonical(shulker);var box=(org.bukkit.block.ShulkerBox)((org.bukkit.inventory.meta.BlockStateMeta)converted.getItemMeta()).getBlockState();
         check("beskar".equals(mando.items().identify(box.getInventory().getItem(4))),"Nested shulker migration");
     }
-    private void hub() throws Exception {
-        stage("HUB");check(player.getWorld()!=observer.getWorld(),"Private training world");
-        check(player.getWorld().getEntitiesByClass(Interaction.class).size()==6,"Five lessons and exit");
-        choose("survival");stage("WARP");command("/warp");check(player.getOpenInventory().getTopInventory().getSize()==54,"Real galaxy menu");click(22);later(3,this::mine);
+    private void entrances() throws Exception {
+        var command = mando.getCommand("tutorial");
+        var choices = Set.of("vehicles", "blaster", "saber", "shops", "survival", "clans", "leave");
+        check(new HashSet<>(command.tabComplete(player, "tutorial", new String[]{""})).equals(choices), "All public commands");
+        for (String input : List.of("tutorial", "tutorial end", "tutorial unknown")) Bukkit.dispatchCommand(player, input);
+        check(!TutorialInventory.active(player) && session() == null, "Help and invalid commands leave the player in place");
+        Bukkit.dispatchCommand(player, "tutorial vehicles");
+        command("/tutorial leave");
+        var decor = Bukkit.getServicesManager().load(net.mandomc.gameplay.decor.DecorService.class);
+        var guides = Bukkit.getServicesManager().load(net.mandomc.gameplay.decor.TravelGuides.class);
+        var bodies = new LinkedHashMap<String, Entity>(decor.bases());
+        bodies.putAll(guides.bodies());
+        var checks = new ArrayDeque<Work>();
+        var config = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.File(mando.getDataFolder(), "tutorial/tutorial.yml"));
+        var starts = Map.of("vehicles","FUEL","blaster","COMBAT","saber","SABER","shops","BUY","survival","MINING","clans","MAP");
+        for (var lesson : starts.entrySet()) {
+            String id = lesson.getKey();
+            var station = config.getConfigurationSection("stations." + id);
+            var members = station.getStringList("members").stream().map(bodies::get).toList();
+            var anchor = members.getFirst().getLocation().clone();
+            anchor.setX(members.stream().mapToDouble(e -> e.getX()).average().orElseThrow());
+            anchor.setZ(members.stream().mapToDouble(e -> e.getZ()).average().orElseThrow());
+            anchor.setY(members.stream().mapToDouble(e -> e.getY()).max().orElseThrow() + station.getDouble("height"));
+            var displays = anchor.getWorld().getNearbyEntitiesByType(TextDisplay.class, anchor, .1);
+            check(displays.size() == 1, "One group label for " + id);
+            var display = displays.iterator().next();
+            check(display.isShadowed() && !display.isDefaultBackground() && display.getBackgroundColor().getAlpha() == 0,
+                    "Transparent, shadowed lettering at " + id);
+            if (station.isString("icon.model")) {
+                var pos = anchor.clone().add(0, station.getDouble("icon.height"), 0);
+                var icons = pos.getWorld().getNearbyEntitiesByType(ItemDisplay.class, pos, .1);
+                check(icons.stream().anyMatch(icon -> NamespacedKey.fromString(station.getString("icon.model")).equals(icon.getItemStack().getItemMeta().getItemModel())),
+                        "Matching floating model at " + id);
+            }
+            check(!guides.titles().containsKey("rebel_pilot"), "No separate pilot title");
+            var title = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(displays.iterator().next().text());
+            check(title.contains("Click to join"), "Visible join instruction for " + id);
+            if (id.equals("vehicles")) check(title.contains("Fuel") && title.contains("Vehicles") && title.contains("Planetary Travel"), "One pilot syllabus");
+            var targets = new ArrayList<Entity>(members);
+            var hits = anchor.getWorld().getNearbyEntitiesByType(Interaction.class, anchor, .15);
+            check(hits.size() == 1, "One sign hitbox for " + id);
+            targets.add(hits.iterator().next());
+            for (var target : targets) checks.add(() -> {
+                var start = target.getLocation().clone().add(0, 0, 1.3);
+                put(player, start);
+                Bukkit.getPluginManager().callEvent(new PlayerInteractEntityEvent(player, target, EquipmentSlot.HAND));
+                later(5, () -> {
+                    check(session() != null, "Entry failed for " + id + " via " + target.getType());
+                    stage(lesson.getValue());
+                    check(TutorialInventory.world(player.getWorld()), "Private lesson via " + id);
+                    command("/tutorial end"); stage(lesson.getValue());
+                    command("/mandomc:tutorial leave");
+                    check(!TutorialInventory.active(player) && player.getLocation().distanceSquared(start) < .01, "Returned to instructor");
+                    check(Arrays.equals(original, player.getInventory().getContents()), "Restored player inventory");
+                    later(3, () -> nextEntrance(checks));
+                });
+            });
+        }
+        later(5, () -> nextEntrance(checks));
+    }
+    private void nextEntrance(Deque<Work> remaining) throws Exception {
+        if (remaining.isEmpty()) { choose("survival", this::mine); return; }
+        remaining.removeFirst().run();
     }
     private void mine() throws Exception {
         stage("MINING");check(player.getGameMode()==GameMode.SURVIVAL,"Native mining mode");
@@ -133,12 +203,12 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
         inv.setMatrix(new ItemStack[9]);inv.setResult(null);player.getInventory().setItem(5,crafted);later(6,this::clans);
     }
     private void clans() throws Exception {
-        stage("HUB");choose("clans");stage("MAP");command("/c map");stage("WILDERNESS");
+        choose("clans", () -> {stage("MAP");command("/c map");stage("WILDERNESS");
         put(player,new Location(player.getWorld(),36.5,65,.5));later(3,()->{stage("CREATE");command("/c create Learners");stage("CLAIM");
-            put(player,new Location(player.getWorld(),53.5,65,.5));command("/c claim");stage("DISBAND");command("/c disband");stage("HUB");combat();});
+            put(player,new Location(player.getWorld(),53.5,65,.5));command("/c claim");stage("DISBAND");command("/c disband");combat();});});
     }
     private void combat() throws Exception {
-        choose("combat");stage("COMBAT");
+        choose("blaster", () -> {stage("COMBAT");
         @SuppressWarnings("unchecked") var guards=(Set<UUID>)field(session(),"guards");var types=new HashSet<String>();var mobs=new net.mandomc.integrations.mobs.MythicMobAccess();
         var api=Class.forName("me.deecaad.weaponmechanics.WeaponMechanicsAPI",true,Bukkit.getPluginManager().getPlugin("WeaponMechanics").getClass().getClassLoader());
         int delay=12;
@@ -146,138 +216,75 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
             var target=(LivingEntity)Bukkit.getEntity(id);types.add(mobs.type(target));check(!target.hasAI(),"Stationary target");target.setHealth(1);
             for(int shot=0;shot<3;shot++) later(delay+=8,()->{if(target.isValid()&&!target.isDead()) api.getMethod("shoot",LivingEntity.class,String.class,Location.class).invoke(null,player,"SE14C",target.getEyeLocation());});
         }
-        check(types.equals(Set.of("GamorreanGuard","QuarrenGuard","TwilekGuard")),"One of each requested target");later(110,this::sabers);
+        check(types.equals(Set.of("GamorreanGuard","QuarrenGuard","TwilekGuard")),"One of each requested target");later(110,this::sabers);});
     }
     private void sabers() throws Exception {
-        stage("RECIPES");command("/recipes");
-        var inv=player.getOpenInventory().getTopInventory();int weapons=-1;
-        for(int i=0;i<inv.getSize();i++){var it=inv.getItem(i);if(it!=null&&it.hasItemMeta()&&it.getItemMeta().displayName()!=null&&net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(it.getItemMeta().displayName()).contains("Weapons"))weapons=i;}
-        check(weapons>=0,"Weapons category visible");click(weapons);later(3,()->{check(RecipeGuide.isCategory(player.getOpenInventory().getTopInventory(),"weapons"),"Weapons actually opened");player.closeInventory();later(4,()->{
+        choose("saber", () -> {
             stage("SABER");
-            @SuppressWarnings("unchecked") var guards=(Set<UUID>)field(session(),"guards");var target=(LivingEntity)Bukkit.getEntity(guards.iterator().next());
+            @SuppressWarnings("unchecked") var guards=(Set<UUID>)field(session(),"guards");
+            var target=(LivingEntity)Bukkit.getEntity(guards.iterator().next());
             var at=player.getLocation();at.setDirection(target.getEyeLocation().toVector().subtract(player.getEyeLocation().toVector()));put(player,at);
             check(mando.sabers().launch(player),"Native saber throw starts");waitSaber(0);
-        });});
+        });
     }
     private void waitSaber(int ticks) throws Exception {
-        if(progress().step()==TutorialProgress.Step.HUB){shops();return;}
+        if (progress().step() == TutorialProgress.Step.RECIPES) {
+            command("/recipes");
+            var menu = player.getOpenInventory().getTopInventory();
+            for (int slot = 0; slot < menu.getSize(); slot++) {
+                var item = menu.getItem(slot);
+                if (item != null && item.hasItemMeta() && item.getItemMeta().displayName() != null &&
+                        net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                                .serialize(item.getItemMeta().displayName()).contains("Lightsabers")) {
+                    click(slot);
+                    later(3, () -> {
+                        check(RecipeGuide.isCategory(player.getOpenInventory().getTopInventory(),"lightsabers"), "Lightsaber recipes opened");
+                        player.closeInventory();
+                        later(4, this::shops);
+                    });
+                    return;
+                }
+            }
+            throw new AssertionError("Missing Lightsabers category");
+        }
         check(ticks<220,"Saber target hit and return completes");later(5,()->waitSaber(ticks+5));
     }
     private void shops() throws Exception {
-        choose("shops");stage("BUY");
+        choose("shops", () -> {stage("BUY");
         var brown=player.getWorld().getLivingEntities().stream().filter(e->mobs.type(e).equals("JawaBrown")).findFirst().orElseThrow();
-        put(player,brown.getLocation().clone().add(-2,0,0));mando.tutorial().jawa(player,brown);click(13);later(5,this::batuu);
-    }
-    private void batuu() throws Exception {
-        stage("SELL");check(player.getWorld()==observer.getWorld(),"Real public Batuu");check(player.getInventory().contains(Material.STRING,16),"Practice String supplied for selling");check("wiring_coil".equals(mando.items().identify(player.getInventory().getItem(0))),"Purchased Wiring Coil retained");
-        var cfg=org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.File(mando.getDataFolder(),"tutorial/tutorial.yml"));
-        var route = new ArrayList<Location>();
-        for (var point : cfg.getMapList("shop-route")) route.add(new Location(player.getWorld(),
-                ((Number) point.get("x")).doubleValue(), ((Number) point.get("y")).doubleValue(),
-                ((Number) point.get("z")).doubleValue()));
-        for (int i = 0; i < route.size() - 1; i++) {
-            var start = route.get(i); var delta = route.get(i + 1).toVector().subtract(start.toVector());
-            for (double n = 0; n <= delta.length(); n += .2) {
-                var anchor = start.clone().add(delta.clone().normalize().multiply(n));
-                var at = surface(anchor);
-                check(at != null, "Every route sample has a walking surface");
-                var floor = at.getWorld().rayTraceBlocks(at.clone().add(0, 1.5, 0), new org.bukkit.util.Vector(0,-1,0),
-                        3, FluidCollisionMode.NEVER, true);
-                check(floor != null && at.getY() > floor.getHitPosition().getY()
-                        && at.getY() - floor.getHitPosition().getY() < 1,
-                        "Trail clears actual walking surface: " + at.toVector());
-            }
-        }
-        for (double[] point : new double[][] {
-                {-16.5,93,-8.5,93.25}, {-19.5,94,-8.5,93.75}, {-20.5,94,-8.5,94.25},
-                {-21.5,94,-8.5,94.75}, {-22.5,95,-8.5,95.25}, {-22.5,95.5,-12.5,95.75},
-                {-22.5,96,-14.5,96.25}, {-41.5,96,-14.5,96.25}}) {
-            var at = surface(new Location(player.getWorld(),point[0],point[1],point[2]));
-            check(at != null && Math.abs(at.getY()-point[3]) < .001,
-                    "Measured slab/stair/landing height at " + Arrays.toString(point) + ": " + at);
-        }
-        var guidance = InteractiveTutorial.class.getDeclaredMethod("shopGuidance",session().getClass());
-        guidance.setAccessible(true);
-        put(player,route.get(1));actors.drain(player);actors.otherPackets(player);
-        guidance.invoke(mando.tutorial(),session());
-        later(12, () -> {
-        var stairs = particlePositions(player).stream().filter(at -> at.getX() < -19 && at.getX() > -22
-                && Math.abs(at.getZ()+8.5)<.01).toList();
-        check(stairs.size() >= 4 && stairs.stream().anyMatch(at -> at.getY() < 94)
-                && stairs.stream().anyMatch(at -> at.getY() > 94.7), "Actual particle packets climb the stair treads: " + stairs);
-        // Jump ahead without visiting earlier waypoints: the trail must still lead through the doorway.
-        put(player,new Location(player.getWorld(),-32.5,96.1,-14.5));
-        actors.drain(player);actors.otherPackets(player);guidance.invoke(mando.tutorial(),session());
-        later(12, () -> {
-        var doorwayParticles = particlePositions(player);
-        check(doorwayParticles.stream().anyMatch(at -> at.getX() < -33 && at.getX() > -36
-                && Math.abs(at.getZ()+14.5)<.01), "Cutting corners cannot leave the trail stuck behind the stairs: " + doorwayParticles);
-        var buyers = player.getWorld().getLivingEntities().stream().filter(mando.jawas()::gray).toList();
-        check(buyers.size() >= 7, "All seven public gray Jawas are loaded");
-        for (var gray : buyers) {
-            put(player, gray.getLocation().clone().add(0,0,2));mando.tutorial().jawa(player,gray);
-            check(player.getOpenInventory().getTopInventory().getHolder() instanceof net.mandomc.gameplay.jawa.JawaSellInventory.Tray,
-                    "Public gray Jawa opens tutorial salvage at " + gray.getLocation().toVector());
-            player.closeInventory();
-        }
-        // Inside the building, and beyond the old early return, the endpoint arrow must still render privately.
-        put(player,route.getLast().clone().add(2,0,0));put(observer,player.getLocation().clone().add(0,0,2));
-        actors.drain(player);actors.drain(observer);actors.otherPackets(player);actors.otherPackets(observer);later(12,()->{
-            actors.drain(player);actors.drain(observer);var own=actors.otherPackets(player);var others=actors.otherPackets(observer);
-            check(own!=null&&own.stream().anyMatch(x->x.contains("LevelParticles")),"Player receives endpoint arrow inside the shop");
-            check(others==null||others.stream().noneMatch(x->x.contains("LevelParticles")),"Observer receives no tutorial particles");sell();
-        });
-        });
-        });
-    }
-    private Location surface(Location anchor) throws Exception {
-        var method = InteractiveTutorial.class.getDeclaredMethod("shopSurface",Location.class);
-        method.setAccessible(true);return (Location)method.invoke(mando.tutorial(),anchor);
-    }
-    private List<org.bukkit.util.Vector> particlePositions(Player target) throws Exception {
-        Object channel = ((Map<?,?>)field(actors,"channels")).get(target.getUniqueId());
-        channel.getClass().getMethod("runPendingTasks").invoke(channel);
-        var read = channel.getClass().getMethod("readOutbound");
-        var points = new ArrayList<org.bukkit.util.Vector>();
-        Object packet;
-        while ((packet = read.invoke(channel)) != null) {
-            var type = packet.getClass();
-            if (type.getSimpleName().equals("ClientboundLevelParticlesPacket")) points.add(new org.bukkit.util.Vector(
-                    ((Number)type.getMethod("getX").invoke(packet)).doubleValue(),
-                    ((Number)type.getMethod("getY").invoke(packet)).doubleValue(),
-                    ((Number)type.getMethod("getZ").invoke(packet)).doubleValue()));
-        }
-        return points;
+        put(player,brown.getLocation().clone().add(-2,0,0));mando.tutorial().jawa(player,brown);click(13);later(5,this::sell);});
     }
     private void sell() throws Exception {
-        var gray=player.getWorld().getLivingEntities().stream().filter(e->mando.jawas().gray(e)&&e.getLocation().getX()<-37).findFirst().orElseThrow();
+        var gray=player.getWorld().getLivingEntities().stream().filter(e->mando.jawas().gray(e)).findFirst().orElseThrow();
         put(player,gray.getLocation().clone().add(0,0,2));mando.tutorial().jawa(player,gray);
         check(player.getOpenInventory().getTopInventory().getHolder() instanceof net.mandomc.gameplay.jawa.JawaSellInventory.Tray,"Actual gray Jawa sell tray");
         check(!player.getPersistentDataContainer().has(NamespacedKey.fromString("mandomc:jawa_sell_custody_v1")),"Practice tray cannot enter durable real custody");
         int stringSlot=-1;for(int i=0;i<36;i++)if(player.getInventory().getItem(i)!=null && player.getInventory().getItem(i).getType()==Material.STRING){stringSlot=i;break;}
-        check(stringSlot>=0,"Practice salvage is available");click(stringSlot<9?63+stringSlot:36+stringSlot-9);click(0);click(31);later(8,()->{stage("HUB");if(shopsOnly) { command("/tutorial end");pass(); } else replay();});
+        check(stringSlot>=0,"Practice salvage is available");click(stringSlot<9?63+stringSlot:36+stringSlot-9);click(0);click(31);later(8,()->{check(!TutorialInventory.active(player),"Sale finishes Shops");if(shopsOnly) pass(); else startPilot();});
     }
-    private void replay() throws Exception {
-        check(player.getPersistentDataContainer().getOrDefault(NamespacedKey.fromString("mandomc:tutorial_sections_v2"),PersistentDataType.INTEGER,0)==15,"Four section completions persisted");
-        long before=mando.credits().ledger().balance(player.getUniqueId());choose("clans");command("/tutorial");stage("HUB");
-        check(mando.credits().ledger().balance(player.getUniqueId())==before,"Leaving replay pays nothing");
-        choose("vehicles");stage("PLACE");check(player.getInventory().containsAtLeast(mando.items().create("xwing"),1),"Vehicle lesson retains X-wing");
-        flight();
+    private void startPilot() {
+        choose("vehicles", () -> {
+            stage("FUEL");
+            click(11); stage("FUEL");
+            player.closeInventory(); command("/vehicle menu"); click(13);
+            later(5, this::flight);
+        });
     }
     private void afterFlight() throws Exception {
-        stage("HUB");
-        check(player.getPersistentDataContainer().getOrDefault(NamespacedKey.fromString("mandomc:tutorial_sections_v2"),PersistentDataType.INTEGER,0)==31,"All five section receipts");
-        command("/tutorial");stage("HUB");command("/tutorial end");
-        check(!TutorialInventory.active(player),"Exit restores escrow");
-        check(Arrays.equals(original,player.getInventory().getContents()),"Original inventory restored exactly");
-        later(15,()->{
-            check(mando.credits().ledger().balance(player.getUniqueId())==balance+250000,"Exactly five $500 rewards, no shop money");
-            packs(player);mando.tutorial().request(player);later(30,()->{stage("HUB");choose("shops");
-                var brown=player.getWorld().getLivingEntities().stream().filter(e->mobs.type(e).equals("JawaBrown")).findFirst().orElseThrow();
-                put(player,brown.getLocation().clone().add(-2,0,0));mando.tutorial().jawa(player,brown);click(13);later(4,()->{
-                    stage("SELL");prepareRestart();command("/tutorial end");check(Arrays.equals(original,player.getInventory().getContents()),"Exit on public Batuu restores original inventory");beskar();
-                });
-            });
+        stage("WARP");
+        var map = player.getOpenInventory().getTopInventory();
+        check(map.getSize() == 54, "Planetary chart follows landing in the same lesson");
+        click(0); stage("WARP");
+        int destination = java.util.stream.IntStream.range(0, map.getSize()).filter(mando.warps()::isDestinationSlot).findFirst().orElseThrow();
+        click(destination);
+        later(15, () -> {
+            check(!TutorialInventory.active(player),"Choosing a planet completes flight school");
+            check(Arrays.equals(original,player.getInventory().getContents()),"Original inventory restored exactly");
+            int done = player.getPersistentDataContainer().getOrDefault(NamespacedKey.fromString("mandomc:tutorial_sections_v2"),PersistentDataType.INTEGER,0);
+            check(done == 63, "All six lessons complete");
+            check(mando.credits().ledger().balance(player.getUniqueId())==balance+300000,"Exactly six $500 rewards");
+            if (Files.exists(getDataFolder().toPath().resolve("cantina-only"))) { pass(); return; }
+            choose("shops", () -> {prepareRestart();command("/tutorial leave");beskar();});
         });
     }
     private void flight() throws Exception {
@@ -430,8 +437,8 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
             check((migrated[1]==null||migrated[1].isEmpty())&&migrated[2].getType()==Material.DIAMOND&&migrated[2].getAmount()==3,"Offline migration preserves other slots");
         }
         later(120,()->{
-            check(mando.credits().ledger().balance(player.getUniqueId())==Long.parseLong(properties.getProperty("balance")),"Restart cannot duplicate five section rewards");
-            check(player.getPersistentDataContainer().getOrDefault(NamespacedKey.fromString("mandomc:tutorial_sections_paid_v2"),PersistentDataType.INTEGER,0)==31,"All lost callbacks reconcile");
+            check(mando.credits().ledger().balance(player.getUniqueId())==Long.parseLong(properties.getProperty("balance")),"Restart cannot duplicate section rewards");
+            check(player.getPersistentDataContainer().getOrDefault(NamespacedKey.fromString("mandomc:tutorial_sections_paid_v2"),PersistentDataType.INTEGER,0)==63,"All lost callbacks reconcile");
             Files.writeString(folder.resolve("RESTART-PASSED.txt"),checks+" actual JVM recovery checks passed\n");pass();
         });
     }

@@ -1,5 +1,5 @@
 # Feature: Interactive tutorial
-Status: playable on local development; client appearance/control verification pending
+Historical implementation. The current entry points, lessons and rewards are documented under [Cantina tutorials](tutorial-hub-metals.md).
 Branch: bilal/interactive-tutorial
 
 ## Player experience

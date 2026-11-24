@@ -1,5 +1,11 @@
 # Resume here
 
+## Cantina tutorial entrances (2026-11-24)
+
+Players can enter six private lessons from cantina instructors, their floating signs or `/tutorial <type>`. The Rebel Pilot teaches fuel, X-wing controls and planetary travel in one session. Din teaches sabers and the Gamorrean group teaches blasters. Each section has a once-only reward. `/tutorial leave` and normal completion restore the player's original location and inventory.
+
+A disposable Paper walkthrough checked all twelve instructor bodies, six sign hitboxes, loading cancellation, inventory restoration and the pilot's route through its final destination choice. Minecraft client captures show the transparent, shadowed lettering, the three floating models, and a single flight-school sign above the pilot. Next, play the six stations on local dev before revising the lesson content.
+
 ## Din’s beskar finish (2026-11-24)
 
 Din’s helmet, chest, shoulder, wrist and thigh plates use a brighter silver finish. The NPC uses a separate native-resolution texture for its six armored bones. The original atlas still supplies the player’s blaster grips. A paired vanilla-client capture from the same spot at Tatooine spawn verified the finish. Pixel comparison identified 863 lightened texels on the 128×128 atlas, with identical transparency and color-channel differences. All 109 tooling tests passed. Local dev served the tested pack `f77f4a3cd002`, confirmed Din at Tatooine spawn and reopened Beskar Breakout. Next, judge the brightness at spawn during play.

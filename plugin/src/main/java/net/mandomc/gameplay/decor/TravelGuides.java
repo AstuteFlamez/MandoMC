@@ -66,9 +66,9 @@ public final class TravelGuides implements Listener, AutoCloseable {
                     || !Float.isFinite(at.getYaw()) || !Float.isFinite(at.getPitch()) || Math.abs(at.getPitch()) > 90
                     || !world.getWorldBorder().isInside(at) || at.getY() < world.getMinHeight() || at.getY() + 3 >= world.getMaxHeight())
                 throw new IllegalArgumentException("Invalid guide location " + id);
-            for (String key : List.of("title", "texture", "signature"))
+            for (String key : List.of("texture", "signature"))
                 if (c.getString(key, "").isBlank()) throw new IllegalArgumentException("Missing guide " + id + "." + key);
-            guides.add(new Guide(id, at, c.getString("title"), c.getString("texture"), c.getString("signature")));
+            guides.add(new Guide(id, at, id.equals("rebel_pilot") ? null : c.getString("title"), c.getString("texture"), c.getString("signature")));
         }
         try {
             for (Guide guide : guides) {
@@ -87,7 +87,7 @@ public final class TravelGuides implements Listener, AutoCloseable {
         Map<String, Mannequin> result = new LinkedHashMap<>(); live.forEach((id, v) -> result.put(id, v.body)); return Map.copyOf(result);
     }
     public Map<String, TextDisplay> titles() {
-        Map<String, TextDisplay> result = new LinkedHashMap<>(); live.forEach((id, v) -> result.put(id, v.title)); return Map.copyOf(result);
+        Map<String, TextDisplay> result = new LinkedHashMap<>(); live.forEach((id, v) -> { if (v.title != null) result.put(id, v.title); }); return Map.copyOf(result);
     }
     private void mark(Entity entity, String id) { entity.getPersistentDataContainer().set(MARKER, PersistentDataType.STRING, id); }
     private void spawn(Guide guide) {
@@ -101,7 +101,7 @@ public final class TravelGuides implements Listener, AutoCloseable {
             e.setCanPickupItems(false); e.setCustomNameVisible(false); mark(e, guide.id);
         }));
         try {
-            TextDisplay title = guide.at.getWorld().spawn(guide.at.clone().add(0, 2.25, 0), TextDisplay.class, e -> {
+            TextDisplay title = guide.title == null ? null : guide.at.getWorld().spawn(guide.at.clone().add(0, 2.25, 0), TextDisplay.class, e -> {
                 mark(e, guide.id + "_title"); e.text(Component.text(guide.title, NamedTextColor.YELLOW));
                 e.setBackgroundColor(Color.fromARGB(0, 0, 0, 0)); e.setDefaultBackground(false);
                 e.setBillboard(Display.Billboard.CENTER); e.setShadowed(true); e.setPersistent(false);
@@ -114,8 +114,8 @@ public final class TravelGuides implements Listener, AutoCloseable {
         if (closed) return;
         for (Guide guide : guides) {
             Live value = live.get(guide.id);
-            if (value == null || !value.body.isValid() || !value.title.isValid()) {
-                if (value != null) { value.body.remove(); value.title.remove(); }
+            if (value == null || !value.body.isValid() || value.title != null && !value.title.isValid()) {
+                if (value != null) { value.body.remove(); if (value.title != null) value.title.remove(); }
                 spawn(guide); continue;
             }
             Mannequin body = value.body;
@@ -136,7 +136,7 @@ public final class TravelGuides implements Listener, AutoCloseable {
     }
     private boolean owned(Entity entity) { return entity.getPersistentDataContainer().has(MARKER, PersistentDataType.STRING); }
     private void removeStale(Entity entity) {
-        if (owned(entity) && live.values().stream().noneMatch(v -> v.body.getUniqueId().equals(entity.getUniqueId()) || v.title.getUniqueId().equals(entity.getUniqueId()))) entity.remove();
+        if (owned(entity) && live.values().stream().noneMatch(v -> v.body.getUniqueId().equals(entity.getUniqueId()) || v.title != null && v.title.getUniqueId().equals(entity.getUniqueId()))) entity.remove();
     }
     @EventHandler public void chunk(ChunkLoadEvent event) { for (Entity entity : event.getChunk().getEntities()) removeStale(entity); }
     @EventHandler(priority = EventPriority.HIGHEST) public void click(PlayerInteractEntityEvent event) {
@@ -153,6 +153,7 @@ public final class TravelGuides implements Listener, AutoCloseable {
         if (now - clicked.getOrDefault(click, now - delay) < delay) return;
         clicked.put(click, now);
         if (guide.guide.id.equals("rebel_pilot")) {
+            if (plugin.tutorial() != null && plugin.tutorial().entrances().useNpc(player, guide.guide.id)) return;
             player.sendMessage("Board a starship and open Vehicle Controls → Hyperspace to travel.");
         } else cassian(player);
     }
@@ -199,7 +200,7 @@ public final class TravelGuides implements Listener, AutoCloseable {
     @EventHandler(priority = EventPriority.HIGHEST) public void combust(EntityCombustEvent e) { if (owned(e.getEntity())) e.setCancelled(true); }
     @EventHandler public void target(EntityTargetEvent e) { if (owned(e.getEntity()) || e.getTarget() != null && owned(e.getTarget())) e.setCancelled(true); }
     private void removeAll() {
-        live.values().forEach(v -> { v.body.remove(); v.title.remove(); }); live.clear();
+        live.values().forEach(v -> { v.body.remove(); if (v.title != null) v.title.remove(); }); live.clear();
         chunks.forEach(c -> c.removePluginChunkTicket(plugin)); chunks.clear();
     }
     @Override public void close() { closed = true; task.cancel(); HandlerList.unregisterAll(this); removeAll(); clicked.clear(); lastHint.clear(); }

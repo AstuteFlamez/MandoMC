@@ -152,7 +152,7 @@ public final class CreditLedger {
         return true;
     }
     public synchronized boolean rewardTutorialSection(UUID owner, String section, long cents) throws Exception {
-        if (!Set.of("SURVIVAL", "CLANS", "COMBAT", "SHOPS", "VEHICLES").contains(section)) throw new IllegalArgumentException("section");
+        if (!Set.of("SURVIVAL", "CLANS", "COMBAT", "SHOPS", "VEHICLES", "SABER").contains(section)) throw new IllegalArgumentException("section");
         validate(cents);
         String receipt = owner + ":" + section;
         if (tutorialSections.contains(receipt)) return false;

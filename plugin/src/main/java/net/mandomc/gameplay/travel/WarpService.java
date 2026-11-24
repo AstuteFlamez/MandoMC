@@ -48,6 +48,8 @@ public final class WarpService {
     }
     public static List<String> ids() { return List.of("tatooine","mandalore"); }
 
+    public boolean isDestinationSlot(int slot) { return slots.containsKey(slot); }
+
     /** Internal recovery destination for existing activities. Public travel is owned by ships. */
     public Location destination(String id) {
         if (id.equals("spawn")) return arrivals.spawn();
