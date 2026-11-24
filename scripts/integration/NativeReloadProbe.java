@@ -13,7 +13,14 @@ import org.bukkit.inventory.*;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemCooldowns;
@@ -46,24 +53,64 @@ public final class NativeReloadProbe extends JavaPlugin implements Listener {
  private void begin()throws Exception{
   indicator=Bukkit.getServicesManager().load(ReloadIndicator.class);check(indicator!=null,"exact latest candidate enabled native observer");
   var world=Bukkit.getWorld(NamespacedKey.minecraft("tatooine_review"));Location location=null;
-  var protection=new net.mandomc.integrations.regions.SaberProtection();
+  var territory=net.mandomc.integrations.regions.NativeTerritoryAccess.current();
   for(int x=-224;x<=224&&location==null;x+=16)for(int z=-224;z<=224;z+=16){
-   var point=new Location(world,x+.5,180,z+.5);if(protection.allowed(point)){location=point;break;}
+   var point=new Location(world,x+.5,180,z+.5);if(territory.edits(point)){location=point;break;}
   }
   check(location!=null,"native weapon fixture is outside protection");location.getChunk().addPluginChunkTicket(this);
   actor=nativePlayer(location);actor.setGameMode(GameMode.SURVIVAL);
   actor.setGravity(false);actor.setInvulnerable(true);actor.addAttachment(this,"weaponmechanics.use.*",true);
   var config=WeaponMechanics.getInstance().getWeaponConfigurations();
-  for(String name:List.of("E11","A280","TwilekA280","SE14C","QuarrenSE14C","RelbyV10","CyclerRifle","EE3","Jawa_Ionization_Blaster"))
+  for(String name:List.of("E11","A280","TwilekA280","SE14C","QuarrenSE14C","RelbyV10","CyclerRifle","EE3","Jawa_Ionization_Blaster","AmbanRifle","IB94","Westar35","Galaar15"))
    if(config.getInt(name+".Reload.Magazine_Size")>0)weapons.add(name);
-  check(weapons.size()==9,"all nine current real reloadable weapon variants found");if(System.getenv("MANDOMC_NATIVE_LIFECYCLE_ONLY")!=null)existing();else next();
+  check(weapons.size()==13,"all player blasters and both guard variants found");
+  groundUse();
+  if(System.getenv("MANDOMC_NATIVE_LIFECYCLE_ONLY")!=null)existing();else next();
  }
+
+ private void groundUse() {
+     var ground = actor.getLocation().getBlock().getRelative(BlockFace.DOWN);
+     var above = ground.getRelative(BlockFace.UP);
+     var originalGround = ground.getBlockData();
+     var originalAbove = above.getBlockData();
+     var inventory = actor.getInventory();
+     try {
+         above.setType(Material.AIR, false);
+         for (String title : weapons) {
+             for (var hand : InteractionHand.values()) {
+                 inventory.clear();
+                 var weapon = WeaponMechanicsAPI.generateWeapon(title);
+                 if (hand == InteractionHand.MAIN_HAND) inventory.setItemInMainHand(weapon);
+                 else inventory.setItemInOffHand(weapon);
+                 ground.setType(Material.GRASS_BLOCK, false);
+                 useOn(ground, hand);
+                 check(ground.getType() == Material.GRASS_BLOCK, title + " preserves grass in " + hand);
+             }
+         }
+         inventory.setItemInMainHand(new ItemStack(Material.DIAMOND_HOE));
+         useOn(ground, InteractionHand.MAIN_HAND);
+         check(ground.getType() == Material.FARMLAND, "ordinary hoe tills with an offhand blaster");
+     } finally {
+         ground.setBlockData(originalGround, false);
+         above.setBlockData(originalAbove, false);
+         cancel();
+         inventory.clear();
+     }
+ }
+
+ private void useOn(Block ground, InteractionHand hand) {
+     var player = ((CraftPlayer) actor).getHandle();
+     var pos = new BlockPos(ground.getX(), ground.getY(), ground.getZ());
+     var hit = new BlockHitResult(Vec3.atBottomCenterOf(pos.above()), Direction.UP, pos, false);
+     player.gameMode.useItemOn(player, player.level(), player.getItemInHand(hand), hand, hit);
+ }
+
  private void load(String name,boolean off,int ammo){
   icons.clear();cooldowns.clear();actor.getInventory().setHeldItemSlot(0);actor.getInventory().clear();
   var weapon=WeaponMechanicsAPI.generateWeapon(name);CustomTag.AMMO_LEFT.setInteger(weapon,ammo);
   if(off)actor.getInventory().setItemInOffHand(weapon);else actor.getInventory().setItemInMainHand(weapon);
   actor.getInventory().setItem(8,weapon.clone());
-  int slot=1;for(String id:List.of("Standard_Plasma_Cells","Ionized_Energy_Cells")){
+  int slot=1;for(String id:List.of("Standard_Plasma_Cells","Ionized_Energy_Cells","Precision_Power_Cells")){
    var cells=WeaponMechanicsAPI.generateAmmo(id,false);cells.setAmount(64);actor.getInventory().setItem(slot++,cells);
   }
   actor.setCooldown(Material.SHIELD,200);
@@ -159,8 +206,8 @@ public final class NativeReloadProbe extends JavaPlugin implements Listener {
    later(3,()->{
     Identifier old=ownGroup(0);check(old.toString().startsWith("mandomc:reload/"),"partial reload gets native sweep");
     var wrapper=WeaponMechanics.getInstance().getEntityWrapper(actor);
-    WeaponMechanics.getInstance().getWeaponHandler().getShootHandler().shootWithoutTrigger(wrapper,"E11",actor.getInventory().getItemInMainHand(),EquipmentSlot.HAND,TriggerType.RIGHT_CLICK,false);
-    check(!wrapper.getMainHandData().isReloading()&&indicator.activeReloads()==0,"actual right-click/shoot path still cancels partial reload while native sweep is visible");
+    WeaponMechanics.getInstance().getWeaponHandler().getShootHandler().shootWithoutTrigger(wrapper,"E11",actor.getInventory().getItemInMainHand(),EquipmentSlot.HAND,TriggerType.LEFT_CLICK,false);
+    check(!wrapper.getMainHandData().isReloading()&&indicator.activeReloads()==0,"shooting cancels a partial reload and its native sweep");
     check(!ownGroup(0).equals(old),"shoot cancellation restores icon immediately");cancel();
     load("E11",true,0);check(WeaponMechanicsAPI.tryReload(actor),"actual offhand reload starts");
     later(4,()->{
