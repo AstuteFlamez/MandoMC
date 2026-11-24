@@ -1,6 +1,9 @@
 # Guard-only damage profile. Player gun and dropped weapon retain their original vendor ID.
 QuarrenSE14C:
   Info:
+    Dual_Wield:
+      Whitelist: false
+      Weapons: []
     Weapon_Item:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 21
@@ -43,14 +46,13 @@ QuarrenSE14C:
   Projectile: "redlaser"
   Shoot:
     Trigger:
-      Main_Hand: "RIGHT_CLICK"
-      Off_Hand: "RIGHT_CLICK"
+      Main_Hand: "LEFT_CLICK"
+      Off_Hand: "LEFT_CLICK"
       Circumstance:
         Swimming: "DENY"
         Sprinting: "DENY"
-        Dual_Wielding: "DENY"
     Projectile_Speed: 80
-    Fully_Automatic_Shots_Per_Second: 11
+    Delay_Between_Shots: 2
     Spread:
       Base_Spread: 4.9
       Modify_Spread_When:
@@ -89,8 +91,8 @@ QuarrenSE14C:
     Armor_Damage: 1
   Scope:
     Trigger:
-      Main_Hand: "LEFT_CLICK"
-      Off_Hand: "LEFT_CLICK"
+      Main_Hand: "RIGHT_CLICK"
+      Off_Hand: "RIGHT_CLICK"
     Zoom_Amount: 1.3
     Shoot_Delay_After_Scope: 9
     Mechanics:

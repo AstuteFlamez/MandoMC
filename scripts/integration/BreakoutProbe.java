@@ -25,6 +25,9 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
     private Player bossTarget;
     private boolean pulled, struck, blasterHit;
     private int checks;
+    private final List<String> playerShots = new ArrayList<>();
+    private boolean testingRange;
+    private double pulledAt, birdSpacing;
 
     public void onEnable() {
         if (Bukkit.getPort() != 25588) throw new IllegalStateException("Disposable rehearsal port required");
@@ -60,6 +63,9 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
             check(animations.size() == rig.getValue(), "animation count " + rig.getKey());
             for (var clip : animations.values()) check(clip.isOverride(), rig.getKey() + " override " + clip.getName());
         }
+        var din = ModelEngineAPI.getBlueprint("din_djarin");
+        check(!din.getFlatMap().containsKey("grappling_hook") && din.getFlatMap().containsKey("grapple_socket"),
+                "Din wrist socket and absent prop: " + din.getFlatMap().keySet());
         checkRarities();
         check(mando.events().start("beskar"), "normal event entry point");
         later(45, this::inspect);
@@ -93,14 +99,130 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
             if (type.equals("DinDjarin")) bossTarget = miner;
         }
         checkCells(bossTarget);
+        checkClicks(bossTarget);
+        // Sample the packet positions actually sent to a miner, grouped by server tick.
+        var packets = Class.forName("net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket");
+        var count = packets.getMethod("getCount");
+        var particle = packets.getMethod("getParticle");
+        var x = packets.getMethod("getX");var y = packets.getMethod("getY");var z = packets.getMethod("getZ");
+        var spark = Class.forName("net.minecraft.core.particles.ParticleTypes").getField("ELECTRIC_SPARK").get(null);
+        var trails = Bukkit.getScheduler().runTaskTimer(this, () -> {
+            var points = new ArrayList<org.bukkit.util.Vector>();
+            for (Object packet : actors.drainPackets(bossTarget)) {
+                if (!packets.isInstance(packet)) continue;
+                try {
+                    if (!Integer.valueOf(2).equals(count.invoke(packet)) || particle.invoke(packet)!=spark) continue;
+                    points.add(new org.bukkit.util.Vector((double)x.invoke(packet),(double)y.invoke(packet),(double)z.invoke(packet)));
+                } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+            }
+            if (points.size()==3) {
+                double closest = Math.min(points.get(0).distance(points.get(1)), Math.min(
+                        points.get(1).distance(points.get(2)),points.get(2).distance(points.get(0))));
+                birdSpacing=Math.max(birdSpacing,closest);
+            }
+        },1,1);
         later(340, () -> {
+            trails.cancel();
+            check(birdSpacing>0.4, "three separately visible bird trails, minimum pair spacing "+birdSpacing);
             getLogger().info("Observed shots " + shots + ", bird=" + struck + ", hook=" + pulled + ", bolt hit=" + blasterHit);
             for (String id : List.of("Westar35","Galaar15","IB94","AmbanRifle"))
                 check(shots.containsKey(id), "live weapon projectile " + id + " " + shots);
             check(struck, "homing bird damages a survival player");
             check(pulled, "hook impact pulls a survival player");
             check(blasterHit, "enemy blaster damages a survival player");
-            verifyPursuit();
+            checkHookRange();
+        });
+    }
+    private void checkClicks(Player player) {
+        // Native probe players bypass the join handler that grants members weapon access.
+        player.addAttachment(this, "weaponmechanics.use.*", true);
+        var wm = me.deecaad.weaponmechanics.WeaponMechanics.getInstance();
+        var tag = me.deecaad.weaponmechanics.utils.CustomTag.AMMO_LEFT;
+        for (String id : List.of("Westar35","Galaar15","IB94","AmbanRifle","E11","A280","CyclerRifle","RelbyV10",
+                "SE14C","EE3","Jawa_Ionization_Blaster","TwilekA280","QuarrenSE14C")) {
+            var config = wm.getWeaponConfigurations();
+            var type = me.deecaad.weaponmechanics.weapon.trigger.Trigger.class;
+            var shoot = config.getObject(id+".Shoot.Trigger",type);
+            var scope = config.getObject(id+".Scope.Trigger",type);
+            check(shoot!=null && shoot.getMainhand().name().equals("LEFT_CLICK") && shoot.getOffhand()==shoot.getMainhand(),
+                    "both fire inputs " + id);
+            check(scope!=null && scope.getMainhand().name().equals("RIGHT_CLICK") && scope.getOffhand()==scope.getMainhand(),
+                    "both ADS inputs " + id);
+            check(!wm.getWeaponHandler().getInfoHandler().denyDualWielding(shoot.getMainhand(),player,id,"Westar35"),
+                    "vendor permits dual wield " + id);
+        }
+        var main = mando.items().create("galaar15");
+        var off = mando.items().create("westar35");
+        tag.setInteger(main, 8);
+        tag.setInteger(off, 8);
+        player.getInventory().setItemInMainHand(main);
+        player.getInventory().setItemInOffHand(off);
+        var legacy = mando.items().create("ee3");
+        var mode = me.deecaad.weaponmechanics.utils.CustomTag.SELECTIVE_FIRE;
+        mode.setInteger(legacy, 2);
+        check(net.mandomc.gameplay.items.ItemPresentationRefresh.refresh(mando.items(),legacy)
+                && mode.getInteger(legacy)==1, "retired EE-3 automatic mode moves to burst");
+        later(35, () -> {
+            click(player, org.bukkit.event.block.Action.LEFT_CLICK_AIR);
+            check(playerShots.containsAll(List.of("Galaar15:HAND","Westar35:OFF_HAND")), "dual gun click fires both hands " + playerShots);
+            check(tag.getInteger(player.getInventory().getItemInMainHand())==7 && tag.getInteger(player.getInventory().getItemInOffHand())==7,
+                    "each hand spent one round on left click");
+            var wrapper = wm.getPlayerWrapper(player);
+            check(!wrapper.isZooming(), "shooting does not zoom");
+            click(player, org.bukkit.event.block.Action.RIGHT_CLICK_AIR);
+            check(wrapper.isZooming(), "right click enters ADS with two guns");
+            check(tag.getInteger(player.getInventory().getItemInMainHand())==7 && tag.getInteger(player.getInventory().getItemInOffHand())==7,
+                    "right click spent no ammo");
+            wrapper.getMainHandData().getZoomData().ifZoomingForceZoomOut();
+            wrapper.getOffHandData().getZoomData().ifZoomingForceZoomOut();
+            var tap = mando.items().create("e11");
+            var burst = mando.items().create("a280");
+            tag.setInteger(tap,8);tag.setInteger(burst,8);
+            player.getInventory().setItemInMainHand(tap);
+            player.getInventory().setItemInOffHand(burst);
+            later(35,()->{
+                click(player, org.bukkit.event.block.Action.LEFT_CLICK_AIR);
+                later(12,()->{
+                    check(Collections.frequency(playerShots,"E11:HAND")==1 && Collections.frequency(playerShots,"A280:OFF_HAND")==3,
+                            "tap and three-shot burst on a mixed pair: "+playerShots);
+                    check(tag.getInteger(player.getInventory().getItemInMainHand())==7 && tag.getInteger(player.getInventory().getItemInOffHand())==5,
+                            "tap and burst keep separate magazines");
+                });
+            });
+        });
+    }
+    private static void click(Player player, org.bukkit.event.block.Action action) {
+        var event = new org.bukkit.event.player.PlayerInteractEvent(player,action,player.getInventory().getItemInMainHand(),
+                null, org.bukkit.block.BlockFace.SELF, org.bukkit.inventory.EquipmentSlot.HAND);
+        Bukkit.getPluginManager().callEvent(event);
+    }
+    private void checkHookRange() {
+        var boss = enemies.get("DinDjarin");
+        var home = boss.getLocation();
+        var mine = bossTarget.getLocation();
+        miners.stream().filter(p -> p!=bossTarget).forEach(p->p.setGameMode(GameMode.SPECTATOR));
+        Location lane = home.clone(); lane.setY(180);
+        boss.setGravity(false);
+        boss.teleport(lane);
+        bossTarget.teleport(lane.clone().add(32,0,0));
+        bossTarget.setVelocity(new org.bukkit.util.Vector());
+        var wall = new ArrayList<org.bukkit.block.BlockState>();
+        for (int dy=0;dy<4;dy++) for (int dz=-1;dz<=1;dz++) {
+            var block = lane.clone().add(16,dy,dz).getBlock();
+            wall.add(block.getState());
+            block.setType(Material.STONE,false);
+        }
+        testingRange=true;
+        later(105,()->{
+            check(pulledAt==0, "a stone wall prevents the distant grapple");
+            wall.forEach(b->b.update(true,false));
+            later(150,()->{
+                check(pulledAt>=30 && pulledAt<=36,"particle grapple pulled from " + pulledAt + " blocks");
+                getLogger().info("Measured grapple pull at "+pulledAt+" blocks and three simultaneous bird trails spaced at least "+birdSpacing+" blocks apart.");
+                testingRange=false;
+                boss.teleport(home);boss.setGravity(true);bossTarget.teleport(mine);
+                verifyPursuit();
+            });
         });
     }
     private void checkRarities() {
@@ -185,6 +307,7 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
         throw new IllegalStateException("No clear lane at " + mob.getLocation());
     }
     @EventHandler public void shot(WeaponShootEvent e) {
+        if (miners.contains(e.getShooter())) playerShots.add(e.getWeaponTitle()+":"+e.getHand());
         if (e.getShooter().getScoreboardTags().contains("mandomc_beskar_defender"))
             shots.merge(e.getWeaponTitle(), 1, Integer::sum);
     }
@@ -199,7 +322,10 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
     @EventHandler public void pull(PlayerVelocityEvent e) {
         if (e.getPlayer() == bossTarget && e.getVelocity().lengthSquared() > 0.7) {
             var towardBoss = enemies.get("DinDjarin").getLocation().subtract(bossTarget.getLocation()).toVector();
-            if (e.getVelocity().dot(towardBoss) > 0) pulled = true;
+            if (e.getVelocity().dot(towardBoss) > 0) {
+                pulled = true;
+                if (testingRange) pulledAt=towardBoss.length();
+            }
         }
     }
 }

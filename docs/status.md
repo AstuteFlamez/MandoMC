@@ -1,5 +1,13 @@
 # Resume here
 
+## Beskar grips, shared blaster inputs and Din’s gauntlet (2026-11-24)
+
+The four event guns sit in the palm with a 14° forward cant on pistols and 16° on long guns. A vanilla client captured 32 dual-wield views, including moving sprints and both F5 cameras. Din fires a particle grapple from an empty socket on his animated left wrist. Its reach is 36 blocks. Three whistling birds spiral apart and converge on visible targets.
+
+All MandoMC blasters use left-click to fire and right-click to aim. The A280 fires three-round bursts, the EE-3 supports burst and single fire, and other blasters fire once per click. A Paper rehearsal exercised both hands firing together, independent magazines, migration of an older EE-3, a mixed burst and tap-fire pair, a 32-block grapple, solid cover, and encounter cleanup.
+
+Next, try the grapple while crossing a cave opening and check the third-person cant during a running turn.
+
 ## Beskar Breakout weapons and pursuit (2026-11-24)
 
 The WESTAR-35 and GALAAR-15 are Rare, the IB-94 is Epic and the Amban is Legendary. The items use their defenders’ gun geometry. A vanilla 26.1.2 client checked all four inventory icons and captured 24 first-person poses across both hands, including aimed and sprinting states. Each grip meets a first-person Mandalorian gauntlet. A Paper rehearsal passed 97 checks, including all 20 animation overrides, existing gun badges, pursuit beyond the old recall distance and encounter cleanup.

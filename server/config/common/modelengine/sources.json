@@ -83,7 +83,7 @@
       "source": "din_djarin.bbmodel",
       "sha256": "9e268b8c1227e1c26c9ed43f038efaaba6e8dac116afbced096779dc82c9353e",
       "destination": "server/config/common/modelengine/blueprints/din_djarin.bbmodel",
-      "changes": "Embed the supplied matching PNG and remove the local texture path. Attack animations return to locomotion. Enable Override on every animation."
+      "changes": "Embed the supplied matching PNG and remove the local texture path. Attack animations return to locomotion. Enable Override on every animation. Replace the baked hook with an empty wrist socket for the particle tether. Keep the arm windup and recoil."
     },
     {
       "source": "mandalorian_j.bbmodel",

@@ -11,13 +11,29 @@ public final class WeaponMechanicsItems {
     private Method ammo;
 
     private static final org.bukkit.NamespacedKey TITLE = new org.bukkit.NamespacedKey("weaponmechanics", "weapon-title");
+    private static final org.bukkit.NamespacedKey FIRE_MODE = new org.bukkit.NamespacedKey("weaponmechanics", "selective-fire");
     private static final java.util.Map<String, String> BREAKOUT_GUNS = java.util.Map.of(
             "Westar35", "westar35", "Galaar15", "galaar15", "IB94", "ib94", "AmbanRifle", "amban");
 
-    /** Update the first draft's uncommon badge in place so ammunition and weapon attachments survive. */
-    public static boolean refreshBreakoutRarity(net.mandomc.gameplay.items.ItemCatalog items, ItemStack stack) {
+    /** Refresh changed vendor presentation and retired fire modes without regenerating loaded weapons. */
+    public static boolean refreshPresentation(net.mandomc.gameplay.items.ItemCatalog items, ItemStack stack) {
         if (stack == null || stack.getType() != org.bukkit.Material.DIAMOND_HOE) return false;
         var title = stack.getPersistentDataContainer().get(TITLE, org.bukkit.persistence.PersistentDataType.STRING);
+        if ("EE3".equals(title)) {
+            var mode = stack.getPersistentDataContainer().get(FIRE_MODE, org.bukkit.persistence.PersistentDataType.INTEGER);
+            if (!Integer.valueOf(2).equals(mode)) return false;
+            return stack.editPersistentDataContainer(data -> data.set(FIRE_MODE, org.bukkit.persistence.PersistentDataType.INTEGER, 1));
+        }
+        if ("A280".equals(title) || "TwilekA280".equals(title)) {
+            var meta = stack.getItemMeta();
+            if (meta.lore() == null) return false;
+            var updated = meta.lore().stream().map(line -> line.replaceText(replacement -> replacement
+                    .matchLiteral("Capable of semi and fully-automatic fire.").replacement("Fires a three-shot burst."))).toList();
+            if (updated.equals(meta.lore())) return false;
+            meta.lore(updated);
+            stack.setItemMeta(meta);
+            return true;
+        }
         String id = title == null ? null : BREAKOUT_GUNS.get(title);
         if (id == null) return false;
         var meta = stack.getItemMeta();

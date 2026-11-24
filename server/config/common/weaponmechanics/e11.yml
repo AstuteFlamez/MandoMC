@@ -1,6 +1,9 @@
 # E-11 recovered from the supplied server backup; base damage buffed to 2.0.
 E11:
   Info:
+    Dual_Wield:
+      Whitelist: false
+      Weapons: []
     Weapon_Item:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 2
@@ -46,14 +49,13 @@ E11:
 
   Shoot:
     Trigger:
-      Main_Hand: "RIGHT_CLICK"
-      Off_Hand: "RIGHT_CLICK"
+      Main_Hand: "LEFT_CLICK"
+      Off_Hand: "LEFT_CLICK"
       Circumstance:
         Swimming: "DENY"
         Sprinting: "DENY"
-        Dual_Wielding: "DENY"
     Projectile_Speed: 90
-    Fully_Automatic_Shots_Per_Second: 9
+    Delay_Between_Shots: 3
     Spread:
       Base_Spread: 4.5
       Modify_Spread_When:
@@ -95,8 +97,8 @@ E11:
 
   Scope:
     Trigger:
-      Main_Hand: "LEFT_CLICK"
-      Off_Hand: "LEFT_CLICK"
+      Main_Hand: "RIGHT_CLICK"
+      Off_Hand: "RIGHT_CLICK"
     Zoom_Amount: 1.5
     Shoot_Delay_After_Scope: 10
     Mechanics:

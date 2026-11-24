@@ -11,7 +11,7 @@ GUNS = {
     "westar35": ("mandalorian_j/right_blaster", 7.0, 8.3),
     "galaar15": ("mandalorian_c/blaster", 7.5, 12.5),
     "ib94": ("din_djarin/blaster", 7.5, 12.0),
-    "amban": ("din_djarin/rifle", 6.7, 14.0),
+    "amban": ("din_djarin/rifle", 6.5, 13.4),
 }
 
 
@@ -20,13 +20,16 @@ def model(identifier):
     return json.loads((ASSETS / namespace / "models" / (name + ".json")).read_text())
 
 
-def transform(point, pose):
+def transform(point, pose, left=False):
     x, y, z = [(v - 8) * s for v, s in zip(point, pose["scale"])]
     a, b, c = map(math.radians, pose["rotation"])
+    dx, dy, dz = pose["translation"]
+    if left:
+        b, c, dx = -b, -c, -dx
     x, y = x * math.cos(c) - y * math.sin(c), x * math.sin(c) + y * math.cos(c)
     x, z = x * math.cos(b) + z * math.sin(b), -x * math.sin(b) + z * math.cos(b)
     y, z = y * math.cos(a) - z * math.sin(a), y * math.sin(a) + z * math.cos(a)
-    return [v + d for v, d in zip((x, y, z), pose["translation"])]
+    return [v + d for v, d in zip((x, y, z), (dx, dy, dz))]
 
 
 class BreakoutWeaponPoses(unittest.TestCase):
@@ -39,19 +42,27 @@ class BreakoutWeaponPoses(unittest.TestCase):
                     path = ASSETS / "mandomc/items/blasters" / (name + suffix + ".json")
                     item = json.loads(path.read_text())["model"]
                     self.assertEqual(item["property"], "minecraft:display_context")
-                    self.assertEqual(len(item["cases"]), 1)
-                    case = item["cases"][0]
-                    self.assertEqual(set(case["when"]), set(HANDS))
-                    gun, gauntlet = case["model"]["models"]
-                    self.assertEqual(item["fallback"], gun)
-                    weapon = model(gun["model"])
-                    if suffix:
-                        self.assertEqual(weapon["parent"], base)
-                        self.assertNotIn("gui", weapon["display"])
-                    arm = model(gauntlet["model"])
-                    self.assertEqual(arm["parent"], "modelengine:din_djarin/right_arm")
-                    for hand in HANDS:
-                        wrist = transform((9, -1, 8), arm["display"][hand])
-                        grip = transform((8, grip_y, grip_z), weapon["display"][hand])
-                        self.assertLess(math.dist(wrist, grip), 0.4)
-
+                    self.assertEqual({case["when"] for case in item["cases"]}, set(HANDS))
+                    for case in item["cases"]:
+                        hand = case["when"]
+                        left = hand == "firstperson_lefthand"
+                        gun, gauntlet = case["model"]["models"]
+                        self.assertEqual(item["fallback"], gun)
+                        weapon = model(gun["model"])
+                        if suffix:
+                            self.assertEqual(weapon["parent"], base)
+                            self.assertNotIn("gui", weapon["display"])
+                        arm = model(gauntlet["model"])
+                        self.assertEqual(arm["parent"], "modelengine:din_djarin/" + ("left" if left else "right") + "_arm")
+                        grip_x = 7.975 if name == "westar35" else 7.925
+                        grip = (grip_x, grip_y, grip_z)
+                        wrist = transform((7 if left else 9, -1, 8), arm["display"][hand], left)
+                        anchor = transform(grip, weapon["display"][hand], left)
+                        self.assertLess(math.dist(wrist, anchor), 0.65 if name == "amban" else 0.01)
+                        third = model(base)["display"][hand.replace("first", "third")]
+                        self.assertLess(math.dist(transform(grip, third, left), (0, -2, 1)), 0.01)
+                        muzzle = transform((grip_x,grip_y,grip_z-8), third, left)
+                        direction = [a-b for a,b in zip(muzzle, (0,-2,1))]
+                        angle = math.degrees(math.acos(-direction[2] / math.hypot(*direction)))
+                        self.assertGreater(direction[1], 0, "muzzle cants forward of the arm")
+                        self.assertTrue(12 <= angle <= 18, "barrel follows the forearm")

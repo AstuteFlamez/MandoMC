@@ -12,6 +12,7 @@ node-count: 10
 boss-floor: [11, 0, 0]
 target-range: 25
 whistling-bird-damage: 4
+grapple-range: 36
 grapple-strength: 1.2
 entrance:
 - 0

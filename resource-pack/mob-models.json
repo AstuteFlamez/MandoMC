@@ -232,10 +232,6 @@
       "sha256": "069b83479bf2d1a6a188322bd041daf894afb88b9dfe1f241abf22027d586599"
     },
     {
-      "path": "assets/modelengine/items/din_djarin/grappling_hook.json",
-      "sha256": "e2e2c7de83a13269063691f7bc57ad7de63769e520d6e92fae146e4fd02265a3"
-    },
-    {
       "path": "assets/modelengine/items/din_djarin/head.json",
       "sha256": "1c34766aed458bed246b1812b731b8540072249aa15aa128ccba9dfe6e801187"
     },
@@ -1038,10 +1034,6 @@
     {
       "path": "assets/modelengine/models/din_djarin/cape.json",
       "sha256": "e8f2b4478df98a2d95248f149dbb80ca2443f6168d5af17692ea0f2f068684a9"
-    },
-    {
-      "path": "assets/modelengine/models/din_djarin/grappling_hook.json",
-      "sha256": "b54399eae70474c20bb962b0b9d09866a562ddbd60744d51b90df74d5e219b45"
     },
     {
       "path": "assets/modelengine/models/din_djarin/head.json",

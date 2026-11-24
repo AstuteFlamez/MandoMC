@@ -1,5 +1,8 @@
 EE3:
   Info:
+    Dual_Wield:
+      Whitelist: false
+      Weapons: []
     Weapon_Item:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 19
@@ -48,12 +51,11 @@ EE3:
 
   Shoot:
     Trigger:
-      Main_Hand: "RIGHT_CLICK"
-      Off_Hand: "RIGHT_CLICK"
+      Main_Hand: "LEFT_CLICK"
+      Off_Hand: "LEFT_CLICK"
       Circumstance:
         Swimming: "DENY"
         Sprinting: "DENY"
-        Dual_Wielding: "DENY"
 
     Projectile_Speed: 90
 
@@ -70,8 +72,6 @@ EE3:
     Burst:
       Shots_Per_Burst: 3
       Ticks_Between_Each_Shot: 3
-
-    Fully_Automatic_Shots_Per_Second: 6   # optional fallback mode
 
     Spread:
       Base_Spread: 2.2
@@ -124,8 +124,8 @@ EE3:
 
   Scope:
     Trigger:
-      Main_Hand: "LEFT_CLICK"
-      Off_Hand: "LEFT_CLICK"
+      Main_Hand: "RIGHT_CLICK"
+      Off_Hand: "RIGHT_CLICK"
 
     Zoom_Amount: 1.8
     Shoot_Delay_After_Scope: 12

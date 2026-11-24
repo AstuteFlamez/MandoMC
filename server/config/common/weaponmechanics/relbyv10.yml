@@ -1,5 +1,8 @@
 RelbyV10:
   Info:
+    Dual_Wield:
+      Whitelist: false
+      Weapons: []
     Weapon_Item:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 20
@@ -49,7 +52,8 @@ RelbyV10:
 
   Shoot:
     Trigger:
-      Main_Hand: "RIGHT_CLICK"
+      Main_Hand: "LEFT_CLICK"
+      Off_Hand: "LEFT_CLICK"
 
     Projectile_Speed: 55   # ↓ slower → more mortar feel
     Delay_Between_Shots: 17 # Approximately 1.2 shots/sec; current WM requires integer full-auto rates.
@@ -77,6 +81,7 @@ RelbyV10:
   Reload:
     Trigger:
       Main_Hand: "DROP_ITEM"
+      Off_Hand: "DROP_ITEM"
 
     Magazine_Size: 6
     Reload_Duration: 80
@@ -104,7 +109,8 @@ RelbyV10:
 
   Scope:
     Trigger:
-      Main_Hand: "LEFT_CLICK"
+      Main_Hand: "RIGHT_CLICK"
+      Off_Hand: "RIGHT_CLICK"
 
     Zoom_Amount: 1.2   # slight zoom (not a sniper)
 

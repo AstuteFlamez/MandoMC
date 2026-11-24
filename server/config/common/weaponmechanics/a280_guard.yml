@@ -1,6 +1,9 @@
 # Guard-only damage profile. Player gun and dropped weapon retain their original vendor ID.
 TwilekA280:
   Info:
+    Dual_Wield:
+      Whitelist: false
+      Weapons: []
     Weapon_Item:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 1
@@ -10,7 +13,7 @@ TwilekA280:
         - "<white>ĒĐ"
         - ""
         - "<gray>Standard-issue Rebel Alliance blaster rifle."
-        - "<gray>Capable of semi and fully-automatic fire."
+        - "<gray>Fires a three-shot burst."
         - ""
         - "<yellow><!italic>[<key:key.drop>] Reload"
         - ""
@@ -45,14 +48,16 @@ TwilekA280:
 
   Shoot:
     Trigger:
-      Main_Hand: "RIGHT_CLICK"
-      Off_Hand: "RIGHT_CLICK"
+      Main_Hand: "LEFT_CLICK"
+      Off_Hand: "LEFT_CLICK"
       Circumstance:
         Swimming: "DENY"
         Sprinting: "DENY"
-        Dual_Wielding: "DENY"
     Projectile_Speed: 100
-    Fully_Automatic_Shots_Per_Second: 8
+    Delay_Between_Shots: 8
+    Burst:
+      Shots_Per_Burst: 3
+      Ticks_Between_Each_Shot: 3
     Spread:
       Base_Spread: 2.5
       Modify_Spread_When:
@@ -95,8 +100,8 @@ TwilekA280:
 
   Scope:
     Trigger:
-      Main_Hand: "LEFT_CLICK"
-      Off_Hand: "LEFT_CLICK"
+      Main_Hand: "RIGHT_CLICK"
+      Off_Hand: "RIGHT_CLICK"
     Zoom_Amount: 1.7
     Shoot_Delay_After_Scope: 10
     Mechanics:

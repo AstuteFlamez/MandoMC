@@ -4,10 +4,7 @@
     "property": "minecraft:display_context",
     "cases": [
       {
-        "when": [
-          "firstperson_righthand",
-          "firstperson_lefthand"
-        ],
+        "when": "firstperson_righthand",
         "model": {
           "type": "minecraft:composite",
           "models": [
@@ -24,6 +21,34 @@
             {
               "type": "minecraft:model",
               "model": "mandomc:item/blasters/grips/amban_sprint",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 16777215
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "when": "firstperson_lefthand",
+        "model": {
+          "type": "minecraft:composite",
+          "models": [
+            {
+              "type": "minecraft:model",
+              "model": "mandomc:item/blasters/amban_sprint",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 16777215
+                }
+              ]
+            },
+            {
+              "type": "minecraft:model",
+              "model": "mandomc:item/blasters/grips/left/amban_sprint",
               "tints": [
                 {
                   "type": "minecraft:constant",

@@ -1,6 +1,7 @@
 {
   "Jawa_Ionization_Blaster": {
     "Info": {
+      "Dual_Wield": {"Whitelist": false, "Weapons": []},
       "Weapon_Item": {
         "Type": "DIAMOND_HOE",
         "Custom_Model_Data": 22,
@@ -55,16 +56,15 @@
     "Projectile": "jawabluelaser",
     "Shoot": {
       "Trigger": {
-        "Main_Hand": "RIGHT_CLICK",
-        "Off_Hand": "RIGHT_CLICK",
+        "Main_Hand": "LEFT_CLICK",
+        "Off_Hand": "LEFT_CLICK",
         "Circumstance": {
           "Swimming": "DENY",
-          "Sprinting": "DENY",
-          "Dual_Wielding": "DENY"
+          "Sprinting": "DENY"
         }
       },
       "Projectile_Speed": 62,
-      "Fully_Automatic_Shots_Per_Second": 8,
+      "Delay_Between_Shots": 3,
       "Spread": {
         "Base_Spread": 6.0,
         "Modify_Spread_When": {
@@ -116,8 +116,8 @@
     },
     "Scope": {
       "Trigger": {
-        "Main_Hand": "LEFT_CLICK",
-        "Off_Hand": "LEFT_CLICK"
+        "Main_Hand": "RIGHT_CLICK",
+        "Off_Hand": "RIGHT_CLICK"
       },
       "Zoom_Amount": 1.2,
       "Shoot_Delay_After_Scope": 6,

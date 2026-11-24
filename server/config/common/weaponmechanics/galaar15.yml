@@ -1,5 +1,8 @@
 Galaar15:
   Info:
+    Dual_Wield:
+      Whitelist: false
+      Weapons: []
     Weapon_Item:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 51
@@ -41,12 +44,11 @@ Galaar15:
   Projectile: "yellowlaser"
   Shoot:
     Trigger:
-      Main_Hand: "RIGHT_CLICK"
-      Off_Hand: "RIGHT_CLICK"
+      Main_Hand: "LEFT_CLICK"
+      Off_Hand: "LEFT_CLICK"
       Circumstance:
         Swimming: "DENY"
         Sprinting: "DENY"
-        Dual_Wielding: "DENY"
     Projectile_Speed: 95
     Delay_Between_Shots: 5
     Spread:
@@ -87,8 +89,8 @@ Galaar15:
     Armor_Damage: 1
   Scope:
     Trigger:
-      Main_Hand: "LEFT_CLICK"
-      Off_Hand: "LEFT_CLICK"
+      Main_Hand: "RIGHT_CLICK"
+      Off_Hand: "RIGHT_CLICK"
     Zoom_Amount: 1.6
     Shoot_Delay_After_Scope: 9
     Mechanics:

@@ -1,5 +1,8 @@
 AmbanRifle:
   Info:
+    Dual_Wield:
+      Whitelist: false
+      Weapons: []
     Weapon_Item:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 53
@@ -41,12 +44,11 @@ AmbanRifle:
   Projectile: "redlaser"
   Shoot:
     Trigger:
-      Main_Hand: "RIGHT_CLICK"
-      Off_Hand: "RIGHT_CLICK"
+      Main_Hand: "LEFT_CLICK"
+      Off_Hand: "LEFT_CLICK"
       Circumstance:
         Swimming: "DENY"
         Sprinting: "DENY"
-        Dual_Wielding: "DENY"
     Projectile_Speed: 120
     Delay_Between_Shots: 28
     Spread:
@@ -87,8 +89,8 @@ AmbanRifle:
     Armor_Damage: 1
   Scope:
     Trigger:
-      Main_Hand: "LEFT_CLICK"
-      Off_Hand: "LEFT_CLICK"
+      Main_Hand: "RIGHT_CLICK"
+      Off_Hand: "RIGHT_CLICK"
     Zoom_Amount: 3
     Shoot_Delay_After_Scope: 9
     Mechanics:

@@ -81,7 +81,9 @@ Root subcommands register a handler, permission and completer with `RootCommand`
 
 Vader's first saber is available as `/mmc give vader` (same give permission), or under Weapons. Main-hand left click attacks, right click blocks/reflects, sneak + left click throws. See [Vader's Lightsaber](features/vader-lightsaber.md).
 
-Cycler rifle: `/mmc give cycler_rifle`, also in Weapons. Right click fires; left click scopes; the configured drop key reloads. Mob definitions: `TuskenRaiderSniper`, `TuskenRaiderMelee`, `Bantha`, `Dewback`, `Massiff`; use MythicMobs administrator commands for isolated model/combat checks. Natural spawns are limited to selected sandy SurvivalWorld biomes. Drops are not implemented yet.
+Blasters use left-click to fire and right-click to aim. With two blasters equipped, one trigger press fires both eligible hands. The A280 fires three rounds per burst. The EE-3 defaults to a three-round burst and can switch to single fire. Other blasters fire once per click. The configured drop key reloads.
+
+Cycler rifle: `/mmc give cycler_rifle`, also in Weapons. Mob definitions: `TuskenRaiderSniper`, `TuskenRaiderMelee`, `Bantha`, `Dewback`, `Massiff`; use MythicMobs administrator commands for isolated model/combat checks. Natural spawns are limited to selected sandy SurvivalWorld biomes. Drops are not implemented yet.
 
 ## Planetary events
 
