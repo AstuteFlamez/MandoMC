@@ -13,6 +13,8 @@ import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
@@ -76,6 +78,14 @@ public final class BlasterHands implements Listener {
     private boolean bothBlasters(Player player) {
         var inventory = player.getInventory();
         return blaster(inventory.getItemInMainHand()) && blaster(inventory.getItemInOffHand());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void useOnBlock(PlayerInteractEvent event) {
+        // WeaponMechanics handles aiming at NORMAL. Suppress only the clicked hand's vanilla tool action.
+        if (event.getAction() == Action.RIGHT_CLICK_BLOCK && event.getItem() != null && blaster(event.getItem())) {
+            event.setUseItemInHand(Event.Result.DENY);
+        }
     }
 
     /** Paper raises no item-drop event when the selected slot is empty. */

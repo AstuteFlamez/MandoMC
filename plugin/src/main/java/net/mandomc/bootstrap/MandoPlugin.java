@@ -189,9 +189,11 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             presentation.save(presentationFile);
             var blasterHands = new net.mandomc.integrations.weapons.BlasterHands(this,
                     Objects.requireNonNull(presentation.getConfigurationSection("external-items")));
+            net.mandomc.integrations.weapons.ReloadIndicator.enable(this);
             if (getServer().getPluginManager().isPluginEnabled("packetevents")) {
                 blasterPackets = new net.mandomc.integrations.paper.BlasterPackets(this, blasterHands);
             }
+            getLogger().info("Blaster controls ready: block interactions and per-item reload indicators.");
             items = new net.mandomc.gameplay.items.ItemCatalog(getDataFolder().toPath(),
                     new net.mandomc.integrations.weapons.WeaponMechanicsItems()::generate);
             itemCommands = new net.mandomc.commands.ItemCommand(this, items, language, root);
@@ -352,6 +354,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        net.mandomc.integrations.weapons.ReloadIndicator.disable(this);
         if (blasterPackets != null) blasterPackets.close();
         if (inventoryBadges != null) inventoryBadges.close();
         if (discordDroid != null) discordDroid.close();
