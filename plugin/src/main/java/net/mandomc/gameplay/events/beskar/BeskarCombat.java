@@ -28,6 +28,7 @@ final class BeskarCombat {
     }
     private static final List<Attack> BOSS = List.of(Attack.PISTOL, Attack.BIRDS, Attack.RIFLE, Attack.HOOK);
     private static final List<Attack> GUNSLINGER = List.of(Attack.WESTAR, Attack.JET_SHOT, Attack.FLAME);
+    private static final double GRAPPLE_STANDOFF = 1.5;
     private static final Particle.DustOptions CABLE = new Particle.DustOptions(Color.fromRGB(145, 156, 164), 0.6f);
 
     private static final class Guard {
@@ -54,6 +55,8 @@ final class BeskarCombat {
             this.caster = caster; this.target = target; this.bird = bird; this.pos = pos; this.direction = direction;
         }
     }
+    private record Reel(Mob caster, Player target, Vector offset, int expires) {}
+    private final Map<UUID, Reel> reels = new HashMap<>();
     private final Map<UUID, Guard> guards = new LinkedHashMap<>();
     private final List<Dart> darts = new ArrayList<>();
     private final BeskarArsenal weapons = new BeskarArsenal();
@@ -85,13 +88,14 @@ final class BeskarCombat {
         guards.put(mob.getUniqueId(), new Guard(mob, rig));
     }
 
-    void clear() { guards.clear(); darts.clear(); }
+    void clear() { guards.clear(); darts.clear(); reels.clear(); }
 
     void tick() {
         tick++;
         guards.values().removeIf(g -> g.mob.isDead() || !g.mob.isValid());
         for (var guard : guards.values()) advance(guard);
         darts.removeIf(this::advance);
+        reels.values().removeIf(this::reelIn);
     }
 
     private boolean eligible(Player p, Mob mob, double reach) {
@@ -281,10 +285,9 @@ final class BeskarCombat {
         if (body != null && (block == null || body.getHitPosition().distanceSquared(d.pos.toVector())
                 < block.getHitPosition().distanceSquared(d.pos.toVector()))) {
             if (hook) {
-                drawHook(d, body.getHitPosition().toLocation(world));
+                drawHook(d.caster, body.getHitPosition().toLocation(world));
                 if (!d.caster.hasLineOfSight(d.target)) return true;
-                var reel = d.caster.getLocation().toVector().subtract(d.target.getLocation().toVector());
-                if (reel.lengthSquared() > 1) d.target.setVelocity(reel.normalize().multiply(pull).setY(0.20));
+                latch(d.caster, d.target);
                 world.playSound(d.target.getLocation(), Sound.BLOCK_CHAIN_PLACE, 1, 1.4f);
             } else {
                 world.spawnParticle(Particle.FLASH, d.pos, 1, Color.WHITE);
@@ -295,7 +298,7 @@ final class BeskarCombat {
             return true;
         }
         if (block != null) {
-            if (hook) drawHook(d, block.getHitPosition().toLocation(world));
+            if (hook) drawHook(d.caster, block.getHitPosition().toLocation(world));
             return true;
         }
         var previous = d.pos.clone();
@@ -303,7 +306,7 @@ final class BeskarCombat {
         if (hook) {
             Location wrist = weapons.gauntlet(d.caster);
             if (wrist.distanceSquared(d.pos) > (hookRange + 1) * (hookRange + 1)) return true;
-            drawHook(d, d.pos);
+            drawHook(d.caster, d.pos);
         } else {
             world.spawnParticle(Particle.END_ROD, previous.add(d.direction.clone().multiply(step * 0.5)), 1, 0, 0, 0, 0);
             world.spawnParticle(Particle.ELECTRIC_SPARK, d.pos, 2, 0.02, 0.02, 0.02, 0.005);
@@ -311,8 +314,57 @@ final class BeskarCombat {
         return false;
     }
 
-    private void drawHook(Dart dart, Location tip) {
-        Location wrist = weapons.gauntlet(dart.caster);
+    private void latch(Mob caster, Player target) {
+        Location boss = caster.getLocation();
+        Vector offset = target.getLocation().toVector().subtract(boss.toVector());
+        if (offset.lengthSquared() <= 4 || target.isInsideVehicle()) return;
+        offset.setY(0);
+        if (offset.lengthSquared() < 0.0001)
+            offset = new Location(boss.getWorld(), 0, 0, 0, boss.getYaw(), 0).getDirection();
+        offset.normalize().multiply(GRAPPLE_STANDOFF);
+        int lifetime = (int) Math.min(120, Math.ceil(hookRange / pull) + 30);
+        reels.put(target.getUniqueId(), new Reel(caster, target, offset, tick + lifetime));
+    }
+
+    private boolean reelIn(Reel reel) {
+        Mob caster = reel.caster();
+        Player target = reel.target();
+        if (tick > reel.expires() || !caster.isValid() || caster.isDead() || target.isInsideVehicle()
+                || !eligible(target, caster, hookRange) || !allowed.test(caster.getLocation())
+                || !caster.hasLineOfSight(target)) return true;
+        Location feet = target.getLocation();
+        Location boss = caster.getLocation();
+        Vector travel = boss.clone().add(reel.offset()).toVector().subtract(feet.toVector());
+        double remaining = travel.length();
+        if (remaining <= 0.22 || (feet.distanceSquared(boss) <= 1.8 * 1.8 && Math.abs(feet.getY() - boss.getY()) <= 0.45)) {
+            target.setVelocity(new Vector());
+            return true;
+        }
+        // Ease off before arrival so the client's momentum cannot carry the miner through Din.
+        double speed = Math.min(remaining, Math.min(pull, remaining * 0.4 + 0.10));
+        Vector velocity = travel.multiply(speed / remaining);
+        if (!clearStep(target, feet, velocity)) {
+            // Slide off the top of a ledge before pulling down toward the cave floor.
+            if (velocity.getY() >= 0 || !target.isOnGround()) return true;
+            velocity.setY(0);
+            if (velocity.lengthSquared() < 0.0001 || !clearStep(target, feet, velocity)) return true;
+        }
+        target.setVelocity(velocity);
+        if (tick % 2 == 0) drawHook(caster, chest(target));
+        return false;
+    }
+
+    private boolean clearStep(Player target, Location feet, Vector velocity) {
+        int samples = (int) Math.ceil(velocity.length() / 0.25);
+        for (int i = 1; i <= samples; i++) {
+            Location next = feet.clone().add(velocity.clone().multiply((double) i / samples));
+            if (!allowed.test(next) || target.collidesAt(next)) return false;
+        }
+        return true;
+    }
+
+    private void drawHook(Mob caster, Location tip) {
+        Location wrist = weapons.gauntlet(caster);
         Vector line = tip.toVector().subtract(wrist.toVector());
         int samples = Math.max(1, (int) Math.ceil(line.length() * 1.5));
         line.multiply(1.0 / samples);

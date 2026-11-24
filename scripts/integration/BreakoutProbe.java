@@ -332,7 +332,7 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
             var towardBoss = enemies.get("DinDjarin").getLocation().subtract(bossTarget.getLocation()).toVector();
             if (e.getVelocity().dot(towardBoss) > 0) {
                 pulled = true;
-                if (testingRange) pulledAt=towardBoss.length();
+                if (testingRange && pulledAt == 0) pulledAt=towardBoss.length();
             }
         }
     }
