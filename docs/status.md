@@ -2,7 +2,7 @@
 
 ## Cantina lighting and tutorial displays (2026-11-24)
 
-Din stands one block west and one block north of his original cantina position, on the same sandstone floor. His Saber Training sign, click target and floating Darksaber share that anchor. The Gamorrean group displays the A280 above Blaster Training. A matching Minecraft client compared pearlescent and ochre froglights beneath the tables. The ochre finish matches the sandstone floor. The cantina feature notes record the filtered replacement of 181 light gray terracotta blocks for older maps. Next, verify the saved lighting and both displays on local dev.
+Din stands one block west and one block north of his original cantina position, on the same sandstone floor. His Saber Training sign, click target and floating Darksaber share that anchor. The Gamorrean group displays the A280 above Blaster Training. A matching Minecraft client compared pearlescent and ochre froglights beneath the tables. The ochre finish matches the sandstone floor. Local dev loaded build `eed6da5449cc`. A saved-world comparison confirmed all 181 replacements and the original block states at every other position in the 4,284-block selection. Live entity checks found Din, both signs, both click targets and the two floating weapon models. The Paper walkthrough passed 673 checks across all six lessons. All 414 Java tests and 109 tooling tests passed. Next, revisit the lesson content when the new walkthroughs are ready.
 
 ## Cantina tutorial entrances (2026-11-24)
 
