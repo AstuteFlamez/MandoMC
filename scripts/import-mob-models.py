@@ -21,6 +21,14 @@ if not expected <= actual or actual - expected - {'internal_fire'}:
 destination = ROOT / 'resource-pack/src/assets/modelengine'
 # No vanilla shader overrides are required for these rigid models (none uses player limbs).
 shutil.copytree(source, destination, dirs_exist_ok=True)
+# Din's equipped bones use a silver finish. Other models that inherit his arm geometry use the original atlas.
+for bone in ('head', 'torso', 'left_arm', 'right_arm', 'left_leg', 'right_leg'):
+    item = destination / 'items' / 'din_djarin' / (bone + '.json')
+    definition = json.loads(item.read_text())
+    if definition['model']['model'] != 'modelengine:din_djarin/' + bone:
+        raise SystemExit(f'Unexpected model for Din Djarin bone {bone}')
+    definition['model']['model'] = 'mandomc:entity/din_djarin/' + bone
+    item.write_text(json.dumps(definition, separators=(',', ':')))
 atlas = ROOT / 'resource-pack/src/assets/minecraft/atlases/blocks.json'
 atlas.parent.mkdir(parents=True, exist_ok=True)
 data = json.loads(atlas.read_text()) if atlas.exists() else {'sources': []}

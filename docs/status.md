@@ -1,5 +1,9 @@
 # Resume here
 
+## Din’s beskar finish (2026-11-24)
+
+Din’s helmet, chest, shoulder, wrist and thigh plates use a brighter silver finish. The NPC uses a separate native-resolution texture for its six armored bones. The original atlas still supplies the player’s blaster grips. A paired vanilla-client capture from the same spot at Tatooine spawn verified the finish. Pixel comparison identified 863 lightened texels on the 128×128 atlas, with identical transparency and color-channel differences. All 109 tooling tests passed. Next, check the pack served by local dev.
+
 ## Tatooine spawn and wilderness persistence (2026-11-24)
 
 Din Djarin, a Mandalorian Gunslinger and a Mandalorian Sentry have three individually captured Tatooine spawn positions. Ordinary wilderness edits and voluntary unclaims persist until a planned world reset. Staff will capture the finished world before release. The inactive-clan public-loot window and abandoned-claim cleanup retain their existing rules. All 414 Java tests and 107 tooling tests passed. Two Paper boots verified each spawn anchor, retained ordinary edits with expired and partially applied legacy deadlines, and completed a forced abandoned-claim restore. Local dev loaded build `1f1b00147aff`, verified exactly one of each model at the captured coordinates, and retired both outstanding ordinary timers. Next, archive the finished world before release.

@@ -233,15 +233,15 @@
     },
     {
       "path": "assets/modelengine/items/din_djarin/head.json",
-      "sha256": "1c34766aed458bed246b1812b731b8540072249aa15aa128ccba9dfe6e801187"
+      "sha256": "f8894d3b8ffa55750982ff0dfde336a960ec2071659ffcce9f992febf608f869"
     },
     {
       "path": "assets/modelengine/items/din_djarin/left_arm.json",
-      "sha256": "32cc7115c6bb9b21ebf90cbfc89c7fedd752ad9ffeab5ddb8f01660bea84afa9"
+      "sha256": "4e8ef970939f82ee59b836566130d225e87b01bc08bc876a4ab9a0bcef2e0519"
     },
     {
       "path": "assets/modelengine/items/din_djarin/left_leg.json",
-      "sha256": "a00b1f0564481b87689487a9a38efcbea9af1ef58ee751947525b803ca117efc"
+      "sha256": "59f56427dea2dac93b44b3ee6bf37835c4cf992ecceee7a0791bac5f87a97b70"
     },
     {
       "path": "assets/modelengine/items/din_djarin/rifle.json",
@@ -249,15 +249,15 @@
     },
     {
       "path": "assets/modelengine/items/din_djarin/right_arm.json",
-      "sha256": "9aefe866d3e6fa7882a0b7731becc86158254e5cd85530474bfa39ea3335d60c"
+      "sha256": "af42518e69dbbf26ed95e0ca5a55d96259db5071a0076e7965de3034caf50d6c"
     },
     {
       "path": "assets/modelengine/items/din_djarin/right_leg.json",
-      "sha256": "5e5eb3e856bbbe734f3c2a77c6c6fcc9d122fa55310fe13ce6fc0432a7fa1ed3"
+      "sha256": "e2f5b417ed0660376a763f99116b29d7dec3275e20219056cc2d0755d4b419f1"
     },
     {
       "path": "assets/modelengine/items/din_djarin/torso.json",
-      "sha256": "2ec263bc1f2bd42836270c939f45f7c9b2ea0b2e5db487dcddc3ac97e50808d8"
+      "sha256": "63feed9fae18c8375ec20d0baefb3eaea37be0f0513f6ea1cafccefa9b15e039"
     },
     {
       "path": "assets/modelengine/items/gamorrean_guard/axe.json",

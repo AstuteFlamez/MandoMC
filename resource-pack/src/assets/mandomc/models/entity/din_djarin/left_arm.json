@@ -1,0 +1,6 @@
+{
+  "parent": "modelengine:din_djarin/left_arm",
+  "textures": {
+    "0": "mandomc:entity/models/din_djarin_beskar"
+  }
+}
