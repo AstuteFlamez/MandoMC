@@ -24,3 +24,5 @@ Reconnect for the pack, open Weapons in `/mmc items`, and client-check short, do
 ## Concurrent deployment baseline
 
 The live development server has changes owned by other feature checkouts. `scripts/build-saber-overlay.py` builds a reproducible saber-only release from a SHA-256-verified deployed JAR plus the tested build. It replaces only saber classes and the three affected bundled definitions, and asserts that all other baseline entries are byte-identical. This avoids reverting or prematurely enabling unrelated ongoing changes. Normal source integration and full builds remain the long-term workflow.
+
+The `/mmc give` category menu has separate **Sabers** and **Other weapons** buttons. The saber pages use the active combat variant registry, including the Darksaber and training saber. Other weapons include blasters and melee weapons. Both sections support the existing single-item and stack grants to the selected recipient.

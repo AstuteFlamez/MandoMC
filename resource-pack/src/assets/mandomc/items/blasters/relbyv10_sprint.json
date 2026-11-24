@@ -1,6 +1,74 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "mandomc:item/blasters/relbyv10_sprint"
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "firstperson_righthand",
+        "model": {
+          "type": "minecraft:composite",
+          "models": [
+            {
+              "type": "minecraft:model",
+              "model": "mandomc:item/blasters/relbyv10_sprint",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 16777215
+                }
+              ]
+            },
+            {
+              "type": "minecraft:model",
+              "model": "mandomc:item/blasters/grips/relbyv10_sprint",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 16777215
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "when": "firstperson_lefthand",
+        "model": {
+          "type": "minecraft:composite",
+          "models": [
+            {
+              "type": "minecraft:model",
+              "model": "mandomc:item/blasters/relbyv10_sprint",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 16777215
+                }
+              ]
+            },
+            {
+              "type": "minecraft:model",
+              "model": "mandomc:item/blasters/grips/left/relbyv10_sprint",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 16777215
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "mandomc:item/blasters/relbyv10_sprint",
+      "tints": [
+        {
+          "type": "minecraft:constant",
+          "value": 16777215
+        }
+      ]
+    }
   }
 }

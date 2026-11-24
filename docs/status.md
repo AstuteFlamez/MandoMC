@@ -1,5 +1,9 @@
 # Resume here
 
+## DevWorld blaster gallery and give menu (2026-11-24)
+
+The local-dev gallery places all eleven player blasters north of DevWorld spawn. A vanilla 26.1.2 survival client claimed each catalog gun with one compatible stack. Paper exercised the interaction and reload paths across all three ammo families and preserved a full inventory. The give menu separates Sabers and Other weapons. Third-person lengths now use the WESTAR as a reference, with the GALAAR at 1.25× and the E-11 at 1.20×. Next, check the final build on local dev.
+
 ## Beskar grips, shared blaster inputs and Din’s gauntlet (2026-11-24)
 
 The four event guns sit in the palm with a 14° forward cant on pistols and 16° on long guns. A vanilla client captured 32 dual-wield views, including moving sprints and both F5 cameras. Din fires a particle grapple from an empty socket on his animated left wrist. Its reach is 36 blocks. Three whistling birds spiral apart and converge on visible targets.

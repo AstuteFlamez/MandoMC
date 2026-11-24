@@ -1,6 +1,74 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "mandomc:item/blasters/ee3"
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "firstperson_righthand",
+        "model": {
+          "type": "minecraft:composite",
+          "models": [
+            {
+              "type": "minecraft:model",
+              "model": "mandomc:item/blasters/ee3",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 16777215
+                }
+              ]
+            },
+            {
+              "type": "minecraft:model",
+              "model": "mandomc:item/blasters/grips/ee3",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 16777215
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "when": "firstperson_lefthand",
+        "model": {
+          "type": "minecraft:composite",
+          "models": [
+            {
+              "type": "minecraft:model",
+              "model": "mandomc:item/blasters/ee3",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 16777215
+                }
+              ]
+            },
+            {
+              "type": "minecraft:model",
+              "model": "mandomc:item/blasters/grips/left/ee3",
+              "tints": [
+                {
+                  "type": "minecraft:constant",
+                  "value": 16777215
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "mandomc:item/blasters/ee3",
+      "tints": [
+        {
+          "type": "minecraft:constant",
+          "value": 16777215
+        }
+      ]
+    }
   }
 }

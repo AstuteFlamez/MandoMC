@@ -4,10 +4,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -82,21 +84,34 @@ public final class ItemBrowser implements Listener {
             viewer.sendMessage(feedback.text("player-required", "", ""));
             return;
         }
+        Set<String> sabers = plugin instanceof net.mandomc.bootstrap.MandoPlugin mando && mando.sabers() != null
+                ? mando.sabers().settings().variants().keySet() : Set.of();
         List<String> choices;
         if (categories) {
             choices = new ArrayList<>();
             choices.add("*");
-            choices.addAll(catalog.categories());
+            for (String group : catalog.categories()) {
+                if (group.equals("weapons") && !sabers.isEmpty()) choices.add("sabers");
+                choices.add(group);
+            }
+        } else if ("sabers".equals(category) || "weapons".equals(category)) {
+            boolean showSabers = category.equals("sabers");
+            choices = catalog.ids("weapons").stream().filter(id -> sabers.contains(id) == showSabers).toList();
         } else choices = catalog.ids(category);
         int page = clampPage(requestedPage, choices.size());
         var menu = new Menu(viewer, target, category, categories, page, pageCount(choices.size()),
-                feedback.text(categories ? "gui-categories" : "gui-items", category == null ? "All" : category, target.getName()));
+                feedback.text(categories ? "gui-categories" : "gui-items", category == null ? "All" : categoryName(category), target.getName()));
         for (int slot = 0, index = page * PAGE_SIZE; slot < PAGE_SIZE && index < choices.size(); slot++, index++) {
             String choice = choices.get(index);
             ItemStack icon;
             if (categories) {
                 icon = button(choice.equals("*") ? Material.CHEST : categoryMaterial(choice),
-                        feedback.text("gui-category", choice.equals("*") ? "All items" : choice, target.getName()));
+                        feedback.text("gui-category", choice.equals("*") ? "All items" : categoryName(choice), target.getName()));
+                if (choice.equals("sabers") || choice.equals("weapons")) {
+                    var key = NamespacedKey.fromString(choice.equals("sabers")
+                            ? "mandomc:sabers/blue_training_lightsaber" : "mandomc:blasters/e11");
+                    icon.editMeta(meta -> meta.setItemModel(key));
+                }
             } else {
                 try {
                     icon = catalog.create(choice);
@@ -174,10 +189,19 @@ public final class ItemBrowser implements Listener {
         }
     }
 
+    private static String categoryName(String category) {
+        return switch (category) {
+            case "sabers" -> "Sabers";
+            case "weapons" -> "Other weapons";
+            default -> category;
+        };
+    }
+
     private static Material categoryMaterial(String category) {
         return switch (category) {
             case "armor" -> Material.LEATHER_CHESTPLATE;
             case "weapons" -> Material.DIAMOND_HOE;
+            case "sabers" -> Material.SHIELD;
             case "ammo" -> Material.ECHO_SHARD;
             default -> Material.BOOK;
         };
