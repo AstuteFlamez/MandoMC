@@ -39,6 +39,7 @@ final class BeskarCombat {
         Location lastSeen;
         int seenAt;
         Attack attack;
+        String plantedClip;
         Player target;
         Guard(Mob mob, String rig) { this.mob = mob; this.rig = rig; }
     }
@@ -129,6 +130,10 @@ final class BeskarCombat {
     private void track(Guard guard, Location point, boolean approach) {
         Mob mob = guard.mob;
         var path = mob.getPathfinder();
+        if (approach && guard.plantedClip != null) {
+            if (weapons.playing(mob, guard.rig, guard.plantedClip)) approach = false;
+            else guard.plantedClip = null;
+        }
         if (approach && mob.hasAI()) {
             if (tick % 10 == 0 || (!path.hasPath() && tick % 4 == 0)) path.moveTo(point, 1);
         } else if (path.hasPath()) path.stopPathfinding();
@@ -169,6 +174,10 @@ final class BeskarCombat {
             guard.next = tick + guard.attack.interval;
             guard.fired = 0;
             weapons.animate(mob, guard.rig, guard.attack.clip);
+            if (boss) {
+                guard.plantedClip = guard.attack.clip;
+                mob.getPathfinder().stopPathfinding();
+            }
             if (guard.attack == Attack.JET_SHOT) {
                 mob.getWorld().playSound(mob.getLocation(), "mandomc:mobs.jetpack", 1, 1);
                 if (mob.isOnGround() && !mob.collidesAt(mob.getLocation().add(0, 0.7, 0)))

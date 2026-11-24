@@ -1,5 +1,9 @@
 # Resume here
 
+## Din’s Amban sling and walking recovery (2026-11-24)
+
+Din’s rifle now rests at its slung angle between poses. He finishes an attack before advancing. The original display renderer showed up to 60° of unintended rifle rotation and a ten-tick frozen leg during movement. The corrected model showed under 0.2° of sling drift in a vanilla-client rehearsal, and the original and corrected firing poses matched. Next, check the release on dev while Din pursues a miner around a cave bend.
+
 ## Blaster fit and rarity playtest (2026-11-24)
 
 The E-11 uses a smaller first-person scale. The Jawa and Cycler seat the gauntlet at the trigger, with separate sight and moving carry poses. The Jawa sits higher in third person. The Cycler, EE-3, A280 and Relby have longer third-person silhouettes. A vanilla 26.1.2 client checked the three first-person fits in both equipped hands during idle, aim and moving sprint. All six passed front and rear F5 checks with both main-hand preferences and a WESTAR in the other hand.

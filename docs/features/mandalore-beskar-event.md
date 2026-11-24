@@ -2,7 +2,7 @@
 
 ## Player experience
 
-Fly to Mandalore during Beskar Breakout and enter the central mine. Din Djarin guards the middle with an IB-94 pistol, an Amban phase-pulse rifle, a grappling line and homing whistling birds. Watch his gauntlet and break line of sight behind rock. The IB-94 is Epic and the Amban is Legendary. Din’s defeat guarantees at least one of his two firearms. Mining stays open while he is alive.
+Fly to Mandalore during Beskar Breakout and enter the central mine. Din Djarin guards the middle with an IB-94 pistol, an Amban phase-pulse rifle, a grappling line and homing whistling birds. The Amban stays slung across his back as he walks. He plants his feet to attack and resumes pursuit when the pose finishes. Watch his gauntlet and break line of sight behind rock. The IB-94 is Epic and the Amban is Legendary. Din’s defeat guarantees at least one of his two firearms. Mining stays open while he is alive.
 
 Five Mandalorian Gunslingers and five Mandalorian Sentries defend the ten exposed seams. Gunslingers carry WESTAR-35 pistols and sentries carry GALAAR-15 carbines. Both guard weapons are Rare. They fire yellow bolts, can drop their gun and drop Precision Power Cells. Craft 32 cells with one Agrinium above a Basic Power Cell and one Electrum on each side of the cell. Din’s guns reload with Standard Plasma Cells. Left-click fires equipped blasters, including a gun in each hand. Right-click aims.
 
