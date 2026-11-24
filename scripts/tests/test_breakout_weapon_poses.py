@@ -33,6 +33,21 @@ def transform(point, pose, left=False):
 
 
 class BreakoutWeaponPoses(unittest.TestCase):
+    def test_cycler_sprint_matches_amban_at_the_grip_in_each_hand(self):
+        prefix = "mandomc:item/blasters/"
+        amban = model(prefix + "amban_sprint")["display"]
+        cycler = model(prefix + "cycler_sprint")["display"]
+        for hand in HANDS:
+            with self.subTest(hand=hand):
+                left = hand == "firstperson_lefthand"
+                self.assertEqual(amban[hand]["rotation"], cycler[hand]["rotation"])
+                self.assertEqual(model(prefix + "cycler")["display"][hand]["scale"], cycler[hand]["scale"])
+                reference_grip = transform((7.925, 6.5, 13.4), amban[hand], left)
+                cycler_grip = transform((8.5, 6.25, 14.5), cycler[hand], left)
+                self.assertLess(math.dist(reference_grip, cycler_grip), 0.001)
+                arm = prefix + ("grips/left/" if left else "grips/")
+                self.assertEqual(model(arm + "cycler_sprint"), {"parent": arm + "amban_sprint"})
+
     def test_weapons_keep_their_source_model_and_hand_contact(self):
         for name, (bone, grip_y, grip_z) in GUNS.items():
             base = "mandomc:item/blasters/" + name

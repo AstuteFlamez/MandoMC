@@ -1,22 +1,3 @@
 {
-  "parent": "modelengine:din_djarin/right_arm",
-  "display": {
-    "firstperson_righthand": {
-      "rotation": [
-        132.0,
-        0.0,
-        -24.0
-      ],
-      "translation": [
-        0.2732,
-        -2.3582,
-        3.6511
-      ],
-      "scale": [
-        0.77,
-        0.77,
-        0.77
-      ]
-    }
-  }
+  "parent": "mandomc:item/blasters/grips/amban_sprint"
 }

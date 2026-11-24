@@ -1,5 +1,9 @@
 # Resume here
 
+## Cycler and Amban sprint carry (2026-11-24)
+
+The Cycler uses the Amban’s first-person sprint angle and gauntlet, with its trigger aligned to the same palm point at its own scale. A vanilla 26.1.2 survival client checked both rifles from idle through movement and back to idle in the main hand and offhand with both hand preferences. Next, compare the two rifles on a run from the DevWorld gallery.
+
 ## Single active blaster and Cycler running carry (2026-11-24)
 
 The main-hand blaster takes priority for firing, aiming, reloading and the action bar. A lone offhand blaster supports the same controls with an empty main hand or a held item. The Cycler lowers alongside the player during a sprint. Vanilla 26.1.2 movement checks covered both hands and both main-hand preferences. The input rehearsal checked burst ammo, sights, reload cancellation when switching hands and the action-bar text received by the client. The vendor draws spare cells from unselected inventory slots. All 149 Beskar checks passed. Local dev loaded build `644405bf7619` and served pack `2af7db684701`. Its eleven gallery claims and reloads across all three ammo families passed, and Beskar Breakout reopened. Next, playtest switching between an offhand rifle and a main-hand sidearm at the DevWorld gallery.
