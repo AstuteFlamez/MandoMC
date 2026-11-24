@@ -153,7 +153,7 @@ stations:
     subtitle: '<aqua>Fuel <dark_gray>· <aqua>Vehicles <dark_gray>· <aqua>Planetary Travel'
   saber:
     members: [spawn_din]
-    icon: {model: mandomc:sabers/vader, context: NONE, height: 0.94, scale: 0.55, tilt: -62}
+    icon: {model: mandomc:sabers/dark_saber, context: NONE, height: 0.94, scale: 0.55, tilt: -62}
     height: 2.45
     title: '<gradient:#8cf7df:#48baff><bold>Saber Training</bold></gradient>'
   clans:

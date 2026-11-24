@@ -1,5 +1,9 @@
 # Resume here
 
+## Cantina Darksaber (2026-11-24)
+
+Din stands one block west and one block north of his original cantina position, on the same sandstone floor. His Saber Training sign, click target and floating Darksaber share that anchor. The practice loadout is configured separately. Next, verify the new position and model on local dev.
+
 ## Cantina tutorial entrances (2026-11-24)
 
 Players can enter six private lessons from cantina instructors, their floating signs or `/tutorial <type>`. The Rebel Pilot teaches fuel, X-wing controls and planetary travel in one session. Din teaches sabers and the Gamorrean group teaches blasters. Each section has a once-only reward. `/tutorial leave` and normal completion restore the player's original location and inventory.

@@ -226,9 +226,9 @@ placements:
   scale: 1
   location:
     world: minecraft:tatooine_review
-    x: 10.806929078324702
+    x: 9.806929078324702
     y: 69.0
-    z: 18.362678962974197
+    z: 17.362678962974197
     yaw: 89.10001
     pitch: -1.0499836
   mode: stationary_idle
