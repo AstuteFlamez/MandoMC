@@ -162,7 +162,7 @@ stations:
     title: '<gradient:#f8cf75:#f19352><bold>Clans</bold></gradient>'
   blaster:
     members: [point5_gamorrean, point6_quarren, point7_twilek]
-    icon: {model: mandomc:blasters/se14c, height: 1.04, scale: 1.25}
+    icon: {model: mandomc:blasters/a280, height: 1.04, scale: 1.25}
     height: 2.45
     title: '<gradient:#ffae72:#ff697c><bold>Blaster Training</bold></gradient>'
   shops:
