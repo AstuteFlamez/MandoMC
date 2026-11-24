@@ -2,7 +2,7 @@
 
 ## Din’s beskar finish (2026-11-24)
 
-Din’s helmet, chest, shoulder, wrist and thigh plates use a brighter silver finish. The NPC uses a separate native-resolution texture for its six armored bones. The original atlas still supplies the player’s blaster grips. A paired vanilla-client capture from the same spot at Tatooine spawn verified the finish. Pixel comparison identified 863 lightened texels on the 128×128 atlas, with identical transparency and color-channel differences. All 109 tooling tests passed. Next, check the pack served by local dev.
+Din’s helmet, chest, shoulder, wrist and thigh plates use a brighter silver finish. The NPC uses a separate native-resolution texture for its six armored bones. The original atlas still supplies the player’s blaster grips. A paired vanilla-client capture from the same spot at Tatooine spawn verified the finish. Pixel comparison identified 863 lightened texels on the 128×128 atlas, with identical transparency and color-channel differences. All 109 tooling tests passed. Local dev served the tested pack `f77f4a3cd002`, confirmed Din at Tatooine spawn and reopened Beskar Breakout. Next, judge the brightness at spawn during play.
 
 ## Tatooine spawn and wilderness persistence (2026-11-24)
 
