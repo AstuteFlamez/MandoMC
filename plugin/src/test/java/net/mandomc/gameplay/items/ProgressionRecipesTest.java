@@ -17,6 +17,20 @@ public class ProgressionRecipesTest {
         return config;
     }
 
+    @Test public void everyFuelStationPartConsumesNeuranium() throws Exception {
+        var config = recipes();
+        for (String part : List.of("drill", "barrel", "hose", "pipe", "pump")) {
+            String id = "rhydonium_" + part;
+            var recipe = RecipeDefinition.parse(id, config.getConfigurationSection("recipes." + id));
+            assertEquals(id, "neuranium", recipe.ingredients().get('N'));
+            assertTrue(id, recipe.shape().stream().anyMatch(row -> row.contains("N")));
+        }
+        var pipe = RecipeDefinition.parse("rhydonium_pipe", config.getConfigurationSection("recipes.rhydonium_pipe"));
+        assertEquals(List.of(" N ", "WWW"), pipe.shape());
+        assertEquals("minecraft:polished_blackstone_wall", pipe.ingredients().get('W'));
+        assertEquals(6, pipe.amount());
+    }
+
     @Test public void plastoidUsesFourSlotsAndProducesTwo() throws Exception {
         var recipe = RecipeDefinition.parse("plastoid", recipes().getConfigurationSection("recipes.plastoid"));
         assertTrue(recipe.shapeless());

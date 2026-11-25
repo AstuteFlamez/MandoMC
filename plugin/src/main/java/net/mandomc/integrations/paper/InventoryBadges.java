@@ -94,6 +94,7 @@ public final class InventoryBadges extends PacketListenerAbstract implements Aut
         if (customData.isPresent()) {
             var bukkit = customData.get().getCompoundTagOrNull("PublicBukkitValues");
             if (bukkit != null) {
+                if (bukkit.getStringTagValueOrNull("mandomc:menu_control") != null) return stack;
                 String id = bukkit.getStringTagValueOrNull("mandomc:item_id");
                 if (id != null) badge = catalogBadges.get(id);
             }

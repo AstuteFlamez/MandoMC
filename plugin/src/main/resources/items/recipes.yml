@@ -1740,9 +1740,11 @@
       "amount": 6,
       "category": "fuel",
       "shape": [
+        " N ",
         "WWW"
       ],
       "ingredients": {
+        "N": "neuranium",
         "W": "minecraft:polished_blackstone_wall"
       }
     },

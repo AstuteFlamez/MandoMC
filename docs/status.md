@@ -1,5 +1,11 @@
 # Resume here
 
+## Native fuel walls, hose handling and credit upgrades (2026-11-25)
+
+Crafted fuel pipes now place real retextured polished blackstone walls. The client verified migration of the first-release station, low connected arms under a roof, two-way wall connections, branch removal, and crafting six pipes with one neuranium above three walls. The hose has a pump swivel, a sagging line, a modeled coupling and a reel-in animation. A player can interrupt a transfer by sneak-using the connected vehicle.
+
+The Minecraft 26.3 Survival client paid 250 credits for level 2 and 500 for level 3. A low balance left both the drill and the balance intact. The paid drill retained level 3 after pickup, replacement and restart. The client showed production, price and balance in the upgrade tooltip. It also verified hose reach, the original tool returning, a partial disconnect and a full tank with matching storage debits. See the [station guide](features/rhydonium-stations.md). Next, compare the two upgrade prices against credits a player earns on a normal Tatooine outing.
+
 ## Rhydonium fueling and neuranium mining (2026-11-25)
 
 A Minecraft 26.3 Survival client mined both natural ore hosts on a copy of playable Tatooine, collected 22 scraps, smelted ingots and crafted the drill, barrel, hose, pipes and pump. Three empty barrels filled to 500 / 150 / 0. A 74-Z went from 150 to 250 as storage fell to 500 / 50 / 0. A separate pump-only outpost restarted mid-transfer with 20 in the vehicle and 480 in the barrel. The client checked all eight gauge boundaries, a paid drill upgrade, automatic hose retraction, pipe interruption, both public pumps and the 250-credit Mandalore purchase. The 26.3 client revealed reversed pipe arms, which the checked build corrects. The feature uses the [station recipes and balance](features/rhydonium-stations.md). Next, playtest drill output against the fuel used on a typical player outing.
