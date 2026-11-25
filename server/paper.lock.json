@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "minecraftVersion": "26.1.2",
-  "paperBuild": 74,
-  "paperApiVersion": "26.1.2.build.74-stable",
+  "minecraftVersion": "26.3",
+  "paperBuild": 262,
+  "paperApiVersion": "26.3.build.262-stable",
   "javaMajor": 25,
   "server": {
-    "name": "paper-26.1.2-74.jar",
+    "name": "paper-26.3-262.jar",
     "checksums": {
-      "sha256": "1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7"
+      "sha256": "b2d24a0abe99f481b35504b119e35ac721013f59d9c670aa9a4d05814a81617b"
     },
-    "size": 52893229,
-    "url": "https://fill-data.papermc.io/v1/objects/1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7/paper-26.1.2-74.jar"
+    "size": 55307360,
+    "url": "https://fill-data.papermc.io/v1/objects/b2d24a0abe99f481b35504b119e35ac721013f59d9c670aa9a4d05814a81617b/paper-26.3-262.jar"
   },
   "runtimeTested": true,
-  "selectionReason": "Newest documented common baseline verified for the selected stack, including WeaponMechanics 4.3.1 and EssentialsX 2.22.0. Paper 26.3 is newer but is not the tested dependency baseline.",
-  "checkedOn": "2026-11-05"
+  "selectionReason": "Verified on a copy of the local development world with its installed plugins, including the MandoMC blaster ports and a CoreProtect 25.0 development build.",
+  "checkedOn": "2026-11-25"
 }

@@ -1,5 +1,9 @@
 # Resume here
 
+## Paper 26.3 local development upgrade (2026-11-25)
+
+Paper 26.3 build 262 loaded the existing dev dimensions and the blaster ports. The upstream CoreProtect 25.0 development build at `5704874e721e6f1c1493e2b4a64aeb51a424b0fa` opened the copied SQLite history, enabled WorldEdit logging and persisted a test placement. Build it with Java 25 and `mvn -Dproject.branch=development package`. The resource pack targets 97.1 and uses the 26.3 particle shader interface. The enchantment datapack targets 121.0. Next, verify the active local server and its pack after cutover.
+
 ## Blaster ground use and reload indicators (2026-11-24)
 
 Aiming at the ground with a blaster leaves the soil intact in either hand. Accepted reloads shade the active weapon’s icon until completion or cancellation. All 414 Java tests, 109 tooling tests and 269 Paper checks passed, covering all eleven player blasters and both guard variants. A connected Minecraft 26.1.2 client aimed at grass, tilled it with an ordinary hoe and saw the reload sweep advance and clear while a spare E-11 stayed clear. At the DevWorld range it fired and reloaded the E-11 in each hand. Local dev loaded build `75a93f14b296` and restored Jabba’s Palace with Beskar Breakout queued. Next, playtest the controls in a normal encounter on local dev.

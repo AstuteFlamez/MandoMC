@@ -1,7 +1,7 @@
 name: MandoAccess
 version: '0.1.0'
 main: net.mandomc.access.AccessPlugin
-api-version: '26.1.2'
+api-version: '26.3'
 load: STARTUP
 author: AstuteFlamez
 description: Independent MandoMC maintenance access
