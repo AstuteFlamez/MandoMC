@@ -58,7 +58,7 @@ public final class FuelStations implements Listener, AutoCloseable {
         vehicles = plugin.vehicles();
         drillRate = positive("drill-units-per-minute");
         pumpRate = positive("pump-units-per-second");
-        upgradeCost = settings.isSet("upgrade-base-credits") ? positive("upgrade-base-credits") : 250;
+        upgradeCost = settings.isSet("upgrade-base-credits") ? positive("upgrade-base-credits") : 2500;
         maxLevel = positive("maximum-level");
         price = positive("mandalore-barrel-credits");
         reach = positive("hose-reach");

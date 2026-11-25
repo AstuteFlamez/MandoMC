@@ -1,5 +1,9 @@
 # Resume here
 
+## Rhydonium fill heights and drill pricing (2026-11-25)
+
+The 32-pixels-per-block barrel shows five rising red reservoir levels on its body. Its full state uses the approved full-barrel atlas, including the lit orange port. Held, placed and placement-preview textures share the same fill line. A Minecraft 26.3 Survival client placed 0, 125, 250, 375 and 500 units side by side. The drill refused an upgrade with 2,499 credits, then charged 2,500 for level 2 and another 5,000 for level 3. Next, compare the updated upgrade costs with earnings from a normal Tatooine outing.
+
 ## Native fuel walls, hose handling and credit upgrades (2026-11-25)
 
 Crafted fuel pipes now place real retextured polished blackstone walls. The client verified migration of the first-release station, low connected arms under a roof, two-way wall connections, branch removal, and crafting six pipes with one neuranium above three walls. The hose has a pump swivel, a sagging line, a modeled coupling and a reel-in animation. A player can interrupt a transfer by sneak-using the connected vehicle.

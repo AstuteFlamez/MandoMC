@@ -296,6 +296,7 @@
     {
       "sourcePath": "assets/minecraft/textures/custom/fuels/rhydonium_empty_barrel.png",
       "sourceSha256": "8ad0f0613e9f7e9969acdeacaab3a2991b8760d8bbd6721fc7b03a47d0565fa4",
+      "adaptation": "32-pixels-per-block reservoir using the archived red fill-height style and approved full-barrel UV artwork.",
       "destination": "assets/mandomc/textures/item/legacy/fuels/rhydonium_empty_barrel.png"
     },
     {
@@ -306,6 +307,7 @@
     {
       "sourcePath": "assets/minecraft/textures/custom/fuels/rhydonium_quarter_filled_barrel.png",
       "sourceSha256": "e4c8ea212328d2c9efda48ae98ab7d58d38d86fbe66a42b89544dec6b44b9ab8",
+      "adaptation": "32-pixels-per-block reservoir using the archived red fill-height style and approved full-barrel UV artwork.",
       "destination": "assets/mandomc/textures/item/legacy/fuels/rhydonium_quarter_filled_barrel.png"
     },
     {
@@ -316,6 +318,7 @@
     {
       "sourcePath": "assets/minecraft/textures/custom/fuels/rhydonium_half_filled_barrel.png",
       "sourceSha256": "d474fea9ead5fb14c53b5877d1ace0866d1dcd40c9fa5326d564198460fd0adc",
+      "adaptation": "32-pixels-per-block reservoir using the archived red fill-height style and approved full-barrel UV artwork.",
       "destination": "assets/mandomc/textures/item/legacy/fuels/rhydonium_half_filled_barrel.png"
     },
     {
@@ -326,6 +329,7 @@
     {
       "sourcePath": "assets/minecraft/textures/custom/fuels/rhydonium_three_quarters_filled_barrel.png",
       "sourceSha256": "0f3f7de417d21a45d78ee7993c4671a91b97e9f5171f70bb414fdf5fee417e6e",
+      "adaptation": "32-pixels-per-block reservoir using the archived red fill-height style and approved full-barrel UV artwork.",
       "destination": "assets/mandomc/textures/item/legacy/fuels/rhydonium_three_quarters_filled_barrel.png"
     },
     {

@@ -6,6 +6,24 @@ from PIL import Image
 
 
 class PlacementAppearanceTests(unittest.TestCase):
+    def test_red_reservoir_rises_on_front_and_side_at_32_pixels_per_block(self):
+        textures = Path(__file__).resolve().parents[2] / 'resource-pack/src/assets/mandomc/textures/item/legacy/fuels'
+        stages = ('empty', 'quarter_filled', 'half_filled', 'three_quarters_filled', 'full')
+        rows = (46, 38, 25, 14)  # Sample the four reservoir bands from bottom to top.
+        panels = []
+        for stage in stages:
+            with Image.open(textures / f'rhydonium_{stage}_barrel.png') as image:
+                self.assertEqual(image.size, (128, 128))
+                panels.append(image.convert('RGB'))
+        for x in (10, 35):  # Side and front UV islands of the two-block model.
+            for band, y in enumerate(rows):
+                off = panels[0].getpixel((x, y))
+                on = panels[-1].getpixel((x, y))
+                self.assertGreater(on[0] - off[0], 30)
+                for level, panel in enumerate(panels):
+                    with self.subTest(face=x, band=band, stage=stages[level]):
+                        self.assertEqual(panel.getpixel((x, y)), on if level > band else off)
+
     def test_all_ten_variants_use_placed_geometry_and_partial_alpha(self):
         assets = Path(__file__).resolve().parents[2] / 'resource-pack/src/assets/mandomc'
 
