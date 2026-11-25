@@ -2,7 +2,7 @@
 
 ## Paper 26.3 local development upgrade (2026-11-25)
 
-Paper 26.3 build 262 loaded the existing dev dimensions and the blaster ports. The upstream CoreProtect 25.0 development build at `5704874e721e6f1c1493e2b4a64aeb51a424b0fa` opened the copied SQLite history, enabled WorldEdit logging and persisted a test placement. Build it with Java 25 and `mvn -Dproject.branch=development package`. The resource pack targets 97.1 and uses the 26.3 particle shader interface. The enchantment datapack targets 121.0. Next, verify the active local server and its pack after cutover.
+Paper 26.3 build 262 loaded the existing dev dimensions and the blaster ports. The upstream CoreProtect 25.0 development build at `5704874e721e6f1c1493e2b4a64aeb51a424b0fa` opened the copied SQLite history, enabled WorldEdit logging and persisted a test placement. Build it with Java 25 and `mvn -Dproject.branch=development package`. The resource pack targets 97.1 and uses the 26.3 particle shader interface. The enchantment datapack targets 121.0. Local dev now reports Paper 26.3 build 262 on port 25565 (protocol 777). A full stopped-server backup preceded the upgrade. All eleven saved dimensions were present afterward, WeaponMechanics loaded 38 weapons, M4-ND loaded build `dc2250b2e5d1`, and Jabba’s Palace resumed. The server served pack `a5d23929a45c`. A vanilla 26.3 client loaded both resource packs and linked the particle shader. Its log still reports two missing model references and a missing particle texture reference on the Jawa projectile. Next, check those visuals in a connected client.
 
 ## Blaster ground use and reload indicators (2026-11-24)
 
