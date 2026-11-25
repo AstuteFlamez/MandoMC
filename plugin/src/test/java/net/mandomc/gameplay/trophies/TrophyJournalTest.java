@@ -27,6 +27,20 @@ public class TrophyJournalTest {
         Files.delete(file);Files.createDirectory(file);Files.writeString(file.resolve("occupied"),"keep");
         assertThrows(Exception.class,()->journal.replace(entry,entry.placed()));assertEquals(entry,journal.at(entry.cell()));
     }
+    @Test public void changingAPlacedBarrelInvalidatesOldPickupAndKeepsLatestPayloadAfterRestart() throws Exception {
+        var file = Files.createTempDirectory("station-custody").resolve("journal.yml");
+        var journal = new TrophyJournal(file, 10);
+        var prepared = entry();
+        var placed = prepared.placed();
+        journal.reserve(prepared);
+        journal.replace(prepared, placed);
+        var filled = journal.updateItem(placed, java.util.Base64.getEncoder().encodeToString(new byte[]{42}));
+        assertThrows(IllegalStateException.class, () -> journal.replace(placed, placed.returning(placed.owner())));
+        var restored = new TrophyJournal(file, 10);
+        assertEquals(filled, restored.at(placed.cell()));
+        restored.replace(filled, filled.returning(filled.owner()));
+        assertEquals(filled.item(), restored.entries().get(filled.id()).item());
+    }
     @Test public void abortBeforeConsumptionAndReturnAfterConsumptionAreDifferentDurableStates()throws Exception {
         var file=Files.createTempDirectory("trophy").resolve("data.yml");var journal=new TrophyJournal(file,20);var entry=entry();journal.reserve(entry);journal.remove(entry);assertTrue(journal.entries().isEmpty());
         journal.reserve(entry);journal.replace(entry,entry.returning(entry.owner()));assertEquals(Phase.RETURNING,new TrophyJournal(file,20).entries().get(entry.id()).phase());

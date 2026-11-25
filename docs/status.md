@@ -1,5 +1,9 @@
 # Resume here
 
+## Rhydonium fueling and neuranium mining (2026-11-25)
+
+A Minecraft 26.3 Survival client mined both natural ore hosts on a copy of playable Tatooine, collected 22 scraps, smelted ingots and crafted the drill, barrel, hose, pipes and pump. Three empty barrels filled to 500 / 150 / 0. A 74-Z went from 150 to 250 as storage fell to 500 / 50 / 0. A separate pump-only outpost restarted mid-transfer with 20 in the vehicle and 480 in the barrel. The client checked all eight gauge boundaries, a paid drill upgrade, automatic hose retraction, pipe interruption, both public pumps and the 250-credit Mandalore purchase. The 26.3 client revealed reversed pipe arms, which the checked build corrects. The feature uses the [station recipes and balance](features/rhydonium-stations.md). Next, playtest drill output against the fuel used on a typical player outing.
+
 ## Paper 26.3 local development upgrade (2026-11-25)
 
 Paper 26.3 build 262 loaded the existing dev dimensions and the blaster ports. The upstream CoreProtect 25.0 development build at `5704874e721e6f1c1493e2b4a64aeb51a424b0fa` opened the copied SQLite history, enabled WorldEdit logging and persisted a test placement. Build it with Java 25 and `mvn -Dproject.branch=development package`. The resource pack targets 97.1 and uses the 26.3 particle shader interface. The enchantment datapack targets 121.0. Local dev now reports Paper 26.3 build 262 on port 25565 (protocol 777). A full stopped-server backup preceded the upgrade. All eleven saved dimensions were present afterward, WeaponMechanics loaded 38 weapons, M4-ND loaded build `dc2250b2e5d1`, and Jabba’s Palace resumed. The server served pack `a5d23929a45c`. A vanilla 26.3 client loaded both resource packs and linked the particle shader. Its log still reports two missing model references and a missing particle texture reference on the Jawa projectile. Next, check those visuals in a connected client.

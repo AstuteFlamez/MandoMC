@@ -1,0 +1,32 @@
+# Rhydonium fueling stations
+
+In the Tatooine wilderness, mine neuranium with an iron pickaxe or better. Both stone and deepslate ore drop one neuranium scrap. Silk Touch keeps the ore. Smelt one scrap in a normal furnace for one ingot. Nine ingots make a refined storage block that can be unpacked into nine ingots.
+
+## Building a station
+
+| Part | Crafting grid, top row first | Output |
+| --- | --- | --- |
+| Barrel | Eight neuranium around a bucket | One empty 500-unit barrel |
+| Drill | Three neuranium / neuranium, piston, neuranium / iron pickaxe in the center | One drill |
+| Hose | Neuranium at top left / string, string, neuranium | One hose |
+| Pipe | Three polished blackstone walls in a row | Six pipes |
+| Pump | Glass in the center / pipe, hose, pipe / neuranium in the center | One pump |
+
+Place the drill on original natural ground in your clan’s claim. Right-click to inspect its status and production rate. Run pipes from the drill and pump to the sides of the barrels’ bottom blocks. Branch barrels off a common trunk so each can be removed independently. A directly adjacent pump can draw from a barrel delivered to an outpost. Right-click either barrel block to read exact units. Break either block to recover the contents.
+
+A base drill extracts 30 units per minute. Four neuranium ingots buy each upgrade, up to level three at 90 units per minute. A level-one drill takes 8 minutes 20 seconds to replace one 74-Z tank, or 16 minutes 40 seconds to fill a barrel. At 40 blocks per unit, a minute of base production supplies 1,200 blocks of ordinary travel. Extraction pauses when the drill or its route is unloaded, the claim or ground is lost, or every connected barrel is full.
+
+Right-click the pump for a nozzle, then right-click your parked, unoccupied vehicle within six blocks of the pump. Fuel flows at 10 units per second. An empty 74-Z takes 25 seconds, and an empty ship takes 100 seconds from two barrels. A full tank, exhausted supply, broken route, departing vehicle or operator disconnect ends the transfer. Hyperspace-capable ships use this same tank for their existing 100-unit jumps.
+
+Each public spaceport has a pump four blocks east of its landing point. Keep a filled barrel as a single item in your inventory at a public pump. Tatooine uses your own supply. At Mandalore, sneak and use the pump to buy a 500-unit barrel for 250 credits. The sale uses the existing shop delivery and credit ledger.
+
+## Administration
+
+Use `/mmc give [player] rhydonium_barrel empty|quarter|half|three_quarters|full`. The states grant 0, 125, 250, 375 and 500 units. A number still means item quantity. Console uses the target-player form. Use `/vehiclefuel <owner> set <units>` on a deployed vehicle for testing. Tune production, pumping, reach, upgrades and the sale price in `vehicles/fueling.yml`, and crafting costs in `items/recipes.yml`.
+
+## Persistence and ore distribution
+
+The decoration journal owns placed equipment and exact barrel contents. A fuel debit records a delivery ID in the barrel until the vehicle journal has credited it. Replaying an interrupted delivery recognizes the same ID. The vehicle retains its partial distance toward the next unit burned. The hose and hand model are temporary.
+
+Gold ore and deepslate gold ore carry neuranium. In the frozen Tatooine wilderness, one in four chunk coordinates is eligible to convert one existing connected iron vein of two to eight blocks between Y −48 and 48. The conversion checks the saved terrain, current block, claims and staff edits. A saved chunk marker prevents later visits from replenishing mined ore. New Tatooine chunks in the same distribution get one pocket attempt in natural stone or deepslate. Ordinary gold blocks and other metal families keep their uses.
+

@@ -1,0 +1,22 @@
+{
+  "parent": "mandomc:item/fuel/pump",
+  "textures": {
+    "copper": {
+      "sprite": "mandomc:item/placement/red/fuel/pump_copper",
+      "force_translucent": true
+    },
+    "glass": {
+      "sprite": "mandomc:item/placement/red/fuel/pump_glass",
+      "force_translucent": true
+    },
+    "iron": {
+      "sprite": "mandomc:item/placement/red/fuel/pump_iron",
+      "force_translucent": true
+    },
+    "rubber": {
+      "sprite": "mandomc:item/placement/red/fuel/pump_rubber",
+      "force_translucent": true
+    },
+    "particle": "#copper"
+  }
+}

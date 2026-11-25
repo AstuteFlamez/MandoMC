@@ -36,3 +36,9 @@ barrel-text:
   busy: '<yellow>This spot is already in use.'
   placed: '<gold><item> placed. Break either half to recover it.'
   pending: '<yellow>Make room in your inventory to collect your barrel.'
+
+station-text:
+  space: '<red>This component needs a clear block.'
+  denied: '<red>You cannot install this component here.'
+  busy: '<yellow>This spot is in use.'
+  placed: '<aqua><item> installed.'

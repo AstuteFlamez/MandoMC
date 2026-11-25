@@ -1734,6 +1734,83 @@
         "E": "electrum",
         "P": "basic_power_cell"
       }
+    },
+    "rhydonium_pipe": {
+      "result": "rhydonium_pipe",
+      "amount": 6,
+      "category": "fuel",
+      "shape": [
+        "WWW"
+      ],
+      "ingredients": {
+        "W": "minecraft:polished_blackstone_wall"
+      }
+    },
+    "rhydonium_drill": {
+      "result": "rhydonium_drill",
+      "amount": 1,
+      "category": "fuel",
+      "shape": [
+        "NNN",
+        "NPN",
+        " D "
+      ],
+      "ingredients": {
+        "N": "neuranium",
+        "P": "minecraft:piston",
+        "D": "minecraft:iron_pickaxe"
+      }
+    },
+    "rhydonium_hose": {
+      "result": "rhydonium_hose",
+      "amount": 1,
+      "category": "fuel",
+      "shape": [
+        "N  ",
+        "SSN"
+      ],
+      "ingredients": {
+        "N": "neuranium",
+        "S": "minecraft:string"
+      }
+    },
+    "rhydonium_pump": {
+      "result": "rhydonium_pump",
+      "amount": 1,
+      "category": "fuel",
+      "shape": [
+        " G ",
+        "PHP",
+        " N "
+      ],
+      "ingredients": {
+        "G": "minecraft:glass",
+        "P": "rhydonium_pipe",
+        "H": "rhydonium_hose",
+        "N": "neuranium"
+      }
+    },
+    "neuranium_block": {
+      "result": "neuranium_block",
+      "amount": 1,
+      "category": "materials",
+      "shape": [
+        "NNN",
+        "NNN",
+        "NNN"
+      ],
+      "ingredients": {
+        "N": "neuranium"
+      }
+    },
+    "neuranium_from_block": {
+      "result": "neuranium",
+      "amount": 9,
+      "category": "materials",
+      "type": "shapeless",
+      "ingredients": [
+        "neuranium_block"
+      ]
     }
   },
   "sources": {
@@ -1812,7 +1889,7 @@
     "electrum_dust": "<gray>Mine Electrum Ore in resource planet caves with iron or better.\n<gray>Fortune adds none; Silk Touch keeps the ore.\n<gray>Smelt one dust into one Electrum Ingot.\n<gray>Use at an enchanting table or place as Electrum Wire.\n<gray>Also sold by General Supplies at Batuu.",
     "lommite_scrap": "<gray>Not currently obtainable through crafting or loot.\n<gray>Smelt in a normal furnace: one scrap = one ingot.",
     "mandalorian_iron_scrap": "<gray>Not currently obtainable through crafting or loot.\n<gray>Smelt in a normal furnace: one scrap = one ingot.",
-    "neuranium_scrap": "<gray>Not currently obtainable through crafting or loot.\n<gray>Smelt in a normal furnace: one scrap = one ingot.",
+    "neuranium_scrap": "<gray>Mine Neuranium Ore with an iron pickaxe or better. Find veins in the Tatooine wilderness. Silk Touch keeps the ore. Smelt one scrap for one ingot.",
     "phrik_scrap": "<gray>Not currently obtainable through crafting or loot.\n<gray>Smelt in a normal furnace: one scrap = one ingot.",
     "songsteel_scrap": "<gray>Not currently obtainable through crafting or loot.\n<gray>Smelt in a normal furnace: one scrap = one ingot.",
     "minecraft:raw_iron": "<gray>Retained legacy raw metal. Current Agrinium ores drop Agrinium Scraps.",
@@ -1949,7 +2026,11 @@
     "westar35": "<gray>Drops from Mandalorian Gunslinger during Beskar Breakout on Mandalore.",
     "galaar15": "<gray>Drops from Mandalorian Sentry during Beskar Breakout on Mandalore.",
     "ib94": "<gray>Drops from Din Djarin during Beskar Breakout on Mandalore.",
-    "amban": "<gray>Drops from Din Djarin during Beskar Breakout on Mandalore."
+    "amban": "<gray>Drops from Din Djarin during Beskar Breakout on Mandalore.",
+    "minecraft:polished_blackstone_wall": "<gray>Craft six polished blackstone in two rows. Blackstone is sold at Batuu.",
+    "minecraft:piston": "<gray>Craft planks, cobblestone, an iron ingot and redstone.",
+    "minecraft:iron_pickaxe": "<gray>Craft three iron ingots above two sticks.",
+    "minecraft:bucket": "<gray>Craft three iron ingots in a V."
   },
   "guide": {
     "title": "<gold>Recipes",
@@ -1978,10 +2059,8 @@
       "cortosis",
       "lommite",
       "mandalorian_iron",
-      "neuranium",
       "phrik",
       "songsteel",
-      "rhydonium_barrel",
       "rhydonium_canister"
     ],
     "hidden-recipes": [

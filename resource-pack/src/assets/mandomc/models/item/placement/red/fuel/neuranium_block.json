@@ -1,0 +1,10 @@
+{
+  "parent": "mandomc:block/metals/neuranium_block",
+  "textures": {
+    "all": {
+      "sprite": "mandomc:item/placement/red/fuel/neuranium_block_all",
+      "force_translucent": true
+    },
+    "particle": "#all"
+  }
+}

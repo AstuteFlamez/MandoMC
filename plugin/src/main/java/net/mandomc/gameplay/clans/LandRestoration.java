@@ -17,7 +17,7 @@ import org.bukkit.util.BoundingBox;
  * Snapshot compression and atomic persistence use the shared IO worker. Only loaded chunks animate.
  * No inventories are copied: restoration cannot replenish looted containers.
  */
-public final class LandRestoration implements AutoCloseable {
+public final class LandRestoration implements AutoCloseable, org.bukkit.event.Listener {
     private static final class Land {
         final ClanState.Chunk chunk;
         final int minY, maxY;
@@ -38,6 +38,17 @@ public final class LandRestoration implements AutoCloseable {
     private final OreTerrainOverlay ores;
     private final Set<Land> abandoned = new LinkedHashSet<>();
     private final int budget;
+    private final Set<ClanState.Chunk> oreQueue = new LinkedHashSet<>();
+    private boolean oreReading;
+    private final NeuraniumVeins populator = new NeuraniumVeins();
+    private void registerOreWorld(World world) {
+        if (world.getKey().toString().equals("minecraft:tatooine_review") && !world.getPopulators().contains(populator))
+            world.getPopulators().add(populator);
+    }
+    @org.bukkit.event.EventHandler public void worldLoad(org.bukkit.event.world.WorldInitEvent event) {
+        registerOreWorld(event.getWorld());
+    }
+    private static final NamespacedKey VEIN = new NamespacedKey("mandomc", "neuranium_vein_v1");
     private final Predicate<ClanState.Chunk> claimed;
     private final Map<ClanState.Chunk,Land> lands = new LinkedHashMap<>();
     private final BukkitTask task;
@@ -75,9 +86,60 @@ public final class LandRestoration implements AutoCloseable {
                 land.ready=true; lands.put(land.chunk,land);
             }
         }
+        Bukkit.getPluginManager().registerEvents(this,plugin);
+        Bukkit.getWorlds().forEach(this::registerOreWorld);
+        for (var world : Bukkit.getWorlds()) for (var chunk : world.getLoadedChunks()) queueOre(chunk);
         task=Bukkit.getScheduler().runTaskTimer(plugin,()->{
             try{tick();}catch(RuntimeException error){failed=true;failure(error);}
         },5,5);
+    }
+    @org.bukkit.event.EventHandler public void oreLoad(org.bukkit.event.world.ChunkLoadEvent event) {
+        queueOre(event.getChunk());
+    }
+    private void queueOre(org.bukkit.Chunk chunk) {
+        var key = new ClanState.Chunk(chunk.getWorld().getKey().toString(), chunk.getX(), chunk.getZ());
+        if (NeuraniumVeins.eligible(key) && !chunk.getPersistentDataContainer().has(VEIN) && lands.containsKey(key))
+            oreQueue.add(key);
+    }
+    public boolean originalGround(Block block) {
+        var key = chunk(block);
+        var land = lands.get(key);
+        if (land == null || !land.ready) return false;
+        try {
+            var original = read(path(key),true);
+            int i = (block.getY() - original.minY)*256 + (block.getZ()&15)*16 + (block.getX()&15);
+            return i >= 0 && i < original.blocks.length && !land.staff.get(i)
+                    && original.blocks[i].equals(block.getBlockData().getAsString());
+        } catch (Exception error) { failure(error); return false; }
+    }
+    private void advanceOre() {
+        if (oreReading || oreQueue.isEmpty()) return;
+        var it = oreQueue.iterator(); var key = it.next(); it.remove();
+        World world = Bukkit.getWorld(NamespacedKey.fromString(key.world()));
+        if (world == null || !world.isChunkLoaded(key.x(),key.z()) || claimed.test(key)) return;
+        var center = world.getBlockAt(key.x()*16+8,world.getSeaLevel(),key.z()*16+8);
+        var territory = net.mandomc.integrations.regions.NativeTerritoryAccess.current();
+        if (territory == null || !territory.edits(center.getLocation())) return;
+        oreReading = true;
+        io.execute(() -> {
+            try {
+                var base = read(path(key), true);
+                var cells = NeuraniumVeins.select(key, base.minY, base.blocks);
+                if (closed) return;
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    oreReading = false;
+                    if (closed || !world.isChunkLoaded(key.x(),key.z()) || claimed.test(key) || restoring(key)) return;
+                    var chunk = world.getChunkAt(key.x(),key.z());
+                    if (chunk.getPersistentDataContainer().has(VEIN)) return;
+                    for (var cell : cells) {
+                        int i = cell.index();
+                        var block = world.getBlockAt(key.x()*16+(i&15),base.minY+i/256,key.z()*16+(i>>4&15));
+                        if (!lands.get(key).staff.get(i) && block.getType() == cell.before()) block.setType(cell.ore(),false);
+                    }
+                    chunk.getPersistentDataContainer().set(VEIN,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
+                });
+            } catch (Exception e) { failure(e); }
+        });
     }
     public static ClanState.Chunk chunk(Block block) {
         return new ClanState.Chunk(block.getWorld().getKey().toString(),block.getX()>>4,block.getZ()>>4);
@@ -155,6 +217,7 @@ public final class LandRestoration implements AutoCloseable {
     }
     private void tick() {
         if(failed)return;
+        advanceOre();
         int remaining=budget;
         int scanBudget=4096;
         for(var iterator=abandoned.iterator();iterator.hasNext();) {
@@ -168,6 +231,8 @@ public final class LandRestoration implements AutoCloseable {
                     land.loading=true;
                     io.execute(()->{try {
                         var loaded=read(path(land.chunk),true);
+                        for (var ore : NeuraniumVeins.select(land.chunk, loaded.minY, loaded.blocks))
+                            loaded.blocks[ore.index()] = ore.ore().getKey().toString();
                         if(!closed&&plugin.isEnabled())Bukkit.getScheduler().runTask(plugin,()->{land.blocks=loaded.blocks;land.loading=false;});
                     }catch(Exception error){failure(error);}});
                 }
@@ -229,5 +294,6 @@ public final class LandRestoration implements AutoCloseable {
             ores.apply(chunk,min,blocks,land.staff);return land;
         }
     }
-    @Override public void close(){closed=true;task.cancel();}
+    @Override public void close(){closed=true;task.cancel();org.bukkit.event.HandlerList.unregisterAll(this);
+        Bukkit.getWorlds().forEach(w -> w.getPopulators().remove(populator));}
 }

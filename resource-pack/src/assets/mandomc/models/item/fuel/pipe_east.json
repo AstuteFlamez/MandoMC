@@ -1,0 +1,40 @@
+{
+  "textures": {
+    "iron": "mandomc:item/fuel/iron",
+    "particle": "mandomc:item/fuel/iron"
+  },
+  "elements": [
+    {
+      "from": [
+        10,
+        2,
+        6
+      ],
+      "to": [
+        16,
+        6,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#iron"
+        },
+        "south": {
+          "texture": "#iron"
+        },
+        "east": {
+          "texture": "#iron"
+        },
+        "west": {
+          "texture": "#iron"
+        },
+        "up": {
+          "texture": "#iron"
+        },
+        "down": {
+          "texture": "#iron"
+        }
+      }
+    }
+  ]
+}

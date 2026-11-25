@@ -18,8 +18,8 @@ public class PlacementPlanTest {
     }
 
     @Test public void percentThresholdsMatchPlacedFuelStages() {
-        int[] units = {-1, 0, 124, 125, 249, 250, 374, 375, 499, 500, Integer.MAX_VALUE};
-        int[] expected = {0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4};
+        int[] units = {-1, 0, 1, 124, 125, 249, 250, 374, 375, 499, 500, Integer.MAX_VALUE};
+        int[] expected = {0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 4, 4};
         for (int i = 0; i < units.length; i++) assertEquals(expected[i], RhydoniumBarrel.stage(units[i], 500));
         assertEquals(2, RhydoniumBarrel.stage(10, 20));
         assertEquals(0, RhydoniumBarrel.stage(10, 0));

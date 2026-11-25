@@ -1,0 +1,82 @@
+{
+  "schema-version": 1,
+  "items": {
+    "rhydonium_drill": {
+      "name": "<aqua>Rhydonium Drill",
+      "material": "ECHO_SHARD",
+      "custom-model-data": 1,
+      "item-model": "mandomc:fuel/drill",
+      "rarity": "uncommon",
+      "category": "fuel",
+      "lore": [
+        "<gray>Place on natural ground in your claim. Right-click to inspect or upgrade."
+      ]
+    },
+    "rhydonium_pipe": {
+      "name": "<aqua>Fuel Pipe",
+      "material": "POLISHED_BLACKSTONE_WALL",
+      "custom-model-data": 1,
+      "item-model": "mandomc:fuel/pipe",
+      "rarity": "uncommon",
+      "category": "fuel",
+      "lore": [
+        "<gray>Connect to a machine or the side of a barrel’s bottom block."
+      ]
+    },
+    "rhydonium_hose": {
+      "name": "<aqua>Fuel Hose",
+      "material": "STRING",
+      "custom-model-data": 1,
+      "item-model": "mandomc:fuel/hose",
+      "rarity": "uncommon",
+      "category": "fuel",
+      "lore": [
+        "<gray>Fit this hose into a refueling pump."
+      ]
+    },
+    "rhydonium_pump": {
+      "name": "<aqua>Refueling Pump",
+      "material": "ECHO_SHARD",
+      "custom-model-data": 1,
+      "item-model": "mandomc:fuel/pump",
+      "rarity": "uncommon",
+      "category": "fuel",
+      "lore": [
+        "<gray>Right-click for the nozzle, then right-click your parked vehicle."
+      ]
+    },
+    "neuranium_block": {
+      "name": "<aqua>Block of Neuranium",
+      "material": "ECHO_SHARD",
+      "custom-model-data": 1,
+      "item-model": "mandomc:fuel/neuranium_block",
+      "rarity": "uncommon",
+      "category": "metals",
+      "lore": [
+        "<gray>Stores nine neuranium ingots."
+      ]
+    },
+    "neuranium_ore": {
+      "name": "<aqua>Neuranium Ore",
+      "material": "GOLD_ORE",
+      "custom-model-data": 1,
+      "item-model": "mandomc:fuel/stone_neuranium_ore",
+      "rarity": "uncommon",
+      "category": "metals",
+      "lore": [
+        "<gray>Mine with an iron pickaxe or better."
+      ]
+    },
+    "deepslate_neuranium_ore": {
+      "name": "<aqua>Deepslate Neuranium Ore",
+      "material": "DEEPSLATE_GOLD_ORE",
+      "custom-model-data": 1,
+      "item-model": "mandomc:fuel/deepslate_neuranium_ore",
+      "rarity": "uncommon",
+      "category": "metals",
+      "lore": [
+        "<gray>Mine with an iron pickaxe or better."
+      ]
+    }
+  }
+}

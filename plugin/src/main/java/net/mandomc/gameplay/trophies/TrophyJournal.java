@@ -69,6 +69,16 @@ public final class TrophyJournal {
                 || next.phase()==Phase.PLACED && !expected.owner().equals(next.owner()))throw new IllegalStateException("Stale or invalid trophy transfer");
         var updated=new HashMap<>(entries());updated.put(next.id(),next);save(updated);
     }
+    synchronized Entry updateItem(Entry expected, String item) throws Exception {
+        if (expected.phase() != Phase.PLACED || !expected.equals(entries().get(expected.id())))
+            throw new IllegalStateException("Stale placed item");
+        var next = new Entry(expected.id(), expected.owner(), expected.cell(), expected.yaw(), expected.face(),
+                item, expected.phase(), expected.width(), expected.height());
+        var updated = new HashMap<>(entries());
+        updated.put(next.id(), next);
+        save(updated);
+        return next;
+    }
     public synchronized void remove(Entry expected)throws Exception {
         if(!Objects.equals(entries().get(expected.id()),expected) || expected.phase()==Phase.PLACED)throw new IllegalStateException("Cannot remove active/stale trophy");
         var updated=new HashMap<>(entries());updated.remove(expected.id());save(updated);

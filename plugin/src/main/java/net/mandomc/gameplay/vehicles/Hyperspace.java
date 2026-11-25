@@ -66,6 +66,11 @@ public final class Hyperspace implements Listener, AutoCloseable {
         return point;
     }
 
+    public Location port(String id) {
+        var world = NamespacedKey.fromString(config.getString("ports." + id + ".world", ""));
+        return world != null && Bukkit.getWorld(world) != null ? configured("ports." + id) : null;
+    }
+
     public boolean portWorld(World world) {
         return List.of("tatooine","mandalore").stream().anyMatch(k ->
                 world.getKey().toString().equals(config.getString("ports." + k + ".world")));

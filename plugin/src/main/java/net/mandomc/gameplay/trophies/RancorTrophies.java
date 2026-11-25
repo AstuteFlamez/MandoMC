@@ -63,6 +63,26 @@ public final class RancorTrophies implements Listener,AutoCloseable {
         previews=new PlacementPreviews(plugin,this::preview);
         for(var world:Bukkit.getWorlds()){for(var chunk:world.getLoadedChunks())cleanChunk(chunk);cleanDisplays(world.getEntities());}
     }
+    private FuelStations stations;
+    void stations(FuelStations stations) { this.stations = stations; }
+    boolean editableAt(Player player, Block block) { return zoneEdits.test(player, block.getLocation()); }
+    boolean ready(Entry e) {
+        if (e == null || e.phase() != Phase.PLACED || operations.contains(e.id())) return false;
+        Block b = loaded(e.cell());
+        return b != null && owned(b, e) && b.getType() == carrier(e);
+    }
+    void updateItem(Entry entry, ItemStack item) {
+        try {
+            var next = journal.updateItem(entry, Base64.getEncoder().encodeToString(item.serializeAsBytes()));
+            var b = loaded(next.cell());
+            if (b != null) ensureDisplay(next, b);
+        } catch (Exception error) { throw new IllegalStateException("Cannot update placed station item", error); }
+    }
+    private Material carrier(Entry e) {
+        if (e.height() != 1) return Material.BARRIER;
+        boolean pipe = stations == null ? FuelStations.PIPE.equals(items.identify(decode(e))) : stations.isPipe(e);
+        return pipe ? Material.STRUCTURE_VOID : Material.BARRIER;
+    }
     public TrophyJournal journal(){return journal;}
     public boolean skull(ItemStack item){return ITEM.equals(items.identify(item));}
     /** Stable catalog IDs plus the native HEAD equipment component, never a display-name match. */
@@ -126,7 +146,7 @@ public final class RancorTrophies implements Listener,AutoCloseable {
     }
 
     private boolean helmet(Entry entry){return helmet(decode(entry));}
-    private ItemStack decode(Entry entry) {
+    ItemStack decode(Entry entry) {
         var item = ItemStack.deserializeBytes(Base64.getDecoder().decode(entry.item()));
         var type = previewBlock(item);
         var sign = shape(item);
@@ -152,8 +172,8 @@ public final class RancorTrophies implements Listener,AutoCloseable {
             if(!closed&&plugin.isEnabled())Bukkit.getScheduler().runTask(plugin,()->{if(!closed){if(failure!=null&&reported.add(id))plugin.getLogger().log(java.util.logging.Level.SEVERE,"Trophy custody save failed: "+id,failure);done.accept(value,failure);}});
         });
     }
-    private static Cell cell(Block b){return new Cell(b.getWorld().getKey().toString(),b.getX(),b.getY(),b.getZ());}
-    private Block loaded(Cell c){var w=Bukkit.getWorld(NamespacedKey.fromString(c.world()));return w!=null&&c.y()>=w.getMinHeight()&&c.y()<w.getMaxHeight()&&w.isChunkLoaded(c.x()>>4,c.z()>>4)?w.getBlockAt(c.x(),c.y(),c.z()):null;}
+    static Cell cell(Block b){return new Cell(b.getWorld().getKey().toString(),b.getX(),b.getY(),b.getZ());}
+    Block loaded(Cell c){var w=Bukkit.getWorld(NamespacedKey.fromString(c.world()));return w!=null&&c.y()>=w.getMinHeight()&&c.y()<w.getMaxHeight()&&w.isChunkLoaded(c.x()>>4,c.z()>>4)?w.getBlockAt(c.x(),c.y(),c.z()):null;}
     private NamespacedKey marker(Cell c){return new NamespacedKey("mandomc","trophy_"+(c.x()&15)+"_"+c.y()+"_"+(c.z()&15));}
     private boolean owned(Block b,Entry e){return e.id().toString().equals(b.getChunk().getPersistentDataContainer().get(marker(cell(b)),PersistentDataType.STRING));}
     private BoundingBox bounds(Block b){return new BoundingBox(b.getX()+.001,b.getY()+.001,b.getZ()+.001,b.getX()+.999,b.getY()+.999,b.getZ()+.999);}
@@ -210,6 +230,7 @@ public final class RancorTrophies implements Listener,AutoCloseable {
         var plan = plan(player, held, site, face);
         String denial = denial(player, site, plan, null);
         if (denial != null) { tell(player, denial, messageKind); return; }
+        if (stations != null && !stations.mayPlace(player, site, held)) return;
         var stack=held.asOne();
         var entry=new Entry(UUID.randomUUID(),player.getUniqueId(),plan.anchor(),plan.yaw(),plan.face(),
                 Base64.getEncoder().encodeToString(stack.serializeAsBytes()),Phase.PREPARED,plan.width(),plan.height());
@@ -222,6 +243,7 @@ public final class RancorTrophies implements Listener,AutoCloseable {
             var current=player.getInventory().getItem(hand);
             if(!decoration(current)||!current.isSimilar(stack)||denial(player,site,plan,entry.id())!=null
                     || hand==EquipmentSlot.HAND && player.getInventory().getHeldItemSlot()!=sourceSlot
+                    || stations != null && !stations.mayPlace(player,site,stack)
                     || previewable && !authorizePlace(player,entry,against,hand,stack)){abort(entry);tell(player,"denied",messageKind);return;}
             var remaining=current.clone();remaining.subtract(1);player.getInventory().setItem(hand,remaining.isEmpty()?null:remaining);addReceipt(player,entry.placeReceipt());
             try{player.saveData();}catch(RuntimeException failure){release(entry);tell(player,"save-failed",messageKind);plugin.getLogger().log(java.util.logging.Level.SEVERE,"Trophy player snapshot failed; prepared custody retained",failure);return;}
@@ -245,7 +267,7 @@ public final class RancorTrophies implements Listener,AutoCloseable {
     }
     private void install(Entry entry,Block anchor){
         for(var cell:entry.cells()){
-            var b=Objects.requireNonNull(loaded(cell));b.setType(Material.BARRIER,false);
+            var b=Objects.requireNonNull(loaded(cell));b.setType(carrier(entry),false);
             b.getChunk().getPersistentDataContainer().set(marker(cell),PersistentDataType.STRING,entry.id().toString());
         }
         ensureDisplay(entry,anchor);
@@ -277,11 +299,14 @@ public final class RancorTrophies implements Listener,AutoCloseable {
     }
     private void configureDisplay(Entry entry,Block b,ItemDisplay display){
         var location=poseLocation(entry,b);
+        // ItemDisplay's NONE transform faces the model toward the viewer. Restore world axes for pipe branches.
+        if (stations != null && stations.isPipe(entry)) location.setYaw(180);
         if(display.getLocation().distanceSquared(location)>1e-8 || display.getYaw()!=location.getYaw() || display.getPitch()!=location.getPitch())display.teleport(location);
         var item = decode(entry);
         var type = previewBlock(item);
         if (type != null) {
-            display.setItemStack(PlacementPreviews.visual(type.model(item)));
+            display.setItemStack(stations != null && type == StationPart.PIPE
+                    ? stations.pipeVisual(b) : PlacementPreviews.visual(type.model(item)));
             display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
             return;
         }
@@ -292,7 +317,7 @@ public final class RancorTrophies implements Listener,AutoCloseable {
     }
     public void breakTrophy(Player player,Entry entry){
         var b=loaded(entry.cell());if(entry.phase()!=Phase.PLACED||operations.contains(entry.id())||b==null||!owned(b,entry)||!entry.cells().stream().anyMatch(c->{var part=loaded(c);return part!=null&&nearby(player,part);})||!zoneEdits.test(player,b.getLocation()))return;
-        if(!editable(player,entry))return;
+        if(!editable(player,entry) || stations != null && !stations.mayRecover(player,entry))return;
         for(var cell:entry.cells()){
             var part=loaded(cell);if(part==null||!owned(part,entry))return;
             var event=new BlockBreakEvent(part,player);checking=true;try{Bukkit.getPluginManager().callEvent(event);}finally{checking=false;}
@@ -307,7 +332,7 @@ public final class RancorTrophies implements Listener,AutoCloseable {
     private void removeWorld(Entry entry){
         for(var cell:entry.cells()){
             var b=loaded(cell);if(b==null)continue;
-            if(owned(b,entry)){if(b.getType()==Material.BARRIER)b.setType(Material.AIR,false);b.getChunk().getPersistentDataContainer().remove(marker(cell));}
+            if(owned(b,entry)){if(b.getType()==Material.BARRIER || b.getType()==Material.STRUCTURE_VOID)b.setType(Material.AIR,false);b.getChunk().getPersistentDataContainer().remove(marker(cell));}
         }
         var b=loaded(entry.cell());if(b==null)return;
         for(var e:b.getWorld().getNearbyEntities(b.getLocation().add(.5,.5,.5),1,1,1))if(entry.id().toString().equals(e.getPersistentDataContainer().get(DISPLAY,PersistentDataType.STRING)))e.remove();
@@ -317,6 +342,7 @@ public final class RancorTrophies implements Listener,AutoCloseable {
         var player=Bukkit.getPlayer(entry.owner());if(player==null||!player.isOnline()||player.isDead())return;
         if(!receipt(player,entry.returnReceipt())){
             var stack=decode(entry);
+            if (RhydoniumBarrel.ITEM.equals(items.identify(stack))) RhydoniumBarrel.fill(stack, RhydoniumBarrel.units(stack));
             Integer slot=refundSlots.remove(entry.id());
             var previous=slot==null?null:player.getInventory().getItem(slot);
             if(slot!=null&&(previous==null||previous.isEmpty()))player.getInventory().setItem(slot,stack);
@@ -350,7 +376,7 @@ public final class RancorTrophies implements Listener,AutoCloseable {
             var b=loaded(e.cell());if(b==null)continue;
             if(e.phase()==Phase.PLACED){
                 // An absent/replaced anchor is returned, never blindly rebuilt over a reset or another player's blocks.
-                if(e.cells().stream().anyMatch(c->{var part=loaded(c);return part!=null&&(part.getType()!=Material.BARRIER||!owned(part,e));}))returning(e,e.owner());else ensureDisplay(e,b);
+                if(e.cells().stream().anyMatch(c->{var part=loaded(c);return part!=null&&(part.getType()!=carrier(e)||!owned(part,e));}))returning(e,e.owner());else ensureDisplay(e,b);
             }
         }
         var owners=new HashSet<UUID>();for(var e:journal.entries().values())if(e.phase()==Phase.PREPARED)owners.add(e.owner());
@@ -363,7 +389,7 @@ public final class RancorTrophies implements Listener,AutoCloseable {
             String raw=pdc.get(key,PersistentDataType.STRING);if(raw==null)continue;Entry e;try{e=journal.entries().get(UUID.fromString(raw));}catch(IllegalArgumentException invalid){continue;}
             String[] part=key.getKey().split("_");if(part.length!=4)continue;
             try{var b=chunk.getWorld().getBlockAt((chunk.getX()<<4)+Integer.parseInt(part[1]),Integer.parseInt(part[2]),(chunk.getZ()<<4)+Integer.parseInt(part[3]));
-                if(e==null||e.phase()!=Phase.PLACED||!e.cells().contains(cell(b))){if(b.getType()==Material.BARRIER)b.setType(Material.AIR,false);pdc.remove(key);}
+                if(e==null||e.phase()!=Phase.PLACED||!e.cells().contains(cell(b))){if(b.getType()==Material.BARRIER || b.getType()==Material.STRUCTURE_VOID)b.setType(Material.AIR,false);pdc.remove(key);}
             }catch(NumberFormatException invalid){plugin.getLogger().warning("Invalid trophy chunk marker: "+key);}
         }
     }

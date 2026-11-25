@@ -131,6 +131,7 @@ public final class ItemCatalog {
         });
         if (entry == null) return null;
         var item = entry.factory().get().clone();
+        if ("rhydonium_barrel".equals(id)) net.mandomc.gameplay.trophies.RhydoniumBarrel.fill(item, 0);
         presentation.accept(item);
         var decorate = categoryPresentation.get(entry.category());
         if (decorate != null) decorate.accept(id, item);
@@ -169,6 +170,7 @@ public final class ItemCatalog {
     public String identify(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return null;
         String id = item.getItemMeta().getPersistentDataContainer().get(ITEM_ID, PersistentDataType.STRING);
+        if (id == null && net.mandomc.gameplay.trophies.RhydoniumBarrel.legacy(item)) return "rhydonium_barrel";
         if ("saber_forge".equals(id)) id = "saber_workbench";
         if (id == null || !entries.containsKey(id)) return null;
         return create(id).getType() == item.getType() ? id : null;

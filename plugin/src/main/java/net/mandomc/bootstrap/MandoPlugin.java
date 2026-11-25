@@ -64,6 +64,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
     private net.mandomc.gameplay.vehicles.VehicleRepairs vehicleRepairs;
     public net.mandomc.gameplay.vehicles.VehicleCannons vehicleCannons() { return vehicleCannons; }
     public net.mandomc.gameplay.vehicles.VehicleRepairs vehicleRepairs() { return vehicleRepairs; }
+    private net.mandomc.gameplay.trophies.FuelStations fuelStations;
     public net.mandomc.gameplay.vehicles.VehicleService vehicles() { return vehicles; }
     public net.mandomc.gameplay.explosions.TemporaryExplosions explosions() { return explosions; }
     private net.mandomc.gameplay.tutorial.InteractiveTutorial tutorial;
@@ -167,7 +168,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             } catch (Exception error) {
                 getLogger().warning("Discord bridge could not start. Check its endpoint, role mapping and private secret; gameplay remains available.");
             }
-            for (var resource : new String[] {"items/catalog.yml", "items/definitions/spawners.yml", "items/definitions/koth.yml", "items/definitions/vehicles.yml", "items/definitions/crates-sign.yml", "items/definitions/building-signs.yml", "items/definitions/vehicle-ammo.yml", "items/definitions/legacy.yml", "items/definitions/robes.yml", "items/definitions/materials.yml", "items/definitions/sabers.yml", "items/definitions/tusken.yml", "items/definitions/jabba.yml", "items/definitions/jabba-loot.yml", "items/definitions/dioxis.yml", "items/definitions/boba-equipment.yml", "items/definitions/massiff.yml", "mobs/drops/massiff.yml", "items/definitions/dewback.yml", "mobs/drops/dewback.yml", "combat/sabers.yml"}) {
+            for (var resource : new String[] {"items/catalog.yml", "items/definitions/fueling.yml", "items/definitions/spawners.yml", "items/definitions/koth.yml", "items/definitions/vehicles.yml", "items/definitions/crates-sign.yml", "items/definitions/building-signs.yml", "items/definitions/vehicle-ammo.yml", "items/definitions/legacy.yml", "items/definitions/robes.yml", "items/definitions/materials.yml", "items/definitions/sabers.yml", "items/definitions/tusken.yml", "items/definitions/jabba.yml", "items/definitions/jabba-loot.yml", "items/definitions/dioxis.yml", "items/definitions/boba-equipment.yml", "items/definitions/massiff.yml", "mobs/drops/massiff.yml", "items/definitions/dewback.yml", "mobs/drops/dewback.yml", "combat/sabers.yml"}) {
                 if (!new File(getDataFolder(), resource).isFile()) saveResource(resource, false);
             }
             // Add only missing badges and vendor registrations; preserve local overrides.
@@ -291,6 +292,15 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             vehicles = new net.mandomc.gameplay.vehicles.VehicleService(this, items, combat,
                     new net.mandomc.integrations.models.ModelEngineVehicles(this), vehicleProtection, explosions,
                     language.getConfigurationSection("vehicles"));
+            new net.mandomc.gameplay.trophies.RancorTrophies(this, items, (player, location) -> {
+                var territory = net.mandomc.integrations.regions.NativeTerritoryAccess.current();
+                if (territory == null) return false;
+                if (player.getGameMode() == org.bukkit.GameMode.CREATIVE && player.hasPermission("mandomc.territory.edit")) return true;
+                var clans = getServer().getServicesManager().load(net.mandomc.gameplay.clans.ClanService.class);
+                return territory.edits(location) && net.mandomc.gameplay.clans.ClanProtection.mayPlace(clans, player, location);
+            });
+            fuelStations = new net.mandomc.gameplay.trophies.FuelStations(this, loadFeature("vehicles/fueling.yml"));
+            getLogger().info("Rhydonium stations ready: claimed drills, live barrels and two spaceport pumps.");
             new net.mandomc.integrations.weapons.VehicleWeapons(this, vehicles, explosions);
             vehicleCannons = new net.mandomc.gameplay.vehicles.VehicleCannons(this, vehicles, items,
                     vehicleProtection, explosions, loadFeature("vehicles/weapons.yml"), language.getConfigurationSection("vehicles"));
@@ -355,6 +365,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         net.mandomc.integrations.weapons.ReloadIndicator.disable(this);
+        if (fuelStations != null) fuelStations.close();
         if (blasterPackets != null) blasterPackets.close();
         if (inventoryBadges != null) inventoryBadges.close();
         if (discordDroid != null) discordDroid.close();

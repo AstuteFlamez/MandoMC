@@ -91,6 +91,29 @@ public final class VehicleService implements Listener, AutoCloseable {
         rider.sendActionBar(message);
     }
 
+    private final Set<UUID> fuelReceipts = new HashSet<>();
+    private java.util.function.BiPredicate<Player, UUID> nozzle = (player, id) -> false;
+    public void nozzle(java.util.function.BiPredicate<Player, UUID> nozzle) { this.nozzle = nozzle; }
+    public record Tank(int units, int capacity) {}
+    public Tank tank(Player player, UUID vehicle) {
+        var live = active.get(vehicle);
+        if (live == null || live.record.tutorial || !live.entity.isValid() || live.entity.isDead()
+                || !live.record.owner.equals(player.getUniqueId()) || navigation.busy(vehicle)
+                || combat.tagged(player) || combatLocked(live) || !live.model.riders().isEmpty()) return null;
+        return new Tank(live.record.fuel.units(), capacity(live.record));
+    }
+    /** The debited barrel retains this transaction until the vehicle journal acknowledges it. */
+    public void creditFuel(UUID transaction, UUID vehicle, int amount) {
+        if (fuelReceipts.contains(transaction)) return;
+        var r = Objects.requireNonNull(records.get(vehicle), "Missing fuel recipient");
+        int before = r.fuel.units();
+        if (amount <= 0 || amount > capacity(r) - before) throw new IllegalStateException("Invalid fuel transfer");
+        r.fuel.set(before + amount);
+        fuelReceipts.add(transaction);
+        try { save(); }
+        catch (RuntimeException error) { fuelReceipts.remove(transaction); r.fuel.set(before); throw error; }
+    }
+    public void retireFuelReceipt(UUID transaction) { fuelReceipts.remove(transaction); }
     public Hyperspace navigation() { return navigation; }
     int capacity(Record r) { return capacity(r.type); }
     private int capacity(String type) { return definitions.get(type).aerial() ? shipCapacity : speederCapacity; }
@@ -362,6 +385,7 @@ public final class VehicleService implements Listener, AutoCloseable {
     private void save() {
         var data = new YamlConfiguration();
         data.set("schema-version", 1);
+        data.set("fuel-receipts", fuelReceipts.stream().map(UUID::toString).toList());
         for (Record r : records.values()) {
             if (r.tutorial) continue;
             String p = "vehicles." + r.id + ".";
@@ -394,6 +418,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         data.load(journal.toFile());
         if (data.getInt("schema-version") != 1)
             throw new IllegalArgumentException("Invalid vehicle journal schema");
+        for (var receipt : data.getStringList("fuel-receipts")) fuelReceipts.add(UUID.fromString(receipt));
         var section = data.getConfigurationSection("vehicles");
         if (section == null) return;
         boolean cappedHealth = false;
@@ -684,6 +709,7 @@ public final class VehicleService implements Listener, AutoCloseable {
                 || p.getLocation().distanceSquared(entity.getLocation()) > 400) return;
         if (interactions.getOrDefault(p.getUniqueId(), -1) == Bukkit.getCurrentTick()) return;
         interactions.put(p.getUniqueId(), Bukkit.getCurrentTick());
+        if (nozzle.test(p, live.record.id)) return;
         if (navigation.busy(live.record.id)) return;
         if (live.record.tutorial) {
             if (plugin instanceof net.mandomc.bootstrap.MandoPlugin mando && mando.tutorial() != null)

@@ -9,7 +9,9 @@ import org.bukkit.inventory.ItemStack;
 
 /** Each opt-in block supplies its existing mounting rule, grid dimensions and placed model. */
 interface PreviewBlock {
-    Map<String, PreviewBlock> TYPES = Map.of(RhydoniumBarrel.ITEM, new RhydoniumBarrel());
+    Map<String, PreviewBlock> TYPES = Map.of(RhydoniumBarrel.ITEM, new RhydoniumBarrel(),
+            FuelStations.DRILL, StationPart.DRILL, FuelStations.PIPE, StationPart.PIPE, FuelStations.PUMP, StationPart.PUMP,
+            "neuranium_block", StationPart.METAL);
 
     static PreviewBlock forId(String id) {
         return id == null ? null : TYPES.get(id);
