@@ -67,7 +67,7 @@ final class GameplayEncyclopedia {
             if (path.startsWith("weaponmechanics/")) {
                 name += " " + value.getString("Info.Weapon_Item.Name", "");
                 facts = "Weapon statistics: " + select(value, List.of("Damage", "Shoot.Fully_Automatic_Shots_Per_Second",
-                        "Shoot.Projectile_Speed", "Reload.Magazine_Size", "Reload.Reload_Duration", "Reload.Ammo.Ammos",
+                        "Shoot.Projectile_Speed", "Shoot.Spread.Base_Spread", "Shoot.Delay_Between_Shots", "Shoot.Burst",
                         "Scope", "Info.Weapon_Item.Lore"));
             } else if (path.startsWith("mythicmobs/")) {
                 facts = select(value, List.of("Health", "Damage", "Drops", "Options.MovementSpeed", "Options.FollowRange"));

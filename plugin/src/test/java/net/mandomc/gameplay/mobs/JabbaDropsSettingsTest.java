@@ -44,13 +44,8 @@ public class JabbaDropsSettingsTest {
         }
     }
 
-    @Test public void everyAmmoDroppingMobAveragesTenRounds() {
-        var settings = JabbaDropsSettings.read(config());
-        for (String mob : List.of("QuarrenGuard", "TwilekGuard", "BobaFett", "JawaBrown")) {
-            var rule = settings.mobs().get(mob);
-            assertEquals(mob, 10, rule.ammoRolls() * rule.ammoChance(), .001);
-        }
-        assertEquals(0, settings.mobs().get("GamorreanGuard").ammoRolls());
+    @Test public void noMobAwardsRetiredBlasterCells() {
+        JabbaDropsSettings.read(config()).mobs().forEach((name, rule) -> assertEquals(name, 0, rule.ammoRolls()));
     }
 
     @Test public void equipmentRollsAreIndependentAndDoNotReplaceOriginalLoot() {
@@ -109,7 +104,7 @@ public class JabbaDropsSettingsTest {
             var config = config(); config.set("drops.QuarrenGuard.ammo-rolls", value);
             assertThrows(IllegalArgumentException.class, () -> JabbaDropsSettings.read(config));
         }
-        var config = config(); config.set("drops.QuarrenGuard.ammo", "");
+        var config = config(); config.set("drops.QuarrenGuard.ammo-rolls", 1); config.set("drops.QuarrenGuard.ammo", "");
         assertThrows(IllegalArgumentException.class, () -> JabbaDropsSettings.read(config));
         config.set("drops.QuarrenGuard", null);
         assertThrows(IllegalArgumentException.class, () -> JabbaDropsSettings.read(config));

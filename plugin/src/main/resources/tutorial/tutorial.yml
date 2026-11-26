@@ -7,7 +7,6 @@ flight-seconds: 5
 event-page-seconds: 9
 items:
   blaster: se14c
-  ammo: standard_plasma_cells
   saber: vader
   junk: agrinium_scrap
   vehicle-ammo: proton_torpedo
@@ -101,7 +100,7 @@ holograms:
   disband: <gold>Your practice chunk is claimed<newline><white>/c disband<newline><gray>Disbanding removes the practice
     clan and its claim.
   combat: '<gold>Blaster practice<newline><white>Defeat the Gamorrean, Quarren and Twi’lek targets.<newline><yellow>Use:
-    aim · Attack: fire · Drop key: reload<newline><gray>Ammo refills when empty.'
+    aim · Attack: fire · Drop key: vent<newline><aqua>Blue cools instantly. <gold>Gold grants heat-free fire.'
   saber: '<gold>Lightsaber throw practice<newline><yellow>Sneak + attack: hit the Gamorrean.<newline><white>Missed?
     Catch your saber and retry after one second.<newline><gray>Ilum awards keys for the Kyber crystal crate.'
   buy: <gold>Brown Jawas · Components<newline><white>Basic parts are always stocked.<newline><gray>Each Jawa spawns

@@ -15,20 +15,17 @@ CyclerRifle:
         - "<gray>Tusken slugthrower prized for its range and power."
         - "<gray>Single-shot and deadly at long distances."
         - ""
-        - "<yellow><!italic>[<key:key.drop>] Reload"
+        - "<gray>Damage <white>15 HP per bolt"
+        - "<gray>Fire rate <white>1 shot/s"
+        - "<gray>Accuracy <white>1.2 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>5"
         - ""
-        - "<gray>Takes <red>Standard Plasma Cells<gray>."
+        - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
       Hide_Flags: true
       Attributes:
         - "movement_speed -0.022"
       Deny_Use_In_Crafting: true
-    Weapon_Info_Display:
-      Action_Bar:
-        Message: "<green>Cycler Rifle<firearm_state> <gray>«<red><ammo_left><gray>»<gold><reload>"
-        Dual_Wield:
-          Main_Hand: &blaster_hud "<insert:'mandomc:blaster_hud'><green>Cycler Rifle<firearm_state> <gray>«<red><ammo_left><gray>»<gold><reload></insert>"
-          Off_Hand: *blaster_hud
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=0.85, listeners=Source{}}"
     Weapon_Equip_Delay: 35
@@ -75,21 +72,6 @@ CyclerRifle:
     Mechanics:
       - "CustomSound{sound=mandomc:shoot.cycler, volume=0.4, noise=0.1}"
 
-  Reload:
-    Trigger:
-      Main_Hand: "DROP_ITEM"
-      Off_Hand: "DROP_ITEM"
-    Magazine_Size: 1
-    Reload_Duration: 75
-    Start_Mechanics:
-      - "CustomSound{sound=mandomc:reload.start, volume=0.6, noise=0.1}"
-    Finish_Mechanics:
-      - "CustomSound{sound=mandomc:reload.complete, volume=0.6, noise=0.1}"
-    Ammo:
-      Out_Of_Ammo_Mechanics:
-        - "Message{message=<red><bold>ᴍᴀɴᴅᴏᴍᴄ</bold></red> <dark_gray>» <red>Out of plasma cells!}"
-      Ammos:
-        - Standard_Plasma_Cells
   Damage:
     Base_Damage: 15
     Armor_Damage: 1

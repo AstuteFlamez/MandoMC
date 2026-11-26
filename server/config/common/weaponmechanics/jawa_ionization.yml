@@ -1,7 +1,10 @@
 {
   "Jawa_Ionization_Blaster": {
     "Info": {
-      "Dual_Wield": {"Whitelist": false, "Weapons": []},
+      "Dual_Wield": {
+        "Whitelist": false,
+        "Weapons": []
+      },
       "Weapon_Item": {
         "Type": "DIAMOND_HOE",
         "Custom_Model_Data": 22,
@@ -12,9 +15,12 @@
           "<gray>Improvised Jawa ionization blaster.",
           "<gray>Weak at distance; fast at close range.",
           "",
-          "<yellow><!italic>[<key:key.drop>] Reload",
+          "<gray>Damage <white>1 HP per bolt",
+          "<gray>Fire rate <white>6.67 shots/s",
+          "<gray>Accuracy <white>6 base spread <dark_gray>(lower is tighter)",
+          "<gray>Shots to overheat <white>15",
           "",
-          "<gray>Takes <blue>Ionized Energy Cells<gray>."
+          "<yellow><!italic>[<key:key.drop>] Vent"
         ],
         "Unbreakable": true,
         "Hide_Flags": true,
@@ -23,15 +29,6 @@
         ],
         "Deny_Use_In_Crafting": true,
         "Item_Model": "mandomc:blasters/jawa_ionization"
-      },
-      "Weapon_Info_Display": {
-        "Action_Bar": {
-          "Message": "<gray>Ion Blaster<firearm_state> <gray>«<blue><ammo_left><gray>»<aqua><reload>",
-          "Dual_Wield": {
-            "Main_Hand": "<insert:'mandomc:blaster_hud'><gray>Ion Blaster<firearm_state> <gray>«<blue><ammo_left><gray>»<aqua><reload></insert>",
-            "Off_Hand": "<insert:'mandomc:blaster_hud'><gray>Ion Blaster<firearm_state> <gray>«<blue><ammo_left><gray>»<aqua><reload></insert>"
-          }
-        }
       },
       "Weapon_Get_Mechanics": [
         "Sound{sound=item.armor.equip_chain, pitch=1.15, listeners=Source{}}"
@@ -92,28 +89,6 @@
         "CustomSound{sound=mandomc:shoot.dc-15, volume=5, noise=0.2}"
       ]
     },
-    "Reload": {
-      "Trigger": {
-        "Main_Hand": "DROP_ITEM",
-        "Off_Hand": "DROP_ITEM"
-      },
-      "Magazine_Size": 18,
-      "Reload_Duration": 32,
-      "Start_Mechanics": [
-        "CustomSound{sound=mandomc:reload.start, volume=0.6, noise=0.15}"
-      ],
-      "Finish_Mechanics": [
-        "CustomSound{sound=mandomc:reload.complete, volume=0.6, noise=0.15}"
-      ],
-      "Ammo": {
-        "Out_Of_Ammo_Mechanics": [
-          "Message{message=<red><bold>ᴍᴀɴᴅᴏᴍᴄ</bold></red> <dark_gray>» <red>Out of ionized cells!}"
-        ],
-        "Ammos": [
-          "Ionized_Energy_Cells"
-        ]
-      }
-    },
     "Damage": {
       "Base_Damage": 1.0,
       "Armor_Damage": 1
@@ -134,36 +109,7 @@
         ]
       }
     },
-    "Firearm_Action": {
-      "Type": "SLIDE",
-      "Open": {
-        "Time": 4,
-        "Mechanics": [
-          "Sound{sound=block.note_block.hat, volume=0.45, noise=0.15}",
-          "Sound{sound=block.piston.contract, volume=0.45, noise=0.15, delayBeforePlay=2}"
-        ]
-      },
-      "Close": {
-        "Time": 4,
-        "Mechanics": [
-          "Sound{sound=block.piston.extend, volume=0.45, noise=0.15}"
-        ]
-      }
-    },
     "Show_Time": {
-      "Reload": {
-        "Item_Cooldown": true,
-        "Exp": true,
-        "Action_Bar": "<gray>Reloading <bar> <gray><time>s",
-        "Action_Bar_Cancelled": "<red>Reload Cancelled",
-        "Bar": {
-          "Left_Color": "<gray>",
-          "Right_Color": "<red>",
-          "Left_Symbol": "|",
-          "Right_Symbol": "|",
-          "Symbol_Amount": 25
-        }
-      },
       "Weapon_Equip_Delay": {
         "Item_Cooldown": true
       },

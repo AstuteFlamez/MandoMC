@@ -3,7 +3,7 @@ Status: implemented and verified in Paper; client playtest pending
 Branch: bilal/combat-basics
 
 ## Player experience
-New players receive a blue Training Lightsaber, a 74-Z Speeder Bike, an E-11, 64 Dewback Legs, a stone pickaxe, axe, shovel and hoe, and 64 standard plasma cells in hotbar slots 1 through 9. Dirt, grass, saplings and the handbook go into storage. Desert Robes equip in free armor slots. Items already in the hotbar move into storage if the complete kit fits. Death and reconnect do not replenish it. Existing accounts are not automatically backfilled.
+New players receive a blue Training Lightsaber, a 74-Z Speeder Bike, an E-11, 64 Dewback Legs, and a stone pickaxe, axe, shovel and hoe in hotbar slots 1 through 8. Dirt, grass, saplings and the handbook go into storage. Desert Robes equip in free armor slots. Items already in the hotbar move into storage if the complete kit fits. Death and reconnect do not replenish it. Existing accounts are not automatically backfilled.
 
 An uncancelled, positive-damage player/mob or player/player hit puts involved players into combat for 15 seconds. Further hits refresh the deadline. The sidebar shows `Safe in 15.0s`, counting down with one decimal. Voluntary teleports are refused while tagged. Leaving while tagged causes one real death and drops storage, armor, offhand and any airborne saber at the player's location.
 

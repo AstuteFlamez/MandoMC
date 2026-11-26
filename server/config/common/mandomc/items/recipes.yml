@@ -1337,20 +1337,6 @@
         "E": "energy_conduits"
       }
     },
-    "standard_plasma_cells": {
-      "result": "standard_plasma_cells",
-      "amount": 32,
-      "category": "ammo",
-      "shape": [
-        " A ",
-        "CEC"
-      ],
-      "ingredients": {
-        "A": "agrinium",
-        "C": "minecraft:coal",
-        "E": "electrum"
-      }
-    },
     "tibanna_gas_vial": {
       "result": "tibanna_gas_vial",
       "amount": 1,
@@ -1394,20 +1380,6 @@
         "D": "durasteel",
         "G": "minecraft:gunpowder",
         "P": "plasma_capacitor_array",
-        "W": "wiring_coil"
-      }
-    },
-    "ionized_energy_cells": {
-      "result": "ionized_energy_cells",
-      "amount": 32,
-      "category": "ammo",
-      "shape": [
-        " A ",
-        "EWE"
-      ],
-      "ingredients": {
-        "A": "agrinium",
-        "E": "electrum",
         "W": "wiring_coil"
       }
     },
@@ -1719,20 +1691,6 @@
         "C": "circuit_board",
         "A": "agrinium",
         "S": "minecraft:smithing_table"
-      }
-    },
-    "precision_power_cells": {
-      "result": "precision_power_cells",
-      "amount": 32,
-      "category": "ammo",
-      "shape": [
-        " A ",
-        "EPE"
-      ],
-      "ingredients": {
-        "A": "agrinium",
-        "E": "electrum",
-        "P": "basic_power_cell"
       }
     },
     "rhydonium_pipe": {

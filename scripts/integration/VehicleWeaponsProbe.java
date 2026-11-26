@@ -82,8 +82,8 @@ public final class VehicleWeaponsProbe extends JavaPlugin implements Listener {
             }
             check(plugin.vehicles().mount(owner, id, true), "pilot mounts for cannon test " + i);
             String vehicle = plugin.vehicles().mountedType(owner);
-            String ammo = vehicle.equals("xwing") ? "proton_torpedo" : (vehicle.equals("speederbike") || vehicle.equals("uwing"))
-                    ? "standard_plasma_cells" : "tibanna_gas_cells";
+            boolean usesHeat = vehicle.equals("speederbike") || vehicle.equals("uwing");
+            String ammo = vehicle.equals("xwing") ? "proton_torpedo" : "tibanna_gas_cells";
             int cost = vehicle.equals("xwing") ? 4 : 2;
             var names = cost == 4 ? List.of("weapon_one", "weapon_two", "weapon_three", "weapon_four")
                     : List.of("weapon_one", "weapon_two");
@@ -96,24 +96,20 @@ public final class VehicleWeaponsProbe extends JavaPlugin implements Listener {
                         "TIE rejects standard cells and requires Tibanna gas cells");
             }
 
-            if (vehicle.equals("uwing")) {
-                var wrong = plugin.items().create("tibanna_gas_cells"); wrong.setAmount(64);
-                owner.getInventory().clear(); owner.getInventory().setItem(0, wrong);
-                check(!plugin.vehicleCannons().fire(owner) && owner.getInventory().getItem(0).getAmount() == 64,
-                        "U-wing rejects Tibanna without spending it");
-            }
             owner.getInventory().clear();
-            owner.getInventory().setItem(0, new ItemStack(Material.ECHO_SHARD, 64));
-            check(!plugin.vehicleCannons().fire(owner), "lookalike ammo rejected: " + vehicle);
-            var cells = plugin.items().create(ammo); cells.setAmount(cost - 1); owner.getInventory().setItem(0, cells);
-            check(!plugin.vehicleCannons().fire(owner) && owner.getInventory().getItem(0).getAmount() == cost - 1,
-                    "insufficient volley ammo spends nothing: " + vehicle);
-            cells.setAmount(cost); owner.getInventory().setItem(0, cells);
+            if (!usesHeat) {
+                owner.getInventory().setItem(0, new ItemStack(Material.ECHO_SHARD, 64));
+                check(!plugin.vehicleCannons().fire(owner), "lookalike ammo rejected: " + vehicle);
+                var cells = plugin.items().create(ammo); cells.setAmount(cost - 1); owner.getInventory().setItem(0, cells);
+                check(!plugin.vehicleCannons().fire(owner) && owner.getInventory().getItem(0).getAmount() == cost - 1,
+                        "insufficient volley ammo spends nothing: " + vehicle);
+                cells.setAmount(cost); owner.getInventory().setItem(0, cells);
+            }
             int before = plugin.vehicleCannons().activeBolts();
             check(plugin.vehicleCannons().fire(owner), "legacy volley fires: " + vehicle);
             check(plugin.vehicleCannons().activeBolts() == before + cost, "one rendered bolt per cannon: " + vehicle);
             verifyFacing();
-            check(owner.getInventory().getItem(0) == null, "exact volley ammo cost: " + vehicle);
+            check(owner.getInventory().getItem(0) == null, "volley inventory after firing: " + vehicle);
             owner.getInventory().setItem(0, plugin.items().create(ammo));
             check(!plugin.vehicleCannons().fire(owner), "duplicate same-tick input cannot double fire: " + vehicle);
         }
@@ -122,8 +118,8 @@ public final class VehicleWeaponsProbe extends JavaPlugin implements Listener {
         check(plugin.vehicles().mount(gunner, ids.get(3), VehicleModels.Seat.GUNNER), "U-wing gunner boards for built-in cannons");
         var gunnerAmmo = plugin.items().create("standard_plasma_cells"); gunnerAmmo.setAmount(64);
         gunner.getInventory().setItemInMainHand(gunnerAmmo);
-        check(plugin.vehicleCannons().fire(gunner) && gunner.getInventory().getItemInMainHand().getAmount() == 62,
-                "U-wing gunner fires twin cannons with own ammunition");
+        check(plugin.vehicleCannons().fire(gunner) && gunner.getInventory().getItemInMainHand().getAmount() == 64,
+                "U-wing gunner fires twin cannons and preserves old cells");
         var platform = plugin.vehicles().firingPlatform(gunner, List.of("weapon_one", "weapon_two"));
         check(platform.excluded().contains(players.get(3).getUniqueId()) && platform.excluded().contains(gunner.getUniqueId()),
                 "cannons exclude both pilot and gunner");

@@ -1,5 +1,11 @@
 # Resume here
 
+## Blaster heat and weapon statistics (2026-11-26)
+
+Handheld blasters, the 74-Z and the U-wing use the [heat gauge and Q timing windows](features/blaster-heat.md). Blaster lore lists damage per bolt, fire rate, accuracy and shots to overheat. Burst rifles also show bolt spacing and trigger delay. The three retired handheld cells have no crafting recipes or gameplay rewards. Existing stacks retain their item identities.
+
+A 26.3 Survival client fired a three-bolt A280 burst and an older empty Amban with a custom inscription. It verified the blue reset, three seconds of gold fire, a missed vent, and both vehicles’ cannon lockouts and Q recovery. All 418 Java tests passed. Next, playtest the blue and gold timing at typical multiplayer latency.
+
 ## Blaster left-click animation (2026-11-26)
 
 The E-11 and WESTAR-35 fired in a 26.3 Survival client without a punch or first-person dip. The E-11 also fired while scoped and after equipping an older loaded stack. An ordinary diamond hoe kept its swing. With only an offhand blaster, the gun stayed steady and the empty main hand punched. Next, playtest the firing pose on local dev.

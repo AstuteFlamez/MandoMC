@@ -27,16 +27,17 @@ public final class WeaponMechanicsItems {
     public static boolean refreshPresentation(net.mandomc.gameplay.items.ItemCatalog items, ItemStack stack) {
         if (stack == null || stack.getType() != org.bukkit.Material.DIAMOND_HOE) return false;
         var title = stack.getPersistentDataContainer().get(TITLE, org.bukkit.persistence.PersistentDataType.STRING);
+        boolean heatLore = refreshHeatLore(stack, title);
         if ("EE3".equals(title)) {
             var mode = stack.getPersistentDataContainer().get(FIRE_MODE, org.bukkit.persistence.PersistentDataType.INTEGER);
-            if (!Integer.valueOf(2).equals(mode)) return false;
+            if (!Integer.valueOf(2).equals(mode)) return heatLore;
             return stack.editPersistentDataContainer(data -> data.set(FIRE_MODE, org.bukkit.persistence.PersistentDataType.INTEGER, 1));
         }
         var change = title == null ? null : BADGE_CHANGES.get(title);
-        if (change == null) return false;
+        if (change == null) return heatLore;
         var meta = stack.getItemMeta();
         var original = meta.lore();
-        if (original == null || original.isEmpty()) return false;
+        if (original == null || original.isEmpty()) return heatLore;
         var updated = new java.util.ArrayList<>(original);
         if (change.catalogId().equals("a280")) {
             updated.replaceAll(line -> line.replaceText(replacement -> replacement
@@ -44,7 +45,7 @@ public final class WeaponMechanicsItems {
         }
         var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
         if (!plain.serialize(original.getFirst()).equals(plain.serialize(items.badges(change.previousTier(), "weapons")))) {
-            if (updated.equals(original)) return false;
+            if (updated.equals(original)) return heatLore;
             meta.lore(updated);
             stack.setItemMeta(meta);
             return true;
@@ -60,6 +61,34 @@ public final class WeaponMechanicsItems {
                 && plain.serialize(meta.itemName()).equals(plain.serialize(template.itemName()))) {
             meta.itemName(template.itemName());
         }
+        stack.setItemMeta(meta);
+        return true;
+    }
+
+    /** Replace retired vendor control lines, retaining player-added text, badges and the rest of the stack. */
+    private static boolean refreshHeatLore(ItemStack stack, String title) {
+        if (title == null) return false;
+        var meta = stack.getItemMeta();
+        var model = meta.getItemModel();
+        if (model == null || !model.getNamespace().equals("mandomc") || !model.getKey().startsWith("blasters/")) return false;
+        var original = meta.lore();
+        if (original == null) return false;
+        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        if (original.stream().map(plain::serialize).noneMatch(line -> line.endsWith("] Reload") || line.startsWith("Takes "))) return false;
+        var template = new WeaponMechanicsItems().generate("weapon", title).getItemMeta().lore();
+        if (template == null) return false;
+        int first = 0;
+        while (first < template.size() && !plain.serialize(template.get(first)).startsWith("Damage ")) first++;
+        if (first == template.size()) return false;
+        var updated = new java.util.ArrayList<>(original);
+        updated.removeIf(line -> {
+            var text = plain.serialize(line);
+            return text.endsWith("] Reload") || text.startsWith("Takes ");
+        });
+        while (!updated.isEmpty() && plain.serialize(updated.getLast()).isBlank()) updated.removeLast();
+        updated.add(net.kyori.adventure.text.Component.empty());
+        updated.addAll(template.subList(first, template.size()));
+        meta.lore(updated);
         stack.setItemMeta(meta);
         return true;
     }

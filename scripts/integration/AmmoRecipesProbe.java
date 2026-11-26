@@ -11,7 +11,7 @@ import org.bukkit.inventory.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
-/** Disposable runtime only: verifies native crafting and genuine vendor ammunition identities. */
+/** Disposable runtime only: verifies active vehicle recipes and retirement of handheld cells. */
 public final class AmmoRecipesProbe extends JavaPlugin {
     private int checks;
     @Override public void onEnable() {
@@ -29,7 +29,12 @@ public final class AmmoRecipesProbe extends JavaPlugin {
         var world = Bukkit.getWorlds().getFirst();
         var actor = nativeTestPlayer(world, world.getSpawnLocation());
         actor.setGameMode(GameMode.SURVIVAL);
-        for (String id : List.of("e11", "standard_plasma_cells", "tibanna_gas_vial", "tibanna_gas_cells", "proton_torpedo")) {
+        for (String id : List.of("standard_plasma_cells", "ionized_energy_cells", "precision_power_cells")) {
+            check(Bukkit.getRecipe(new NamespacedKey("mandomc", "craft_" + id)) == null, "retired recipe " + id);
+            check(recipes.guideDefinitions().stream().noneMatch(r -> r.id().equals(id)), "retired guide entry " + id);
+            check(!mando.items().create(id).isEmpty(), "existing cell identity preserved " + id);
+        }
+        for (String id : List.of("e11", "tibanna_gas_vial", "tibanna_gas_cells", "proton_torpedo")) {
             var definition = recipes.guideDefinitions().stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow();
             check(Bukkit.getRecipe(new NamespacedKey("mandomc", "craft_" + id)) != null, "recipe registered and guide-visible " + id);
             ItemStack[] matrix = new ItemStack[9];
@@ -42,7 +47,6 @@ public final class AmmoRecipesProbe extends JavaPlugin {
             check(!output.isEmpty() && output.getAmount() == definition.amount(), "native output quantity " + id);
             check(output.isSimilar(mando.items().create(id)), "exact catalog/vendor result " + id);
             if (id.equals("e11")) check("E11".equals(WeaponMechanicsAPI.getWeaponTitle(output)), "crafted E11 remains vendor weapon");
-            if (id.equals("standard_plasma_cells")) check(output.isSimilar(WeaponMechanicsAPI.generateAmmo("Standard_Plasma_Cells", false)), "crafted cells are actual reload ammo");
             ItemStack[] mirrored = new ItemStack[9];
             for (int z = 0; z < 3; z++) for (int x = 0; x < 3; x++) mirrored[z * 3 + x] = matrix[z * 3 + 2 - x];
             check(Bukkit.craftItemResult(mirrored, world, actor).getResult().isSimilar(output), "native mirrored recipe " + id);

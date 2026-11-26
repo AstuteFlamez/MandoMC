@@ -5,15 +5,14 @@
       "damage": 5,
       "speed": 2.5,
       "cooldown-ms": 0,
-      "ammo": "standard_plasma_cells",
-      "ammo-per-projectile": 1,
       "bones": [
         "weapon_one",
         "weapon_two"
       ],
       "range": 100,
       "damage-radius": 8,
-      "sound": "mandomc:vehicles.speederbike_shoot"
+      "sound": "mandomc:vehicles.speederbike_shoot",
+      "salvos-to-overheat": 12
     },
     "tiefighter": {
       "damage": 6,
@@ -33,15 +32,14 @@
       "damage": 7,
       "speed": 3.5,
       "cooldown-ms": 0,
-      "ammo": "standard_plasma_cells",
-      "ammo-per-projectile": 1,
       "bones": [
         "weapon_one",
         "weapon_two"
       ],
       "range": 100,
       "damage-radius": 8,
-      "sound": "mandomc:vehicles.tie_fighter_shoot"
+      "sound": "mandomc:vehicles.tie_fighter_shoot",
+      "salvos-to-overheat": 18
     },
     "xwing": {
       "damage": 10,

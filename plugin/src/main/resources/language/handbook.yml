@@ -26,7 +26,7 @@ pages:
   body: 'Death drops carried gear. Combat: 15s. Logout in combat kills you.
 
 
-    Blaster: use to fire; drop key reloads.
+    Blaster: attack fires. Drop key vents heat.
 
 
     Saber: hold use to guard; sneak + attack throws. Rest recovers charge.'

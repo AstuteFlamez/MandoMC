@@ -77,7 +77,6 @@ public final class DevBlasterGallery extends JavaPlugin implements Listener {
             var badge = PLAIN.serialize(meta.lore().getFirst());
             int tier = TIERS.stream().filter(t -> PLAIN.serialize(catalog.badges(t, "weapons")).equals(badge))
                     .mapToInt(TIERS::indexOf).findFirst().orElseThrow(() -> new IllegalArgumentException("Unknown rarity on " + id));
-            ammo(gun); // Validate the complete selection before adding its first exhibit.
             exhibits.add(new Exhibit(id, PLAIN.serialize(meta.hasDisplayName() ? meta.displayName() : meta.itemName()), tier, gun));
         }
         exhibits.sort(Comparator.comparingInt(Exhibit::tier).thenComparing(Exhibit::name));
@@ -105,7 +104,7 @@ public final class DevBlasterGallery extends JavaPlugin implements Listener {
                                     TextDecoration.BOLD), 1.15f);
                 }
                 label(at.clone().add(0, 1.92, 0), Component.text(exhibit.name(), COLORS.get(exhibit.tier())), 0.84f);
-                label(at.clone().add(0, 0.40, 0), Component.text("Right-click · gun + ammo", NamedTextColor.WHITE), 0.65f);
+                label(at.clone().add(0, 0.40, 0), Component.text("Right-click · claim blaster", NamedTextColor.WHITE), 0.65f);
                 var gun = dev.spawn(at.clone().add(0, 1.30, 0), ItemDisplay.class, entity -> {
                     prepare(entity, 1.6f);
                     entity.setItemStack(exhibit.gun());
@@ -147,14 +146,6 @@ public final class DevBlasterGallery extends JavaPlugin implements Listener {
         entity.setTransformation(transform);
     }
 
-    private static ItemStack ammo(ItemStack gun) {
-        var type = WeaponMechanicsAPI.getCurrentAmmo(gun);
-        if (type == null) throw new IllegalStateException("No reload ammo on " + WeaponMechanicsAPI.getWeaponTitle(gun));
-        var stack = WeaponMechanicsAPI.generateAmmo(type.getAmmoTitle(), false);
-        stack.setAmount(stack.getMaxStackSize());
-        return stack;
-    }
-
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void interact(PlayerInteractEntityEvent event) { claim(event); }
 
@@ -178,12 +169,12 @@ public final class DevBlasterGallery extends JavaPlugin implements Listener {
         var trial = Bukkit.createInventory(null, storage.length);
         trial.setContents(Arrays.stream(storage).map(s -> s == null ? null : s.clone()).toArray(ItemStack[]::new));
         var gun = catalog.create(id);
-        if (!trial.addItem(gun, ammo(gun)).isEmpty()) {
-            player.sendActionBar(Component.text("Make room for the gun and one stack of ammo.", NamedTextColor.YELLOW));
+        if (!trial.addItem(gun).isEmpty()) {
+            player.sendActionBar(Component.text("Make room for the blaster.", NamedTextColor.YELLOW));
             return;
         }
         inventory.setStorageContents(trial.getContents());
-        player.sendActionBar(Component.text("Claimed gun and ammo.", NamedTextColor.GREEN));
+        player.sendActionBar(Component.text("Claimed blaster.", NamedTextColor.GREEN));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

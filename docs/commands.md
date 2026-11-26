@@ -81,7 +81,7 @@ Root subcommands register a handler, permission and completer with `RootCommand`
 
 Vader's first saber is available as `/mmc give vader` (same give permission), or under Weapons. Main-hand left click attacks, right click blocks/reflects, sneak + left click throws. See [Vader's Lightsaber](features/vader-lightsaber.md).
 
-Blasters use left-click to fire and right-click to aim. The main-hand blaster takes priority for firing, aiming, reloading and the ammo display. A lone offhand blaster uses the same controls. The A280 fires three rounds per burst. The EE-3 defaults to a three-round burst and can switch to single fire. Other blasters fire once per click. The configured drop key reloads.
+Left-click fires the selected blaster. Right-click aims. A main-hand blaster takes priority over an offhand blaster. A280 fires three-shot bursts. EE-3 defaults to burst and can switch to single fire. Press the drop key (default Q) to vent. During overheat, press on blue for instant cooling or on gold for three seconds of heat-free fire. See the [heat guide](features/blaster-heat.md).
 
 Cycler rifle: `/mmc give cycler_rifle`, also in Weapons. Mob definitions: `TuskenRaiderSniper`, `TuskenRaiderMelee`, `Bantha`, `Dewback`, `Massiff`; use MythicMobs administrator commands for isolated model/combat checks. Natural spawns are limited to selected sandy SurvivalWorld biomes. Drops are not implemented yet.
 

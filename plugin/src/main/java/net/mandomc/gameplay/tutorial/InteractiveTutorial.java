@@ -101,7 +101,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             throw new IllegalArgumentException("tutorial/tutorial.yml: invalid lesson parameters");
         for (var step : Step.values()) if (step != Step.COMPLETE && !config.isString("steps." + step.name().toLowerCase(Locale.ROOT)))
             throw new IllegalArgumentException("Missing tutorial instruction " + step);
-        for (var id : List.of("blaster", "ammo", "saber", "junk", "vehicle-ammo", "vehicle"))
+        for (var id : List.of("blaster", "saber", "junk", "vehicle-ammo", "vehicle"))
             if (!plugin.items().ids().contains(config.getString("items." + id))) throw new IllegalArgumentException("Unknown tutorial item " + id);
         var saberConfig = YamlConfiguration.loadConfiguration(new java.io.File(plugin.getDataFolder(), "combat/sabers.yml"));
         for (String path : List.of("main-pack-id", "id", "base-pack.id"))
@@ -282,7 +282,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             case COMBAT -> {
                 clearItems(session);
                 if (!teleport(player, at(session, 66.5, 65, .5, -90))) throw new IllegalStateException("Arena teleport cancelled");
-                give(player, "blaster", 1, 0); give(player, "ammo", 64, 1); player.getInventory().setHeldItemSlot(0);
+                give(player, "blaster", 1, 0); player.getInventory().setHeldItemSlot(0);
                 for (int i = 0; i < config.getInt("guards"); i++) spawnGuard(session, i);
             }
             case SABER -> {
@@ -529,7 +529,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
                 if (step == Step.COMPLETE) continue; // Final guard death finishes on the next tick.
                 if (step == Step.WILDERNESS && player.getLocation().getX() >= 32) advance(session, Step.WILDERNESS);
                 if (step == Step.COMBAT) {
-                    replenish(player, "ammo", 1);
                     for (UUID id : Set.copyOf(session.guards)) {
                         var entity = Bukkit.getEntity(id);
                         if (entity == null || !entity.isValid()) { session.guards.remove(id); spawnGuard(session, session.guards.size()); }
@@ -725,7 +724,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         var menu = new Menu(player, MenuKind.FUEL, text("menus.fuel"), plugin.warps());
         menu.inventory.setItem(11, plugin.items().create("wiring_coil"));
         menu.inventory.setItem(13, plugin.items().create("rhydonium_canister"));
-        menu.inventory.setItem(15, plugin.items().create(config.getString("items.ammo")));
+        menu.inventory.setItem(15, plugin.items().create("basic_power_cell"));
         player.openInventory(menu.inventory);
     }
     public boolean selling(Player player) {
@@ -903,7 +902,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             if (event.getClickedBlock() != null && (event.getClickedBlock().equals(session.furnace) || event.getClickedBlock().equals(session.bench))) return;
             if (session.ores.contains(event.getClickedBlock())) return;
         }
-        // Block containers/blocks, but keep the weapon's item action and reload controls available.
+        // Block containers/blocks, but keep the weapon's firing and vent controls available.
         event.setUseInteractedBlock(Event.Result.DENY);
         if (session == null || !Set.of(Step.COMBAT, Step.SABER, Step.FLIGHT, Step.TARGET).contains(session.progress.step()))
             event.setUseItemInHand(Event.Result.DENY);

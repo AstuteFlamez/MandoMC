@@ -13,20 +13,17 @@ Westar35:
         - ""
         - "<gray>A quick-draw Mandalorian sidearm."
         - ""
-        - "<yellow><!italic>[<key:key.drop>] Reload"
+        - "<gray>Damage <white>4.5 HP per bolt"
+        - "<gray>Fire rate <white>3.33 shots/s"
+        - "<gray>Accuracy <white>2.5 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>14"
         - ""
-        - "<gray>Takes <gold>Precision Power Cells<gray>."
+        - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
       Hide_Flags: true
       Attributes:
         - "movement_speed -0.0019"
       Deny_Use_In_Crafting: true
-    Weapon_Info_Display:
-      Action_Bar:
-        Message: "<aqua>WESTAR-35<firearm_state> <gray>«<gold><ammo_left><gray>»<gold><reload>"
-        Dual_Wield:
-          Main_Hand: &blaster_hud "<insert:'mandomc:blaster_hud'><aqua>WESTAR-35<firearm_state> <gray>«<gold><ammo_left><gray>»<gold><reload></insert>"
-          Off_Hand: *blaster_hud
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=0.75, listeners=Source{}}"
     Weapon_Equip_Delay: 20
@@ -72,21 +69,6 @@ Westar35:
       Max_Accumulation: 6.0
     Mechanics:
       - "CustomSound{sound=mandomc:shoot.westar, volume=6, noise=0.1}"
-  Reload:
-    Trigger:
-      Main_Hand: "DROP_ITEM"
-      Off_Hand: "DROP_ITEM"
-    Magazine_Size: 12
-    Reload_Duration: 18
-    Start_Mechanics:
-      - "CustomSound{sound=mandomc:reload.start, volume=0.5, noise=0.1}"
-    Finish_Mechanics:
-      - "CustomSound{sound=mandomc:reload.complete, volume=0.5, noise=0.1}"
-    Ammo:
-      Out_Of_Ammo_Mechanics:
-        - "Message{message=<red><bold>ᴍᴀɴᴅᴏᴍᴄ</bold></red> <dark_gray>» <red>Out of Precision Power Cells!}"
-      Ammos:
-        - Precision_Power_Cells
   Damage:
     Base_Damage: 4.5
     Armor_Damage: 1
@@ -101,30 +83,7 @@ Westar35:
     Zoom_Off:
       Mechanics:
         - "CustomSound{sound=mandomc:misc.zoompistol, volume=0.5, noise=0.1, listeners=Source{}}"
-  Firearm_Action:
-    Type: "SLIDE"
-    Open:
-      Time: 5
-      Mechanics:
-        - "Sound{sound=block.note_block.hat, volume=0.5, noise=0.1, listeners=Source{}}"
-        - "Sound{sound=block.piston.contract, volume=0.5, noise=0.1, listeners=Source{}, delayBeforePlay=2}"
-    Close:
-      Time: 5
-      Mechanics:
-        - "Sound{sound=block.piston.extend, volume=0.5, noise=0.1, listeners=Source{}}"
-
   Show_Time:
-    Reload:
-      Item_Cooldown: true
-      Exp: true
-      Action_Bar: "<gray>Reloading <bar> <gray><time>s"
-      Action_Bar_Cancelled: "<red>Reload Cancelled"
-      Bar:
-        Left_Color: "<gray>"
-        Right_Color: "<red>"
-        Left_Symbol: "|"
-        Right_Symbol: "|"
-        Symbol_Amount: 32
     Weapon_Equip_Delay:
       Item_Cooldown: true
     Shoot_Delay_After_Scope:

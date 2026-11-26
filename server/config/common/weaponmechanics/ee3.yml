@@ -13,21 +13,18 @@ EE3:
         - "<gray>Modified carbine favored by bounty hunters."
         - "<gray>Delivers powerful 3-round burst shots."
         - ""
-        - "<yellow><!italic>[<key:key.drop>] Reload"
+        - "<gray>Damage <white>3 HP per bolt"
+        - "<gray>Fire rate <white>3-shot burst · 0.15s between bolts"
+        - "<gray>Trigger delay <white>1s"
+        - "<gray>Accuracy <white>2.2 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>18"
         - ""
-        - "<gray>Takes <red>Standard Plasma Cells<gray>."
+        - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
       Hide_Flags: true
       Attributes:
         - "movement_speed -0.0200"
       Deny_Use_In_Crafting: true
-
-    Weapon_Info_Display:
-      Action_Bar:
-        Message: "<light_purple>EE3<firearm_state> <gray>«<red><ammo_left><gray>»<aqua><reload>"
-        Dual_Wield:
-          Main_Hand: &blaster_hud "<insert:'mandomc:blaster_hud'><light_purple>EE3<firearm_state> <gray>«<red><ammo_left><gray>»<aqua><reload></insert>"
-          Off_Hand: *blaster_hud
 
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=0.7, listeners=Source{}}"
@@ -97,26 +94,6 @@ EE3:
     Mechanics:
       - "CustomSound{sound=mandomc:shoot.ee3, volume=6, noise=0.1}"
 
-  Reload:
-    Trigger:
-      Main_Hand: "DROP_ITEM"
-      Off_Hand: "DROP_ITEM"
-
-    Magazine_Size: 24
-    Reload_Duration: 65
-
-    Start_Mechanics:
-      - "CustomSound{sound=mandomc:reload.start, volume=0.5, noise=0.1}"
-
-    Finish_Mechanics:
-      - "CustomSound{sound=mandomc:reload.complete, volume=0.5, noise=0.1}"
-
-    Ammo:
-      Out_Of_Ammo_Mechanics:
-        - "Message{message=<red><bold>ᴍᴀɴᴅᴏᴍᴄ</bold></red> <dark_gray>» <red>Out of plasma cells!}"
-      Ammos:
-        - Standard_Plasma_Cells
-
   Damage:
     Base_Damage: 3
     Armor_Damage: 1
@@ -140,32 +117,7 @@ EE3:
       Mechanics:
         - "CustomSound{sound=mandomc:misc.zoomrifle, volume=0.5, noise=0.1}"
 
-  Firearm_Action:
-    Type: "SLIDE"
-
-    Open:
-      Time: 6
-      Mechanics:
-        - "Sound{sound=block.piston.contract, volume=0.5, noise=0.1}"
-
-    Close:
-      Time: 6
-      Mechanics:
-        - "Sound{sound=block.piston.extend, volume=0.5, noise=0.1}"
-
   Show_Time:
-    Reload:
-      Item_Cooldown: true
-      Exp: true
-      Action_Bar: "<gray>Reloading <bar> <gray><time>s"
-      Action_Bar_Cancelled: "<red>Reload Cancelled"
-      Bar:
-        Left_Color: "<gray>"
-        Right_Color: "<gold>"
-        Left_Symbol: "|"
-        Right_Symbol: "|"
-        Symbol_Amount: 30
-
     Weapon_Equip_Delay:
       Item_Cooldown: true
 

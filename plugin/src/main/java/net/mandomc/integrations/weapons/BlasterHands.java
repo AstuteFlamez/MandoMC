@@ -6,7 +6,6 @@ import io.papermc.paper.event.entity.EntityEquipmentChangedEvent;
 import java.lang.reflect.Method;
 import java.util.HashSet;
 import java.util.Set;
-import org.bukkit.GameMode;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -29,7 +28,6 @@ public final class BlasterHands implements Listener {
             .type(SwingAnimation.Animation.NONE).duration(0).build();
     private final Set<String> catalogBlasters = new HashSet<>();
     private final Object vendor;
-    private final Method tryReload;
     private final Method wrapper;
     private final Method offHand;
     private final Method cancelTasks;
@@ -43,8 +41,6 @@ public final class BlasterHands implements Listener {
         var manager = plugin.getServer().getPluginManager();
         vendor = java.util.Objects.requireNonNull(manager.getPlugin("WeaponMechanics"));
         var loader = vendor.getClass().getClassLoader();
-        tryReload = loader.loadClass("me.deecaad.weaponmechanics.WeaponMechanicsAPI")
-                .getMethod("tryReload", org.bukkit.entity.LivingEntity.class);
         wrapper = vendor.getClass().getMethod("getEntityWrapper", org.bukkit.entity.LivingEntity.class);
         offHand = wrapper.getReturnType().getMethod("getOffHandData");
         cancelTasks = offHand.getReturnType().getMethod("cancelTasks", boolean.class);
@@ -104,18 +100,6 @@ public final class BlasterHands implements Listener {
         // WeaponMechanics handles aiming at NORMAL. Suppress only the clicked hand's vanilla tool action.
         if (event.getAction() == Action.RIGHT_CLICK_BLOCK && event.getItem() != null && blaster(event.getItem())) {
             event.setUseItemInHand(Event.Result.DENY);
-        }
-    }
-
-    /** Paper raises no item-drop event when the selected slot is empty. */
-    public void reloadWithEmptyMain(Player player) {
-        var inventory = player.getInventory();
-        if (player.isDead() || player.getGameMode() == GameMode.SPECTATOR || !inventory.getItemInMainHand().isEmpty()
-                || !blaster(inventory.getItemInOffHand())) return;
-        try {
-            tryReload.invoke(null, player);
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot reload the offhand blaster", error);
         }
     }
 

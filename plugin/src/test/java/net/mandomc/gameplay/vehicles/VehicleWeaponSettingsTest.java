@@ -17,13 +17,13 @@ public class VehicleWeaponSettingsTest {
         assertEquals("proton_torpedo", xwing.ammo());
         assertTrue(xwing.terrainExplosion());
         assertEquals("tibanna_gas_cells", VehicleWeaponSettings.read(config.getConfigurationSection("vehicles.tiefighter")).ammo());
-        assertEquals("standard_plasma_cells", VehicleWeaponSettings.read(config.getConfigurationSection("vehicles.uwing")).ammo());
-        assertEquals("standard_plasma_cells", VehicleWeaponSettings.read(config.getConfigurationSection("vehicles.speederbike")).ammo());
+        assertEquals(18, VehicleWeaponSettings.read(config.getConfigurationSection("vehicles.uwing")).salvosToOverheat());
+        assertEquals(12, VehicleWeaponSettings.read(config.getConfigurationSection("vehicles.speederbike")).salvosToOverheat());
         config.set("vehicles.xwing.terrain-explosion", null);
         assertTrue(VehicleWeaponSettings.read(config.getConfigurationSection("vehicles.xwing")).terrainExplosion());
         for (var id : java.util.List.of("speederbike", "tiefighter", "uwing")) {
             var settings = VehicleWeaponSettings.read(config.getConfigurationSection("vehicles." + id));
-            assertEquals(2, settings.ammoCost()); assertEquals(0, settings.cooldownMillis());
+            assertEquals(id.equals("tiefighter") ? 2 : 0, settings.ammoCost()); assertEquals(0, settings.cooldownMillis());
             assertEquals(100, settings.range(), 0); assertEquals(8, settings.radius(), 0);
         }
     }
@@ -42,6 +42,8 @@ public class VehicleWeaponSettingsTest {
             assertEquals("mandomc:projectiles/" + (id.equals("tiefighter") ? "greenlaser" : "redlaser"),
                     weapon.projectileModel().toString());
         }
+        config.set("vehicles.uwing.salvos-to-overheat", null);
+        config.set("vehicles.uwing.ammo-per-projectile", 1);
         config.set("vehicles.uwing.ammo", "tibanna_gas_cells");
         assertEquals("mandomc:projectiles/greenlaser", VehicleWeaponSettings.read(
                 config.getConfigurationSection("vehicles.uwing")).projectileModel().toString());

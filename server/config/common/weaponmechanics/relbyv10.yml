@@ -14,21 +14,17 @@ RelbyV10:
         - "<gray>Trandoshan heavy mortar launcher used by bounty hunters."
         - "<gray>Fires heavy plasma bolts to flush out prey."
         - ""
-        - "<yellow><!italic>[<key:key.drop>] Reload"
+        - "<gray>Damage <white>1 HP per bolt"
+        - "<gray>Fire rate <white>1.18 shots/s"
+        - "<gray>Accuracy <white>6 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>8"
         - ""
-        - "<gray>Takes <red>Standard Plasma Cells<gray>."
+        - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
       Hide_Flags: true
       Attributes:
         - "movement_speed -0.0296"
       Deny_Use_In_Crafting: true
-
-    Weapon_Info_Display:
-      Action_Bar:
-        Message: "<light_purple>Relby V-10<firearm_state> <gray>«<red><ammo_left><gray>»<aqua><reload>"
-        Dual_Wield:
-          Main_Hand: &blaster_hud "<insert:'mandomc:blaster_hud'><light_purple>Relby V-10<firearm_state> <gray>«<red><ammo_left><gray>»<aqua><reload></insert>"
-          Off_Hand: *blaster_hud
 
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=0.75, listeners=Source{}}"
@@ -81,26 +77,6 @@ RelbyV10:
     Mechanics:
       - "CustomSound{sound=mandomc:shoot.a280, volume=5, noise=0.1}"
 
-  Reload:
-    Trigger:
-      Main_Hand: "DROP_ITEM"
-      Off_Hand: "DROP_ITEM"
-
-    Magazine_Size: 6
-    Reload_Duration: 80
-
-    Start_Mechanics:
-      - "CustomSound{sound=mandomc:reload.start, volume=0.5, noise=0.1}"
-
-    Finish_Mechanics:
-      - "CustomSound{sound=mandomc:reload.complete, volume=0.5, noise=0.1}"
-
-    Ammo:
-      Out_Of_Ammo_Mechanics:
-        - "Message{message=<red><bold>ᴍᴀɴᴅᴏᴍᴄ</bold></red> <dark_gray>» <red>Out of plasma cells!}"
-      Ammos:
-        - Standard_Plasma_Cells
-
   Damage:
     Base_Damage: 1
     Armor_Damage: 1
@@ -117,19 +93,6 @@ RelbyV10:
 
     Zoom_Amount: 1.2   # slight zoom (not a sniper)
 
-  Firearm_Action:
-    Type: "SLIDE"
-
-    Open:
-      Time: 10
-      Mechanics:
-        - "Sound{sound=block.piston.contract, volume=0.5, noise=0.1, listeners=Source{}}"
-
-    Close:
-      Time: 10
-      Mechanics:
-        - "Sound{sound=block.piston.extend, volume=0.5, noise=0.1, listeners=Source{}}"
-
   Trail:
     Distance_Between_Particles: 0.4
     Particle_Chooser: LOOP
@@ -137,18 +100,6 @@ RelbyV10:
       - "Particle{particle=SMOKE}"
 
   Show_Time:
-    Reload:
-      Item_Cooldown: true
-      Exp: true
-      Action_Bar: "<gray>Reloading <bar> <gray><time>s"
-      Action_Bar_Cancelled: "<red>Reload Cancelled"
-      Bar:
-        Left_Color: "<gray>"
-        Right_Color: "<red>"
-        Left_Symbol: "|"
-        Right_Symbol: "|"
-        Symbol_Amount: 20
-
     Weapon_Equip_Delay:
       Item_Cooldown: true
 

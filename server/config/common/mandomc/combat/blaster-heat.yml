@@ -1,0 +1,15 @@
+# Shots fired continuously from cold, including individual bolts in a burst.
+shots-to-overheat:
+  E11: 20
+  SE14C: 18
+  QuarrenSE14C: 18
+  A280: 24
+  TwilekA280: 24
+  EE3: 18
+  Jawa_Ionization_Blaster: 15
+  Westar35: 14
+  IB94: 10
+  Galaar15: 16
+  RelbyV10: 8
+  CyclerRifle: 5
+  AmbanRifle: 4

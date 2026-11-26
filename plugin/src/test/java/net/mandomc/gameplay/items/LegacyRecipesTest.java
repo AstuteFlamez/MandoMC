@@ -52,7 +52,7 @@ public class LegacyRecipesTest {
         }
         assertFalse(config.contains("recipes.bantha_hide_from_rabbit_hide"));
         assertTrue(config.getStringList("replace-native").contains("minecraft:leather"));
-        assertEquals(132, config.getConfigurationSection("recipes").getKeys(false).size());
+        assertEquals(129, config.getConfigurationSection("recipes").getKeys(false).size());
         assertEquals(14, config.getConfigurationSection("smelting").getKeys(false).size());
         var electrum = RecipeDefinition.parseSmelting("electrum_from_dust",
                 config.getConfigurationSection("smelting.electrum_from_dust"));

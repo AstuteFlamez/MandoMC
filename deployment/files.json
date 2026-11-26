@@ -66,6 +66,10 @@
       "target": "plugins/MandoMC/clans/settings.yml"
     },
     {
+      "source": "server/config/common/mandomc/combat/blaster-heat.yml",
+      "target": "plugins/MandoMC/combat/blaster-heat.yml"
+    },
+    {
       "source": "server/config/common/mandomc/combat/combat.yml",
       "target": "plugins/MandoMC/combat/combat.yml"
     },
@@ -180,6 +184,10 @@
     {
       "source": "server/config/common/mandomc/items/definitions/enchantments.yml",
       "target": "plugins/MandoMC/items/definitions/enchantments.yml"
+    },
+    {
+      "source": "server/config/common/mandomc/items/definitions/fueling.yml",
+      "target": "plugins/MandoMC/items/definitions/fueling.yml"
     },
     {
       "source": "server/config/common/mandomc/items/definitions/jabba-loot.yml",
@@ -344,6 +352,10 @@
     {
       "source": "server/config/common/mandomc/tutorial/tutorial.yml",
       "target": "plugins/MandoMC/tutorial/tutorial.yml"
+    },
+    {
+      "source": "server/config/common/mandomc/vehicles/fueling.yml",
+      "target": "plugins/MandoMC/vehicles/fueling.yml"
     },
     {
       "source": "server/config/common/mandomc/vehicles/menu.yml",

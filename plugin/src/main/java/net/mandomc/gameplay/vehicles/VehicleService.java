@@ -759,6 +759,12 @@ public final class VehicleService implements Listener, AutoCloseable {
         return null;
     }
 
+    public List<Player> cannonOperators(UUID id) {
+        var live = active.get(id);
+        if (live == null) return List.of();
+        return live.model.riders().stream().filter(p -> p.equals(live.model.driver()) || live.model.mayShoot(p)).toList();
+    }
+
     public boolean occupant(UUID id, UUID player) {
         var live = active.get(id);
         return live != null && live.model.riders().stream().anyMatch(p -> p.getUniqueId().equals(player));

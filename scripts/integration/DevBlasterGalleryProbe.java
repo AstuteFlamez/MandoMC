@@ -37,7 +37,6 @@ public final class DevBlasterGalleryProbe extends JavaPlugin {
     private ServerPlayer actor;
     private List<Interaction> targets;
     private final Set<String> expected = new HashSet<>();
-    private final Set<String> families = new HashSet<>();
     private int next;
 
     @Override public void onEnable() {
@@ -72,10 +71,10 @@ public final class DevBlasterGalleryProbe extends JavaPlugin {
         actor.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
         actor.getBukkitEntity().addAttachment(this, "weaponmechanics.use.*", true);
         var inventory = actor.getBukkitEntity().getInventory();
-        for (int i = 0; i < inventory.getStorageContents().length - 1; i++)
+        for (int i = 0; i < inventory.getStorageContents().length; i++)
             inventory.setItem(i, new ItemStack(Material.STONE, 64));
         click(targets.getFirst());
-        require(inventory.firstEmpty() == 35 && inventory.all(Material.STONE).size() == 35, "full inventory atomicity");
+        require(inventory.firstEmpty() == -1 && inventory.all(Material.STONE).size() == 36, "full inventory atomicity");
         later(2, this::claim);
     }
 
@@ -127,32 +126,19 @@ public final class DevBlasterGalleryProbe extends JavaPlugin {
         var gun = inventory.getItemInMainHand();
         var title = WeaponMechanicsAPI.getWeaponTitle(gun);
         require(title != null && expected.remove(title), "unique catalog weapon at stand " + next);
-        var ammoTitle = WeaponMechanicsAPI.getCurrentAmmo(gun).getAmmoTitle();
-        var ammo = inventory.getItem(1);
-        require(ammo != null && ammo.getAmount() == ammo.getMaxStackSize()
-                && ammoTitle.equals(CustomTag.AMMO_TITLE.getString(ammo)) && gun.getAmount() == 1
-                && inventory.firstEmpty() == 2, "one gun and one compatible stack: " + title);
-        getLogger().info("CLICK " + title + " + " + ammo.getAmount() + " " + ammoTitle);
-        if (families.add(ammoTitle)) {
-            int full = CustomTag.AMMO_LEFT.getInteger(gun);
-            require(full > 0, "fresh magazine");
-            CustomTag.AMMO_LEFT.setInteger(gun, full - 1);
-            inventory.setItemInMainHand(gun);
-            require(WeaponMechanicsAPI.tryReload(player), "start reload " + title);
-            later(110, () -> {
-                require(CustomTag.AMMO_LEFT.getInteger(inventory.getItemInMainHand()) == full
-                        && inventory.getItem(1).getAmount() == ammo.getMaxStackSize() - 1, "reload completion " + title);
-                getLogger().info("RELOAD " + ammoTitle + " consumed one cell and refilled " + title);
-                advance();
-            });
-        } else advance();
+        require(gun.getAmount() == 1 && inventory.firstEmpty() == 1, "one blaster per click: " + title);
+        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        var lines = gun.lore().stream().map(plain::serialize).toList();
+        for (var stat : List.of("Damage ", "Fire rate ", "Accuracy ", "Shots to overheat "))
+            require(lines.stream().anyMatch(line -> line.startsWith(stat)), title + " " + stat);
+        advance();
     }
 
     private void advance() {
         if (next < targets.size()) later(2, this::claim);
         else {
-            require(expected.isEmpty() && families.size() == 3, "catalog and ammo family coverage");
-            getLogger().info("GALLERY CHECK PASSED: 11 stands, three completed reloads, both hand packets and full inventory");
+            require(expected.isEmpty(), "catalog coverage");
+            getLogger().info("GALLERY CHECK PASSED: 11 stands, heat and stat lore, both hand packets and full inventory");
             Bukkit.getPluginManager().disablePlugin(this);
         }
     }
