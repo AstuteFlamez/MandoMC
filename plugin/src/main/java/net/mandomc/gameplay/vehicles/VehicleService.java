@@ -929,6 +929,12 @@ public final class VehicleService implements Listener, AutoCloseable {
         return true;
     }
 
+    public Map<String, Integer> seatCounts() {
+        var seats = new HashMap<String, Integer>();
+        definitions.forEach((id, vehicle) -> seats.put(id, 1 + vehicle.gunners().size() + vehicle.passengers().size()));
+        return Map.copyOf(seats);
+    }
+
     List<String> stats(String type) {
         var definition = definitions.get(type);
         return List.of("Hyperspace: " + (navigation.supports(type) ? "Yes" : "No"),
