@@ -1,5 +1,9 @@
 # Resume here
 
+## Two-handed blaster sprints (2026-11-26)
+
+The Cycler, A280, Jawa ionization blaster, EE-3, Relby V-10 and Amban each have a support hand fitted to their sprint pose. Geometry tests check wrist contact and sleeve length in both hands. Next, review the six sprint grips together on local dev.
+
 ## GALAAR-15 upright sprint (2026-11-26)
 
 The GALAAR-15 raises its muzzle on the run. With the offhand slot empty the opposite gauntlet cups the fore-end, with the sleeve extending below the view. The SE-14C keeps its one-handed pistol sprint. The client check covers both main-hand settings, reversals, and swapping the offhand while running. Next, review the GALAAR sprint with players before extending it to other blasters.

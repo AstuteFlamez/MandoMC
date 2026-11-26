@@ -107,7 +107,7 @@ Size third-person weapons against the mob’s authored weapon bone and a standin
 
 Seat the grip in either palm. Short weapons follow the swinging forearm with a slight forward tilt. Angle a long barrel forward enough to clear the floor at full size. Check the muzzle against the player’s soles side-on, then check both F5 cameras, both main-hand preferences and the actual offhand.
 
-The GALAAR brings the opposite gauntlet under its raised fore-end. The sleeve extends below the frame and follows the same sprint blend in either main-hand setting. A real offhand item takes priority. The first-person support mesh is visible only to the wielder.
+The GALAAR, Cycler, A280, Jawa ionization blaster, EE-3, Relby V-10 and Amban each bring the opposite gauntlet under their fore-end during sprint. The sleeve extends below the frame and follows the same sprint blend in either main-hand setting. A real offhand item takes priority. The first-person support mesh is visible only to the wielder.
 
 The firing view uses the existing first-person gun and gauntlet meshes. The 26.3 item vertex shader samples the client’s fractional game time each rendered frame. The pack builder derives its transform table and private first-person texture markers from the authored artwork. A view-only item-model component and tint carry the pose and shot timing. Bracing reduces the kick to 45% of hip fire. WeaponMechanics renders projectiles on an invisible armor stand’s head. The red bolt selects its new mesh in that context, while the vehicle cannon display keeps its calibrated projectile axis.
 

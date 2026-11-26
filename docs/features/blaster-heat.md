@@ -8,6 +8,8 @@ In your Survival or Adventure inventory, Shift + Right Click a blaster to expand
 
 The 74-Z takes 12 twin-cannon volleys to overheat. The U-wing takes 18, with one heat gauge shared by its pilot and gunner. TIE fighters use Tibanna Gas Cells and X-wings use Proton Torpedoes. Players keep their existing Standard Plasma Cells, Ionized Energy Cells and Precision Power Cells. These three cell types have retired from crafting and gameplay rewards.
 
+The Cycler, A280, Jawa ionization blaster, EE-3, Relby V-10, Amban and GALAAR-15 show a support hand during sprint when your offhand slot is empty. This works with either main-hand setting.
+
 ## Player blasters on 26.3
 
 In first person the blaster reaches its sights in six server ticks and lowers to its running carry in eight. Reversing aim or sprint moves back through the pose currently on screen. WeaponMechanics still selects the destination skin and controls zoom, recoil, equip time and when the trigger can fire. The vanilla client interpolates each gun and gauntlet’s authored left- and right-hand transforms on every rendered frame. Each accepted bolt lifts the muzzle and moves the gun and gauntlet backward together, then settles over several ticks. Bursts build on the current kick. Bracing through the sights reduces travel. The owning player receives the animation timing. Inventory icons, world models and other players use the authored skins. [WeaponMechanics skin selection](https://cjcrafter.gitbook.io/weaponmechanics/weapon-modules/skin) and [scope timing](https://cjcrafter.gitbook.io/weaponmechanics/weapon-modules/scope).

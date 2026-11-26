@@ -22,6 +22,8 @@ final class BlasterPoseView {
     private static final String MOTION = PREFIX + "motion/";
     private static final Set<String> MODELS = Set.of("e11", "se14c", "a280", "ee3", "jawa_ionization",
             "westar35", "ib94", "galaar15", "relbyv10", "cycler", "amban");
+    private static final Set<String> SUPPORT_GRIPS = Set.of("galaar15", "cycler", "a280", "jawa_ionization",
+            "ee3", "relbyv10", "amban");
     private static final long UNAVAILABLE = -1, READY = -2;
     private final Map<UUID, Hand[]> hands = new ConcurrentHashMap<>();
 
@@ -77,7 +79,7 @@ final class BlasterPoseView {
     }
 
     private static long supportSince(Player player, int slot, String gun, Hand previous, long now) {
-        if (slot == 40 || !"galaar15".equals(gun) || !player.getInventory().getItemInOffHand().getType().isAir()) {
+        if (slot == 40 || !SUPPORT_GRIPS.contains(gun) || !player.getInventory().getItemInOffHand().getType().isAir()) {
             return UNAVAILABLE;
         }
         if (previous == null || !previous.matches(slot, gun) || previous.supportSince == UNAVAILABLE) return now;

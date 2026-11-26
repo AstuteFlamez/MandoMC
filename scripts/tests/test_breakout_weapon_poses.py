@@ -59,20 +59,26 @@ class BreakoutWeaponPoses(unittest.TestCase):
                         self.assertLess(side * dx, -0.2 if name == "e11" else -0.60)
                     self.assertLess(dz, 0)
 
-    def test_galaar_support_wrist_meets_foreend_and_cuff_extends_below_view(self):
+    def test_support_wrist_meets_each_foreend_and_cuff_extends_below_view(self):
+        contacts = {
+            "galaar15": (7.925, 9, 7.1), "cycler": (8.5, 7, 6.8),
+            "a280": (8, 8, 3), "jawa_ionization": (7.5, 7.5, 4.2),
+            "ee3": (7.75, 8, 1.8), "relbyv10": (8, 7.65, .85), "amban": (7.925, 7.5, 4.1),
+        }
         prefix = "mandomc:item/blasters/"
-        for left, side in ((False, "right"), (True, "left")):
-            hand = "firstperson_" + side + "hand"
-            gun = model(prefix + "galaar15_sprint")["display"][hand]
-            arm = model(prefix + "support/galaar15/" + side)["display"][hand]
-            contact = transform((7.925, 9, 7.1), gun, left)
-            wrist = transform((9 if left else 7, -1, 8), arm, left)
-            self.assertLess(math.dist(contact, wrist), 0.7)
-            # Every corner of the cuff's end extends past the lower plane of a 90-degree hand view.
-            for x in ((7, 11) if left else (5, 9)):
-                for z in (6, 10):
-                    _, y, depth = transform((x, 10, z), arm, left)
-                    self.assertLess(y / 16 - 0.52, depth / 16 - 0.72)
+        for name, contact in contacts.items():
+            for left, side in ((False, "right"), (True, "left")):
+                with self.subTest(gun=name, hand=side):
+                    hand = "firstperson_" + side + "hand"
+                    gun = model(prefix + name + "_sprint")["display"][hand]
+                    arm = model(prefix + "support/" + name + "/" + side)["display"][hand]
+                    wrist = transform((9 if left else 7, -1, 8), arm, left)
+                    self.assertLess(math.dist(transform(contact, gun, left), wrist), 0.7)
+                    # Every corner of the cuff extends past the lower plane of a 90-degree hand view.
+                    for x in ((7, 11) if left else (5, 9)):
+                        for z in (6, 10):
+                            _, y, depth = transform((x, 10, z), arm, left)
+                            self.assertLess(y / 16 - 0.52, depth / 16 - 0.72)
 
     def test_cycler_sprint_matches_amban_at_the_grip_in_each_hand(self):
         prefix = "mandomc:item/blasters/"

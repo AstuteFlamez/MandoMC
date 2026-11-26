@@ -12,7 +12,7 @@ KICK = {"e11": (3.8, 1.2), "se14c": (5.2, 1.0), "a280": (3.3, 1.1),
         "amban": (8.2, 2.1), "jawa_ionization": (3.0, 1.0)}
 
 
-SUPPORT_GUN = "galaar15"
+SUPPORT_GUNS = ("galaar15", "cycler", "a280", "jawa_ionization", "ee3", "relbyv10", "amban")
 
 
 def quaternion(rotation):
@@ -99,12 +99,12 @@ def frames(source, gun):
     assets = source / "assets"
     ordinal = list(KICK).index(gun)
     support_layers = {}
-    if gun == SUPPORT_GUN:
+    if gun in SUPPORT_GUNS:
         for index, side in enumerate(("right", "left")):
             hand = "firstperson_" + side + "hand"
             layer = rig(source, f"support/{gun}/{side}")
             name = f"item/blasters/frames/{gun}/support_{side}"
-            marker = len(KICK)*12 + index + 1
+            marker = len(KICK)*12 + SUPPORT_GUNS.index(gun)*2 + index + 1
             yield from marked_mesh(assets, layer, hand, name, marker)
             support_layers[hand] = {"type": "minecraft:model", "model": "mandomc:"+name,
                                     "tints": [{"type": "minecraft:custom_model_data", "index": 1, "default": -1}]}
@@ -152,7 +152,8 @@ def shader_table(source):
         typename=values[0][:4]
         return f"const {typename} {name}[{len(values)}] = {typename}[](\n"+",\n".join(values)+"\n);\n"
     # Each auxiliary gauntlet is authored in its gun's sprint pose (right and left main hands).
-    right = list(KICK).index(SUPPORT_GUN) * 12 + 2
-    support_table = f"const int supportRig[2] = int[]({right},{right+6});\n"
+    support_rigs = [list(KICK).index(gun)*12 + hand_offset for gun in SUPPORT_GUNS for hand_offset in (2, 8)]
+    indices = ",".join(map(str, support_rigs))
+    support_table = f"const int supportRig[{len(support_rigs)}] = int[]({indices});\n"
     return (support_table + "".join(array(name,values) for name,values in [
         ("poseRotation",orientations),("poseOffset",positions),("poseScale",sizes),("gunKick",kicks)])).encode()

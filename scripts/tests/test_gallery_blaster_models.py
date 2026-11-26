@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import math
 from pathlib import Path
@@ -14,6 +15,11 @@ GUNS = {
     "galaar15": ("mandalorian_c/blaster", 12.5), "ib94": ("din_djarin/blaster", 8.2),
     "amban": ("din_djarin/rifle", 28.5),
 }
+
+
+spec = importlib.util.spec_from_file_location("blaster_poses", Path(__file__).resolve().parents[1] / "blaster_poses.py")
+poses = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(poses)
 
 
 class GalleryBlasterModels(unittest.TestCase):
@@ -48,11 +54,7 @@ class GalleryBlasterModels(unittest.TestCase):
                         self.assertEqual({"firstperson_righthand", "firstperson_lefthand"}, set(variant["display"]))
 
     def test_render_time_models_preserve_both_meshes_and_every_outside_view(self):
-        import importlib.util
         import struct
-        spec = importlib.util.spec_from_file_location("blaster_poses", Path(__file__).resolve().parents[1] / "blaster_poses.py")
-        poses = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(poses)
         self.assertEqual(set(GUNS), set(poses.KICK))
         for gun in GUNS:
             generated = dict(poses.frames(ASSETS.parent, gun))
@@ -75,7 +77,7 @@ class GalleryBlasterModels(unittest.TestCase):
                                 self.assertEqual(h, 2*w)
                 for view_name in ("live", "bare"):
                     key = f"assets/mandomc/items/blasters/motion/{skin}/support_{view_name}.json"
-                    if gun != "galaar15":
+                    if gun not in {"galaar15", "cycler", "a280", "jawa_ionization", "ee3", "relbyv10", "amban"}:
                         self.assertNotIn(key, generated)
                         continue
                     supported = generated[key]["model"]
@@ -94,3 +96,24 @@ class GalleryBlasterModels(unittest.TestCase):
         table = poses.shader_table(ASSETS.parent).decode()
         self.assertIn("poseRotation[132]", table)
         self.assertIn("gunKick[11]", table)
+
+    def test_support_texture_markers_select_the_same_gun_and_hand_in_the_shader(self):
+        import re
+
+        table = poses.shader_table(ASSETS.parent).decode()
+        targets = list(map(int, re.search(r"supportRig\[\d+\] = int\[\]\(([^)]+)", table)[1].split(",")))
+        self.assertCountEqual(targets, [list(poses.KICK).index(gun)*12 + hand
+                                        for gun in poses.SUPPORT_GUNS for hand in (2, 8)])
+        for gun in poses.SUPPORT_GUNS:
+            generated = dict(poses.frames(ASSETS.parent, gun))
+            for side, hand_offset in (("right", 2), ("left", 8)):
+                with self.subTest(gun=gun, side=side):
+                    target = list(poses.KICK).index(gun)*12 + hand_offset
+                    marker = len(poses.KICK)*12 + 1 + targets.index(target)
+                    textures = poses.rig(ASSETS.parent, f"support/{gun}/{side}")["textures"]
+                    for key, value in textures.items():
+                        if ":" in value:
+                            namespace, sprite = value.split(":")
+                            original = (ASSETS / namespace / "textures" / (sprite + ".png")).read_bytes()
+                            name = f"assets/mandomc/textures/item/blasters/frames/{gun}/support_{side}_{key}.png"
+                            self.assertEqual(generated[name], poses.marked_texture(original, marker))
