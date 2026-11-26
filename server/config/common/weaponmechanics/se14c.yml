@@ -14,10 +14,10 @@ SE14C:
         - "<gray>Imperial officer sidearm designed for efficiency."
         - "<gray>Fast firing with excellent close-quarters control."
         - ""
-        - "<gray>Damage <white>9 HP per bolt"
-        - "<gray>Fire rate <white>10 shots/s"
-        - "<gray>Accuracy <white>4.9 base spread <dark_gray>(lower is tighter)"
-        - "<gray>Shots to overheat <white>18"
+        - "<gray>Damage <white>3.25 HP per bolt"
+        - "<gray>Fire rate <white>5 shots/s"
+        - "<gray>Accuracy <white>4.2 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>16"
         - ""
         - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
@@ -51,9 +51,9 @@ SE14C:
         Swimming: "DENY"
         Sprinting: "DENY"
     Projectile_Speed: 80
-    Delay_Between_Shots: 2
+    Delay_Between_Shots: 4
     Spread:
-      Base_Spread: 4.9
+      Base_Spread: 4.2
       Modify_Spread_When:
         Zooming: 50%
         Sneaking: 50%
@@ -71,12 +71,12 @@ SE14C:
     Mechanics:
       - "CustomSound{sound=mandomc:shoot.cr-21, volume=6, noise=0.1}"
   Damage:
-    Base_Damage: 9
-    Armor_Damage: 3
+    Base_Damage: 3.25
+    Armor_Damage: 1
     Dropoff:
-      - "10 -2.02"
-      - "25 -4.04"
-      - "50 -6.06"
+      - "10 -0.5"
+      - "25 -1"
+      - "50 -1.5"
   Scope:
     Trigger:
       Main_Hand: "RIGHT_CLICK"

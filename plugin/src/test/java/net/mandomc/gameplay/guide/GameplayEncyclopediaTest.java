@@ -42,6 +42,7 @@ public class GameplayEncyclopediaTest {
         var index = new GameplayEncyclopedia(snapshot,"FAQ");
         assertTrue(index.size() > 150);
         assertTrue(index.find("massiff health").getFirst().facts().contains("30"));
+        assertTrue(index.find("AmbanRifle damage").getFirst().facts().contains("16.0"));
         assertTrue(index.find("E11 damage").getFirst().facts().contains("2.0"));
         assertTrue(index.find("What is the capital of France?").isEmpty());
         assertTrue(index.find("massiff health").stream().noneMatch(n -> n.facts().contains("<")));

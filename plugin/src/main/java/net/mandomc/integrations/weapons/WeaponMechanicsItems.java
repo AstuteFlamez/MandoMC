@@ -2,6 +2,7 @@ package net.mandomc.integrations.weapons;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Set;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -78,7 +79,14 @@ public final class WeaponMechanicsItems {
         return true;
     }
 
-    /** Replace retired vendor control lines, retaining player-added text, badges and the rest of the stack. */
+    private static final java.util.regex.Pattern STAT_ROW = java.util.regex.Pattern.compile(
+            "(Damage|Fire rate|Accuracy|Shots to overheat|Trigger delay) [0-9].*");
+
+    private static boolean statRow(String line) {
+        return STAT_ROW.matcher(line).matches();
+    }
+
+    /** Update vendor stat rows in place, including saves from before heat was introduced. */
     private static boolean refreshHeatLore(ItemStack stack, String title) {
         if (title == null) return false;
         var meta = stack.getItemMeta();
@@ -87,20 +95,43 @@ public final class WeaponMechanicsItems {
         var original = meta.lore();
         if (original == null) return false;
         var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
-        if (original.stream().map(plain::serialize).noneMatch(line -> line.endsWith("] Reload") || line.startsWith("Takes "))) return false;
-        var template = new WeaponMechanicsItems().generate("weapon", title).getItemMeta().lore();
-        if (template == null) return false;
-        int first = 0;
-        while (first < template.size() && !plain.serialize(template.get(first)).startsWith("Damage ")) first++;
-        if (first == template.size()) return false;
-        var updated = new java.util.ArrayList<>(original);
-        updated.removeIf(line -> {
-            var text = plain.serialize(line);
-            return text.endsWith("] Reload") || text.startsWith("Takes ");
-        });
-        while (!updated.isEmpty() && plain.serialize(updated.getLast()).isBlank()) updated.removeLast();
-        updated.add(net.kyori.adventure.text.Component.empty());
-        updated.addAll(template.subList(first, template.size()));
+        var text = original.stream().map(plain::serialize).toList();
+        boolean reload = text.stream().anyMatch(line -> line.endsWith("] Reload") || line.startsWith("Takes "));
+        if (!reload && text.stream().noneMatch(WeaponMechanicsItems::statRow)) return false;
+        var vendor = Bukkit.getPluginManager().getPlugin("WeaponMechanics");
+        if (vendor == null || !vendor.isEnabled()) return false;
+        List<Component> template;
+        try {
+            // Read the loaded template without generating or equipping a new weapon.
+            var registry = vendor.getClass().getMethod("getWeaponConfigurations").invoke(vendor);
+            var get = registry.getClass().getMethod("getObject", String.class, Class.class);
+            var item = (ItemStack) get.invoke(registry, title + ".Info.Weapon_Item", ItemStack.class);
+            if (item == null) return false;
+            template = item.lore();
+            if (template == null) return false;
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot read WeaponMechanics stat lore for " + title, error);
+        }
+        var stats = template.stream().filter(line -> statRow(plain.serialize(line))).toList();
+        if (stats.isEmpty()) return false;
+        var oldStats = original.stream().filter(line -> statRow(plain.serialize(line))).toList();
+        if (!reload && stats.equals(oldStats)) return false;
+
+        var updated = new java.util.ArrayList<Component>();
+        boolean inserted = false;
+        for (int i = 0; i < original.size(); i++) {
+            String value = text.get(i);
+            if (statRow(value) || value.endsWith("] Reload") || value.startsWith("Takes ")) {
+                if (!inserted) {
+                    updated.addAll(stats);
+                    if (reload && text.stream().noneMatch(row -> row.endsWith("] Vent"))) {
+                        updated.add(Component.empty());
+                        template.stream().filter(row -> plain.serialize(row).endsWith("] Vent")).findFirst().ifPresent(updated::add);
+                    }
+                    inserted = true;
+                }
+            } else updated.add(original.get(i));
+        }
         meta.lore(updated);
         stack.setItemMeta(meta);
         return true;

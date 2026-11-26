@@ -1,5 +1,11 @@
 # Resume here
 
+## Blaster poses and player balance (2026-11-26)
+
+The eleven [player blasters](features/blaster-heat.md) raise to aim in four ticks and lower to sprint in five. The 26.3 client checked all eleven endpoints, reversed partially completed aim and sprint transitions, swapped hotbar slots, and used both hands with each hand preference. The Relby fired during the raise with the attack swing suppressed. Its manual vent showed the countdown, blocked fire and cleared on time.
+
+Two Survival clients checked eight player profiles against an unarmored opponent. At five blocks, the SE-14C, WESTAR and IB-94 required seven, five and three body hits. At twenty blocks the Cycler required three and the Amban two. The two burst rifles delivered bolts two ticks apart. NPC-fired EE-3, Amban and both Jabba guard profiles retained their prior damage. Existing and newly issued blasters show the current stats, and an older renamed Amban retained its inscription. All 426 Java tests passed. Next, compare the raise and sprint timing at typical multiplayer latency.
+
 ## Blaster display names (2026-11-26)
 
 The Cycler Rifle uses the same regular lettering as the other player blasters. Paper verified all 11 player names and both guard profiles. Opening an inventory updated the two older Cycler name styles and preserved a player rename and custom inscriptions. All 425 Java tests passed. Next, playtest the blaster pose transitions and rarity tuning.

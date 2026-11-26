@@ -15,10 +15,10 @@ CyclerRifle:
         - "<gray>Tusken slugthrower prized for its range and power."
         - "<gray>Single-shot and deadly at long distances."
         - ""
-        - "<gray>Damage <white>15 HP per bolt"
-        - "<gray>Fire rate <white>1 shot/s"
+        - "<gray>Damage <white>9 HP per bolt"
+        - "<gray>Fire rate <white>1.11 shots/s"
         - "<gray>Accuracy <white>1.2 base spread <dark_gray>(lower is tighter)"
-        - "<gray>Shots to overheat <white>5"
+        - "<gray>Shots to overheat <white>6"
         - ""
         - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
@@ -52,7 +52,7 @@ CyclerRifle:
       Main_Hand: "LEFT_CLICK"
       Off_Hand: "LEFT_CLICK"
     Projectile_Speed: 120
-    Delay_Between_Shots: 20
+    Delay_Between_Shots: 18
     Spread:
       Base_Spread: 1.2
       Modify_Spread_When:

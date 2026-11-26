@@ -14,9 +14,9 @@ Galaar15:
         - "<gray>A compact carbine carried by the cave sentries."
         - ""
         - "<gray>Damage <white>5 HP per bolt"
-        - "<gray>Fire rate <white>4 shots/s"
-        - "<gray>Accuracy <white>2.5 base spread <dark_gray>(lower is tighter)"
-        - "<gray>Shots to overheat <white>16"
+        - "<gray>Fire rate <white>3.33 shots/s"
+        - "<gray>Accuracy <white>1.7 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>24"
         - ""
         - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
@@ -50,9 +50,9 @@ Galaar15:
         Swimming: "DENY"
         Sprinting: "DENY"
     Projectile_Speed: 95
-    Delay_Between_Shots: 5
+    Delay_Between_Shots: 6
     Spread:
-      Base_Spread: 2.5
+      Base_Spread: 1.7
       Modify_Spread_When:
         Zooming: 50%
         Sneaking: 50%

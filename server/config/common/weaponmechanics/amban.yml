@@ -13,10 +13,10 @@ AmbanRifle:
         - ""
         - "<gray>A fork-barreled rifle with a powerful single shot."
         - ""
-        - "<gray>Damage <white>12 HP per bolt"
-        - "<gray>Fire rate <white>0.71 shots/s"
-        - "<gray>Accuracy <white>0.7 base spread <dark_gray>(lower is tighter)"
-        - "<gray>Shots to overheat <white>4"
+        - "<gray>Damage <white>16 HP per bolt"
+        - "<gray>Fire rate <white>0.95 shots/s"
+        - "<gray>Accuracy <white>0.55 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>6"
         - ""
         - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
@@ -50,9 +50,9 @@ AmbanRifle:
         Swimming: "DENY"
         Sprinting: "DENY"
     Projectile_Speed: 120
-    Delay_Between_Shots: 28
+    Delay_Between_Shots: 21
     Spread:
-      Base_Spread: 0.7
+      Base_Spread: 0.55
       Modify_Spread_When:
         Zooming: 50%
         Sneaking: 50%

@@ -14,9 +14,9 @@ Westar35:
         - "<gray>A quick-draw Mandalorian sidearm."
         - ""
         - "<gray>Damage <white>4.5 HP per bolt"
-        - "<gray>Fire rate <white>3.33 shots/s"
-        - "<gray>Accuracy <white>2.5 base spread <dark_gray>(lower is tighter)"
-        - "<gray>Shots to overheat <white>14"
+        - "<gray>Fire rate <white>4 shots/s"
+        - "<gray>Accuracy <white>2.8 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>15"
         - ""
         - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
@@ -50,9 +50,9 @@ Westar35:
         Swimming: "DENY"
         Sprinting: "DENY"
     Projectile_Speed: 95
-    Delay_Between_Shots: 6
+    Delay_Between_Shots: 5
     Spread:
-      Base_Spread: 2.5
+      Base_Spread: 2.8
       Modify_Spread_When:
         Zooming: 50%
         Sneaking: 50%

@@ -14,10 +14,10 @@ A280:
         - "<gray>Standard-issue Rebel Alliance blaster rifle."
         - "<gray>Fires a three-shot burst."
         - ""
-        - "<gray>Damage <white>3 HP per bolt"
-        - "<gray>Fire rate <white>3-shot burst · 0.15s between bolts"
-        - "<gray>Trigger delay <white>0.4s"
-        - "<gray>Accuracy <white>2.5 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Damage <white>3.5 HP per bolt"
+        - "<gray>Fire rate <white>3-shot burst · 0.1s between bolts"
+        - "<gray>Trigger delay <white>0.45s"
+        - "<gray>Accuracy <white>2.3 base spread <dark_gray>(lower is tighter)"
         - "<gray>Shots to overheat <white>24"
         - ""
         - "<yellow><!italic>[<key:key.drop>] Vent"
@@ -54,12 +54,12 @@ A280:
         Swimming: "DENY"
         Sprinting: "DENY"
     Projectile_Speed: 100
-    Delay_Between_Shots: 8
+    Delay_Between_Shots: 9
     Burst:
       Shots_Per_Burst: 3
-      Ticks_Between_Each_Shot: 3
+      Ticks_Between_Each_Shot: 2
     Spread:
-      Base_Spread: 2.5
+      Base_Spread: 2.3
       Modify_Spread_When:
         Zooming: 50%
         Sneaking: 50%
@@ -78,7 +78,7 @@ A280:
       - "CustomSound{sound=mandomc:shoot.a280, volume=5, noise=0.1}"
 
   Damage:
-    Base_Damage: 3
+    Base_Damage: 3.5
     Armor_Damage: 1
 
   Scope:

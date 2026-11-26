@@ -190,6 +190,8 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             presentation.save(presentationFile);
             var blasterHands = new net.mandomc.integrations.weapons.BlasterHands(this,
                     Objects.requireNonNull(presentation.getConfigurationSection("external-items")));
+            new net.mandomc.integrations.weapons.PlayerBlasterDamage(this,
+                    Objects.requireNonNull(loadFeature("combat/player-blasters.yml").getConfigurationSection("base-damage")));
             var heatGauge = new net.mandomc.gameplay.blasters.HeatGauge(
                     Objects.requireNonNull(language.getConfigurationSection("blaster-heat")));
             var cooling = new net.mandomc.integrations.weapons.BlasterCooling(this, heatGauge,

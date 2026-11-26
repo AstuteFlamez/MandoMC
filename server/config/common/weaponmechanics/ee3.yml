@@ -13,10 +13,10 @@ EE3:
         - "<gray>Modified carbine favored by bounty hunters."
         - "<gray>Delivers powerful 3-round burst shots."
         - ""
-        - "<gray>Damage <white>3 HP per bolt"
-        - "<gray>Fire rate <white>3-shot burst · 0.15s between bolts"
-        - "<gray>Trigger delay <white>1s"
-        - "<gray>Accuracy <white>2.2 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Damage <white>6.5 HP per bolt"
+        - "<gray>Fire rate <white>3-shot burst · 0.1s between bolts"
+        - "<gray>Trigger delay <white>0.6s"
+        - "<gray>Accuracy <white>1.7 base spread <dark_gray>(lower is tighter)"
         - "<gray>Shots to overheat <white>18"
         - ""
         - "<yellow><!italic>[<key:key.drop>] Vent"
@@ -67,14 +67,14 @@ EE3:
       Mechanics:
         - "Sound{sound=block.note_block.hat, pitch=1.6}"
 
-    Delay_Between_Shots: 20
+    Delay_Between_Shots: 12
 
     Burst:
       Shots_Per_Burst: 3
-      Ticks_Between_Each_Shot: 3
+      Ticks_Between_Each_Shot: 2
 
     Spread:
-      Base_Spread: 2.2
+      Base_Spread: 1.7
       Modify_Spread_When:
         Zooming: 40%
         Sneaking: 50%

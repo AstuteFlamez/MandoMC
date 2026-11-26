@@ -15,10 +15,10 @@
           "<gray>Improvised Jawa ionization blaster.",
           "<gray>Weak at distance; fast at close range.",
           "",
-          "<gray>Damage <white>1 HP per bolt",
+          "<gray>Damage <white>1.75 HP per bolt",
           "<gray>Fire rate <white>6.67 shots/s",
           "<gray>Accuracy <white>6 base spread <dark_gray>(lower is tighter)",
-          "<gray>Shots to overheat <white>15",
+          "<gray>Shots to overheat <white>18",
           "",
           "<yellow><!italic>[<key:key.drop>] Vent"
         ],
@@ -67,7 +67,7 @@
       "Projectile_Speed": 62,
       "Delay_Between_Shots": 3,
       "Spread": {
-        "Base_Spread": 6.0,
+        "Base_Spread": 6,
         "Modify_Spread_When": {
           "Zooming": "55%",
           "Sneaking": "65%",

@@ -13,10 +13,10 @@ IB94:
         - ""
         - "<gray>Din Djarin’s close-range sidearm."
         - ""
-        - "<gray>Damage <white>6 HP per bolt"
-        - "<gray>Fire rate <white>2.5 shots/s"
-        - "<gray>Accuracy <white>2.5 base spread <dark_gray>(lower is tighter)"
-        - "<gray>Shots to overheat <white>10"
+        - "<gray>Damage <white>7 HP per bolt"
+        - "<gray>Fire rate <white>2.86 shots/s"
+        - "<gray>Accuracy <white>2.2 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>12"
         - ""
         - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
@@ -50,9 +50,9 @@ IB94:
         Swimming: "DENY"
         Sprinting: "DENY"
     Projectile_Speed: 85
-    Delay_Between_Shots: 8
+    Delay_Between_Shots: 7
     Spread:
-      Base_Spread: 2.5
+      Base_Spread: 2.2
       Modify_Spread_When:
         Zooming: 50%
         Sneaking: 50%

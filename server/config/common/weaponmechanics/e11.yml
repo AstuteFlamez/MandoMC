@@ -17,8 +17,8 @@ E11:
         - ""
         - "<gray>Damage <white>2 HP per bolt"
         - "<gray>Fire rate <white>6.67 shots/s"
-        - "<gray>Accuracy <white>4.5 base spread <dark_gray>(lower is tighter)"
-        - "<gray>Shots to overheat <white>20"
+        - "<gray>Accuracy <white>3.8 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>24"
         - ""
         - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
@@ -57,7 +57,7 @@ E11:
     Projectile_Speed: 90
     Delay_Between_Shots: 3
     Spread:
-      Base_Spread: 4.5
+      Base_Spread: 3.8
       Modify_Spread_When:
         Zooming: 50%
         Sneaking: 50%
