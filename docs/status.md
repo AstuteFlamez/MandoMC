@@ -1,5 +1,9 @@
 # Resume here
 
+## Blaster firing sounds (2026-11-26)
+
+The GALAAR-15 shares the WESTAR-35 firing sound. The Amban randomly selects from two close firing takes from Fortnite, and the Relby V-10 fires its close laser shot from Battlefront II. The Relby still has a separate explosion on impact. The new game recordings are bundled for local development. The 26.3 client playback check covers shots from all three blasters and both Amban variations. Next, compare the sounds in a group firefight.
+
 ## First-person blaster motion and impacts (2026-11-26)
 
 All eleven handheld blasters use the vanilla 26.3 render clock for aim, sprint and recoil. A 60 FPS client capture showed the E-11 moving between server ticks, with independent gun and gauntlet transforms in both hands. The player Relby deals 8.5 base HP and splashes exposed opponents within three blocks. Paper rehearsals checked direct and ground impacts, cover, passive bystanders and scripted NPC shots. Six Jawas hitting one player produced one half-second hold, four seconds of recovery and a new hold after recovery. The victim fired back during the first hold. The SE-14C, Jawa ion blaster and IB-94 gained model-specific firing sounds. See [blaster controls and balance](features/blaster-heat.md) and [Jawa combat](features/jawa-traders.md). Next, play a crowded Tatooine encounter with players on different network connections.

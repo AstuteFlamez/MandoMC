@@ -350,5 +350,16 @@
       "mandomc:shoot/ib94_a",
       "mandomc:shoot/ib94_b"
     ]
+  },
+  "shoot.amban": {
+    "sounds": [
+      "mandomc:shoot/amban_a",
+      "mandomc:shoot/amban_b"
+    ]
+  },
+  "shoot.relby_v10": {
+    "sounds": [
+      "mandomc:shoot/relby_v10"
+    ]
   }
 }

@@ -68,7 +68,7 @@ AmbanRifle:
       Smoothing: 0.25
       Max_Accumulation: 6.0
     Mechanics:
-      - "CustomSound{sound=mandomc:shoot.pulsecannon, volume=6, noise=0.1}"
+      - "CustomSound{sound=mandomc:shoot.amban, volume=6, noise=0.1}"
   Damage:
     Base_Damage: 12
     Armor_Damage: 1

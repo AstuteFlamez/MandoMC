@@ -76,7 +76,7 @@ RelbyV10:
       Max_Accumulation: 12.0
 
     Mechanics:
-      - "CustomSound{sound=mandomc:shoot.a280, volume=5, noise=0.1}"
+      - "CustomSound{sound=mandomc:shoot.relby_v10, volume=5, noise=0.1}"
 
   Damage:
     Base_Damage: 1
