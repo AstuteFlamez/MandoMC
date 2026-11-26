@@ -1,5 +1,9 @@
 # Resume here
 
+## Sprinting with both arms (2026-11-26)
+
+With the offhand slot empty, the E-11 and GALAAR-15 take a two-handed sprint pose and the SE-14C shows the spare gauntlet swinging beside the pistol. The client trial covers both hand preferences, quick reversals, and equipping or clearing the offhand mid-run. Next, get player feedback on these three before extending the treatment to other blasters.
+
 ## Compact blaster poses (2026-11-26)
 
 The SE-14C raises its muzzle for a pistol sprint. The E-11 shows its receiver at idle and tucks downward on the run. The GALAAR-15 swings its longer barrel across the lower frame. The 26.3 client comparison covers idle, sprint, aim and firing in both hand settings. Next, get player feedback on the three silhouettes during a Tatooine chase.

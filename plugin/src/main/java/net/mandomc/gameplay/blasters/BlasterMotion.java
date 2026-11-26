@@ -58,6 +58,11 @@ public record BlasterMotion(int startQuarter, int target, long poseTick, int vel
 
     public boolean moving() { return startQuarter != target*4 || velocityHalf != 0 || kickStart >= 0; }
 
+    /** The second arm uses the reserved kick value 6 to ease in when an occupied hand becomes free. */
+    public int supportColor(long freeSince) {
+        return (color() & ~(127 << 13)) | (6 << 13) | (((int)freeSince & 15) << 16);
+    }
+
     public int color() {
         int goal = target == AIM ? 1 : target == SPRINT ? 2 : 0;
         // 6 position bits, 2 goal, 5 pose clock, 3 kick, 4 shot clock, 3 velocity, 1 kick direction.

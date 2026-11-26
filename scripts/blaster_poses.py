@@ -1,4 +1,5 @@
 """Build the vanilla render-time first-person rigs from the authored gun and gauntlet poses."""
+from copy import deepcopy
 import json
 import math
 import struct
@@ -9,6 +10,9 @@ KICK = {"e11": (3.8, 1.2), "se14c": (5.2, 1.0), "a280": (3.3, 1.1),
         "ee3": (4.6, 1.5), "westar35": (5.8, 1.2), "ib94": (7.4, 1.4),
         "galaar15": (4.2, 1.3), "relbyv10": (7.5, 2.0), "cycler": (6.8, 1.8),
         "amban": (8.2, 2.1), "jawa_ionization": (3.0, 1.0)}
+
+
+SUPPORT_GUNS = ("e11", "galaar15", "se14c")
 
 
 def quaternion(rotation):
@@ -72,10 +76,38 @@ def mesh_names(gun):
             yield side, mesh
 
 
+def marked_mesh(assets, layer, hand, name, identifier):
+    """Emit a first-person mesh and its marked texture for the item shader."""
+    for key, value in list(layer["textures"].items()):
+        if ":" not in value:
+            continue
+        namespace, sprite = value.split(":")
+        tex = (assets/namespace/"textures"/(sprite+".png")).read_bytes()
+        marker = name + "_" + key
+        layer["textures"][key] = "mandomc:" + marker
+        yield "assets/mandomc/textures/" + marker + ".png", marked_texture(tex, identifier)
+    for element in layer["elements"]:
+        for face in element["faces"].values():
+            u,v,x,y = face["uv"]
+            face.update(uv=[u,v/2,x,y/2], tintindex=0)
+    layer["display"] = {hand: layer["display"][hand]}
+    yield f"assets/mandomc/models/{name}.json", layer
+
+
 def frames(source, gun):
     """Only first-person layers carry the shader's rig marker. All other contexts use the stock item."""
     assets = source / "assets"
     ordinal = list(KICK).index(gun)
+    support_layers = {}
+    if gun in SUPPORT_GUNS:
+        for index, side in enumerate(("right", "left")):
+            hand = "firstperson_" + side + "hand"
+            layer = rig(source, f"support/{gun}/{side}")
+            name = f"item/blasters/frames/{gun}/support_{side}"
+            marker = len(KICK)*12 + SUPPORT_GUNS.index(gun)*2 + index + 1
+            yield from marked_mesh(assets, layer, hand, name, marker)
+            support_layers[hand] = {"type": "minecraft:model", "model": "mandomc:"+name,
+                                    "tints": [{"type": "minecraft:custom_model_data", "index": 1, "default": -1}]}
     for target, suffix in enumerate(("", "_scope", "_sprint")):
         skin = gun + suffix
         item = json.loads((assets / "mandomc/items/blasters" / (skin + ".json")).read_text())
@@ -84,25 +116,19 @@ def frames(source, gun):
             hand = "firstperson_" + side + "hand"
             name = f"item/blasters/frames/{skin}/{part}"
             identifier = 1 + (ordinal*4+part)*3 + target
-            for key, value in list(layer["textures"].items()):
-                if ":" not in value:
-                    continue
-                namespace, sprite = value.split(":")
-                tex = (assets/namespace/"textures"/(sprite+".png")).read_bytes()
-                marker = name + "_" + key
-                layer["textures"][key] = "mandomc:" + marker
-                yield "assets/mandomc/textures/" + marker + ".png", marked_texture(tex, identifier)
-            for element in layer["elements"]:
-                for face in element["faces"].values():
-                    u,v,x,y = face["uv"]
-                    face.update(uv=[u,v/2,x,y/2], tintindex=0)
-            layer["display"] = {hand: layer["display"][hand]}
-            yield f"assets/mandomc/models/{name}.json", layer
+            yield from marked_mesh(assets, layer, hand, name, identifier)
             case = next(c for c in item["model"]["cases"] if c["when"] == hand)
             case["model"]["models"][part%2] = {"type":"minecraft:model","model":"mandomc:"+name,
                     "tints":[{"type":"minecraft:custom_model_data","index":0,"default":-1}]}
         for view in ("live", "bare"):
             yield f"assets/mandomc/items/blasters/motion/{skin}/{view}.json", item
+
+        if support_layers:
+            supported = deepcopy(item)
+            for case in supported["model"]["cases"]:
+                case["model"]["models"].append(support_layers[case["when"]])
+            for view in ("support_live", "support_bare"):
+                yield f"assets/mandomc/items/blasters/motion/{skin}/{view}.json", supported
 
 
 def shader_table(source):
@@ -125,5 +151,10 @@ def shader_table(source):
     def array(name,values):
         typename=values[0][:4]
         return f"const {typename} {name}[{len(values)}] = {typename}[](\n"+",\n".join(values)+"\n);\n"
-    return "".join(array(name,values) for name,values in [
-        ("poseRotation",orientations),("poseOffset",positions),("poseScale",sizes),("gunKick",kicks)]).encode()
+    # Each auxiliary mesh is authored at the muzzle-side grip of the gun's sprint pose.
+    # The second value identifies a free-swinging arm versus a rifle support.
+    supports = [f"ivec2({list(KICK).index(gun)*12+part*3+2},{int(gun == 'se14c')})"
+                for gun in SUPPORT_GUNS for part in (0, 2)]
+    support_table = f"const ivec2 supportRig[{len(supports)}] = ivec2[](" + ",".join(supports) + ");\n"
+    return (support_table + "".join(array(name,values) for name,values in [
+        ("poseRotation",orientations),("poseOffset",positions),("poseScale",sizes),("gunKick",kicks)])).encode()

@@ -107,6 +107,8 @@ Size third-person weapons against the mob’s authored weapon bone and a standin
 
 Seat the grip in either palm. Short weapons follow the swinging forearm with a slight forward tilt. Angle a long barrel forward enough to clear the floor at full size. Check the muzzle against the player’s soles side-on, then check both F5 cameras, both main-hand preferences and the actual offhand.
 
+The E-11 and GALAAR-15 bring the opposite gauntlet under the fore-end during sprint. The SE-14C leaves its spare arm free to swing. Each uses the same sprint blend in either main-hand setting. A real offhand item takes priority. The first-person support mesh is visible only to the wielder.
+
 The firing view uses the existing first-person gun and gauntlet meshes. The 26.3 item vertex shader samples the client’s fractional game time each rendered frame. The pack builder derives its transform table and private first-person texture markers from the authored artwork. A view-only item-model component and tint carry the pose and shot timing. Bracing reduces the kick to 45% of hip fire. WeaponMechanics renders projectiles on an invisible armor stand’s head. The red bolt selects its new mesh in that context, while the vehicle cannon display keeps its calibrated projectile axis.
 
 The SE-14C and Jawa ion recordings come from the Parzivail Modding Team’s Galaxies pack. The local-development IB-94 uses the two firing tracks supplied by Craig Gulliver for his Mandalorian prop. Source links and license details ship in `src/credits.txt`.

@@ -73,6 +73,24 @@ class GalleryBlasterModels(unittest.TestCase):
                                 png = generated["assets/mandomc/textures/" + tex.split(":")[1] + ".png"]
                                 w, h = struct.unpack_from(">II", png, 16)
                                 self.assertEqual(h, 2*w)
+                for view_name in ("live", "bare"):
+                    key = f"assets/mandomc/items/blasters/motion/{skin}/support_{view_name}.json"
+                    if gun not in {"e11", "galaar15", "se14c"}:
+                        self.assertNotIn(key, generated)
+                        continue
+                    supported = generated[key]["model"]
+                    self.assertEqual(supported["fallback"], stock["model"]["fallback"])
+                    for ordinary, extra in zip(view["model"]["cases"], supported["cases"]):
+                        hand = extra["when"]
+                        layers = extra["model"]["models"]
+                        self.assertEqual(layers[:-1], ordinary["model"]["models"])
+                        self.assertEqual(layers[-1]["tints"][0]["index"], 1)
+                        side = "right" if hand == "firstperson_righthand" else "left"
+                        attachment = json.loads((MODELS / "support" / gun / (side + ".json")).read_text())
+                        opposite = "left" if side == "right" else "right"
+                        self.assertEqual(attachment["parent"], f"modelengine:din_djarin/{opposite}_arm")
+                        mesh_path = layers[-1]["model"].split(":")[1]
+                        self.assertEqual(generated[f"assets/mandomc/models/{mesh_path}.json"]["display"], attachment["display"])
         table = poses.shader_table(ASSETS.parent).decode()
         self.assertIn("poseRotation[132]", table)
         self.assertIn("gunKick[11]", table)

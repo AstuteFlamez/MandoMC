@@ -17,6 +17,16 @@ public class BlasterMotionTest {
         assertFalse(aim.advance(BlasterMotion.AIM, 24018).moving());
     }
 
+    @Test public void freeingTheOtherHandPreservesTheGunTrajectoryAcrossClockWrap() {
+        var gun = BlasterMotion.IDLE.advance(BlasterMotion.SPRINT, 23997).fire(23998);
+        for (long tick = 23998; tick <= 24003; tick++) {
+            int arm = gun.supportColor(tick);
+            assertEquals(6, (arm >> 13) & 7);
+            assertEquals(tick & 15, (arm >> 16) & 15);
+            assertEquals(gun.color() & ~(127 << 13), arm & ~(127 << 13));
+        }
+    }
+
     @Test public void reversalAndBurstCarryTheCurrentPoseAndKick() {
         var raising = BlasterMotion.IDLE.advance(BlasterMotion.AIM, 100);
         var reversing = raising.advance(0, 103);

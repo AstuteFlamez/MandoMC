@@ -22,9 +22,11 @@ final class BlasterPoseView {
     private static final String MOTION = PREFIX + "motion/";
     private static final Set<String> MODELS = Set.of("e11", "se14c", "a280", "ee3", "jawa_ionization",
             "westar35", "ib94", "galaar15", "relbyv10", "cycler", "amban");
+    private static final Set<String> SUPPORT_GUNS = Set.of("e11", "galaar15", "se14c");
+    private static final long UNAVAILABLE = -1, READY = -2;
     private final Map<UUID, Hand[]> hands = new ConcurrentHashMap<>();
 
-    private record Hand(int slot, String gun, BlasterMotion motion) {
+    private record Hand(int slot, String gun, BlasterMotion motion, long supportSince) {
         boolean matches(int otherSlot, String otherGun) { return slot == otherSlot && gun.equals(otherGun); }
     }
 
@@ -71,7 +73,16 @@ final class BlasterPoseView {
         var gun = base(skin, target);
         if (!MODELS.contains(gun)) return null;
         var motion = previous != null && previous.matches(slot, gun) ? previous.motion : BlasterMotion.IDLE;
-        return new Hand(slot, gun, motion.advance(target, player.getWorld().getGameTime()));
+        long now = player.getWorld().getGameTime();
+        return new Hand(slot, gun, motion.advance(target, now), supportSince(player, slot, gun, previous, now));
+    }
+
+    private static long supportSince(Player player, int slot, String gun, Hand previous, long now) {
+        if (slot == 40 || !SUPPORT_GUNS.contains(gun) || !player.getInventory().getItemInOffHand().getType().isAir()) {
+            return UNAVAILABLE;
+        }
+        if (previous == null || !previous.matches(slot, gun) || previous.supportSince == UNAVAILABLE) return now;
+        return previous.supportSince >= 0 && now - previous.supportSince < 8 ? previous.supportSince : READY;
     }
 
     void fired(Player player, boolean mainHand, org.bukkit.inventory.ItemStack item) {
@@ -88,7 +99,7 @@ final class BlasterPoseView {
         boolean same = prior != null && prior.matches(slot, gun);
         long now = player.getWorld().getGameTime();
         var motion = same ? prior.motion : BlasterMotion.IDLE.advance(target(skin), now);
-        updated[index] = new Hand(slot, gun, motion.fire(now));
+        updated[index] = new Hand(slot, gun, motion.fire(now), supportSince(player, slot, gun, prior, now));
         hands.put(player.getUniqueId(), updated);
         send(player, slot);
     }
@@ -106,13 +117,21 @@ final class BlasterPoseView {
         if (!key.startsWith(PREFIX)) return stack;
         var skin = key.substring(PREFIX.length());
         int target = target(skin);
-        if (!hand.gun.equals(base(skin, target)) || !hand.motion.moving() && hand.motion.target() == target) return stack;
+        if (!hand.gun.equals(base(skin, target))) return stack;
+        boolean support = hand.supportSince != UNAVAILABLE && (hand.motion.target() == BlasterMotion.SPRINT
+                || hand.motion.startQuarter() < 0 || hand.motion.velocityHalf() < 0);
+        if (!support && !hand.motion.moving() && hand.motion.target() == target) return stack;
         var original = stack.getComponent(ComponentTypes.CUSTOM_MODEL_DATA_LISTS);
         var data = original.orElseGet(() -> new ItemCustomModelData(List.of(), List.of(), List.of(), List.of()));
         var colors = new ArrayList<Color>();
         colors.add(new Color(hand.motion.color()));
+        if (support) {
+            int armColor = hand.supportSince == READY ? hand.motion.color() : hand.motion.supportColor(hand.supportSince);
+            colors.add(new Color(armColor));
+        }
         colors.addAll(data.getColors());
-        var copy = model(stack, MOTION + skin + (original.isPresent() ? "/live" : "/bare"));
+        String view = (support ? "/support_" : "/") + (original.isPresent() ? "live" : "bare");
+        var copy = model(stack, MOTION + skin + view);
         copy.setComponent(ComponentTypes.CUSTOM_MODEL_DATA_LISTS,
                 new ItemCustomModelData(data.getFloats(), data.getFlags(), data.getStrings(), colors));
         return copy;
@@ -124,11 +143,13 @@ final class BlasterPoseView {
         int end = key.lastIndexOf('/');
         if (end < MOTION.length()) return stack;
         var copy = model(stack, PREFIX + key.substring(MOTION.length(), end));
-        if (key.endsWith("/bare")) copy.unsetComponent(ComponentTypes.CUSTOM_MODEL_DATA_LISTS);
-        else if (key.endsWith("/live")) copy.getComponent(ComponentTypes.CUSTOM_MODEL_DATA_LISTS).ifPresent(data -> {
-            if (!data.getColors().isEmpty()) copy.setComponent(ComponentTypes.CUSTOM_MODEL_DATA_LISTS,
+        String view = key.substring(end + 1);
+        if (view.equals("bare") || view.equals("support_bare")) copy.unsetComponent(ComponentTypes.CUSTOM_MODEL_DATA_LISTS);
+        else if (view.equals("live") || view.equals("support_live")) copy.getComponent(ComponentTypes.CUSTOM_MODEL_DATA_LISTS).ifPresent(data -> {
+            int count = view.equals("support_live") ? 2 : 1;
+            if (data.getColors().size() >= count) copy.setComponent(ComponentTypes.CUSTOM_MODEL_DATA_LISTS,
                     new ItemCustomModelData(data.getFloats(), data.getFlags(), data.getStrings(),
-                            data.getColors().subList(1, data.getColors().size())));
+                            data.getColors().subList(count, data.getColors().size())));
         });
         return copy;
     }
