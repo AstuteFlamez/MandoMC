@@ -1,5 +1,9 @@
 # Resume here
 
+## Jawa ionization stun bolt (2026-11-26)
+
+The ionization blaster fires hollow blue squares. The leading ring, its bright inner edge, and the smaller trailing ring each have four straight sides. A Minecraft 26.3 client showed the open center and both square outlines. Pack checks confirmed the original width, height, thickness and spacing of all three bands. Next, check the square silhouette in a Tatooine encounter.
+
 ## Sprint support-arm proportions (2026-11-26)
 
 The six newest two-handed sprint poses use wider gauntlets and tuck the support elbow closer to the grip. Geometry checks cover sleeve proportions, wrist contact and bottom-edge reach in both hand settings. Next, compare the revised silhouettes with players on local dev.
