@@ -47,37 +47,32 @@ class GalleryBlasterModels(unittest.TestCase):
                         self.assertEqual("mandomc:item/blasters/" + gun, variant["parent"])
                         self.assertEqual({"firstperson_righthand", "firstperson_lefthand"}, set(variant["display"]))
 
-    def test_motion_frames_keep_geometry_and_follow_the_short_rotation(self):
+    def test_render_time_models_preserve_both_meshes_and_every_outside_view(self):
         import importlib.util
-        script = Path(__file__).resolve().parents[1] / "blaster_poses.py"
-        spec = importlib.util.spec_from_file_location("blaster_poses", script)
+        import struct
+        spec = importlib.util.spec_from_file_location("blaster_poses", Path(__file__).resolve().parents[1] / "blaster_poses.py")
         poses = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(poses)
-        source = ASSETS.parent
+        self.assertEqual(set(GUNS), set(poses.KICK))
         for gun in GUNS:
-            generated = dict(poses.frames(source, gun))
-            for name, data in generated.items():
-                with self.subTest(resource=name):
-                    if "/items/" in name:
-                        self.assertEqual(0, data["swap_animation_scale"])
-                        skin = Path(name).parent.name
-                        definition = json.loads((ASSETS / f"mandomc/items/blasters/{skin}.json").read_text())
-                        self.assertEqual(definition["model"]["fallback"], data["model"]["fallback"])
-                        for case in data["model"]["cases"]:
-                            for layer in case["model"]["models"]:
-                                key = layer["model"].split(":", 1)[1]
-                                path = f"assets/mandomc/models/{key}.json"
-                                self.assertTrue(path in generated or (source / path).is_file())
-                        continue
-                    self.assertEqual({"parent", "display"}, set(data))
-                    for side, view in data["display"].items():
-                        self.assertTrue(side.startswith("firstperson_"))
-                        self.assertTrue(all(math.isfinite(x) for v in view.values() for x in v))
-        for start, end in (([5, 89, 5], [175, 85, -175]), ([10, 90, 45], [10, 90, 45]),
-                           ([179, 0, 0], [-179, 0, 0]), ([32, -90, 15], [32, -90, 15])):
-            q = poses.quaternion(start)
-            for frame in range(1, 6):
-                r = poses.quaternion(poses.rotation_between(start, end, frame / 5))
-                self.assertGreater(abs(sum(a*b for a, b in zip(q, r))), 0.98)
-                q = r
-            self.assertAlmostEqual(abs(sum(a*b for a, b in zip(q, poses.quaternion(end)))), 1.0, places=6)
+            generated = dict(poses.frames(ASSETS.parent, gun))
+            for suffix in ("", "_scope", "_sprint"):
+                skin = gun + suffix
+                view = generated[f"assets/mandomc/items/blasters/motion/{skin}/live.json"]
+                stock = json.loads((ASSETS / f"mandomc/items/blasters/{skin}.json").read_text())
+                self.assertEqual(view["model"]["fallback"], stock["model"]["fallback"])
+                self.assertEqual(view["swap_animation_scale"], 0)
+                for case in view["model"]["cases"]:
+                    hand = case["when"]
+                    for layer in case["model"]["models"]:
+                        mesh = generated["assets/mandomc/models/" + layer["model"].split(":")[1] + ".json"]
+                        self.assertEqual({hand}, set(mesh["display"]))
+                        self.assertTrue(all(face["tintindex"] == 0 for e in mesh["elements"] for face in e["faces"].values()))
+                        for tex in mesh["textures"].values():
+                            if ":" in tex:
+                                png = generated["assets/mandomc/textures/" + tex.split(":")[1] + ".png"]
+                                w, h = struct.unpack_from(">II", png, 16)
+                                self.assertEqual(h, 2*w)
+        table = poses.shader_table(ASSETS.parent).decode()
+        self.assertIn("poseRotation[132]", table)
+        self.assertIn("gunKick[11]", table)

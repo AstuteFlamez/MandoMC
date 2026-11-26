@@ -98,6 +98,10 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
         PacketEvents.getAPI().getEventManager().registerListener(this);
     }
 
+    public void fired(Player player, boolean mainHand, org.bukkit.inventory.ItemStack stack) {
+        poses.fired(player, mainHand, stack);
+    }
+
     private static String category(Material material) {
         String name = material.name();
         if (material == Material.ENCHANTED_BOOK) return "enchantment";

@@ -147,7 +147,7 @@ def check_item_models(value):
 
 
 def main():
-    from blaster_poses import frames
+    from blaster_poses import frames, shader_table
 
     manifest = read_json(PACK / 'sources.json')
     paper = read_json(ROOT / 'server/paper.lock.json')
@@ -209,7 +209,8 @@ def main():
         for endpoint in sorted((SOURCE / "assets/mandomc/items/blasters").glob("*_scope.json")):
             gun = endpoint.stem.removesuffix("_scope")
             for name, model in frames(SOURCE, gun):
-                write(name, json.dumps(model, separators=(',', ':')).encode())
+                write(name, model if isinstance(model, bytes) else json.dumps(model, separators=(',', ':')).encode())
+        write("assets/mandomc/shaders/include/blaster_poses.glsl", shader_table(SOURCE))
         file_count = len(archive.infolist())
     temporary.replace(output)
     data = output.read_bytes()

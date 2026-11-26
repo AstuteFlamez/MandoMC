@@ -10,7 +10,7 @@ The 74-Z takes 12 twin-cannon volleys to overheat. The U-wing takes 18, with one
 
 ## Player blasters on 26.3
 
-In first person the blaster reaches its sights in four server ticks and lowers to its running carry in five. Reversing aim or sprint moves back through the pose currently on screen. WeaponMechanics still selects the destination skin and controls zoom, recoil, equip time and when the trigger can fire. The resource pack builds the in-between positions from each gun and gauntlet’s original left- and right-hand transforms. The owning player receives those frames. Inventory icons, world models and other players use the authored skins. [WeaponMechanics skin selection](https://cjcrafter.gitbook.io/weaponmechanics/weapon-modules/skin) and [scope timing](https://cjcrafter.gitbook.io/weaponmechanics/weapon-modules/scope).
+In first person the blaster reaches its sights in six server ticks and lowers to its running carry in eight. Reversing aim or sprint moves back through the pose currently on screen. WeaponMechanics still selects the destination skin and controls zoom, recoil, equip time and when the trigger can fire. The vanilla client interpolates each gun and gauntlet’s authored left- and right-hand transforms on every rendered frame. Each accepted bolt lifts the muzzle and moves the gun and gauntlet backward together, then settles over several ticks. Bursts build on the current kick. Bracing through the sights reduces travel. The owning player receives the animation timing. Inventory icons, world models and other players use the authored skins. [WeaponMechanics skin selection](https://cjcrafter.gitbook.io/weaponmechanics/weapon-modules/skin) and [scope timing](https://cjcrafter.gitbook.io/weaponmechanics/weapon-modules/scope).
 
 The table uses the rarity badge on the issued item. Rate is the configured maximum for single shots. On burst rows, the two times are spacing between bolts and trigger delay after the last bolt, in seconds. Capacity counts individual bolts fired from cold.
 
@@ -25,7 +25,7 @@ The table uses the rarity badge on the issued item. Rate is the configured maxim
 | GALAAR-15 | Rare | 5 | 3.33 | 1.7 | 24 | Accurate sustained carbine fire |
 | EE-3 | Epic | 6.5 | 3 × 0.10 / 0.60 | 1.7 | 18 | Heavy opening burst with range falloff |
 | IB-94 | Epic | 7 | 2.86 | 2.2 | 12 | Three center hits can down an unarmored player |
-| Relby V-10 | Epic | 11.5 | 1.33 | 3.4 | 9 | Heavy direct-hit pressure at shorter ranges |
+| Relby V-10 | Epic | 8.5 | 1.33 | 3.4 | 9 | First impact splashes exposed enemies within 3 blocks for up to 5 HP, falling to zero at the edge. The direct target takes only the bolt. |
 | Amban | Legendary | 16 | 0.95 | 0.55 | 6 | Highest single-bolt damage and tightest grouping |
 
 A close A280 burst carries 10.5 base HP and an EE-3 burst carries 19.5. The WESTAR can deliver 18 base HP/s before heat, ahead of the GALAAR’s 16.7. Over repeated cold-to-overheat cycles the GALAAR averages about 12.1 base HP/s against the WESTAR’s 10.4. These estimates assume every bolt lands at base damage, maximum cadence, and a full three-second automatic cooldown.

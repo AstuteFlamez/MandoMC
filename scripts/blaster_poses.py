@@ -1,10 +1,14 @@
-"""Bake short first-person paths from the authored gun and gauntlet endpoints."""
-import copy
+"""Build the vanilla render-time first-person rigs from the authored gun and gauntlet poses."""
 import json
-from functools import cache
 import math
+import struct
+import zlib
 
-STEPS = {"scope": 4, "sprint": 5}
+# Peak muzzle rise (degrees) and rearward travel (model units).
+KICK = {"e11": (3.8, 1.2), "se14c": (5.2, 1.0), "a280": (3.3, 1.1),
+        "ee3": (4.6, 1.5), "westar35": (5.8, 1.2), "ib94": (7.4, 1.4),
+        "galaar15": (4.2, 1.3), "relbyv10": (7.5, 2.0), "cycler": (6.8, 1.8),
+        "amban": (8.2, 2.1), "jawa_ionization": (3.0, 1.0)}
 
 
 def quaternion(rotation):
@@ -16,71 +20,110 @@ def quaternion(rotation):
             cx*cy*sz + sx*sy*cz, cx*cy*cz - sx*sy*sz)
 
 
-def rotation_between(start, end, progress):
-    a, b = quaternion(start), quaternion(end)
-    # Opposite signs represent the same orientation. Take the short arc across ±180 degrees.
-    if sum(x*y for x, y in zip(a, b)) < 0:
-        b = [-v for v in b]
-    q = [x + (y-x)*progress for x, y in zip(a, b)]
-    norm = math.sqrt(sum(v*v for v in q))
-    x, y, z, w = [v/norm for v in q]
-    sy = 2*(x*z + y*w)
-    if abs(sy) >= 1 - 1e-10:
-        angles = (math.atan2(2*(y*z + x*w), 1 - 2*(x*x + z*z)), math.copysign(math.pi/2, sy), 0)
-    else:
-        angles = (math.atan2(2*(x*w-y*z), 1-2*(x*x+y*y)), math.asin(sy),
-                  math.atan2(2*(z*w-x*y), 1-2*(y*y+z*z)))
-    return [round(math.degrees(v), 5) for v in angles]
+
+def rig(source, name):
+    """Resolve the mesh and its texture aliases through the authored parent chain."""
+    namespace, path = "mandomc", "item/blasters/" + name
+    result = {}
+    while True:
+        model = json.loads((source / "assets" / namespace / "models" / (path + ".json")).read_text())
+        for key in ("elements", "display"):
+            if key not in result and key in model:
+                result[key] = model[key]
+        result["textures"] = model.get("textures", {}) | result.get("textures", {})
+        parent = model.get("parent", "")
+        if ":" not in parent:
+            break
+        namespace, path = parent.split(":")
+    return result
 
 
-def transform(start, end, t):
-    return {"rotation": rotation_between(start["rotation"], end["rotation"], t),
-            **{key: [round(a+(b-a)*t, 5) for a, b in zip(start[key], end[key])]
-               for key in ("translation", "scale")}}
+def marked_texture(data, identifier):
+    """Append a solid metadata tile under the original image without changing any artwork."""
+    chunks, image, offset = [], bytearray(), 8
+    while offset < len(data):
+        length, kind = struct.unpack_from(">I4s", data, offset)
+        block = data[offset+8:offset+8+length]
+        offset += length + 12
+        if kind == b"IHDR":
+            width, height, depth, mode, _, _, interlace = struct.unpack(">IIBBBBB", block)
+            if width != height or width not in (32, 64, 128) or depth != 8 or mode not in (3, 6) or interlace:
+                raise ValueError("Unsupported blaster texture format")
+            chunks.append((kind, struct.pack(">II", width, height*2) + block[8:]))
+        elif kind == b"PLTE":
+            index = len(block)//3
+            if index >= 256:
+                raise ValueError("No palette entry for blaster motion metadata")
+            chunks.append((kind, block + bytes((7, width+96, identifier))))
+        elif kind == b"IDAT":
+            image.extend(block)
+        elif kind != b"IEND":
+            chunks.append((kind, block))
+    pixel = bytes((index,)) if mode == 3 else bytes((7, width+96, identifier, 255))
+    rows = zlib.decompress(image) + (b'\x00' + pixel*width)*height
+    chunks.extend([(b"IDAT", zlib.compress(rows, 9)), (b"IEND", b"")])
+    return data[:8] + b"".join(struct.pack(">I",len(chunk))+kind+chunk+struct.pack(">I",zlib.crc32(kind+chunk))
+                              for kind, chunk in chunks)
+
+
+def mesh_names(gun):
+    for side in ("right", "left"):
+        for mesh in ("", "grips/" if side == "right" else "grips/left/"):
+            yield side, mesh
 
 
 def frames(source, gun):
-    assets = source / "assets/mandomc"
+    """Only first-person layers carry the shader's rig marker. All other contexts use the stock item."""
+    assets = source / "assets"
+    ordinal = list(KICK).index(gun)
+    for target, suffix in enumerate(("", "_scope", "_sprint")):
+        skin = gun + suffix
+        item = json.loads((assets / "mandomc/items/blasters" / (skin + ".json")).read_text())
+        for part, (side, mesh) in enumerate(mesh_names(gun)):
+            layer = rig(source, mesh + skin)
+            hand = "firstperson_" + side + "hand"
+            name = f"item/blasters/frames/{skin}/{part}"
+            identifier = 1 + (ordinal*4+part)*3 + target
+            for key, value in list(layer["textures"].items()):
+                if ":" not in value:
+                    continue
+                namespace, sprite = value.split(":")
+                tex = (assets/namespace/"textures"/(sprite+".png")).read_bytes()
+                marker = name + "_" + key
+                layer["textures"][key] = "mandomc:" + marker
+                yield "assets/mandomc/textures/" + marker + ".png", marked_texture(tex, identifier)
+            for element in layer["elements"]:
+                for face in element["faces"].values():
+                    u,v,x,y = face["uv"]
+                    face.update(uv=[u,v/2,x,y/2], tintindex=0)
+            layer["display"] = {hand: layer["display"][hand]}
+            yield f"assets/mandomc/models/{name}.json", layer
+            case = next(c for c in item["model"]["cases"] if c["when"] == hand)
+            case["model"]["models"][part%2] = {"type":"minecraft:model","model":"mandomc:"+name,
+                    "tints":[{"type":"minecraft:custom_model_data","index":0,"default":-1}]}
+        for view in ("live", "bare"):
+            yield f"assets/mandomc/items/blasters/motion/{skin}/{view}.json", item
 
-    @cache
-    def load(folder, name):
-        return json.loads((assets / folder / (name + ".json")).read_text())
 
-    def display(name):
-        model = load("models/item/blasters", name)
-        while "display" not in model:
-            name = model["parent"].removeprefix("mandomc:item/blasters/")
-            model = load("models/item/blasters", name)
-        return model["display"]
-
-    item_folder = "items/blasters"
-    model_folder = "models/item/blasters"
-    prefix = "mandomc:item/blasters/"
-    endpoints = {0: gun, STEPS["scope"]: gun + "_scope", -STEPS["sprint"]: gun + "_sprint"}
-    names = dict(endpoints)
-    for action, steps in STEPS.items():
-        for i in range(1, steps):
-            frame = i if action == "scope" else -i
-            t = i / steps
-            t = t*t*(3-2*t)
-            name = f"frames/{gun}/{action}_{i}"
-            names[frame] = name
-            for mesh in ("", "grips/", "grips/left/"):
-                start = display(mesh + gun)
-                end = display(mesh + gun + "_" + action)
-                transforms = {hand: transform(start[hand], pose, t) for hand, pose in end.items()}
-                yield f"assets/mandomc/{model_folder}/{mesh}{name}.json", {
-                    "parent": prefix + mesh + gun, "display": transforms}
-
-    # Keep the vendor skin in the view ID so a Creative inventory echo can restore it exactly.
-    for target, skin in endpoints.items():
-        template = load(item_folder, skin)
-        for frame, name in names.items():
-            if frame == target:
-                continue
-            item = copy.deepcopy(template)
-            for case in item["model"]["cases"]:
-                for layer in case["model"]["models"]:
-                    assert layer["model"].endswith("/" + skin)
-                    layer["model"] = layer["model"][:-len(skin)] + name
-            yield f"assets/mandomc/{item_folder}/motion/{skin}/{frame}.json", item
+def shader_table(source):
+    # GLSL indexes the same artwork markers as frames(). Translation uses blocks.
+    orientations, positions, sizes, kicks = [], [], [], []
+    def vec(*values):
+        return f"vec{len(values)}(" + ",".join(f"{x:.8f}" for x in values) + ")"
+    for gun, (angle, travel) in KICK.items():
+        kicks.append(vec(math.radians(angle),travel/16))
+        for side, mesh in mesh_names(gun):
+            for suffix in ("", "_scope", "_sprint"):
+                pose = rig(source, mesh+gun+suffix)["display"]["firstperson_"+side+"hand"]
+                x,y,z = pose["rotation"]
+                tx,ty,tz = pose["translation"]
+                if side == "left":
+                    tx,y,z = -tx,-y,-z
+                orientations.append(vec(*quaternion((x,y,z))))
+                positions.append(vec(tx/16,ty/16,tz/16))
+                sizes.append(vec(*pose["scale"]))
+    def array(name,values):
+        typename=values[0][:4]
+        return f"const {typename} {name}[{len(values)}] = {typename}[](\n"+",\n".join(values)+"\n);\n"
+    return "".join(array(name,values) for name,values in [
+        ("poseRotation",orientations),("poseOffset",positions),("poseScale",sizes),("gunKick",kicks)]).encode()

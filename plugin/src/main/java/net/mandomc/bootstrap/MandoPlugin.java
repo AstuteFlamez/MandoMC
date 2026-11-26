@@ -192,10 +192,12 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
                     Objects.requireNonNull(presentation.getConfigurationSection("external-items")));
             new net.mandomc.integrations.weapons.PlayerBlasterDamage(this,
                     Objects.requireNonNull(loadFeature("combat/player-blasters.yml").getConfigurationSection("base-damage")));
+            new net.mandomc.integrations.weapons.RelbySplash(this);
             var heatGauge = new net.mandomc.gameplay.blasters.HeatGauge(
                     Objects.requireNonNull(language.getConfigurationSection("blaster-heat")));
             var cooling = new net.mandomc.integrations.weapons.BlasterCooling(this, heatGauge,
-                    Objects.requireNonNull(loadFeature("combat/blaster-heat.yml").getConfigurationSection("shots-to-overheat")));
+                    Objects.requireNonNull(loadFeature("combat/blaster-heat.yml").getConfigurationSection("shots-to-overheat")),
+                    (player, mainHand, stack) -> { if (inventoryBadges != null) inventoryBadges.fired(player, mainHand, stack); });
             if (getServer().getPluginManager().isPluginEnabled("packetevents")) {
                 blasterPackets = new net.mandomc.integrations.paper.BlasterPackets(this, cooling);
             }

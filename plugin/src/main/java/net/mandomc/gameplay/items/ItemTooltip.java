@@ -19,7 +19,7 @@ public final class ItemTooltip {
     private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
     private static final Pattern FIELD = Pattern.compile("^([A-Za-z][A-Za-z 0-9-]{0,24}):\\s+(.+)$");
     private static final Pattern CONTROL = Pattern.compile("^\\[(.+)\\]\\s+([^\\[].*)$");
-    private static final Pattern WEAPON_FIELD = Pattern.compile("^(Damage|Fire rate|Accuracy|Shots to overheat|Trigger delay) (.+)$");
+    private static final Pattern WEAPON_FIELD = Pattern.compile("^(Damage|Fire rate|Accuracy|Splash|Shots to overheat|Trigger delay) (.+)$");
     private static final Pattern LOADED = Pattern.compile("(?i)^\\[?Loaded\\]?[: ]+\\d+\\s*/\\s*\\d+.*$");
     private final ConfigurationSection language;
     private final MiniMessage mini = MiniMessage.miniMessage();

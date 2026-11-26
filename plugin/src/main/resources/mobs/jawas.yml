@@ -587,10 +587,11 @@ combat-timing:
   cadence-min-ticks: 60
   cadence-max-ticks: 80
 ionization:
-  duration-ticks: 40
-  particle-count: 24
+  duration-ticks: 10
+  recovery-ticks: 80
+  particle-count: 8
   particle-rgb:
   - 45
   - 120
   - 255
-  particle-size: 1.2
+  particle-size: 0.65

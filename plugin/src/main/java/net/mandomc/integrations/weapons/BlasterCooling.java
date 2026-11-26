@@ -24,7 +24,10 @@ public final class BlasterCooling implements Listener {
 
     private final HeatGauge gauge;
 
-    public BlasterCooling(MandoPlugin plugin, HeatGauge gauge, ConfigurationSection config) throws ReflectiveOperationException {
+    @FunctionalInterface
+    public interface ShotView { void fired(Player player, boolean mainHand, ItemStack stack); }
+
+    public BlasterCooling(MandoPlugin plugin, HeatGauge gauge, ConfigurationSection config, ShotView view) throws ReflectiveOperationException {
         this.plugin = plugin;
         this.gauge = gauge;
         for (var id : config.getKeys(false)) {
@@ -37,6 +40,7 @@ public final class BlasterCooling implements Listener {
         String prefix = "me.deecaad.weaponmechanics.weapon.weaponevents.";
         var weapon = loader.loadClass(prefix + "WeaponEvent");
         Method shooter = weapon.getMethod("getShooter");
+        Method mainHand = weapon.getMethod("isMainHand");
         Method stack = weapon.getMethod("getWeaponStack");
         Method title = weapon.getMethod("getWeaponTitle");
         for (String name : List.of("WeaponPreShootEvent", "PrepareWeaponShootEvent", "WeaponPostShootEvent")) {
@@ -53,6 +57,7 @@ public final class BlasterCooling implements Listener {
                     if (fired) {
                         write(item, heat.fire(now, capacity));
                         displaying.add(player.getUniqueId());
+                        if (item != null) view.fired(player, (boolean) mainHand.invoke(event), item);
                     } else if (!heat.canFire(now)) {
                         ((Cancellable) event).setCancelled(true);
                     }

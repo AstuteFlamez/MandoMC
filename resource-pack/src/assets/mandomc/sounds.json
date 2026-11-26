@@ -334,5 +334,21 @@
         "name": "mandomc:shoot/pulsecannon"
       }
     ]
+  },
+  "shoot.se14c": {
+    "sounds": [
+      "mandomc:shoot/se14c"
+    ]
+  },
+  "shoot.jawa_ion": {
+    "sounds": [
+      "mandomc:shoot/jawa_ion"
+    ]
+  },
+  "shoot.ib94": {
+    "sounds": [
+      "mandomc:shoot/ib94_a",
+      "mandomc:shoot/ib94_b"
+    ]
   }
 }

@@ -86,7 +86,7 @@
         "Max_Accumulation": 7.0
       },
       "Mechanics": [
-        "CustomSound{sound=mandomc:shoot.dc-15, volume=5, noise=0.2}"
+        "CustomSound{sound=mandomc:shoot.jawa_ion, volume=5, noise=0.2}"
       ]
     },
     "Damage": {

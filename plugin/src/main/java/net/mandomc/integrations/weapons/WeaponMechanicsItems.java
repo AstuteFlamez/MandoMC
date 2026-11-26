@@ -80,7 +80,7 @@ public final class WeaponMechanicsItems {
     }
 
     private static final java.util.regex.Pattern STAT_ROW = java.util.regex.Pattern.compile(
-            "(Damage|Fire rate|Accuracy|Shots to overheat|Trigger delay) [0-9].*");
+            "(Damage|Fire rate|Accuracy|Splash|Shots to overheat|Trigger delay) [0-9].*");
 
     private static boolean statRow(String line) {
         return STAT_ROW.matcher(line).matches();

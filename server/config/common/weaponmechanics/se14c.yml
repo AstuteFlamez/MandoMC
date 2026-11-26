@@ -69,7 +69,7 @@ SE14C:
       Smoothing: 0.25
       Max_Accumulation: 6.0
     Mechanics:
-      - "CustomSound{sound=mandomc:shoot.cr-21, volume=6, noise=0.1}"
+      - "CustomSound{sound=mandomc:shoot.se14c, volume=6, noise=0.1}"
   Damage:
     Base_Damage: 3.25
     Armor_Damage: 1

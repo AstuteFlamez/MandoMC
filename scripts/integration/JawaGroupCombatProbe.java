@@ -91,12 +91,18 @@ public final class JawaGroupCombatProbe extends JavaPlugin {
             var landing=victim.getLocation();var walking=new PlayerMoveEvent(victim,landing,landing.clone().add(1,0,0));walking.getTo().setYaw(83);walking.getTo().setPitch(19);Bukkit.getPluginManager().callEvent(walking);check(walking.isCancelled(),"landing roots for remaining hit duration");check(walking.getFrom().getYaw()==83&&walking.getFrom().getPitch()==19,"ground restraint preserves camera look");
             var look=new PlayerMoveEvent(victim,landing,landing.clone());look.getTo().setYaw(30);Bukkit.getPluginManager().callEvent(look);check(!look.isCancelled(),"rotation-only movement remains free");
             var groundVelocity=new PlayerVelocityEvent(victim,new Vector(.4,.3,.2));Bukkit.getPluginManager().callEvent(groundVelocity);check(groundVelocity.getVelocity().equals(new Vector()),"ground root blocks horizontal movement and jumping");
-            later(42,()->{check(!effect.held(victim),"ion restraint expires after two seconds");position(victim,new Location(world,69.5,200,73.5));position(buyer,new Location(world,66.5,200,73.5));shot(group.getFirst(),"Jawa_Ionization_Blaster");later(2,this::refresh);});
+            later(92,()->{check(!effect.held(victim),"ion restraint and recovery expire");position(victim,new Location(world,69.5,200,73.5));position(buyer,new Location(world,66.5,200,73.5));shot(group.getFirst(),"Jawa_Ionization_Blaster");later(2,this::refresh);});
         });
     }
     private void refresh()throws Exception{
         var effect=mando.jawas().ionization();check(effect.held(victim),"actual Jawa-owned ion projectile applies restraint");
-        later(18,()->{shot(buyer,"Jawa_Ionization_Blaster");later(2,()->{check(effect.remaining(victim)>=37&&effect.remaining(victim)<=40,"second real hit refreshes rather than accumulates duration");
+        later(3,()->{
+            long before=effect.remaining(victim);
+            shot(group.getLast(),"Jawa_Ionization_Blaster");
+            later(2,()->check(effect.held(victim) && effect.remaining(victim)<before,
+                    "a second Jawa hitting during restraint cannot extend it"));
+        });
+        later(18,()->{shot(buyer,"Jawa_Ionization_Blaster");later(2,()->{check(!effect.held(victim),"a different shooter cannot reapply the restraint during recovery");
             mando.combat().clear(victim);
             var tele=new PlayerTeleportEvent(victim,victim.getLocation(),victim.getLocation().add(3,0,0),PlayerTeleportEvent.TeleportCause.PLUGIN);Bukkit.getPluginManager().callEvent(tele);check(!tele.isCancelled()&&!effect.held(victim),"successful teleport clears restraint");
             cancelVendor=true;shot(buyer,"Jawa_Ionization_Blaster");cancelVendor=false;later(2,()->{check(!effect.held(victim),"cancelled WeaponMechanics damage cannot root");cancelBukkit=true;shot(buyer,"Jawa_Ionization_Blaster");cancelBukkit=false;later(2,()->{check(!effect.held(victim),"cancelled native damage cannot root");shot(buyer,"E11");later(2,()->{check(!effect.held(victim),"other blasters do not ionize");lifecycle();});});});
