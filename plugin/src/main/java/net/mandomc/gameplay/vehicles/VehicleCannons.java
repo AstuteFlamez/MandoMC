@@ -30,6 +30,7 @@ public final class VehicleCannons implements Listener, AutoCloseable {
     private final net.mandomc.gameplay.explosions.TemporaryExplosions explosions;
     private final VehicleProtection protection;
     private final ConfigurationSection language;
+    private final HeatGauge heatGauge;
     private final Map<String, VehicleWeaponSettings> weapons = new HashMap<>();
     private final Map<UUID, BlasterHeat> heat = new HashMap<>();
     private final Map<UUID, Long> recharge = new HashMap<>();
@@ -39,7 +40,8 @@ public final class VehicleCannons implements Listener, AutoCloseable {
 
     public VehicleCannons(JavaPlugin plugin, VehicleService vehicles, ItemCatalog items,
             VehicleProtection protection, net.mandomc.gameplay.explosions.TemporaryExplosions explosions,
-            ConfigurationSection config, ConfigurationSection language) {
+            ConfigurationSection config, ConfigurationSection language, HeatGauge heatGauge) {
+        this.heatGauge = heatGauge;
         this.plugin = plugin; this.vehicles = vehicles; this.items = items;
         this.protection = protection; this.language = language; this.explosions = explosions;
         if (config.getInt("schema-version") != 1) throw new IllegalArgumentException("vehicles/weapons.yml: expected schema 1");
@@ -173,7 +175,7 @@ public final class VehicleCannons implements Listener, AutoCloseable {
         long now = BlasterHeat.now();
         heat.entrySet().removeIf(entry -> {
             var state = entry.getValue();
-            var gauge = HeatGauge.display(state, now);
+            var gauge = heatGauge.display(state, now);
             for (var rider : vehicles.cannonOperators(entry.getKey())) vehicles.weaponNotice(rider, gauge);
             return state.remaining(now) == 0;
         });

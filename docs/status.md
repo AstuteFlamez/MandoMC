@@ -1,5 +1,11 @@
 # Resume here
 
+## Heat gauge cues and missed vents (2026-11-26)
+
+The action bar shows heat percentage, highlights the active blue or gold Q window, and counts down failed vents and heat-free fire. Missing Q starts a full three-second lockout at the time of the press. An early manual vent takes two seconds even after one shot. Repeated Q and fire inputs preserve both deadlines.
+
+A Minecraft 26.3 Survival client checked blue and gold success, a late miss on a Cycler Rifle and a 74-Z, and repeated fire and Q inputs during manual and failed vents. Both late misses displayed a full red gauge and 3.0 seconds. All 425 Java tests passed. Next, playtest the window highlight at typical multiplayer latency.
+
 ## Blaster heat and weapon statistics (2026-11-26)
 
 Handheld blasters, the 74-Z and the U-wing use the [heat gauge and Q timing windows](features/blaster-heat.md). Blaster lore lists damage per bolt, fire rate, accuracy and shots to overheat. Burst rifles also show bolt spacing and trigger delay. The three retired handheld cells have no crafting recipes or gameplay rewards. Existing stacks retain their item identities.

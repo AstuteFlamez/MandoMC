@@ -3,12 +3,14 @@ package net.mandomc.gameplay.blasters;
 /** Times use 50 ms units. Saving an absolute start lets a holstered or stored gun cool normally. */
 public record BlasterHeat(Phase phase, long since, int stored) {
     public enum Phase { FIRING, OVERHEATED, MISSED, MANUAL, GOLD }
+    public enum Window { NONE, BLUE, GOLD }
     public static final BlasterHeat COLD = new BlasterHeat(Phase.FIRING, 0, 0);
     public static final int MAX = 10_000;
     public static final int PASSIVE_DELAY = 36;
     public static final int COOL_TIME = 60;
     public static final int GOLD_TIME = 60;
-    public static final int MANUAL_TIME = 18;
+    // Longer than the slowest handheld shot interval, even when venting a single shot.
+    public static final int MANUAL_TIME = 40;
     public static final int BLUE_START = 18, BLUE_END = 26;
     public static final int GOLD_START = 39, GOLD_END = 45;
 
@@ -20,7 +22,7 @@ public record BlasterHeat(Phase phase, long since, int stored) {
             case FIRING -> Math.max(0, stored - Math.max(0, elapsed - PASSIVE_DELAY) * MAX / COOL_TIME);
             case OVERHEATED, MISSED -> Math.max(0, MAX - elapsed * MAX / COOL_TIME);
             case GOLD -> Math.max(0, MAX - elapsed * MAX / GOLD_TIME);
-            case MANUAL -> Math.max(0, stored - elapsed * MAX / MANUAL_TIME);
+            case MANUAL -> Math.ceilDiv(stored * Math.max(0, MANUAL_TIME - elapsed), MANUAL_TIME);
         };
     }
 
@@ -34,14 +36,23 @@ public record BlasterHeat(Phase phase, long since, int stored) {
         return heat >= MAX ? new BlasterHeat(Phase.OVERHEATED, now, MAX) : new BlasterHeat(Phase.FIRING, now, heat);
     }
 
+    public Window window(long now) {
+        if (phase != Phase.OVERHEATED) return Window.NONE;
+        long elapsed = now - since;
+        if (elapsed >= BLUE_START && elapsed < BLUE_END) return Window.BLUE;
+        if (elapsed >= GOLD_START && elapsed < GOLD_END) return Window.GOLD;
+        return Window.NONE;
+    }
+
     public BlasterHeat vent(long now) {
         int heat = remaining(now);
         if (heat == 0) return COLD;
         if (phase == Phase.FIRING) return new BlasterHeat(Phase.MANUAL, now, heat);
         if (phase != Phase.OVERHEATED) return this;
-        long elapsed = now - since;
-        if (elapsed >= BLUE_START && elapsed < BLUE_END) return COLD;
-        if (elapsed >= GOLD_START && elapsed < GOLD_END) return new BlasterHeat(Phase.GOLD, now, MAX);
-        return new BlasterHeat(Phase.MISSED, since, stored);
+        return switch (window(now)) {
+            case BLUE -> COLD;
+            case GOLD -> new BlasterHeat(Phase.GOLD, now, MAX);
+            case NONE -> new BlasterHeat(Phase.MISSED, now, MAX);
+        };
     }
 }

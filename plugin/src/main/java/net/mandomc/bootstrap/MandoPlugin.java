@@ -190,7 +190,9 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             presentation.save(presentationFile);
             var blasterHands = new net.mandomc.integrations.weapons.BlasterHands(this,
                     Objects.requireNonNull(presentation.getConfigurationSection("external-items")));
-            var cooling = new net.mandomc.integrations.weapons.BlasterCooling(this,
+            var heatGauge = new net.mandomc.gameplay.blasters.HeatGauge(
+                    Objects.requireNonNull(language.getConfigurationSection("blaster-heat")));
+            var cooling = new net.mandomc.integrations.weapons.BlasterCooling(this, heatGauge,
                     Objects.requireNonNull(loadFeature("combat/blaster-heat.yml").getConfigurationSection("shots-to-overheat")));
             if (getServer().getPluginManager().isPluginEnabled("packetevents")) {
                 blasterPackets = new net.mandomc.integrations.paper.BlasterPackets(this, cooling);
@@ -307,7 +309,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             getLogger().info("Rhydonium stations ready: claimed drills, live barrels and two spaceport pumps.");
             new net.mandomc.integrations.weapons.VehicleWeapons(this, vehicles, explosions);
             vehicleCannons = new net.mandomc.gameplay.vehicles.VehicleCannons(this, vehicles, items,
-                    vehicleProtection, explosions, loadFeature("vehicles/weapons.yml"), language.getConfigurationSection("vehicles"));
+                    vehicleProtection, explosions, loadFeature("vehicles/weapons.yml"), language.getConfigurationSection("vehicles"), heatGauge);
             vehicleRepairs = new net.mandomc.gameplay.vehicles.VehicleRepairs(this, vehicles, items,
                     loadFeature("vehicles/repairs.yml"), language.getConfigurationSection("vehicles"));
             getLogger().info("Vehicles ready: speederbike, X-Wing, TIE Fighter and U-Wing; temporary explosions enabled.");

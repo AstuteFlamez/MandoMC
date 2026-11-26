@@ -22,8 +22,11 @@ public final class BlasterCooling implements Listener {
     private final Set<UUID> displaying = new HashSet<>();
     private final MandoPlugin plugin;
 
-    public BlasterCooling(MandoPlugin plugin, ConfigurationSection config) throws ReflectiveOperationException {
+    private final HeatGauge gauge;
+
+    public BlasterCooling(MandoPlugin plugin, HeatGauge gauge, ConfigurationSection config) throws ReflectiveOperationException {
         this.plugin = plugin;
+        this.gauge = gauge;
         for (var id : config.getKeys(false)) {
             int shots = config.getInt(id);
             if (shots < 1 || shots > 100) throw new IllegalArgumentException("Invalid shots-to-overheat for " + id);
@@ -105,7 +108,7 @@ public final class BlasterCooling implements Listener {
                 return true;
             }
             var heat = read(item);
-            player.sendActionBar(HeatGauge.display(heat, now));
+            player.sendActionBar(gauge.display(heat, now));
             return heat.remaining(now) == 0;
         });
     }

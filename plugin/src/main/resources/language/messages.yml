@@ -197,3 +197,13 @@ boba-equipment:
 
 private-messages:
   no-recent-target: '<red>Use /msg <player> <message> to start a conversation.'
+
+blaster-heat:
+  heating: '<#f2d1a0>Heating'
+  high: '<#ffad5a>High heat'
+  cooling: '<#91d9e8>Cooling'
+  venting: '<#69d6ed>Venting'
+  missed: '<#ff9287>Vent missed'
+  bonus: '<#ffd55a>Heat-free fire'
+  ready: '<#9ce1cf>Ready'
+  timing: '<#ff9287>Overheated <dark_gray>· <prompt>[<key:key.drop>]</prompt> <blue_window>Cool</blue_window> <dark_gray>/ <gold_window>Heat-free</gold_window>'
