@@ -12,7 +12,7 @@ KICK = {"e11": (3.8, 1.2), "se14c": (5.2, 1.0), "a280": (3.3, 1.1),
         "amban": (8.2, 2.1), "jawa_ionization": (3.0, 1.0)}
 
 
-SUPPORT_GUNS = ("e11", "galaar15", "se14c")
+SUPPORT_GUN = "galaar15"
 
 
 def quaternion(rotation):
@@ -99,12 +99,12 @@ def frames(source, gun):
     assets = source / "assets"
     ordinal = list(KICK).index(gun)
     support_layers = {}
-    if gun in SUPPORT_GUNS:
+    if gun == SUPPORT_GUN:
         for index, side in enumerate(("right", "left")):
             hand = "firstperson_" + side + "hand"
             layer = rig(source, f"support/{gun}/{side}")
             name = f"item/blasters/frames/{gun}/support_{side}"
-            marker = len(KICK)*12 + SUPPORT_GUNS.index(gun)*2 + index + 1
+            marker = len(KICK)*12 + index + 1
             yield from marked_mesh(assets, layer, hand, name, marker)
             support_layers[hand] = {"type": "minecraft:model", "model": "mandomc:"+name,
                                     "tints": [{"type": "minecraft:custom_model_data", "index": 1, "default": -1}]}
@@ -151,10 +151,8 @@ def shader_table(source):
     def array(name,values):
         typename=values[0][:4]
         return f"const {typename} {name}[{len(values)}] = {typename}[](\n"+",\n".join(values)+"\n);\n"
-    # Each auxiliary mesh is authored at the muzzle-side grip of the gun's sprint pose.
-    # The second value identifies a free-swinging arm versus a rifle support.
-    supports = [f"ivec2({list(KICK).index(gun)*12+part*3+2},{int(gun == 'se14c')})"
-                for gun in SUPPORT_GUNS for part in (0, 2)]
-    support_table = f"const ivec2 supportRig[{len(supports)}] = ivec2[](" + ",".join(supports) + ");\n"
+    # Each auxiliary gauntlet is authored in its gun's sprint pose (right and left main hands).
+    right = list(KICK).index(SUPPORT_GUN) * 12 + 2
+    support_table = f"const int supportRig[2] = int[]({right},{right+6});\n"
     return (support_table + "".join(array(name,values) for name,values in [
         ("poseRotation",orientations),("poseOffset",positions),("poseScale",sizes),("gunKick",kicks)])).encode()

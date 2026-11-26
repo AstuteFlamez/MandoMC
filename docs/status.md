@@ -1,8 +1,8 @@
 # Resume here
 
-## Sprinting with both arms (2026-11-26)
+## GALAAR-15 upright sprint (2026-11-26)
 
-With the offhand slot empty, the E-11 and GALAAR-15 take a two-handed sprint pose and the SE-14C shows the spare gauntlet swinging beside the pistol. The client trial covers both hand preferences, quick reversals, and equipping or clearing the offhand mid-run. Next, get player feedback on these three before extending the treatment to other blasters.
+The GALAAR-15 raises its muzzle on the run. With the offhand slot empty the opposite gauntlet cups the fore-end, with the sleeve extending below the view. The SE-14C keeps its one-handed pistol sprint. The client check covers both main-hand settings, reversals, and swapping the offhand while running. Next, review the GALAAR sprint with players before extending it to other blasters.
 
 ## Compact blaster poses (2026-11-26)
 

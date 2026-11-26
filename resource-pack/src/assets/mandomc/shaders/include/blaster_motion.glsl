@@ -26,12 +26,7 @@ void animateBlaster(inout vec3 position, inout vec3 normal, inout vec4 tint) {
     }
     if (id < 0) return;
     bool support = id >= poseRotation.length();
-    bool swing = false;
-    if (support) {
-        ivec2 attachment = supportRig[id - poseRotation.length()];
-        id = attachment.x;
-        swing = attachment.y != 0;
-    }
+    if (support) id = supportRig[id - poseRotation.length()];
     tint.rgb = vec3(1.0);
     // Batched vertices are camera-relative world coordinates. The arm anchor is in view space.
     position = (ModelViewMat * vec4(position, 1.0)).xyz;
@@ -84,15 +79,6 @@ void animateBlaster(inout vec3 position, inout vec3 normal, inout vec4 tint) {
     normal = rotateBy(pitch, rotateBy(q, rotateBy(inverseBase, normal)));
     if (support) {
         float hand = sign(anchor.x);
-        if (swing) {
-            // The pistol leaves this hand free. Swing it around the elbow at render rate.
-            vec3 elbow = vec3(-hand * 0.79, -0.76, -0.50);
-            float halfAngle = reach * 0.22 * sin(time * (6.2831853 / 12.0));
-            vec4 stride = vec4(sin(halfAngle), 0, 0, cos(halfAngle));
-            position = elbow + rotateBy(stride, position - elbow);
-            position.y -= 0.08 * reach;
-            normal = rotateBy(stride, normal);
-        }
         // Stow the spare gauntlet below its own side. A reversal retraces this same path.
         position += (1.0 - reach) * vec3(-hand * 0.45, -1.35, 0.0);
     }

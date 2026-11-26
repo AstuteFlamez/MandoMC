@@ -75,7 +75,7 @@ class GalleryBlasterModels(unittest.TestCase):
                                 self.assertEqual(h, 2*w)
                 for view_name in ("live", "bare"):
                     key = f"assets/mandomc/items/blasters/motion/{skin}/support_{view_name}.json"
-                    if gun not in {"e11", "galaar15", "se14c"}:
+                    if gun != "galaar15":
                         self.assertNotIn(key, generated)
                         continue
                     supported = generated[key]["model"]

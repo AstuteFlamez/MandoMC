@@ -53,11 +53,26 @@ class BreakoutWeaponPoses(unittest.TestCase):
                     self.assertLess(math.dist(handle, wrist), 0.25)
                     tip = transform([g + a for g, a in zip(grip, axis)], weapon, left)
                     dx, dy, dz = [(t - h) / weapon["scale"][0] for t, h in zip(tip, handle)]
-                    if name == "se14c_sprint":
+                    if name in {"se14c_sprint", "galaar15_sprint"}:
                         self.assertGreater(dy, 0.60)
                     else:
                         self.assertLess(side * dx, -0.2 if name == "e11" else -0.60)
                     self.assertLess(dz, 0)
+
+    def test_galaar_support_wrist_meets_foreend_and_cuff_extends_below_view(self):
+        prefix = "mandomc:item/blasters/"
+        for left, side in ((False, "right"), (True, "left")):
+            hand = "firstperson_" + side + "hand"
+            gun = model(prefix + "galaar15_sprint")["display"][hand]
+            arm = model(prefix + "support/galaar15/" + side)["display"][hand]
+            contact = transform((7.925, 9, 7.1), gun, left)
+            wrist = transform((9 if left else 7, -1, 8), arm, left)
+            self.assertLess(math.dist(contact, wrist), 0.7)
+            # Every corner of the cuff's end extends past the lower plane of a 90-degree hand view.
+            for x in ((7, 11) if left else (5, 9)):
+                for z in (6, 10):
+                    _, y, depth = transform((x, 10, z), arm, left)
+                    self.assertLess(y / 16 - 0.52, depth / 16 - 0.72)
 
     def test_cycler_sprint_matches_amban_at_the_grip_in_each_hand(self):
         prefix = "mandomc:item/blasters/"
