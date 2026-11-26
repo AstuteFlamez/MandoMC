@@ -15,7 +15,7 @@ AmbanRifle:
         - ""
         - "<gray>Damage <white>16 HP per bolt"
         - "<gray>Fire rate <white>0.95 shots/s"
-        - "<gray>Accuracy <white>0.28 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Accuracy <white>0.55 base spread <dark_gray>(lower is tighter)"
         - "<gray>Shots to overheat <white>6"
         - ""
         - "<yellow><!italic>[<key:key.drop>] Vent"
@@ -52,9 +52,9 @@ AmbanRifle:
     Projectile_Speed: 120
     Delay_Between_Shots: 21
     Spread:
-      Base_Spread: 0.28
+      Base_Spread: 0.55
       Modify_Spread_When:
-        Zooming: 35%
+        Zooming: 50%
         Sneaking: 50%
         In_Midair: 150%
     Recoil:

@@ -1,4 +1,4 @@
-# Tusken shot damage is configured separately in mobs.yml.
+# Legacy CyclerRifle tuning retained for the player item; mob shot damage is in mobs.yml.
 CyclerRifle:
   Info:
     Dual_Wield:
@@ -17,7 +17,7 @@ CyclerRifle:
         - ""
         - "<gray>Damage <white>9 HP per bolt"
         - "<gray>Fire rate <white>1.11 shots/s"
-        - "<gray>Accuracy <white>0.4 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Accuracy <white>1.2 base spread <dark_gray>(lower is tighter)"
         - "<gray>Shots to overheat <white>6"
         - ""
         - "<yellow><!italic>[<key:key.drop>] Vent"
@@ -54,7 +54,7 @@ CyclerRifle:
     Projectile_Speed: 120
     Delay_Between_Shots: 18
     Spread:
-      Base_Spread: 0.4
+      Base_Spread: 1.2
       Modify_Spread_When:
         Zooming: 30%
         Sneaking: 40%

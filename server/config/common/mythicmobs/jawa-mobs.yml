@@ -31,8 +31,8 @@ JawaBrown:
   DamageModifiers:
   - FALL 0
   Skills:
-  - model{mid=jawa_brown;h=false} @self ~onSpawn
-  - model{mid=jawa_brown;h=false} @self ~onLoad
+  - model{mid=jawa_brown;hitbox=true} @self ~onSpawn
+  - model{mid=jawa_brown;hitbox=true} @self ~onLoad
   - skill{s=JawaVoice} @self ~onTimer:150 0.75
 JawaGray:
   Type: PIG

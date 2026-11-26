@@ -56,11 +56,24 @@ public final class JawaGroupCombatProbe extends JavaPlugin {
         Bukkit.getPluginManager().registerEvent(EntityDamageByEntityEvent.class,observer,EventPriority.HIGH,(l,e)->{if(cancelBukkit && ((EntityDamageByEntityEvent)e).getEntity()==victim)((EntityDamageByEntityEvent)e).setCancelled(true);},this,false);
         later(30,()->{
             verifyCategories(group);verifyCategories(second);verifyCategories(legacy);verifyCategories(admin);
+            verifyBrownHitbox(group.getFirst());
             check(legacy.stream().filter(e->"saplings".equals(mando.jawas().category(e).id())).count()==1,"legacy duplicate preference retained once, remaining members repaired");
             var ledger=new JawaCategoryGroups(mando.getDataFolder().toPath().resolve("data/jawa-category-groups.yml"));
             for(var entity:entities)check(mando.jawas().category(entity).id().equals(ledger.category(entity.getPersistentDataContainer().get(groupKey,PersistentDataType.STRING),entity.getUniqueId())),"native group has durable reservation");
             menu();fire();
         });
+    }
+    private void verifyBrownHitbox(LivingEntity jawa) {
+        var box = HitBox.getHitbox(jawa);
+        check(box != null, "brown Jawa is a valid WeaponMechanics target");
+        var feet = jawa.getLocation().toVector();
+        var direction = new Vector(1, 0, 0);
+        check(box.rayTrace(feet.clone().add(new Vector(-2, .52, 0)), direction) != null,
+                "weapon ray intersects the brown Jawa's lower body");
+        check(box.rayTrace(feet.clone().add(new Vector(-2, 1.20, 0)), direction) != null,
+                "weapon ray intersects the brown Jawa's hood");
+        check(box.rayTrace(feet.clone().add(new Vector(-2, 1.60, 0)), direction) == null,
+                "weapon ray above the brown Jawa's hood misses");
     }
     private void track(List<LivingEntity> values)throws Exception{for(var e:values){entities.add(e);new net.mandomc.integrations.mobs.MythicMobAccess().persist(e);getLogger().info("FIXTURE GROUP "+e.getPersistentDataContainer().get(groupKey,PersistentDataType.STRING));e.setGravity(false);e.setAI(false);e.setPersistent(true);e.setRemoveWhenFarAway(false);e.getPersistentDataContainer().set(fixture,PersistentDataType.BYTE,(byte)1);}}
     private void verifyCategories(List<LivingEntity> values){var ids=new HashSet<String>();for(var e:values){var category=mando.jawas().category(e);check(category!=null,"group category ready");check(ids.add(category.id()),"group member category is unique");check(category.id().equals(e.getPersistentDataContainer().get(categoryKey,PersistentDataType.STRING)),"entity category matches reservation");}}
@@ -144,7 +157,7 @@ public final class JawaGroupCombatProbe extends JavaPlugin {
             var center=new Location(homeWorld,config.getDouble(path+".x"),config.getDouble(path+".y"),config.getDouble(path+".z"));anchors.put(id,center);
             var c=center.getChunk();c.addPluginChunkTicket(this);chunks.add(c);
         }
-        later(12,()->{for(var entry:anchors.entrySet()){
+        later(12,()->{verifyBrownHitbox(entities.getFirst());for(var entry:anchors.entrySet()){
             var matching=entry.getValue().getWorld().getNearbyEntities(entry.getValue(),2,2,2).stream().filter(e->entry.getKey().equals(e.getPersistentDataContainer().get(new NamespacedKey("mandomc","jawa_npc_v1"),PersistentDataType.STRING))).toList();
             check(matching.size()==1,"exactly one captured gray buyer exists: "+entry.getKey());var buyer=(LivingEntity)matching.getFirst();check(mando.jawas().gray(buyer)&&buyer.isInvulnerable(),"saved buyer uses invincible gray variant: "+entry.getKey());
         }cleanup();getLogger().info("JAWA GROUP COMBAT PROBE PASSED: "+checks+" assertions");});

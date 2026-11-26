@@ -1,8 +1,8 @@
 # Resume here
 
-## Long-range shots and dropped Jawa blaster (2026-11-26)
+## Brown Jawa hitbox and dropped blaster (2026-11-26)
 
-The Cycler Rifle and Amban use tighter spread. In a Minecraft 26.3 Survival client, the old Cycler landed 0 of 5 unscoped shots and the old Amban landed 3 of 5 against a stationary husk at 90 blocks. Both rifles landed 5 of 5 with the new settings in each of the scoped and unscoped trials. Solid sandstone stopped all three scoped shots in the cover test. The dropped Jawa ionization blaster is centered and measures about three-quarters of a block along the barrel. The client showed the smaller item in the world. Next, try both rifles on moving Tatooine mobs.
+Brown Jawas used their host pig's 0.9-block hitbox, which stopped below the visible hood. Their model now supplies a 1.5-block hitbox on spawn and load. A Minecraft 26.3 client reproduced the missing hood hit with both rifles at 20 blocks. After the fix, the Cycler damaged the lower body and hood at 20 blocks, and a shot over the hood missed. The Amban hit the lower body and hood at 80 blocks. The Cycler Rifle and Amban use their original spread settings. The dropped Jawa blaster is centered and measures about three-quarters of a block along the barrel. Next, check hood hits and return fire in a roaming Tatooine group.
 
 ## Jawa ionization stun bolt (2026-11-26)
 

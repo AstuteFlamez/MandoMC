@@ -71,7 +71,7 @@
       "source": "ModelEngine/blueprints/jawa_brown.bbmodel",
       "sha256": "71d5da87d77f2ac89ed3381a08395ef5a91b3e59c56a1b183eeb3844f7b8604d",
       "destination": "server/config/common/modelengine/blueprints/jawa_brown.bbmodel",
-      "changes": "Preserve original rig, embedded texture and keyframes. Strip local texture paths; enable animation override; attack/death finish once."
+      "changes": "Preserve original rig, embedded texture and keyframes. Strip local texture paths; enable animation override; attack/death finish once. Add a main hitbox that covers the body and hood."
     },
     {
       "source": "ModelEngine/blueprints/jawa_black.bbmodel",
