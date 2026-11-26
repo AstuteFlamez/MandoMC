@@ -1,5 +1,9 @@
 # Resume here
 
+## Long-range shots and dropped Jawa blaster (2026-11-26)
+
+The Cycler Rifle and Amban use tighter spread. In a Minecraft 26.3 Survival client, the old Cycler landed 0 of 5 unscoped shots and the old Amban landed 3 of 5 against a stationary husk at 90 blocks. Both rifles landed 5 of 5 with the new settings in each of the scoped and unscoped trials. Solid sandstone stopped all three scoped shots in the cover test. The dropped Jawa ionization blaster is centered and measures about three-quarters of a block along the barrel. The client showed the smaller item in the world. Next, try both rifles on moving Tatooine mobs.
+
 ## Jawa ionization stun bolt (2026-11-26)
 
 The ionization blaster fires hollow blue squares. The leading ring, its bright inner edge, and the smaller trailing ring each have four straight sides. A Minecraft 26.3 client showed the open center and both square outlines. Pack checks confirmed the original width, height, thickness and spacing of all three bands. Next, check the square silhouette in a Tatooine encounter.

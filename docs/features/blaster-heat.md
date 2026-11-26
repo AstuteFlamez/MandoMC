@@ -21,14 +21,14 @@ The table uses the rarity badge on the issued item. Rate is the configured maxim
 | E-11 | Common | 2 | 6.67 | 3.8 | 24 | Starter rifle with a long firing string |
 | Jawa Ionization | Common | 1.75 | 6.67 | 6 | 18 | Close-range ion disruption |
 | SE-14C | Uncommon | 3.25 | 5 | 4.2 | 16 | Fast sidearm with distance falloff |
-| Cycler | Uncommon | 9 | 1.11 | 1.2 | 6 | Accessible long-range rifle |
+| Cycler | Uncommon | 9 | 1.11 | 0.4 | 6 | Accessible long-range rifle |
 | A280 | Rare | 3.5 | 3 × 0.10 / 0.45 | 2.3 | 24 | Eight three-bolt bursts from cold |
 | WESTAR-35 | Rare | 4.5 | 4 | 2.8 | 15 | Fast close-range follow-up |
 | GALAAR-15 | Rare | 5 | 3.33 | 1.7 | 24 | Accurate sustained carbine fire |
 | EE-3 | Epic | 6.5 | 3 × 0.10 / 0.60 | 1.7 | 18 | Heavy opening burst with range falloff |
 | IB-94 | Epic | 7 | 2.86 | 2.2 | 12 | Three center hits can down an unarmored player |
 | Relby V-10 | Epic | 8.5 | 1.33 | 3.4 | 9 | First impact splashes exposed enemies within 3 blocks for up to 5 HP, falling to zero at the edge. The direct target takes only the bolt. |
-| Amban | Legendary | 16 | 0.95 | 0.55 | 6 | Highest single-bolt damage and tightest grouping |
+| Amban | Legendary | 16 | 0.95 | 0.28 | 6 | Highest single-bolt damage and tightest grouping |
 
 A close A280 burst carries 10.5 base HP and an EE-3 burst carries 19.5. The WESTAR can deliver 18 base HP/s before heat, ahead of the GALAAR’s 16.7. Over repeated cold-to-overheat cycles the GALAAR averages about 12.1 base HP/s against the WESTAR’s 10.4. These estimates assume every bolt lands at base damage, maximum cadence, and a full three-second automatic cooldown.
 
