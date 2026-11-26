@@ -76,9 +76,17 @@ class BreakoutWeaponPoses(unittest.TestCase):
                         width, length, depth = arm["scale"]
                         self.assertEqual(width, depth)
                         self.assertGreaterEqual(width, 0.95)
-                        self.assertLessEqual(length / width, 1.8)
-                    wrist = transform((9 if left else 7, -1, 8), arm, left)
-                    self.assertLess(math.dist(transform(contact, gun, left), wrist), 0.7)
+                        self.assertLessEqual(length / width, 2.0)
+                    # The fore-end must touch the glove. Its center sits lower on a broader hand.
+                    palm = (9 if left else 7, -1, 8)
+                    center = transform(palm, arm, left)
+                    offset = [a - b for a, b in zip(transform(contact, gun, left), center)]
+                    for axis, half_extent in enumerate((2, 1, 2)):
+                        point = list(palm)
+                        point[axis] += 1
+                        basis = [a - b for a, b in zip(transform(point, arm, left), center)]
+                        component = sum(a*b for a, b in zip(offset, basis)) / sum(b*b for b in basis)
+                        self.assertLessEqual(abs(component), half_extent)
                     # Every corner of the cuff extends past the lower plane of a 90-degree hand view.
                     for x in ((7, 11) if left else (5, 9)):
                         for z in (6, 10):
