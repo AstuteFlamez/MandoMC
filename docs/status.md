@@ -1,5 +1,9 @@
 # Resume here
 
+## Blaster display names (2026-11-26)
+
+The Cycler Rifle uses the same regular lettering as the other player blasters. Paper verified all 11 player names and both guard profiles. Opening an inventory updated the two older Cycler name styles and preserved a player rename and custom inscriptions. All 425 Java tests passed. Next, playtest the blaster pose transitions and rarity tuning.
+
 ## Manual vent countdown (2026-11-26)
 
 Pressing Q to vent a warm blaster or cannon shows the remaining time in tenths of a second. A Minecraft 26.3 Survival client saw a Cycler Rifle count down from 2.0s, keep firing locked during the vent, and fire again at Ready. All 425 Java tests passed. Next, check how the countdown reads during sprint and aim transitions.

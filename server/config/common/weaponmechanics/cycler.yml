@@ -8,7 +8,7 @@ CyclerRifle:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 7
       Item_Model: "mandomc:blasters/cycler"
-      Name: "<green><bold><italic>Cycler Rifle"
+      Name: "<green>Cycler Rifle"
       Lore:
         - "<white>ĖĐ"
         - ""

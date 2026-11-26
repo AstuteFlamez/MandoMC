@@ -2,8 +2,13 @@ package net.mandomc.integrations.weapons;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.Set;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.inventory.ItemStack;
+import static io.papermc.paper.datacomponent.DataComponentTypes.CUSTOM_NAME;
 
 /** Optional bridge to the pinned vendor's public API. No vendor implementation or weapon state is copied. */
 public final class WeaponMechanicsItems {
@@ -12,6 +17,9 @@ public final class WeaponMechanicsItems {
 
     private static final org.bukkit.NamespacedKey TITLE = new org.bukkit.NamespacedKey("weaponmechanics", "weapon-title");
     private static final org.bukkit.NamespacedKey FIRE_MODE = new org.bukkit.NamespacedKey("weaponmechanics", "selective-fire");
+    private static final Set<Component> LEGACY_CYCLER_NAMES = Set.of(
+            Component.text("Cycler Rifle", NamedTextColor.GREEN, TextDecoration.BOLD, TextDecoration.ITALIC),
+            Component.text("Cycler Rifle", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD, TextDecoration.ITALIC));
     private record BadgeChange(String catalogId, String previousTier) { }
     private static final java.util.Map<String, BadgeChange> BADGE_CHANGES = java.util.Map.of(
             "Westar35", new BadgeChange("westar35", "uncommon"),
@@ -27,17 +35,22 @@ public final class WeaponMechanicsItems {
     public static boolean refreshPresentation(net.mandomc.gameplay.items.ItemCatalog items, ItemStack stack) {
         if (stack == null || stack.getType() != org.bukkit.Material.DIAMOND_HOE) return false;
         var title = stack.getPersistentDataContainer().get(TITLE, org.bukkit.persistence.PersistentDataType.STRING);
-        boolean heatLore = refreshHeatLore(stack, title);
+        boolean changed = refreshHeatLore(stack, title);
+        if ("CyclerRifle".equals(title)
+                && LEGACY_CYCLER_NAMES.contains(stack.getDataOrDefault(CUSTOM_NAME, Component.empty()).compact())) {
+            stack.copyDataFrom(items.create("cycler_rifle"), CUSTOM_NAME::equals);
+            changed = true;
+        }
         if ("EE3".equals(title)) {
             var mode = stack.getPersistentDataContainer().get(FIRE_MODE, org.bukkit.persistence.PersistentDataType.INTEGER);
-            if (!Integer.valueOf(2).equals(mode)) return heatLore;
+            if (!Integer.valueOf(2).equals(mode)) return changed;
             return stack.editPersistentDataContainer(data -> data.set(FIRE_MODE, org.bukkit.persistence.PersistentDataType.INTEGER, 1));
         }
         var change = title == null ? null : BADGE_CHANGES.get(title);
-        if (change == null) return heatLore;
+        if (change == null) return changed;
         var meta = stack.getItemMeta();
         var original = meta.lore();
-        if (original == null || original.isEmpty()) return heatLore;
+        if (original == null || original.isEmpty()) return changed;
         var updated = new java.util.ArrayList<>(original);
         if (change.catalogId().equals("a280")) {
             updated.replaceAll(line -> line.replaceText(replacement -> replacement
@@ -45,7 +58,7 @@ public final class WeaponMechanicsItems {
         }
         var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
         if (!plain.serialize(original.getFirst()).equals(plain.serialize(items.badges(change.previousTier(), "weapons")))) {
-            if (updated.equals(original)) return heatLore;
+            if (updated.equals(original)) return changed;
             meta.lore(updated);
             stack.setItemMeta(meta);
             return true;

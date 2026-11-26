@@ -6,6 +6,9 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.HashSet;
 import java.util.Locale;
+import net.kyori.adventure.text.ComponentIteratorType;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -26,6 +29,11 @@ public class BlasterStatsTest {
                     assertTrue(id, found.add(id));
                     var weapon = config.getConfigurationSection(id);
                     assertFalse(id, weapon.contains("Reload"));
+                    var name = MiniMessage.miniMessage().deserialize(weapon.getString("Info.Weapon_Item.Name"));
+                    for (var part : name.iterable(ComponentIteratorType.DEPTH_FIRST)) {
+                        assertNotEquals(id, TextDecoration.State.TRUE, part.decoration(TextDecoration.BOLD));
+                        assertNotEquals(id, TextDecoration.State.TRUE, part.decoration(TextDecoration.ITALIC));
+                    }
                     var lines = weapon.getStringList("Info.Weapon_Item.Lore").stream()
                             .map(line -> line.replaceAll("<[^>]+>", "")).toList();
                     assertTrue(id, lines.contains("Damage " + number.format(weapon.getDouble("Damage.Base_Damage")) + " HP per bolt"));
