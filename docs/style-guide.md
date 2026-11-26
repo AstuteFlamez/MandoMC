@@ -38,13 +38,14 @@ Scope: the new MandoMC project. This guide is the baseline and applies to newly 
 - Add schema versions and migrations when persisted meaning changes. Use safe, additive defaults where possible.
 
 ## Item tooltip standard
-Accepted 2026-11-08; applies to weapons, ammo and future custom items.
 
-- Item name, then the rarity/category badge row.
-- One blank lore line before the gray description.
-- Where an item has an action, use a compact yellow, non-italic control hint: `[<key:key.drop>] Reload` for blasters. Use the client keybinding component instead of hardcoding Q.
-- Separate description, controls and ammunition requirements with one blank line when present. Omit sections that do not apply; ammo does not need a reload control.
-- Keep the common/weapon/ammo image badges. Do not use oversized drop/reload images or an arrow between control badges.
+Every custom gameplay item uses its existing name and rarity/category badges. Keep one blank line between available sections.
+
+- In personal Survival and Adventure inventories, show the badges and gray description on normal hover. Items with additional information end with the lavender `[Shift + Right Click] for Expanded Information` hint.
+- In the expanded view, put each applicable stat on its own line. Use sky-blue `[Base Damage]` labels and paler values such as `2 HP`. Omit section titles and loaded-round counts.
+- Put controls beneath stats. Use gold bracketed client keybindings and pale gold action names, including `[Q] Vent` for blasters when the player uses the default drop key. Show actions that the item actually supports.
+- End the expanded view with `[Shift + Right Click] to Collapse Information`. A description-only item ends at its description. Container tooltips show the full information while Shift-click transfers items.
+- Shared colors, footer text, control groups and description overrides live in `language/item-tooltips.yml`. Use the existing badge images and the owning gameplay system’s values.
 
 ## Player-facing language
 - Use short, concrete messages: what happened and what the player can do next.

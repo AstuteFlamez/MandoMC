@@ -266,6 +266,10 @@
       "target": "plugins/MandoMC/language/herd.yml"
     },
     {
+      "source": "server/config/common/mandomc/language/item-tooltips.yml",
+      "target": "plugins/MandoMC/language/item-tooltips.yml"
+    },
+    {
       "source": "server/config/common/mandomc/language/messages.yml",
       "target": "plugins/MandoMC/language/messages.yml"
     },

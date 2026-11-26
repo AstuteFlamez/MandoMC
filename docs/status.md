@@ -6,6 +6,10 @@ Handheld blasters, the 74-Z and the U-wing use the [heat gauge and Q timing wind
 
 A 26.3 Survival client fired a three-bolt A280 burst and an older empty Amban with a custom inscription. It verified the blue reset, three seconds of gold fire, a missed vent, and both vehicles’ cannon lockouts and Q recovery. All 418 Java tests passed. Next, playtest the blue and gold timing at typical multiplayer latency.
 
+## Inventory item lore (2026-11-26)
+
+The personal Survival and Adventure inventory uses the approved E-11 layout across custom item families. A Minecraft 26.3 client checked the default hover for all 289 catalog items and inspected blasters, a saber, a speeder, armor, food, a fuel barrel and a repair wrench. It toggled the E-11 in place, stacked scrap, transferred the rifle through a chest and returned from Creative to a collapsed Survival view. Next, playtest the longer vehicle control lists at your usual GUI scale.
+
 ## Blaster left-click animation (2026-11-26)
 
 The E-11 and WESTAR-35 fired in a 26.3 Survival client without a punch or first-person dip. The E-11 also fired while scoped and after equipping an older loaded stack. An ordinary diamond hoe kept its swing. With only an offhand blaster, the gun stayed steady and the empty main hand punched. Next, playtest the firing pose on local dev.

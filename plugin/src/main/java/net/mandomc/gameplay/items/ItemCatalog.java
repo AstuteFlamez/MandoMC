@@ -29,6 +29,10 @@ public final class ItemCatalog {
     private Map<String, Set<String>> badgeTexts = Map.of();
     private java.util.function.Consumer<ItemStack> presentation = item -> { };
     private final Map<String, java.util.function.BiConsumer<String, ItemStack>> categoryPresentation = new java.util.HashMap<>();
+    public record TooltipCatalog(Map<String, Component> badges, Set<String> rows) {}
+    private volatile TooltipCatalog tooltipCatalog = new TooltipCatalog(Map.of(), Set.of());
+    public TooltipCatalog tooltipCatalog() { return tooltipCatalog; }
+
     private YamlConfiguration badgeConfig;
     private final java.util.function.BiFunction<String, String, ItemStack> externalFactory;
 
@@ -96,6 +100,7 @@ public final class ItemCatalog {
         badgeConfig = presentation;
         entries = Collections.unmodifiableMap(candidate);
         externalIds = external == null ? Set.of() : Set.copyOf(external.getKeys(false));
+        tooltipCatalog = new TooltipCatalog(catalogBadges(), badgeRows());
     }
 
     public void categoryPresentation(String category, java.util.function.BiConsumer<String, ItemStack> update) {

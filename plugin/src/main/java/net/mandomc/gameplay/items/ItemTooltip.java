@@ -1,0 +1,171 @@
+package net.mandomc.gameplay.items;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.regex.Pattern;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.KeybindComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.configuration.ConfigurationSection;
+
+/** Composes a tooltip from its existing description, item-specific facts and applicable actions. */
+public final class ItemTooltip {
+    private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
+    private static final Pattern FIELD = Pattern.compile("^([A-Za-z][A-Za-z 0-9-]{0,24}):\\s+(.+)$");
+    private static final Pattern CONTROL = Pattern.compile("^\\[(.+)\\]\\s+([^\\[].*)$");
+    private static final Pattern WEAPON_FIELD = Pattern.compile("^(Damage|Fire rate|Accuracy|Shots to overheat|Trigger delay) (.+)$");
+    private static final Pattern LOADED = Pattern.compile("(?i)^\\[?Loaded\\]?[: ]+\\d+\\s*/\\s*\\d+.*$");
+    private final ConfigurationSection language;
+    private final MiniMessage mini = MiniMessage.miniMessage();
+    private final Component expand;
+    private final Component collapse;
+
+    public ItemTooltip(ConfigurationSection language) {
+        this.language = language;
+        expand = text("expand");
+        collapse = text("collapse");
+    }
+
+    public record View(List<Component> summary, List<Component> full, boolean hasDetails) {}
+
+    public Component text(String key) {
+        return mini.deserialize(Objects.requireNonNull(language.getString(key), key)).decoration(TextDecoration.ITALIC, false);
+    }
+
+    public Component stat(String label, String value) {
+        return mini.deserialize(language.getString("stat"), Placeholder.unparsed("label", label),
+                Placeholder.unparsed("value", value)).decoration(TextDecoration.ITALIC, false);
+    }
+
+    public static String number(double value) {
+        return BigDecimal.valueOf(value).setScale(3, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+    }
+
+    public List<Component> actions(String group) {
+        return language.getStringList("controls." + group).stream()
+                .map(line -> mini.deserialize(line).decoration(TextDecoration.ITALIC, false)).toList();
+    }
+
+    /** Shared by the vendor template reader and the renderer for already-issued weapons. */
+    public static boolean weaponStat(String value) {
+        return WEAPON_FIELD.matcher(value).matches();
+    }
+
+    public static boolean weaponDetail(Component line) {
+        String value = PLAIN.serialize(line).strip();
+        return weaponStat(value) || value.startsWith("Takes ") || LOADED.matcher(value).matches()
+                || value.equalsIgnoreCase("Blaster Stats")
+                || value.endsWith("] Reload") || value.endsWith("] Vent");
+    }
+
+    public Component weaponDetailRow(Component line) {
+        var field = WEAPON_FIELD.matcher(PLAIN.serialize(line).strip());
+        if (!field.matches()) return formatControl(line);
+        String label = switch (field.group(1)) {
+            case "Damage" -> "Base Damage";
+            case "Fire rate" -> "Fire Rate";
+            case "Shots to overheat" -> "Shots to Overheat";
+            case "Trigger delay" -> "Trigger Delay";
+            default -> field.group(1);
+        };
+        return stat(label, field.group(2));
+    }
+
+    public View render(Component badge, List<Component> source, List<Component> facts, List<Component> actions,
+                       boolean blaster, boolean personal, String itemKey) {
+        var description = new ArrayList<Component>();
+        var stats = new ArrayList<>(facts);
+        var controls = new ArrayList<Component>();
+        var notes = new ArrayList<Component>();
+        boolean more = false;
+        boolean paragraph = false;
+        for (Component line : source) {
+            String value = PLAIN.serialize(line).strip();
+            if (value.isEmpty() && !hasKey(line)) {
+                if (!description.isEmpty()) paragraph = true;
+                continue;
+            }
+            if (blaster && weaponDetail(line)) continue;
+            var field = FIELD.matcher(value);
+            if (field.matches()) {
+                stats.add(stat(field.group(1), field.group(2)));
+                more = true;
+            } else if (value.endsWith(" ⛽")) {
+                stats.add(stat("Fuel", value.substring(0, value.length() - 2).strip()));
+                more = true;
+            } else if (value.equals("Right-click to use")) {
+                controls.addAll(actions("use"));
+                more = true;
+            } else if (value.startsWith("[") || hasKey(line)) {
+                controls.add(formatControl(line));
+                more = true;
+            } else if (more || isYellow(line) || "mandomc:equipment-enchantments".equals(line.insertion())) {
+                notes.add(line);
+                more = true;
+            } else {
+                if (paragraph) description.add(Component.empty());
+                description.add(line);
+                paragraph = false;
+            }
+        }
+        var summary = new ArrayList<>(List.of(badge));
+        var replacement = itemKey == null || itemKey.isEmpty() ? null : language.getString("description." + itemKey);
+        append(summary, replacement == null ? description
+                : List.of(mini.deserialize(replacement).decoration(TextDecoration.ITALIC, false)));
+        var full = new ArrayList<>(summary);
+        append(full, stats);
+        if (blaster) controls.addAll(0, actions); else controls.addAll(actions);
+        append(full, controls);
+        append(full, notes);
+        boolean details = full.size() > summary.size();
+        if (personal && details) {
+            append(summary, List.of(expand));
+            append(full, List.of(collapse));
+        }
+        return new View(List.copyOf(summary), List.copyOf(full), details);
+    }
+
+    private Component formatControl(Component original) {
+        // Rebuild the key group only. Authored bindings remain client-localized and remappable.
+        StringBuilder raw = new StringBuilder();
+        flattenKeys(original, raw);
+        var match = CONTROL.matcher(raw);
+        if (!match.matches()) return original;
+        String keys = match.group(1).replace("] + [", " + ");
+        Component bound = Component.text(keys)
+                .replaceText(b -> b.match("key\\.[a-zA-Z0-9_.]+").replacement((m, ignored) -> Component.keybind(m.group())))
+                .replaceText(b -> b.matchLiteral("Right Click").replacement(Component.keybind("key.use")))
+                .replaceText(b -> b.matchLiteral("Left Click").replacement(Component.keybind("key.attack")));
+        if (keys.equals("Double Sneak")) bound = Component.text("2× ").append(Component.keybind("key.sneak"));
+        return mini.deserialize(language.getString("control"), Placeholder.component("keys", bound),
+                Placeholder.unparsed("action", match.group(2))).decoration(TextDecoration.ITALIC, false);
+    }
+
+    private static void flattenKeys(Component line, StringBuilder out) {
+        if (line instanceof KeybindComponent key) out.append(key.keybind());
+        else if (line instanceof net.kyori.adventure.text.TextComponent text) out.append(text.content());
+        else out.append(PLAIN.serialize(line.children(List.of())));
+        line.children().forEach(child -> flattenKeys(child, out));
+    }
+
+    private static boolean hasKey(Component line) {
+        return line instanceof KeybindComponent || line.children().stream().anyMatch(ItemTooltip::hasKey);
+    }
+
+    private static boolean isYellow(Component line) {
+        return NamedTextColor.YELLOW.equals(line.color()) || line.children().stream().anyMatch(ItemTooltip::isYellow);
+    }
+
+    private static void append(List<Component> out, List<Component> section) {
+        if (!section.isEmpty()) {
+            out.add(Component.empty());
+            out.addAll(section);
+        }
+    }
+}

@@ -1,0 +1,35 @@
+schema-version: 1
+expand: "<#d8a8de>[Shift + Right Click]<#b9a6bd> for <#eacfea>Expanded Information"
+collapse: "<#d8a8de>[Shift + Right Click]<#b9a6bd> to <#eacfea>Collapse Information"
+stat: "<#83cfeb>[<label>] <#d8f2fb><value>"
+control: "<#ffdc70>[<keys>] <#fff0b0><action>"
+description:
+  E11: "<gray>Standard-issue Imperial blaster rifle."
+  rhydonium_drill: "<gray>Extracts rhydonium from natural ground in your claim."
+  rhydonium_pump: "<gray>Transfers stored rhydonium to parked vehicles."
+controls:
+  use:
+    - "<#ffdc70>[<key:key.use>] <#fff0b0>Use"
+  blaster:
+    - "<#ffdc70>[<key:key.attack>] <#fff0b0>Fire"
+    - "<#ffdc70>[<key:key.use>] <#fff0b0>Aim"
+  reload:
+    - "<#ffdc70>[<key:key.drop>] <#fff0b0>Reload"
+  speeder:
+    - "<#ffdc70>[<key:key.forward> / <key:key.back>] <#fff0b0>Forward / Reverse"
+    - "<#ffdc70>[<key:key.left> / <key:key.right>] <#fff0b0>Strafe"
+    - "<#ffdc70>[<key:key.jump>] <#fff0b0>Jump"
+    - "<#ffdc70>[<key:key.attack>] <#fff0b0>Fire cannons"
+    - "<#ffdc70>[<key:key.sneak>] <#fff0b0>Dismount"
+  aircraft:
+    - "<#ffdc70>[<key:key.forward> / <key:key.back>] <#fff0b0>Thrust / Brake"
+    - "<#ffdc70>[<key:key.forward> again] <#fff0b0>Boost"
+    - "<#ffdc70>[<key:key.jump> / <key:key.sneak>] <#fff0b0>Climb / Descend"
+    - "<#ffdc70>[<key:key.attack>] <#fff0b0>Fire cannons"
+    - "<#ffdc70>[<key:key.sneak>] <#fff0b0>Dismount on ground"
+  select-fire:
+    - "<#ffdc70>[2× <key:key.sneak>] <#fff0b0>Switch fire mode"
+  drill:
+    - "<#ffdc70>[<key:key.use>] <#fff0b0>Inspect / Upgrade"
+  pump:
+    - "<#ffdc70>[<key:key.use>] <#fff0b0>Take nozzle / Connect vehicle"

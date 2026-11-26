@@ -203,9 +203,6 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             try {
                 items.reload();
                 new net.mandomc.gameplay.items.ItemPresentationRefresh(this, items);
-                if (getServer().getPluginManager().isPluginEnabled("packetevents")) {
-                    inventoryBadges = new net.mandomc.integrations.paper.InventoryBadges(items);
-                }
                 getLogger().info("Loaded " + items.ids().size() + " custom items.");
             } catch (Exception error) {
                 getLogger().severe("Custom items unavailable; repair config and /mandomc items reload: " + error.getMessage());
@@ -294,6 +291,11 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             vehicles = new net.mandomc.gameplay.vehicles.VehicleService(this, items, combat,
                     new net.mandomc.integrations.models.ModelEngineVehicles(this), vehicleProtection, explosions,
                     language.getConfigurationSection("vehicles"));
+            if (getServer().getPluginManager().isPluginEnabled("packetevents")) {
+                inventoryBadges = new net.mandomc.integrations.paper.InventoryBadges(this, items,
+                        new net.mandomc.gameplay.items.ItemTooltip(loadFeature("language/item-tooltips.yml")),
+                        sabers.settings(), vehicles.seatCounts());
+            }
             new net.mandomc.gameplay.trophies.RancorTrophies(this, items, (player, location) -> {
                 var territory = net.mandomc.integrations.regions.NativeTerritoryAccess.current();
                 if (territory == null) return false;
