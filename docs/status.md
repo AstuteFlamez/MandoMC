@@ -1,5 +1,9 @@
 # Resume here
 
+## Sprint support-arm proportions (2026-11-26)
+
+The six newest two-handed sprint poses use wider gauntlets and tuck the support elbow closer to the grip. Geometry checks cover sleeve proportions, wrist contact and bottom-edge reach in both hand settings. Next, compare the revised silhouettes with players on local dev.
+
 ## Two-handed blaster sprints (2026-11-26)
 
 The Cycler, A280, Jawa ionization blaster, EE-3, Relby V-10 and Amban each have a support hand fitted to their sprint pose. Geometry tests check wrist contact and sleeve length in both hands. Next, review the six sprint grips together on local dev.

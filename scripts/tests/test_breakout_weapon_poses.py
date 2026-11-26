@@ -72,6 +72,11 @@ class BreakoutWeaponPoses(unittest.TestCase):
                     hand = "firstperson_" + side + "hand"
                     gun = model(prefix + name + "_sprint")["display"][hand]
                     arm = model(prefix + "support/" + name + "/" + side)["display"][hand]
+                    if name != "galaar15":
+                        width, length, depth = arm["scale"]
+                        self.assertEqual(width, depth)
+                        self.assertGreaterEqual(width, 0.95)
+                        self.assertLessEqual(length / width, 1.8)
                     wrist = transform((9 if left else 7, -1, 8), arm, left)
                     self.assertLess(math.dist(transform(contact, gun, left), wrist), 0.7)
                     # Every corner of the cuff extends past the lower plane of a 90-degree hand view.
