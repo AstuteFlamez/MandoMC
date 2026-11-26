@@ -24,7 +24,11 @@ public class HeatGaugeTest {
         assertTrue(text(gauge.display(warm, 100)).endsWith("Heating · 20%"));
         assertTrue(text(gauge.display(warm, 136)).endsWith("Heating · 20%"));
         assertTrue(text(gauge.display(warm, 137)).endsWith("Cooling · 18%"));
-        assertTrue(text(gauge.display(warm.vent(101), 101)).endsWith("Venting · 20%"));
+        var vent = warm.vent(101);
+        assertTrue(text(gauge.display(vent, 101)).endsWith("Venting · 2.0s"));
+        assertTrue(text(gauge.display(vent, 121)).endsWith("Venting · 1.0s"));
+        assertTrue(text(gauge.display(vent, 140)).endsWith("Venting · 0.1s"));
+        assertTrue(text(gauge.display(vent, 141)).endsWith("Ready"));
         assertTrue(text(gauge.display(new BlasterHeat(BlasterHeat.Phase.FIRING, 100, 8000), 100)).endsWith("High heat · 80%"));
         assertTrue(text(gauge.display(hot.vent(120), 120)).endsWith("Ready"));
         assertTrue(text(gauge.display(hot.vent(145), 151)).endsWith("Vent missed · 2.7s"));

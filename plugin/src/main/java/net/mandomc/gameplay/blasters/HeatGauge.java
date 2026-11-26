@@ -69,10 +69,12 @@ public final class HeatGauge {
         if (heat.phase() == BlasterHeat.Phase.GOLD) {
             return detail(row, "bonus", seconds(BlasterHeat.GOLD_TIME - elapsed));
         }
+        if (heat.phase() == BlasterHeat.Phase.MANUAL) {
+            return detail(row, "venting", seconds(BlasterHeat.MANUAL_TIME - elapsed));
+        }
 
         String label;
-        if (heat.phase() == BlasterHeat.Phase.MANUAL) label = "venting";
-        else if (elapsed > BlasterHeat.PASSIVE_DELAY) label = "cooling";
+        if (elapsed > BlasterHeat.PASSIVE_DELAY) label = "cooling";
         else label = value >= HIGH_HEAT ? "high" : "heating";
         int percent = Math.clamp(Math.round(value * 100f / BlasterHeat.MAX), 1, 99);
         return detail(row, label, percent + "%");

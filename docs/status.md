@@ -1,5 +1,9 @@
 # Resume here
 
+## Manual vent countdown (2026-11-26)
+
+Pressing Q to vent a warm blaster or cannon shows the remaining time in tenths of a second. A Minecraft 26.3 Survival client saw a Cycler Rifle count down from 2.0s, keep firing locked during the vent, and fire again at Ready. All 425 Java tests passed. Next, check how the countdown reads during sprint and aim transitions.
+
 ## Heat gauge cues and missed vents (2026-11-26)
 
 The action bar shows heat percentage, highlights the active blue or gold Q window, and counts down failed vents and heat-free fire. Missing Q starts a full three-second lockout at the time of the press. An early manual vent takes two seconds even after one shot. Repeated Q and fire inputs preserve both deadlines.
