@@ -59,6 +59,7 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
     private final JavaPlugin plugin;
     private final InventoryItemTooltips tooltips;
     private final WeaponTooltipStats weapons;
+    private final BlasterPoseView poses = new BlasterPoseView();
     private final Set<UUID> survivalViews = ConcurrentHashMap.newKeySet();
     private final Map<UUID, Inspection> open = new ConcurrentHashMap<>();
     private record Inspection(int rawSlot, String identity) {}
@@ -85,6 +86,8 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
         catalog = items;
         weapons = new WeaponTooltipStats(plugin.getServer().getPluginManager().getPlugin("WeaponMechanics"));
         tooltips = new InventoryItemTooltips(style, weapons, sabers, seats);
+        plugin.getServer().getScheduler().runTaskTimer(plugin, () ->
+                plugin.getServer().getOnlinePlayers().forEach(poses::tick), 1, 1);
         weapons.onReload(plugin, this, () -> {
             weapons.refresh();
             plugin.getServer().getOnlinePlayers().forEach(Player::updateInventory);
@@ -147,6 +150,10 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
     }
 
     private ItemStack present(ItemStack stack, UUID player, int rawSlot) {
+        return poses.present(player, rawSlot, tooltip(stack, player, rawSlot));
+    }
+
+    private ItemStack tooltip(ItemStack stack, UUID player, int rawSlot) {
         if (hidden(stack)) return stack;
         var original = stack.getComponent(ComponentTypes.LORE);
         var lore = original.orElse(ItemLore.EMPTY).getLines();
@@ -192,6 +199,7 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
         var id = event.getPlayer().getUniqueId();
         open.remove(id);
         survivalViews.remove(id);
+        poses.forget(id);
     }
 
     // Consume the read-only gesture before MechanicsCore's normal crafting-transfer and reload handlers.
@@ -276,7 +284,8 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
     @Override public void onPacketReceive(PacketReceiveEvent event) {
         if (event.isCancelled() || event.getPacketType() != PacketType.Play.Client.CREATIVE_INVENTORY_ACTION) return;
         var packet = new WrapperPlayClientCreativeInventoryAction(event);
-        var stack = packet.getItemStack();
+        var stack = poses.restore(packet.getItemStack());
+        if (stack != packet.getItemStack()) { packet.setItemStack(stack); event.markForReEncode(true); }
         List<Component> lore = stack.getComponentOr(ComponentTypes.LORE, ItemLore.EMPTY).getLines();
         if (lore.isEmpty() || !generated(lore.getFirst())) return;
         var original = stack.copy();

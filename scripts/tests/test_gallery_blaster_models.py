@@ -46,3 +46,38 @@ class GalleryBlasterModels(unittest.TestCase):
                         variant = json.loads((MODELS / (name + ".json")).read_text())
                         self.assertEqual("mandomc:item/blasters/" + gun, variant["parent"])
                         self.assertEqual({"firstperson_righthand", "firstperson_lefthand"}, set(variant["display"]))
+
+    def test_motion_frames_keep_geometry_and_follow_the_short_rotation(self):
+        import importlib.util
+        script = Path(__file__).resolve().parents[1] / "blaster_poses.py"
+        spec = importlib.util.spec_from_file_location("blaster_poses", script)
+        poses = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(poses)
+        source = ASSETS.parent
+        for gun in GUNS:
+            generated = dict(poses.frames(source, gun))
+            for name, data in generated.items():
+                with self.subTest(resource=name):
+                    if "/items/" in name:
+                        self.assertEqual(0, data["swap_animation_scale"])
+                        skin = Path(name).parent.name
+                        definition = json.loads((ASSETS / f"mandomc/items/blasters/{skin}.json").read_text())
+                        self.assertEqual(definition["model"]["fallback"], data["model"]["fallback"])
+                        for case in data["model"]["cases"]:
+                            for layer in case["model"]["models"]:
+                                key = layer["model"].split(":", 1)[1]
+                                path = f"assets/mandomc/models/{key}.json"
+                                self.assertTrue(path in generated or (source / path).is_file())
+                        continue
+                    self.assertEqual({"parent", "display"}, set(data))
+                    for side, view in data["display"].items():
+                        self.assertTrue(side.startswith("firstperson_"))
+                        self.assertTrue(all(math.isfinite(x) for v in view.values() for x in v))
+        for start, end in (([5, 89, 5], [175, 85, -175]), ([10, 90, 45], [10, 90, 45]),
+                           ([179, 0, 0], [-179, 0, 0]), ([32, -90, 15], [32, -90, 15])):
+            q = poses.quaternion(start)
+            for frame in range(1, 6):
+                r = poses.quaternion(poses.rotation_between(start, end, frame / 5))
+                self.assertGreater(abs(sum(a*b for a, b in zip(q, r))), 0.98)
+                q = r
+            self.assertAlmostEqual(abs(sum(a*b for a, b in zip(q, poses.quaternion(end)))), 1.0, places=6)
