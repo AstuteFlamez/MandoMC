@@ -1,5 +1,7 @@
 package net.mandomc.integrations.weapons;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.SwingAnimation;
 import io.papermc.paper.event.entity.EntityEquipmentChangedEvent;
 import java.lang.reflect.Method;
 import java.util.HashSet;
@@ -23,6 +25,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 /** Only the selected player's blaster may start an action. The vendor continues to own its state. */
 public final class BlasterHands implements Listener {
     private static final NamespacedKey TITLE = new NamespacedKey("weaponmechanics", "weapon-title");
+    private static final SwingAnimation NO_ATTACK_SWING = SwingAnimation.swingAnimation()
+            .type(SwingAnimation.Animation.NONE).duration(0).build();
     private final Set<String> catalogBlasters = new HashSet<>();
     private final Object vendor;
     private final Method tryReload;
@@ -47,6 +51,15 @@ public final class BlasterHands implements Listener {
 
         String prefix = "me.deecaad.weaponmechanics.weapon.weaponevents.";
         var base = loader.loadClass(prefix + "WeaponEvent");
+        var generated = loader.loadClass(prefix + "WeaponGenerateEvent").asSubclass(Event.class);
+        var weaponStack = base.getMethod("getWeaponStack");
+        manager.registerEvent(generated, this, EventPriority.NORMAL, (listener, event) -> {
+            try {
+                suppressAttackSwing((ItemStack) weaponStack.invoke(event));
+            } catch (ReflectiveOperationException error) {
+                throw new org.bukkit.event.EventException(error);
+            }
+        }, plugin);
         var shooter = base.getMethod("getShooter");
         var slot = base.getMethod("getHand");
         for (String name : new String[]{"WeaponPreShootEvent", "WeaponPreReloadEvent", "WeaponScopeEvent",
@@ -80,6 +93,12 @@ public final class BlasterHands implements Listener {
         return blaster(inventory.getItemInMainHand()) && blaster(inventory.getItemInOffHand());
     }
 
+    public boolean suppressAttackSwing(ItemStack stack) {
+        if (!blaster(stack) || NO_ATTACK_SWING.equals(stack.getData(DataComponentTypes.ATTACK_ANIMATION))) return false;
+        stack.setData(DataComponentTypes.ATTACK_ANIMATION, NO_ATTACK_SWING);
+        return true;
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST)
     public void useOnBlock(PlayerInteractEvent event) {
         // WeaponMechanics handles aiming at NORMAL. Suppress only the clicked hand's vanilla tool action.
@@ -103,6 +122,13 @@ public final class BlasterHands implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void equipment(EntityEquipmentChangedEvent event) throws ReflectiveOperationException {
         if (!(event.getEntity() instanceof Player player)) return;
+        // A saved blaster may predate the component. Update the equipped stack in place to preserve its magazine.
+        var inventory = player.getInventory();
+        for (var slot : event.getEquipmentChanges().keySet()) {
+            if (slot != EquipmentSlot.HAND && slot != EquipmentSlot.OFF_HAND) continue;
+            var item = inventory.getItem(slot);
+            if (suppressAttackSwing(item)) inventory.setItem(slot, item);
+        }
         var change = event.getEquipmentChanges().get(EquipmentSlot.HAND);
         if (change != null && !blaster(change.oldItem()) && bothBlasters(player)) {
             // Refresh the equipped skin as well as cancelling its burst, reload and zoom.

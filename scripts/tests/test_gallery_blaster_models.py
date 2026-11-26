@@ -36,7 +36,9 @@ class GalleryBlasterModels(unittest.TestCase):
                 self.assertEqual(len(set(model["display"]["gui"]["scale"])), 1)
                 for suffix in ("", "_scope", "_sprint"):
                     name = gun + suffix
-                    item = json.loads((ASSETS / "mandomc/items/blasters" / (name + ".json")).read_text())["model"]
+                    definition = json.loads((ASSETS / "mandomc/items/blasters" / (name + ".json")).read_text())
+                    self.assertEqual(0.0, definition["swap_animation_scale"])
+                    item = definition["model"]
                     self.assertEqual("mandomc:item/blasters/" + name, item["fallback"]["model"])
                     self.assertEqual({"firstperson_righthand", "firstperson_lefthand"},
                                      {case["when"] for case in item["cases"]})

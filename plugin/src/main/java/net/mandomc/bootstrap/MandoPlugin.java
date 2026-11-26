@@ -197,6 +197,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             getLogger().info("Blaster controls ready: block interactions and per-item reload indicators.");
             items = new net.mandomc.gameplay.items.ItemCatalog(getDataFolder().toPath(),
                     new net.mandomc.integrations.weapons.WeaponMechanicsItems()::generate);
+            items.categoryPresentation("weapons", (id, stack) -> blasterHands.suppressAttackSwing(stack));
             itemCommands = new net.mandomc.commands.ItemCommand(this, items, language, root);
             try {
                 items.reload();
