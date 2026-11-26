@@ -33,6 +33,32 @@ def transform(point, pose, left=False):
 
 
 class BreakoutWeaponPoses(unittest.TestCase):
+    def test_compact_blasters_mirror_their_silhouettes_and_stay_in_the_palm(self):
+        poses = (
+            ("se14c_sprint", (8.5, 5.35, 8.3), (0, 0, -1)),
+            ("galaar15_sprint", (7.925, 7.5, 12.5), (0, 0, -1)),
+            ("e11", (2.2, 3.3, 1), (1, 0, 0)),
+            ("e11_sprint", (2.2, 3.3, 1), (1, 0, 0)),
+        )
+        for name, grip, axis in poses:
+            for hand in HANDS:
+                with self.subTest(pose=name, hand=hand):
+                    left = hand == "firstperson_lefthand"
+                    side = -1 if left else 1
+                    prefix = "mandomc:item/blasters/"
+                    weapon = model(prefix + name)["display"][hand]
+                    palm = model(prefix + ("grips/left/" if left else "grips/") + name)["display"][hand]
+                    handle = transform(grip, weapon, left)
+                    wrist = transform((7 if left else 9, -1, 8), palm, left)
+                    self.assertLess(math.dist(handle, wrist), 0.25)
+                    tip = transform([g + a for g, a in zip(grip, axis)], weapon, left)
+                    dx, dy, dz = [(t - h) / weapon["scale"][0] for t, h in zip(tip, handle)]
+                    if name == "se14c_sprint":
+                        self.assertGreater(dy, 0.60)
+                    else:
+                        self.assertLess(side * dx, -0.2 if name == "e11" else -0.60)
+                    self.assertLess(dz, 0)
+
     def test_cycler_sprint_matches_amban_at_the_grip_in_each_hand(self):
         prefix = "mandomc:item/blasters/"
         amban = model(prefix + "amban_sprint")["display"]

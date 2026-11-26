@@ -1,5 +1,9 @@
 # Resume here
 
+## Compact blaster poses (2026-11-26)
+
+The SE-14C raises its muzzle for a pistol sprint. The E-11 shows its receiver at idle and tucks downward on the run. The GALAAR-15 swings its longer barrel across the lower frame. The 26.3 client comparison covers idle, sprint, aim and firing in both hand settings. Next, get player feedback on the three silhouettes during a Tatooine chase.
+
 ## Blaster firing sounds (2026-11-26)
 
 The GALAAR-15 shares the WESTAR-35 firing sound. The Amban randomly selects from two close firing takes from Fortnite, and the Relby V-10 fires its close laser shot from Battlefront II. The Relby still has a separate explosion on impact. The new game recordings are bundled for local development. The 26.3 client playback check covers shots from all three blasters and both Amban variations. Next, compare the sounds in a group firefight.
