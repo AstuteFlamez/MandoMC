@@ -1,5 +1,9 @@
 # Resume here
 
+## Jabba's Palace on the 5,000-block Tatooine map (2026-11-28)
+
+Local dev now announces the northwest palace road and entrance at X -2114, Y 121, Z -2113. The relocated layout is in the development config. The room 2 guard spawn at X -2137 was over a drop and now uses sandstone floor at X -2140, Y 107, Z -2092. A private Paper 26.3 run using the map-aware dev build passed 1,041 checks across all nine rooms, 51 enemies, 22 caches, 274 gate cells, the exit window, cleanup and a second start. All 435 Java tests passed. The idle dev event settings reloaded successfully and Jabba's Palace stayed queued. Next, walk the palace road and play a normal run with players. [Palace settings](features/jabba-dungeon.md)
+
 ## Inventory tooltips and menu hints (2026-11-28)
 
 The Minecraft 26.3 rehearsal checked full hover lore in Survival, Adventure, Creative and a Spectator menu. It verified the Gaffi Stick's green upright title, Vader's red upright title, Creative item copies, chest transfers, and badges on the player's inventory under staff menus. The give menu's quantity hint and the recipe guide's acquisition and recipe hints use lavender footers. Search Recipes uses a gold left-click hint. Local dev loaded scoped patch `b3ff4bc75199` on port 25565, opened all eleven gallery exhibits, and kept Jabba's Palace queued. Next, check longer tooltips at your normal GUI scale.
