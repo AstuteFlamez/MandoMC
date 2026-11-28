@@ -84,7 +84,8 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
         player.getInventory().setItem(0,new ItemStack(Material.EMERALD,13));original=player.getInventory().getContents();balance=mando.credits().ledger().balance(player.getUniqueId());
         if (shopsOnly) { packs(player);shops();return; }
         if (staffPractice) staffCombat();
-        exportTemplates();checkMetals();packs(player);choose("survival",this::mine);
+        else { exportTemplates(); checkMetals(); }
+        packs(player); choose("survival", this::mine);
     }
     private Location staffArena() {
         var spawn = mando.worlds().spawn("Tatooine");
@@ -127,6 +128,7 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
             Bukkit.dispatchCommand(player, "god off");
             check(!player.isInvulnerable(), "Staff can turn god mode back off");
         } finally { zombie.remove(); }
+        getLogger().info("HUB CHECK: Staff mob combat");
         player.getInventory().setItem(1, new ItemStack(Material.GOLD_INGOT, 4));
         original = player.getInventory().getContents();
     }
@@ -237,6 +239,12 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
                 ClickType.LEFT, InventoryAction.PLACE_ALL);
         Bukkit.getPluginManager().callEvent(insertFuel);
         check(!insertFuel.isCancelled(), "Practice furnace accepts item transfers");
+        if (staffPractice) {
+            command("/tutorial leave");
+            checkStaffInventory();
+            shops();
+            return;
+        }
         var scraps=mando.items().create("agrinium_scrap");scraps.setAmount(3);player.getInventory().removeItem(scraps);player.getInventory().removeItem(new ItemStack(Material.COAL));
         furnace.getInventory().setSmelting(scraps);furnace.getInventory().setFuel(new ItemStack(Material.COAL));player.closeInventory();
         waitSmelt(block,0);
@@ -314,7 +322,14 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
         check(player.getOpenInventory().getTopInventory().getHolder() instanceof net.mandomc.gameplay.jawa.JawaSellInventory.Tray,"Actual gray Jawa sell tray");
         check(!player.getPersistentDataContainer().has(NamespacedKey.fromString("mandomc:jawa_sell_custody_v1")),"Practice tray cannot enter durable real custody");
         int stringSlot=-1;for(int i=0;i<36;i++)if(player.getInventory().getItem(i)!=null && player.getInventory().getItem(i).getType()==Material.STRING){stringSlot=i;break;}
-        check(stringSlot>=0,"Practice salvage is available");click(stringSlot<9?63+stringSlot:36+stringSlot-9);click(0);click(31);later(8,()->{check(!TutorialInventory.active(player),"Sale finishes Shops");if(shopsOnly) pass(); else startPilot();});
+        check(stringSlot>=0,"Practice salvage is available");click(stringSlot<9?63+stringSlot:36+stringSlot-9);click(0);click(31);later(8,()->{
+            check(!TutorialInventory.active(player),"Sale finishes Shops");
+            if (staffPractice) {
+                checkStaffInventory();
+                choose("shops", this::staffExitDuringLesson);
+            } else if (shopsOnly) pass();
+            else startPilot();
+        });
     }
     private void startPilot() {
         choose("vehicles", () -> {
@@ -335,20 +350,22 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
             check(!TutorialInventory.active(player),"Choosing a planet completes flight school");
             check(Arrays.equals(original,player.getInventory().getContents()),"Original inventory restored exactly");
             int done = player.getPersistentDataContainer().getOrDefault(NamespacedKey.fromString("mandomc:tutorial_sections_v2"),PersistentDataType.INTEGER,0);
-            if (staffPractice) {
-                check(StaffMode.active(player) && player.getGameMode() == GameMode.SURVIVAL, "Staff mode survives lesson completion");
-                check(done == 0 && mando.credits().ledger().balance(player.getUniqueId()) == balance,
-                        "Staff practice leaves personal progress and credits alone");
-                check(!TutorialInventory.has(player, TutorialInventory.OFFERED)
-                        && !TutorialInventory.has(player, TutorialInventory.KIT_PENDING), "Practice leaves starter flags alone");
-                choose("shops", this::staffExitDuringLesson);
-                return;
-            }
             check(done == 63, "All six lessons complete");
             check(mando.credits().ledger().balance(player.getUniqueId())==balance+300000,"Exactly six $500 rewards");
             if (Files.exists(getDataFolder().toPath().resolve("cantina-only"))) { pass(); return; }
             choose("shops", () -> {prepareRestart();command("/tutorial leave");beskar();});
         });
+    }
+    private void checkStaffInventory() {
+        check(!TutorialInventory.active(player) && StaffMode.active(player) && player.getGameMode() == GameMode.SURVIVAL,
+                "Leaving the lesson restores staff Survival mode");
+        check(Arrays.equals(original, player.getInventory().getContents()), "Lesson restores the exact staff inventory");
+        int done = player.getPersistentDataContainer().getOrDefault(NamespacedKey.fromString("mandomc:tutorial_sections_v2"),
+                PersistentDataType.INTEGER, 0);
+        check(done == 0 && mando.credits().ledger().balance(player.getUniqueId()) == balance,
+                "Staff practice leaves personal progress and credits alone");
+        check(!TutorialInventory.has(player, TutorialInventory.OFFERED)
+                && !TutorialInventory.has(player, TutorialInventory.KIT_PENDING), "Practice leaves starter flags alone");
     }
     private void staffExitDuringLesson() {
         check(StaffMode.active(player) && TutorialInventory.active(player), "Both recovery records are present");
