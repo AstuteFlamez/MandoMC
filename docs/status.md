@@ -2,7 +2,7 @@
 
 ## Inventory tooltips and menu hints (2026-11-28)
 
-The Minecraft 26.3 rehearsal checked full hover lore in Survival, Adventure, Creative and a Spectator menu. It verified the Gaffi Stick's green upright title, Vader's red upright title, Creative item copies, chest transfers, and badges on the player's inventory under staff menus. The give menu's quantity hint and the recipe guide's acquisition and recipe hints use lavender footers. Search Recipes uses a gold left-click hint. Next, activate the scoped tooltip patch on local dev.
+The Minecraft 26.3 rehearsal checked full hover lore in Survival, Adventure, Creative and a Spectator menu. It verified the Gaffi Stick's green upright title, Vader's red upright title, Creative item copies, chest transfers, and badges on the player's inventory under staff menus. The give menu's quantity hint and the recipe guide's acquisition and recipe hints use lavender footers. Search Recipes uses a gold left-click hint. Local dev loaded scoped patch `b3ff4bc75199` on port 25565, opened all eleven gallery exhibits, and kept Jabba's Palace queued. Next, check longer tooltips at your normal GUI scale.
 
 ## Built-in DevWorld blaster gallery (2026-11-28)
 
