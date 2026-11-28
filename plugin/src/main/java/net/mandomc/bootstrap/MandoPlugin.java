@@ -290,8 +290,8 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
                 new net.mandomc.integrations.mobs.TuskenDrops(this, items,
                         mobConfig.getDouble("weapon-drops.chance", 0.10));
                 new net.mandomc.integrations.mobs.BanthaDrops(this, items, hideConfig.getConfigurationSection("drops"));
-                mobs = new net.mandomc.gameplay.mobs.SandySpawns(this, settings, mythic);
-                getLogger().info("Sandy mobs ready: five types, base stats and shared population limits.");
+                mobs = new net.mandomc.gameplay.mobs.SandySpawns(this, settings, mythic, jawas);
+                getLogger().info("Sandy mobs ready: wildlife and Jawa traders use shared population limits.");
             }
             var vehicleProtection = new net.mandomc.integrations.regions.VehicleProtection();
             explosions = new net.mandomc.gameplay.explosions.TemporaryExplosions(this,
@@ -391,6 +391,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
         if (hud != null) hud.close();
         if (mobExperience != null) mobExperience.close();
         if (spawners != null) spawners.close();
+        if (mobs != null) mobs.close();
         if (jawas != null) jawas.close();
         if (credits != null) credits.close();
         if (worldEditRanks != null) worldEditRanks.close();
@@ -412,7 +413,6 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
         if (recipeGuide != null) recipeGuide.close();
         if (craftingRecipes != null) craftingRecipes.close();
         if (barrier != null) barrier.close();
-        if (mobs != null) mobs.close();
         if (combat != null) combat.close();
         if (sabers != null) sabers.close();
         if (travel != null) travel.close();

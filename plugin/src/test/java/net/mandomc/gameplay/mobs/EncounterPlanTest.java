@@ -58,6 +58,21 @@ public class EncounterPlanTest {
         assertTrue(plan.fits(6, 90, settings));
         assertFalse(plan.fits(7, 90, settings));
         assertFalse(plan.fits(6, 91, settings));
+        assertFalse(EncounterPlan.fits(7, 0, 0, settings));
+    }
+    @Test public void recognizesOnlyConfiguredVanillaAndCustomBiomes() {
+        var config = config();
+        var settings = SandySettings.read(config);
+        for (String name : List.of("dune_sea", "jundland_canyons", "mesa_outliers", "red_sand_basin")) {
+            assertTrue(settings.acceptsBiome("tatooine:" + name));
+        }
+        assertTrue(settings.acceptsBiome("minecraft:desert"));
+        assertFalse(settings.acceptsBiome("minecraft:plains"));
+        assertFalse(settings.acceptsBiome("tatooine:unlisted"));
+        config.set("custom-biomes", null);
+        var legacy = SandySettings.read(config);
+        assertTrue(legacy.acceptsBiome("minecraft:desert"));
+        assertFalse(legacy.acceptsBiome("tatooine:dune_sea"));
     }
     @Test public void rejectsUnboundedOrInconsistentConfiguration() {
         for (var entry : Map.of("population.group-cap", 1000, "spawn.attempts", 1000,
