@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Test;
@@ -28,26 +29,20 @@ public class ItemTooltipTest {
         var view = style.render(badge, List.of(Component.empty(), description, Component.empty(),
                 Component.text("[Q] Reload"), Component.text("Takes Standard Plasma Cells.")),
                 List.of(stat), java.util.stream.Stream.concat(style.actions("blaster").stream(),
-                        style.actions("reload").stream()).toList(), true, true, null);
-        assertEquals(List.of("badge", "", "Imperial rifle.", "", "[Shift + Right Click] for Expanded Information"),
-                lines(view.summary()));
+                        style.actions("reload").stream()).toList(), true, null);
         assertEquals(List.of("badge", "", "Imperial rifle.", "", "[Base Damage] 2 HP", "",
-                "[key.attack] Fire", "[key.use] Aim", "[key.drop] Reload", "",
-                "[Shift + Right Click] to Collapse Information"), lines(view.full()));
+                "[key.attack] Fire", "[key.use] Aim", "[key.drop] Reload"), lines(view));
         assertTrue(hasColor(stat, 0x83cfeb));
         assertTrue(hasColor(stat, 0xd8f2fb));
-        assertTrue(hasColor(view.summary().getLast(), 0xd8a8de));
     }
 
     @Test public void materialEndsAtDescriptionAndControlsWorkWithCustomKeybindings() {
-        var empty = style.render(badge, List.of(Component.empty(), description), List.of(), List.of(), false, true, null);
-        assertFalse(empty.hasDetails());
-        assertEquals(List.of("badge", "", "Imperial rifle."), lines(empty.summary()));
-        assertEquals(empty.full(), empty.summary());
+        var empty = style.render(badge, List.of(Component.empty(), description), List.of(), List.of(), false, null);
+        assertEquals(List.of("badge", "", "Imperial rifle."), lines(empty));
         var controls = style.render(badge, List.of(description, Component.text("[Right Click] Throw"),
-                Component.text("Ammo: 1 Fire Charge / burst.")), List.of(), List.of(), false, false, null);
+                Component.text("Ammo: 1 Fire Charge / burst.")), List.of(), List.of(), false, null);
         assertEquals(List.of("badge", "", "Imperial rifle.", "", "[Ammo] 1 Fire Charge / burst.", "",
-                "[key.use] Throw"), lines(controls.full()));
+                "[key.use] Throw"), lines(controls));
     }
 
     @Test public void legacyAndConfiguredWeaponRowsUseTheActiveProfile() {
@@ -55,16 +50,45 @@ public class ItemTooltipTest {
                         Component.text("Blaster Stats"), Component.text("[Q] Reload"), Component.text("Takes cells.")),
                 List.of(style.weaponDetailRow(Component.text("Damage 2 HP per bolt")),
                         style.weaponDetailRow(Component.text("Shots to overheat 20"))),
-                List.of(style.weaponDetailRow(Component.text("[Q] Vent"))), true, true, "E11");
+                List.of(style.weaponDetailRow(Component.text("[Q] Vent"))), true, "E11");
         assertEquals(List.of("badge", "", "Standard-issue Imperial blaster rifle.", "", "[Base Damage] 2 HP per bolt",
-                "[Shots to Overheat] 20", "", "[Q] Vent", "", "[Shift + Right Click] to Collapse Information"),
-                lines(view.full()));
+                "[Shots to Overheat] 20", "", "[Q] Vent"), lines(view));
     }
 
-    @Test public void multiParagraphFlavorStaysVisibleWithoutAnEmptyToggle() {
+    @Test public void multiParagraphFlavorStaysVisible() {
         var view = style.render(badge, List.of(description, Component.empty(), Component.text("Second paragraph.")),
-                List.of(), List.of(), false, true, null);
-        assertFalse(view.hasDetails());
-        assertEquals(List.of("badge", "", "Imperial rifle.", "", "Second paragraph."), lines(view.summary()));
+                List.of(), List.of(), false, null);
+        assertEquals(List.of("badge", "", "Imperial rifle.", "", "Second paragraph."), lines(view));
+    }
+
+    @Test public void menuActionsAndAcquisitionNotesStayInTheLavenderFooter() {
+        var give = ItemTooltip.menuFooter(Component.text("Click: 1 · Shift-click: max stack"));
+        var source = ItemTooltip.menuFooter(Component.text("Tatooine: Banthas drop 1–3 hides."));
+        var recipe = ItemTooltip.menuFooter(Component.text("Click to view the recipe."));
+        var view = style.render(badge, List.of(description, give, source, recipe,
+                        Component.text("Ammo: 1 Fire Charge / burst.")), List.of(), style.actions("use"), false, "E11");
+        assertEquals(List.of("badge", "", "Standard-issue Imperial blaster rifle.", "",
+                "[Ammo] 1 Fire Charge / burst.", "", "[key.use] Use", "",
+                "Click: 1 · Shift-click: max stack", "Tatooine: Banthas drop 1–3 hides.",
+                "Click to view the recipe."), lines(view));
+        assertTrue(hasColor(give, 0xd8a8de));
+        assertTrue(hasColor(give, 0xeacfea));
+    }
+
+    @Test public void itemTitlesUseRarityColorAndRegularText() {
+        var name = Component.text("Gaffi ", TextColor.color(0xffff55), TextDecoration.BOLD)
+                .append(Component.text("Stick", TextColor.color(0xff5555), TextDecoration.ITALIC));
+        var title = style.title(name, "uncommon", true);
+        assertEquals("Gaffi Stick", lines(List.of(title)).getFirst());
+        assertEquals(TextColor.color(0x00cf18), title.color());
+        assertEquals(TextColor.color(0x00cf18), title.children().getFirst().color());
+        assertEquals(TextDecoration.State.FALSE, title.decoration(TextDecoration.BOLD));
+        assertEquals(TextDecoration.State.FALSE, title.decoration(TextDecoration.ITALIC));
+        assertEquals(TextDecoration.State.FALSE, title.children().getFirst().decoration(TextDecoration.ITALIC));
+
+        var saber = style.title(name, null, true);
+        assertEquals(name.color(), saber.color());
+        assertEquals(name.children().getFirst().color(), saber.children().getFirst().color());
+        assertEquals(TextDecoration.State.FALSE, saber.decoration(TextDecoration.BOLD));
     }
 }

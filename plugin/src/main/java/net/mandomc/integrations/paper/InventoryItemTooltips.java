@@ -2,9 +2,14 @@ package net.mandomc.integrations.paper;
 
 import com.github.retrooper.packetevents.protocol.attribute.AttributeOperation;
 import com.github.retrooper.packetevents.protocol.component.ComponentTypes;
+import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemLore;
 import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemTooltipDisplay;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
+import com.github.retrooper.packetevents.protocol.nbt.NBTByte;
 import com.github.retrooper.packetevents.protocol.nbt.NBTCompound;
+import com.github.retrooper.packetevents.protocol.nbt.NBTList;
+import com.github.retrooper.packetevents.protocol.nbt.NBTString;
+import com.github.retrooper.packetevents.util.adventure.AdventureSerializer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -18,20 +23,7 @@ import net.mandomc.integrations.weapons.WeaponTooltipStats;
 
 /** Reads packet components only. Menu rendering runs on the connection thread. */
 final class InventoryItemTooltips {
-    record Layout(String identity, ItemTooltip.View view, boolean hideAttributes) {
-        ItemStack apply(ItemStack original, boolean full) {
-            List<Component> lines = full ? view.full() : view.summary();
-            var stack = original.copy();
-            stack.setComponent(ComponentTypes.LORE, new com.github.retrooper.packetevents.protocol.component.builtin.item.ItemLore(lines));
-            if (hideAttributes) {
-                var hidden = new HashSet<>(stack.getComponent(ComponentTypes.TOOLTIP_DISPLAY)
-                        .map(ItemTooltipDisplay::getHiddenComponents).orElse(Set.of()));
-                hidden.add(ComponentTypes.ATTRIBUTE_MODIFIERS);
-                stack.setComponent(ComponentTypes.TOOLTIP_DISPLAY, new ItemTooltipDisplay(false, hidden));
-            }
-            return stack;
-        }
-    }
+    private static final String ORIGINAL = "mandomc:inventory_tooltip_source";
 
     private final ItemTooltip style;
     private final WeaponTooltipStats weapons;
@@ -57,8 +49,7 @@ final class InventoryItemTooltips {
         stationControls = Map.of("rhydonium_drill", style.actions("drill"), "rhydonium_pump", style.actions("pump"));
     }
 
-    Layout describe(ItemStack stack, String id, NBTCompound tags, Component badge, List<Component> original,
-                    boolean personal) {
+    ItemStack present(ItemStack stack, String id, NBTCompound tags, Component badge, List<Component> original) {
         String weapon = tags == null ? null : tags.getStringTagValueOrNull("weaponmechanics:weapon-title");
         String model = stack.getComponent(ComponentTypes.ITEM_MODEL).map(m -> m.getModelLocation().toString()).orElse("");
         boolean blaster = weapon != null && model.startsWith("mandomc:blasters/");
@@ -105,9 +96,116 @@ final class InventoryItemTooltips {
             controls.addAll(stationControls.getOrDefault(kind, List.of()));
         }
         if (kind.isEmpty() && !blaster && original.isEmpty() && facts.isEmpty()) return null;
-        var layout = style.render(badge, original, facts, controls, blaster, personal, blaster ? weapon : kind);
-        String identity = blaster ? "wm:" + weapon : kind.isEmpty() ? stack.getType().getName() + "/" + model : kind;
-        return new Layout(identity, layout, hideAttributes);
+        var lines = style.render(badge, original, facts, controls, blaster, blaster ? weapon : kind);
+        return project(stack, lines, hideAttributes);
+    }
+
+    static boolean projected(ItemStack stack) {
+        return stack.getComponent(ComponentTypes.CUSTOM_DATA).filter(data -> data.contains(ORIGINAL)).isPresent();
+    }
+
+    ItemStack title(ItemStack stack, String itemId, String rarity) {
+        var type = stack.hasComponent(ComponentTypes.CUSTOM_NAME) ? ComponentTypes.CUSTOM_NAME : ComponentTypes.ITEM_NAME;
+        var name = stack.getComponent(type).orElse(null);
+        if (name == null) return stack;
+        boolean customName = type == ComponentTypes.CUSTOM_NAME;
+        boolean saber = (itemId != null && sabers.variants().containsKey(itemId))
+                || stack.getComponent(ComponentTypes.ITEM_MODEL)
+                .map(model -> model.getModelLocation().toString().startsWith("mandomc:sabers/")).orElse(false);
+        var title = style.title(name, saber ? null : rarity, customName);
+        if (title.equals(name)) return stack;
+
+        var data = viewData(stack);
+        var source = data.getCompoundTagOrThrow(ORIGINAL);
+        source.setTag(customName ? "custom_title" : "item_title", new NBTString(AdventureSerializer.toJson(name)));
+        var view = stack.copy();
+        view.setComponent(ComponentTypes.CUSTOM_DATA, data);
+        view.setComponent(type, title);
+        return view;
+    }
+
+    // The Creative client sends whole stacks back when moving or copying items. Keep enough data to undo the view.
+    static ItemStack project(ItemStack original, List<Component> lines, boolean hideAttributes) {
+        var lore = original.getComponent(ComponentTypes.LORE);
+        if (!hideAttributes && lore.filter(value -> value.getLines().equals(lines)).isPresent()) return original;
+
+        var data = viewData(original);
+        var source = data.getCompoundTagOrThrow(ORIGINAL);
+        if (lore.isPresent()) {
+            var saved = NBTList.createStringList();
+            for (var line : lore.get().getLines()) saved.addTag(new NBTString(AdventureSerializer.toJson(line)));
+            source.setTag("lore", saved);
+        } else {
+            source.setTag("lore", new NBTByte(false));
+        }
+        var display = original.getComponent(ComponentTypes.TOOLTIP_DISPLAY);
+        if (hideAttributes) source.setTag("display", new NBTByte(display.isPresent()));
+
+        var view = original.copy();
+        view.setComponent(ComponentTypes.CUSTOM_DATA, data);
+        view.setComponent(ComponentTypes.LORE, new ItemLore(lines));
+        if (hideAttributes) {
+            var hidden = new HashSet<>(display.map(ItemTooltipDisplay::getHiddenComponents).orElse(Set.of()));
+            hidden.add(ComponentTypes.ATTRIBUTE_MODIFIERS);
+            view.setComponent(ComponentTypes.TOOLTIP_DISPLAY, new ItemTooltipDisplay(false, hidden));
+        }
+        return view;
+    }
+
+    private static NBTCompound viewData(ItemStack stack) {
+        var customData = stack.getComponent(ComponentTypes.CUSTOM_DATA);
+        var data = customData.map(NBTCompound::copy).orElseGet(NBTCompound::new);
+        if (!data.contains(ORIGINAL)) {
+            var source = new NBTCompound();
+            if (customData.filter(NBTCompound::isEmpty).isPresent()) source.setTag("empty_data", new NBTByte(true));
+            data.setTag(ORIGINAL, source);
+        }
+        return data;
+    }
+
+    static ItemStack restore(ItemStack stack) {
+        var data = stack.getComponent(ComponentTypes.CUSTOM_DATA).orElse(null);
+        var source = data == null ? null : data.getCompoundTagOrNull(ORIGINAL);
+        if (source == null) return stack;
+
+        var original = stack.copy();
+        var restoredData = data.copy();
+        restoredData.removeTag(ORIGINAL);
+        if (restoredData.isEmpty() && !source.getBooleanOr("empty_data", false)) {
+            original.unsetComponent(ComponentTypes.CUSTOM_DATA);
+        } else {
+            original.setComponent(ComponentTypes.CUSTOM_DATA, restoredData);
+        }
+        if (source.getTagOfTypeOrNull("lore", NBTByte.class) != null) {
+            original.unsetComponent(ComponentTypes.LORE);
+        } else if (source.contains("lore")) {
+            var saved = source.getStringListTagOrNull("lore");
+            var lore = saved == null ? List.<Component>of() : saved.getTags().stream()
+                    .map(line -> AdventureSerializer.parseComponent(line.getValue())).toList();
+            original.setComponent(ComponentTypes.LORE, new ItemLore(lore));
+        }
+        String customTitle = source.getStringTagValueOrNull("custom_title");
+        if (customTitle != null) {
+            original.setComponent(ComponentTypes.CUSTOM_NAME, AdventureSerializer.parseComponent(customTitle));
+        }
+        String itemTitle = source.getStringTagValueOrNull("item_title");
+        if (itemTitle != null) {
+            original.setComponent(ComponentTypes.ITEM_NAME, AdventureSerializer.parseComponent(itemTitle));
+        }
+        var display = source.getTagOfTypeOrNull("display", NBTByte.class);
+        if (display != null) {
+            if (display.getAsBool()) {
+                original.getComponent(ComponentTypes.TOOLTIP_DISPLAY).ifPresent(value -> {
+                    var hidden = new HashSet<>(value.getHiddenComponents());
+                    hidden.remove(ComponentTypes.ATTRIBUTE_MODIFIERS);
+                    original.setComponent(ComponentTypes.TOOLTIP_DISPLAY,
+                            new ItemTooltipDisplay(value.isHideTooltip(), hidden));
+                });
+            } else {
+                original.unsetComponent(ComponentTypes.TOOLTIP_DISPLAY);
+            }
+        }
+        return original;
     }
 
     /** Convert standard equipment modifiers as a group. Leave bespoke modifier displays to the client. */

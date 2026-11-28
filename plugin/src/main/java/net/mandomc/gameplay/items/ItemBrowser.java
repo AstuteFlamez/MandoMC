@@ -119,7 +119,7 @@ public final class ItemBrowser implements Listener {
                     var meta = icon.getItemMeta();
                     var lore = meta.lore() == null ? new ArrayList<Component>() : new ArrayList<>(meta.lore());
                     lore.add(Component.empty());
-                    lore.add(feedback.text("gui-click", "", target.getName()));
+                    lore.add(ItemTooltip.menuFooter(feedback.text("gui-click", "", target.getName())));
                     meta.lore(lore);
                     icon.setItemMeta(meta);
                 } catch (RuntimeException error) {

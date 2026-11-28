@@ -1,6 +1,11 @@
 schema-version: 1
-expand: "<#d8a8de>[Shift + Right Click]<#b9a6bd> for <#eacfea>Expanded Information"
-collapse: "<#d8a8de>[Shift + Right Click]<#b9a6bd> to <#eacfea>Collapse Information"
+rarity-title-colors:
+  common: "#aaaaaa"
+  uncommon: "#00cf18"
+  rare: "#00c8cf"
+  epic: "#fd00d7"
+  legendary: "#ffa600"
+  mythic: "#ff0048"
 stat: "<#83cfeb>[<label>] <#d8f2fb><value>"
 control: "<#ffdc70>[<keys>] <#fff0b0><action>"
 description:

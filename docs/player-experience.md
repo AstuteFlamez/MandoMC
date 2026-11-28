@@ -6,7 +6,7 @@ Players use Java Minecraft and a required resource pack. They form player groups
 
 ## Inspecting items
 
-Hover over an item in your Survival or Adventure inventory to see its rarity, category and description. When the lavender hint appears, Shift + right-click the item to see its stats and controls. Repeat the gesture to collapse it. A blaster lists its damage and firing controls, a lightsaber lists its throw range, and a packed vehicle shows its capacity and movement controls. Description-only materials have no toggle. In a chest, hover for the full information and Shift-click to transfer the stack.
+Hover over an item in your inventory or a container to see its rarity, category, description, and any applicable stats and controls. The layout also appears in Creative and staff mode. A blaster lists its damage and firing controls, a lightsaber lists its throw range, and a packed vehicle shows its capacity and movement controls. Shift-click transfers items as usual.
 
 ## Player-facing group identity
 Clans is the accepted name. `/c map` is the first native command, with `/clan map` and `/cl map` aliases.

@@ -29,8 +29,8 @@ public final class ItemCatalog {
     private Map<String, Set<String>> badgeTexts = Map.of();
     private java.util.function.Consumer<ItemStack> presentation = item -> { };
     private final Map<String, java.util.function.BiConsumer<String, ItemStack>> categoryPresentation = new java.util.HashMap<>();
-    public record TooltipCatalog(Map<String, Component> badges, Set<String> rows) {}
-    private volatile TooltipCatalog tooltipCatalog = new TooltipCatalog(Map.of(), Set.of());
+    public record TooltipCatalog(Map<String, Component> badges, Set<String> rows, Map<String, String> rarities) {}
+    private volatile TooltipCatalog tooltipCatalog = new TooltipCatalog(Map.of(), Set.of(), Map.of());
     public TooltipCatalog tooltipCatalog() { return tooltipCatalog; }
 
     private YamlConfiguration badgeConfig;
@@ -89,18 +89,23 @@ public final class ItemCatalog {
             }
         }
         var badges = new java.util.HashMap<String, Set<String>>();
+        var rarities = new java.util.HashMap<String, String>();
         for (String category : presentation.getConfigurationSection("categories").getKeys(false)) {
             var texts = new java.util.HashSet<String>();
-            for (String rarity : presentation.getConfigurationSection("rarities").getKeys(false))
-                texts.add(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
-                        .serialize(text("<white>" + badge(presentation, "rarities", rarity) + badge(presentation, "categories", category))));
+            for (String rarity : presentation.getConfigurationSection("rarities").getKeys(false)) {
+                var row = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                        .serialize(text("<white>" + badge(presentation, "rarities", rarity)
+                                + badge(presentation, "categories", category)));
+                texts.add(row);
+                rarities.put(row, rarity);
+            }
             badges.put(category, Set.copyOf(texts));
         }
         badgeTexts = Map.copyOf(badges);
         badgeConfig = presentation;
         entries = Collections.unmodifiableMap(candidate);
         externalIds = external == null ? Set.of() : Set.copyOf(external.getKeys(false));
-        tooltipCatalog = new TooltipCatalog(catalogBadges(), badgeRows());
+        tooltipCatalog = new TooltipCatalog(catalogBadges(), badgeRows(), Map.copyOf(rarities));
     }
 
     public void categoryPresentation(String category, java.util.function.BiConsumer<String, ItemStack> update) {

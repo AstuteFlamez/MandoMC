@@ -28,27 +28,21 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mandomc.gameplay.items.ItemCatalog;
 import org.bukkit.Material;
-import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.ClickType;
-import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
-import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.inventory.InventoryType;
-import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import net.mandomc.gameplay.items.ItemTooltip;
 import net.mandomc.gameplay.saber.SaberSettings;
 import net.mandomc.integrations.weapons.WeaponTooltipStats;
 
-/** Projects lore into each inventory view. Inspection state belongs to the viewer and never to the stack. */
+/** Projects lore into each inventory view. Keeps presentation out of stored items. */
 public final class InventoryBadges extends PacketListenerAbstract implements Listener, AutoCloseable {
     private static final String GENERATED = "mandomc:inventory-badge";
     private static final String GENERATED_WITHOUT_LORE = "mandomc:inventory-badge/no-original-lore";
@@ -56,13 +50,10 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
     private final Map<String, String> materialCategories;
     private final Map<ItemRarity, Map<String, Component>> vanillaBadges;
     private final ItemCatalog catalog;
-    private final JavaPlugin plugin;
     private final InventoryItemTooltips tooltips;
     private final WeaponTooltipStats weapons;
     private final BlasterPoseView poses = new BlasterPoseView();
-    private final Set<UUID> survivalViews = ConcurrentHashMap.newKeySet();
-    private final Map<UUID, Inspection> open = new ConcurrentHashMap<>();
-    private record Inspection(int rawSlot, String identity) {}
+    private final Map<UUID, Integer> menuSlots = new ConcurrentHashMap<>();
 
     public InventoryBadges(JavaPlugin plugin, ItemCatalog items, ItemTooltip style, SaberSettings sabers,
                            Map<String, Integer> seats) {
@@ -82,7 +73,6 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
             byRarity.put(rarity, Map.copyOf(rows));
         }
         vanillaBadges = Map.copyOf(byRarity);
-        this.plugin = plugin;
         catalog = items;
         weapons = new WeaponTooltipStats(plugin.getServer().getPluginManager().getPlugin("WeaponMechanics"));
         tooltips = new InventoryItemTooltips(style, weapons, sabers, seats);
@@ -93,7 +83,6 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
             plugin.getServer().getOnlinePlayers().forEach(Player::updateInventory);
         });
         plugin.getServer().getScheduler().runTask(plugin, weapons::refresh);
-        plugin.getServer().getOnlinePlayers().forEach(p -> mode(p, p.getGameMode()));
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         PacketEvents.getAPI().getEventManager().registerListener(this);
     }
@@ -148,96 +137,59 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
         return new Header(badge, false, id, tags);
     }
 
-    private InventoryItemTooltips.Layout layout(ItemStack stack, Header header, List<Component> lore, boolean personal) {
-        return tooltips.describe(stack, header.id(), header.tags(), header.badge(),
-                header.existing() ? lore.subList(1, lore.size()) : lore, personal);
+    private ItemStack present(ItemStack stack, UUID player, int rawSlot, boolean menuIcon) {
+        return poses.present(player, rawSlot, tooltip(stack, menuIcon));
     }
 
-    private ItemStack present(ItemStack stack, UUID player, int rawSlot) {
-        return poses.present(player, rawSlot, tooltip(stack, player, rawSlot));
-    }
-
-    private ItemStack tooltip(ItemStack stack, UUID player, int rawSlot) {
-        if (hidden(stack)) return stack;
+    private ItemStack tooltip(ItemStack stack, boolean menuIcon) {
+        if (hidden(stack) || InventoryItemTooltips.projected(stack)) return stack;
         var original = stack.getComponent(ComponentTypes.LORE);
         var lore = original.orElse(ItemLore.EMPTY).getLines();
         if (!lore.isEmpty() && generated(lore.getFirst())) return stack;
         Header header = header(stack, lore);
-        if (header == null) return stack;
-        if (player != null && survivalViews.contains(player)) {
-            boolean personal = rawSlot >= 5 && rawSlot <= 45;
-            var details = layout(stack, header, lore, personal);
-            if (details != null) {
-                var inspected = open.get(player);
-                boolean full = !personal || (inspected != null && inspected.rawSlot() == rawSlot
-                        && inspected.identity().equals(details.identity()));
-                return details.apply(stack, full);
-            }
-        }
+        if (header == null) return tooltips.title(stack, null, null);
+        String rarity = menuIcon && !header.existing() && header.id() == null ? null
+                : catalog.tooltipCatalog().rarities().get(PLAIN.serialize(header.badge()));
+        return tooltips.title(loreView(stack, header, lore, original.isPresent(), menuIcon), header.id(), rarity);
+    }
+
+    private ItemStack loreView(ItemStack stack, Header header, List<Component> lore, boolean hadLore, boolean menuIcon) {
+        var description = header.existing() ? lore.subList(1, lore.size()) : lore;
+        var view = tooltips.present(stack, header.id(), header.tags(), menuIcon ? null : header.badge(), description);
+        if (view != null) return view;
+        if (menuIcon) return header.existing() ? InventoryItemTooltips.project(stack, description, false) : stack;
         if (header.existing()) return stack;
         var lines = new ArrayList<Component>(lore.size() + 1);
-        lines.add(header.badge().insertion(original.isPresent() ? GENERATED : GENERATED_WITHOUT_LORE));
+        lines.add(header.badge().insertion(hadLore ? GENERATED : GENERATED_WITHOUT_LORE));
         lines.addAll(lore);
         var decorated = stack.copy();
         decorated.setComponent(ComponentTypes.LORE, new ItemLore(lines));
         return decorated;
     }
 
-    private void mode(Player player, GameMode mode) {
-        var id = player.getUniqueId();
-        open.remove(id);
-        if (mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE) survivalViews.add(id);
-        else survivalViews.remove(id);
-    }
-
-    @EventHandler public void join(PlayerJoinEvent event) {
-        weapons.refresh();
-        mode(event.getPlayer(), event.getPlayer().getGameMode());
-    }
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void gameMode(PlayerGameModeChangeEvent event) {
-        mode(event.getPlayer(), event.getNewGameMode());
-        sync(event.getPlayer());
-    }
+    @EventHandler public void join(PlayerJoinEvent event) { weapons.refresh(); }
     @EventHandler public void quit(PlayerQuitEvent event) {
-        var id = event.getPlayer().getUniqueId();
-        open.remove(id);
-        survivalViews.remove(id);
-        poses.forget(id);
+        var player = event.getPlayer().getUniqueId();
+        poses.forget(player);
+        menuSlots.remove(player);
     }
 
-    // Consume the read-only gesture before MechanicsCore's normal crafting-transfer and reload handlers.
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void inspect(InventoryClickEvent event) {
-        if (!(event.getWhoClicked() instanceof Player player) || !survivalViews.contains(player.getUniqueId())) return;
-        if (event.getClick() != ClickType.SHIFT_RIGHT || event.getView().getType() != InventoryType.CRAFTING
-                || !player.getInventory().equals(event.getClickedInventory()) || !event.getCursor().isEmpty()) {
-            reset(player);
-            return;
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void menuOpened(InventoryOpenEvent event) {
+        var top = event.getView().getTopInventory();
+        var player = event.getPlayer().getUniqueId();
+        // Virtual menus display previews. Real storage, including ender chests, contains usable items.
+        if (top.getType() == InventoryType.MERCHANT || (top.getLocation() == null
+                && top.getType() != InventoryType.ENDER_CHEST && top.getType() != InventoryType.CRAFTING)) {
+            menuSlots.put(player, top.getSize());
+        } else {
+            menuSlots.remove(player);
         }
-        var item = event.getCurrentItem();
-        if (item == null || item.isEmpty()) return;
-        var stack = SpigotConversionUtil.fromBukkitItemStack(item);
-        if (hidden(stack)) return;
-        var lore = stack.getComponentOr(ComponentTypes.LORE, ItemLore.EMPTY).getLines();
-        Header header = header(stack, lore);
-        if (header == null) return;
-        var details = layout(stack, header, lore, true);
-        if (details == null || !details.view().hasDetails()) { reset(player); return; }
-        event.setCancelled(true);
-        var selection = new Inspection(event.getRawSlot(), details.identity());
-        var id = player.getUniqueId();
-        if (!open.remove(id, selection)) open.put(id, selection);
-        sync(player);
     }
 
-    private void sync(Player p) {
-        plugin.getServer().getScheduler().runTask(plugin, () -> { if (p.isOnline()) p.updateInventory(); });
+    @EventHandler public void menuClosed(InventoryCloseEvent event) {
+        menuSlots.remove(event.getPlayer().getUniqueId());
     }
-    private void reset(Player p) { if (open.remove(p.getUniqueId()) != null) sync(p); }
-    @EventHandler public void closeInventory(InventoryCloseEvent e) { if (e.getPlayer() instanceof Player p) reset(p); }
-    @EventHandler public void drag(InventoryDragEvent e) { if (e.getWhoClicked() instanceof Player p) reset(p); }
-    @EventHandler public void openInventory(InventoryOpenEvent e) { open.remove(e.getPlayer().getUniqueId()); }
 
     static int rawInventorySlot(int slot) {
         if (slot >= 0 && slot <= 8) return 36 + slot;
@@ -252,19 +204,24 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
         UUID player = event.getUser().getUUID();
         if (type == PacketType.Play.Server.SET_SLOT) {
             var packet = new WrapperPlayServerSetSlot(event);
-            var view = present(packet.getItem(), player, packet.getWindowId() == 0 ? packet.getSlot() : -1);
+            int slot = packet.getSlot();
+            var view = present(packet.getItem(), player, packet.getWindowId() == 0 ? slot : -1,
+                    packet.getWindowId() > 0 && player != null && slot >= 0
+                            && slot < menuSlots.getOrDefault(player, 0));
             if (view != packet.getItem()) { packet.setItem(view); event.markForReEncode(true); }
         } else if (type == PacketType.Play.Server.WINDOW_ITEMS) {
             var packet = new WrapperPlayServerWindowItems(event);
             var view = new ArrayList<ItemStack>(packet.getItems().size());
+            int previewSlots = packet.getWindowId() > 0 && player != null ? menuSlots.getOrDefault(player, 0) : 0;
             boolean changed = false;
             for (var stack : packet.getItems()) {
-                var decorated = present(stack, player, packet.getWindowId() == 0 ? view.size() : -1);
+                var decorated = present(stack, player, packet.getWindowId() == 0 ? view.size() : -1,
+                        view.size() < previewSlots);
                 view.add(decorated);
                 changed |= decorated != stack;
             }
             var carried = packet.getCarriedItem().orElse(ItemStack.EMPTY);
-            var decoratedCursor = present(carried, player, -1);
+            var decoratedCursor = present(carried, player, -1, false);
             if (changed || decoratedCursor != carried) {
                 packet.setItems(view);
                 if (decoratedCursor != carried) packet.setCarriedItem(decoratedCursor);
@@ -272,11 +229,11 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
             }
         } else if (type == PacketType.Play.Server.SET_PLAYER_INVENTORY) {
             var packet = new WrapperPlayServerSetPlayerInventory(event);
-            var view = present(packet.getStack(), player, rawInventorySlot(packet.getSlot()));
+            var view = present(packet.getStack(), player, rawInventorySlot(packet.getSlot()), false);
             if (view != packet.getStack()) { packet.setStack(view); event.markForReEncode(true); }
         } else if (type == PacketType.Play.Server.SET_CURSOR_ITEM) {
             var packet = new WrapperPlayServerSetCursorItem(event);
-            var view = present(packet.getStack(), player, -1);
+            var view = present(packet.getStack(), player, -1, false);
             if (view != packet.getStack()) { packet.setStack(view); event.markForReEncode(true); }
         }
     }
@@ -288,7 +245,7 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
     @Override public void onPacketReceive(PacketReceiveEvent event) {
         if (event.isCancelled() || event.getPacketType() != PacketType.Play.Client.CREATIVE_INVENTORY_ACTION) return;
         var packet = new WrapperPlayClientCreativeInventoryAction(event);
-        var stack = poses.restore(packet.getItemStack());
+        var stack = InventoryItemTooltips.restore(poses.restore(packet.getItemStack()));
         if (stack != packet.getItemStack()) { packet.setItemStack(stack); event.markForReEncode(true); }
         List<Component> lore = stack.getComponentOr(ComponentTypes.LORE, ItemLore.EMPTY).getLines();
         if (lore.isEmpty() || !generated(lore.getFirst())) return;

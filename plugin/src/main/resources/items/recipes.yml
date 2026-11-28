@@ -2042,6 +2042,7 @@
     "stonecutting": "<yellow>Choose a saber style at a stonecutter",
     "stonecutter-denied": "<red>This style requires the original, undamaged <item>.",
     "search": "<yellow>Search Recipes",
+    "search-hint": "<gradient:#ffdc70:#fff0b0>[Left Click] Open search menu</gradient>",
     "search-label": "<gray>Item name or part of a name",
     "search-submit": "<yellow>Search",
     "search-clear": "<yellow>Clear Search",

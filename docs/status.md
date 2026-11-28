@@ -4,6 +4,10 @@
 
 Staff can open cantina lessons and use their menus with the temporary inventory saved. Leaving a lesson restores staff gear, and ending staff mode restores the original Survival gear and location. Staff in Survival can fight mobs and take damage in combat-enabled areas. The Java build passed. Next, finish the Paper walkthrough and activate the verified classes on local dev.
 
+## Inventory tooltips and menu hints (2026-11-28)
+
+The Minecraft 26.3 rehearsal checked full hover lore in Survival, Adventure, Creative and a Spectator menu. It verified the Gaffi Stick's green upright title, Vader's red upright title, Creative item copies, chest transfers, and badges on the player's inventory under staff menus. The give menu's quantity hint and the recipe guide's acquisition and recipe hints use lavender footers. Search Recipes uses a gold left-click hint. Local dev loaded scoped patch `b3ff4bc75199` on port 25565, opened all eleven gallery exhibits, and kept Jabba's Palace queued. Next, check longer tooltips at your normal GUI scale.
+
 ## Built-in DevWorld blaster gallery (2026-11-28)
 
 MandoMC owns the eleven DevWorld displays and their catalog claims. The gallery defaults to disabled and runs only with an explicit opt-in on a loopback bind. The disposable Paper 26.3 rehearsal claimed all eleven blasters, checked heat and stat lore, and verified duplicate clicks and full inventories. The Java build passed 433 tests, and the tooling suite ran 114 tests with seven skips. Next, claim a blaster north of spawn in local DevWorld.
