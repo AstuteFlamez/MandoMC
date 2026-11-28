@@ -2,7 +2,7 @@
 
 ## Inventory tooltips and menu hints (2026-11-28)
 
-The full item layout appears on hover in every game mode. Vanilla clients handle the Shift key and item hover inside their own inventory screen. The give menu's quantity hint and the recipe guide's acquisition notes and click hints use a lavender footer. Next, verify tooltip layout, normal Shift-click transfers and Creative item copies in a connected 26.3 client.
+The full item layout appears on hover in every game mode. Vanilla clients handle Shift and item hover inside their own inventory screen. Item titles use regular, upright text and the rarity palette. Lightsabers keep their authored colors. Virtual menu icons omit rarity and category badges. The give menu's quantity hint and recipe guide's acquisition and recipe hints use lavender footers. Search Recipes uses a gold left-click hint. Next, verify the menus, titles and Creative item copies in a connected 26.3 client.
 
 ## Brown Jawa hitbox and dropped blaster (2026-11-26)
 

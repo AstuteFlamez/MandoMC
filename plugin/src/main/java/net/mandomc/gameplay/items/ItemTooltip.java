@@ -6,7 +6,10 @@ import java.util.List;
 import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.KeybindComponent;
+import net.kyori.adventure.text.TranslatableComponent;
+import net.kyori.adventure.text.TranslationArgument;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -26,6 +29,27 @@ public final class ItemTooltip {
 
     public ItemTooltip(ConfigurationSection language) {
         this.language = language;
+    }
+
+    public Component title(Component title, String rarity, boolean customName) {
+        var color = rarity == null ? null : TextColor.fromHexString(language.getString("rarity-title-colors." + rarity, ""));
+        var regular = titlePart(title, color, customName);
+        return color == null ? regular : regular.color(color);
+    }
+
+    private static Component titlePart(Component part, TextColor color, boolean customName) {
+        if (part.hasDecoration(TextDecoration.BOLD)) part = part.decoration(TextDecoration.BOLD, false);
+        if (customName || part.hasDecoration(TextDecoration.ITALIC)) part = part.decoration(TextDecoration.ITALIC, false);
+        if (color != null && part.color() != null) part = part.color(color);
+        if (part instanceof TranslatableComponent translated && !translated.arguments().isEmpty()) {
+            part = translated.arguments(translated.arguments().stream().map(argument ->
+                    argument.value() instanceof Component text
+                            ? TranslationArgument.component(titlePart(text, color, false)) : argument).toList());
+        }
+        if (!part.children().isEmpty()) {
+            part = part.children(part.children().stream().map(child -> titlePart(child, color, false)).toList());
+        }
+        return part;
     }
 
     public Component stat(String label, String value) {

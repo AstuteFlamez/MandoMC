@@ -41,6 +41,8 @@ Scope: the new MandoMC project. This guide is the baseline and applies to newly 
 
 Use the item's existing name and show rarity and category badges on playable inventory items. Virtual menu icons use the name and information relevant to the menu. Keep one blank line between available sections.
 
+Use regular, upright item titles. Title colors follow rarity. Lightsabers retain their authored colors.
+
 - On hover in any game mode, show the badges, gray description and any applicable stats and controls. A description-only item ends at its description.
 - Put each applicable stat on its own line. Use sky-blue `[Base Damage]` labels and paler values such as `2 HP`. Omit section titles and loaded-round counts.
 - Put controls beneath stats. Use gold bracketed client keybindings and pale gold action names, including `[Q] Vent` for blasters when the player uses the default drop key. Show actions that the item actually supports.

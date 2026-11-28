@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Test;
@@ -72,5 +73,22 @@ public class ItemTooltipTest {
                 "Click to view the recipe."), lines(view));
         assertTrue(hasColor(give, 0xd8a8de));
         assertTrue(hasColor(give, 0xeacfea));
+    }
+
+    @Test public void itemTitlesUseRarityColorAndRegularText() {
+        var name = Component.text("Gaffi ", TextColor.color(0xffff55), TextDecoration.BOLD)
+                .append(Component.text("Stick", TextColor.color(0xff5555), TextDecoration.ITALIC));
+        var title = style.title(name, "uncommon", true);
+        assertEquals("Gaffi Stick", lines(List.of(title)).getFirst());
+        assertEquals(TextColor.color(0x00cf18), title.color());
+        assertEquals(TextColor.color(0x00cf18), title.children().getFirst().color());
+        assertEquals(TextDecoration.State.FALSE, title.decoration(TextDecoration.BOLD));
+        assertEquals(TextDecoration.State.FALSE, title.decoration(TextDecoration.ITALIC));
+        assertEquals(TextDecoration.State.FALSE, title.children().getFirst().decoration(TextDecoration.ITALIC));
+
+        var saber = style.title(name, null, true);
+        assertEquals(name.color(), saber.color());
+        assertEquals(name.children().getFirst().color(), saber.children().getFirst().color());
+        assertEquals(TextDecoration.State.FALSE, saber.decoration(TextDecoration.BOLD));
     }
 }

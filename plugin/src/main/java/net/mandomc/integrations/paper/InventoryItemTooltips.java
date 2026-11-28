@@ -104,23 +104,42 @@ final class InventoryItemTooltips {
         return stack.getComponent(ComponentTypes.CUSTOM_DATA).filter(data -> data.contains(ORIGINAL)).isPresent();
     }
 
+    ItemStack title(ItemStack stack, String itemId, String rarity) {
+        var type = stack.hasComponent(ComponentTypes.CUSTOM_NAME) ? ComponentTypes.CUSTOM_NAME : ComponentTypes.ITEM_NAME;
+        var name = stack.getComponent(type).orElse(null);
+        if (name == null) return stack;
+        boolean customName = type == ComponentTypes.CUSTOM_NAME;
+        boolean saber = (itemId != null && sabers.variants().containsKey(itemId))
+                || stack.getComponent(ComponentTypes.ITEM_MODEL)
+                .map(model -> model.getModelLocation().toString().startsWith("mandomc:sabers/")).orElse(false);
+        var title = style.title(name, saber ? null : rarity, customName);
+        if (title.equals(name)) return stack;
+
+        var data = viewData(stack);
+        var source = data.getCompoundTagOrThrow(ORIGINAL);
+        source.setTag(customName ? "custom_title" : "item_title", new NBTString(AdventureSerializer.toJson(name)));
+        var view = stack.copy();
+        view.setComponent(ComponentTypes.CUSTOM_DATA, data);
+        view.setComponent(type, title);
+        return view;
+    }
+
     // The Creative client sends whole stacks back when moving or copying items. Keep enough data to undo the view.
     static ItemStack project(ItemStack original, List<Component> lines, boolean hideAttributes) {
         var lore = original.getComponent(ComponentTypes.LORE);
         if (!hideAttributes && lore.filter(value -> value.getLines().equals(lines)).isPresent()) return original;
 
-        var source = new NBTCompound();
-        lore.ifPresent(value -> {
+        var data = viewData(original);
+        var source = data.getCompoundTagOrThrow(ORIGINAL);
+        if (lore.isPresent()) {
             var saved = NBTList.createStringList();
-            for (var line : value.getLines()) saved.addTag(new NBTString(AdventureSerializer.toJson(line)));
+            for (var line : lore.get().getLines()) saved.addTag(new NBTString(AdventureSerializer.toJson(line)));
             source.setTag("lore", saved);
-        });
-        var customData = original.getComponent(ComponentTypes.CUSTOM_DATA);
-        if (customData.filter(NBTCompound::isEmpty).isPresent()) source.setTag("empty_data", new NBTByte(true));
+        } else {
+            source.setTag("lore", new NBTByte(false));
+        }
         var display = original.getComponent(ComponentTypes.TOOLTIP_DISPLAY);
         if (hideAttributes) source.setTag("display", new NBTByte(display.isPresent()));
-        var data = customData.map(NBTCompound::copy).orElseGet(NBTCompound::new);
-        data.setTag(ORIGINAL, source);
 
         var view = original.copy();
         view.setComponent(ComponentTypes.CUSTOM_DATA, data);
@@ -131,6 +150,17 @@ final class InventoryItemTooltips {
             view.setComponent(ComponentTypes.TOOLTIP_DISPLAY, new ItemTooltipDisplay(false, hidden));
         }
         return view;
+    }
+
+    private static NBTCompound viewData(ItemStack stack) {
+        var customData = stack.getComponent(ComponentTypes.CUSTOM_DATA);
+        var data = customData.map(NBTCompound::copy).orElseGet(NBTCompound::new);
+        if (!data.contains(ORIGINAL)) {
+            var source = new NBTCompound();
+            if (customData.filter(NBTCompound::isEmpty).isPresent()) source.setTag("empty_data", new NBTByte(true));
+            data.setTag(ORIGINAL, source);
+        }
+        return data;
     }
 
     static ItemStack restore(ItemStack stack) {
@@ -146,13 +176,21 @@ final class InventoryItemTooltips {
         } else {
             original.setComponent(ComponentTypes.CUSTOM_DATA, restoredData);
         }
-        if (!source.contains("lore")) {
+        if (source.getTagOfTypeOrNull("lore", NBTByte.class) != null) {
             original.unsetComponent(ComponentTypes.LORE);
-        } else {
+        } else if (source.contains("lore")) {
             var saved = source.getStringListTagOrNull("lore");
             var lore = saved == null ? List.<Component>of() : saved.getTags().stream()
                     .map(line -> AdventureSerializer.parseComponent(line.getValue())).toList();
             original.setComponent(ComponentTypes.LORE, new ItemLore(lore));
+        }
+        String customTitle = source.getStringTagValueOrNull("custom_title");
+        if (customTitle != null) {
+            original.setComponent(ComponentTypes.CUSTOM_NAME, AdventureSerializer.parseComponent(customTitle));
+        }
+        String itemTitle = source.getStringTagValueOrNull("item_title");
+        if (itemTitle != null) {
+            original.setComponent(ComponentTypes.ITEM_NAME, AdventureSerializer.parseComponent(itemTitle));
         }
         var display = source.getTagOfTypeOrNull("display", NBTByte.class);
         if (display != null) {

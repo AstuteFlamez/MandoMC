@@ -147,14 +147,20 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
         var lore = original.orElse(ItemLore.EMPTY).getLines();
         if (!lore.isEmpty() && generated(lore.getFirst())) return stack;
         Header header = header(stack, lore);
-        if (header == null) return stack;
+        if (header == null) return tooltips.title(stack, null, null);
+        String rarity = menuIcon && !header.existing() && header.id() == null ? null
+                : catalog.tooltipCatalog().rarities().get(PLAIN.serialize(header.badge()));
+        return tooltips.title(loreView(stack, header, lore, original.isPresent(), menuIcon), header.id(), rarity);
+    }
+
+    private ItemStack loreView(ItemStack stack, Header header, List<Component> lore, boolean hadLore, boolean menuIcon) {
         var description = header.existing() ? lore.subList(1, lore.size()) : lore;
         var view = tooltips.present(stack, header.id(), header.tags(), menuIcon ? null : header.badge(), description);
         if (view != null) return view;
         if (menuIcon) return header.existing() ? InventoryItemTooltips.project(stack, description, false) : stack;
         if (header.existing()) return stack;
         var lines = new ArrayList<Component>(lore.size() + 1);
-        lines.add(header.badge().insertion(original.isPresent() ? GENERATED : GENERATED_WITHOUT_LORE));
+        lines.add(header.badge().insertion(hadLore ? GENERATED : GENERATED_WITHOUT_LORE));
         lines.addAll(lore);
         var decorated = stack.copy();
         decorated.setComponent(ComponentTypes.LORE, new ItemLore(lines));
