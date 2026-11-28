@@ -6,6 +6,10 @@ Refined neuranium uses a solid block state with no placement ghost. Existing rec
 
 Paper 26.3 passed 18 checks covering owned-block migration, native mining, tool requirements, tool wear, early release, exact fuel recovery and quiet feedback. A Minecraft 26.3 client confirmed the neuranium texture and standard selection outline. All 436 Java tests passed, and the tooling suite ran 115 tests with seven environment skips. Local dev restarted with the verified pack and kept Jabba's Palace queued. Next, play a normal fueling run and judge the recovery timing.
 
+## Staff tutorial practice and mob combat (2026-11-28)
+
+Staff can open cantina lessons and use their menus with the temporary inventory saved. Leaving restores staff gear, and ending staff mode restores the original Survival gear and location. Use `/gms` to test mob combat in Survival with staff permissions. All 436 Java tests and 68 Paper 26.3 checks passed, including damage in both directions, the practice furnace and Jawa menus, reward isolation, and inventory recovery after death or an interrupted lesson. Local dev restarted with the tested classes and kept Jabba's Palace queued. Next, play a full lesson and a roaming encounter in a connected client.
+
 ## Tatooine wilderness encounters (2026-11-28)
 
 Roaming brown Jawas now share Tatooine's wilderness spawner with Tusken patrols, Banthas, Dewbacks and Massiffs. The shared spawner accepts the Dune Sea, Jundland Canyons, Mesa Outliers and Red Sand Basin alongside the original desert and badlands. Jawa groups keep their shop categories and configured density.

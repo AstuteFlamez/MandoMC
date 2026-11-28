@@ -189,10 +189,10 @@ public final class JawaTraders implements Listener, AutoCloseable {
         if (plugin.tutorial() != null && plugin.tutorial().selling(player) && gray(entity)) buyer.open(player, entity);
     }
     public void open(Player player,LivingEntity entity) {
-        if (net.mandomc.gameplay.admin.StaffMode.active(player)) return;
         if (plugin.tutorial() != null && net.mandomc.gameplay.tutorial.TutorialInventory.active(player)) {
             plugin.tutorial().jawa(player, entity); return;
         }
+        if (net.mandomc.gameplay.admin.StaffMode.active(player)) return;
         boolean buying=brown(entity);
         if(!buying && !gray(entity))return;
         if(!canTrade(player,entity))return;

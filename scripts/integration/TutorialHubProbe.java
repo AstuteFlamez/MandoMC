@@ -3,6 +3,7 @@ package net.mandomc.verification;
 import java.nio.file.*;
 import java.util.*;
 import net.mandomc.bootstrap.MandoPlugin;
+import net.mandomc.gameplay.admin.StaffMode;
 import net.mandomc.gameplay.tutorial.*;
 import net.mandomc.gameplay.items.*;
 import org.bukkit.*;
@@ -22,9 +23,11 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
     private Player player, observer;
     private int checks;
     private final List<Integer> beskarLoot = new ArrayList<>();
-    private boolean checkingBeskar, shopsOnly;
+    private boolean checkingBeskar, shopsOnly, staffPractice;
     private boolean finished, brakePressed;
     private ItemStack[] original;
+    private ItemStack[] survivalInventory;
+    private Location survivalOrigin;
     private long balance;
     @FunctionalInterface interface Work { void run() throws Exception; }
     private void check(boolean ok, String message) { if (!ok) throw new AssertionError(message); checks++; }
@@ -74,11 +77,60 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
         shopsOnly = Files.exists(getDataFolder().toPath().resolve("shops-only"));
         if (!shopsOnly && Files.exists(getDataFolder().toPath().resolve("beskar-only"))) { observer=actors.create(mando.worlds().spawn("Batuu"));beskar();return; }
         if (!shopsOnly && Files.exists(getDataFolder().toPath().resolve("restart-ready"))) { restartCheck(); return; }
-        player=actors.create(mando.worlds().spawn("Batuu"));observer=actors.create(mando.worlds().spawn("Batuu"));
+        staffPractice = Files.exists(getDataFolder().toPath().resolve("staff-practice"));
+        var start = staffPractice ? staffArena() : mando.worlds().spawn("Batuu");
+        player = actors.create(start); observer = actors.create(start);
         player.getPersistentDataContainer().set(NamespacedKey.fromString("mandomc:starter_kit_v1"),PersistentDataType.BYTE,(byte)1);
         player.getInventory().setItem(0,new ItemStack(Material.EMERALD,13));original=player.getInventory().getContents();balance=mando.credits().ledger().balance(player.getUniqueId());
         if (shopsOnly) { packs(player);shops();return; }
-        exportTemplates();checkMetals();packs(player);choose("survival",this::mine);
+        if (staffPractice) staffCombat();
+        else { exportTemplates(); checkMetals(); }
+        packs(player); choose("survival", this::mine);
+    }
+    private Location staffArena() {
+        var spawn = mando.worlds().spawn("Tatooine");
+        for (int x = -128; x <= 128; x += 16) {
+            for (int z = -128; z <= 128; z += 16) {
+                var at = spawn.clone().add(x, 0, z);
+                if (mando.territories().edits(at) && mando.territories().combat(at)) return at;
+            }
+        }
+        throw new AssertionError("Combat-enabled wilderness fixture unavailable");
+    }
+    private void staffCombat() {
+        player.setGameMode(GameMode.SURVIVAL);
+        survivalInventory = original;
+        survivalOrigin = player.getLocation();
+        player.setOp(true); mando.ranks().apply(player);
+        Bukkit.dispatchCommand(player, "staff on");
+        check(StaffMode.active(player) && player.getGameMode() == GameMode.CREATIVE, "Staff enters Creative");
+        Bukkit.dispatchCommand(player, "gms");
+        check(StaffMode.active(player) && player.getGameMode() == GameMode.SURVIVAL && !player.isInvulnerable(),
+                "Staff can take damage in Survival");
+        var arena = player.getLocation();
+        var zombie = arena.getWorld().spawn(arena, Zombie.class);
+        try {
+            zombie.setTarget(player);
+            check(zombie.getTarget() == player, "A mob can target Survival staff");
+            double health = player.getHealth(), mobHealth = zombie.getHealth();
+            player.damage(2, zombie);
+            check(player.getHealth() < health, "Mob damage reaches Survival staff");
+            zombie.damage(2, player);
+            check(zombie.getHealth() < mobHealth, "Survival staff damage reaches the mob");
+            player.setNoDamageTicks(0);
+            health = player.getHealth();
+            player.damage(2, observer);
+            check(player.getHealth() == health, "Attacks from other players are still blocked");
+            Bukkit.dispatchCommand(player, "god on");
+            player.setNoDamageTicks(0);
+            player.damage(2, zombie);
+            check(player.getHealth() == health, "Explicit god mode still protects staff");
+            Bukkit.dispatchCommand(player, "god off");
+            check(!player.isInvulnerable(), "Staff can turn god mode back off");
+        } finally { zombie.remove(); }
+        getLogger().info("HUB CHECK: Staff mob combat");
+        player.getInventory().setItem(1, new ItemStack(Material.GOLD_INGOT, 4));
+        original = player.getInventory().getContents();
     }
     private void exportTemplates() throws Exception {
         var c=new org.bukkit.configuration.file.YamlConfiguration();
@@ -183,6 +235,16 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
         command("/recipes");check(RecipeGuide.isMenu(player.getOpenInventory().getTopInventory()),"Recipes browsable");player.closeInventory();
         var block=(org.bukkit.block.Block)field(session(),"furnace");put(player,block.getLocation().add(2,0,0));
         var furnace=(Furnace)block.getState();player.openInventory(furnace.getInventory());check(player.getOpenInventory().getTopInventory().getType()==InventoryType.FURNACE,"Actual furnace opens");
+        var insertFuel = new InventoryClickEvent(player.getOpenInventory(), InventoryType.SlotType.FUEL, 1,
+                ClickType.LEFT, InventoryAction.PLACE_ALL);
+        Bukkit.getPluginManager().callEvent(insertFuel);
+        check(!insertFuel.isCancelled(), "Practice furnace accepts item transfers");
+        if (staffPractice) {
+            command("/tutorial leave");
+            checkStaffInventory();
+            shops();
+            return;
+        }
         var scraps=mando.items().create("agrinium_scrap");scraps.setAmount(3);player.getInventory().removeItem(scraps);player.getInventory().removeItem(new ItemStack(Material.COAL));
         furnace.getInventory().setSmelting(scraps);furnace.getInventory().setFuel(new ItemStack(Material.COAL));player.closeInventory();
         waitSmelt(block,0);
@@ -252,15 +314,22 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
     private void shops() throws Exception {
         choose("shops", () -> {stage("BUY");
         var brown=player.getWorld().getLivingEntities().stream().filter(e->mobs.type(e).equals("JawaBrown")).findFirst().orElseThrow();
-        put(player,brown.getLocation().clone().add(-2,0,0));mando.tutorial().jawa(player,brown);click(13);later(5,this::sell);});
+        put(player,brown.getLocation().clone().add(-2,0,0));mando.jawas().open(player,brown);click(13);later(5,this::sell);});
     }
     private void sell() throws Exception {
         var gray=player.getWorld().getLivingEntities().stream().filter(e->mando.jawas().gray(e)).findFirst().orElseThrow();
-        put(player,gray.getLocation().clone().add(0,0,2));mando.tutorial().jawa(player,gray);
+        put(player,gray.getLocation().clone().add(0,0,2));mando.jawas().open(player,gray);
         check(player.getOpenInventory().getTopInventory().getHolder() instanceof net.mandomc.gameplay.jawa.JawaSellInventory.Tray,"Actual gray Jawa sell tray");
         check(!player.getPersistentDataContainer().has(NamespacedKey.fromString("mandomc:jawa_sell_custody_v1")),"Practice tray cannot enter durable real custody");
         int stringSlot=-1;for(int i=0;i<36;i++)if(player.getInventory().getItem(i)!=null && player.getInventory().getItem(i).getType()==Material.STRING){stringSlot=i;break;}
-        check(stringSlot>=0,"Practice salvage is available");click(stringSlot<9?63+stringSlot:36+stringSlot-9);click(0);click(31);later(8,()->{check(!TutorialInventory.active(player),"Sale finishes Shops");if(shopsOnly) pass(); else startPilot();});
+        check(stringSlot>=0,"Practice salvage is available");click(stringSlot<9?63+stringSlot:36+stringSlot-9);click(0);click(31);later(8,()->{
+            check(!TutorialInventory.active(player),"Sale finishes Shops");
+            if (staffPractice) {
+                checkStaffInventory();
+                choose("shops", this::staffExitDuringLesson);
+            } else if (shopsOnly) pass();
+            else startPilot();
+        });
     }
     private void startPilot() {
         choose("vehicles", () -> {
@@ -286,6 +355,60 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
             if (Files.exists(getDataFolder().toPath().resolve("cantina-only"))) { pass(); return; }
             choose("shops", () -> {prepareRestart();command("/tutorial leave");beskar();});
         });
+    }
+    private void checkStaffInventory() {
+        check(!TutorialInventory.active(player) && StaffMode.active(player) && player.getGameMode() == GameMode.SURVIVAL,
+                "Leaving the lesson restores staff Survival mode");
+        check(Arrays.equals(original, player.getInventory().getContents()), "Lesson restores the exact staff inventory");
+        int done = player.getPersistentDataContainer().getOrDefault(NamespacedKey.fromString("mandomc:tutorial_sections_v2"),
+                PersistentDataType.INTEGER, 0);
+        check(done == 0 && mando.credits().ledger().balance(player.getUniqueId()) == balance,
+                "Staff practice leaves personal progress and credits alone");
+        check(!TutorialInventory.has(player, TutorialInventory.OFFERED)
+                && !TutorialInventory.has(player, TutorialInventory.KIT_PENDING), "Practice leaves starter flags alone");
+    }
+    private void staffExitDuringLesson() {
+        check(StaffMode.active(player) && TutorialInventory.active(player), "Both recovery records are present");
+        var staffOff = new PlayerCommandPreprocessEvent(player, "/mandomc:staff off");
+        Bukkit.getPluginManager().callEvent(staffOff);
+        check(!staffOff.isCancelled(), "Lesson permits turning staff mode off");
+        Bukkit.dispatchCommand(player, staffOff.getMessage().substring(1));
+        check(!StaffMode.active(player) && !TutorialInventory.active(player), "Staff off unwinds both records");
+        check(Arrays.equals(survivalInventory, player.getInventory().getContents()), "Original Survival inventory restored");
+        check(player.getLocation().distanceSquared(survivalOrigin) < .01, "Pre-staff location restored");
+        Bukkit.dispatchCommand(player, "staff on");
+        choose("shops", () -> {
+            check(StaffMode.active(player) && TutorialInventory.active(player), "Interrupted lesson has both recovery records");
+            Bukkit.getPluginManager().callEvent(new PlayerJoinEvent(player, net.kyori.adventure.text.Component.empty()));
+            check(!StaffMode.active(player) && !TutorialInventory.active(player), "Join unwinds both records");
+            check(Arrays.equals(survivalInventory, player.getInventory().getContents()), "Join restores Survival items");
+            check(player.getLocation().distanceSquared(survivalOrigin) < .01, "Join restores pre-staff location");
+            staffDeathRecovery();
+            pass();
+        });
+    }
+    private void staffDeathRecovery() throws Exception {
+        var trainee = actors.create(survivalOrigin);
+        trainee.setGameMode(GameMode.SURVIVAL);
+        var keepsake = new ItemStack(Material.DIAMOND, 3);
+        trainee.getInventory().setItem(0, keepsake);
+        trainee.setOp(true); mando.ranks().apply(trainee);
+        Bukkit.dispatchCommand(trainee, "staff on");
+        Bukkit.dispatchCommand(trainee, "gms");
+        check(trainee.teleport(observer.getLocation()), "Staff can return to the wilderness");
+        var temporary = new ItemStack(Material.IRON_SWORD);
+        trainee.getInventory().setItem(0, temporary);
+        trainee.setLevel(5);
+        var zombie = trainee.getWorld().spawn(trainee.getLocation(), Zombie.class);
+        try { trainee.damage(100, zombie); } finally { zombie.remove(); }
+        check(trainee.isDead(), "Mobs can kill Survival staff");
+        check(temporary.equals(trainee.getInventory().getItem(0)), "Staff gear is retained on death");
+        Bukkit.getPluginManager().callEvent(new PlayerJoinEvent(trainee, net.kyori.adventure.text.Component.empty()));
+        check(StaffMode.active(trainee), "Dead staff retains the recovery record until respawn");
+        trainee.spigot().respawn();
+        check(!StaffMode.active(trainee) && keepsake.equals(trainee.getInventory().getItem(0)),
+                "Respawn after reconnect restores the original inventory");
+        check(trainee.getLocation().distanceSquared(survivalOrigin) < .01, "Respawn recovery restores the original location");
     }
     private void flight() throws Exception {
         stage("PLACE");
