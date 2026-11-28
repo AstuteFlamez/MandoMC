@@ -6,6 +6,14 @@ from PIL import Image
 
 
 class PlacementAppearanceTests(unittest.TestCase):
+    def test_neuranium_storage_uses_the_native_full_block_state(self):
+        assets = Path(__file__).resolve().parents[2] / 'resource-pack/src/assets'
+        states = json.loads((assets / 'minecraft/blockstates/petrified_oak_slab.json').read_text())['variants']
+        held = json.loads((assets / 'mandomc/items/fuel/neuranium_block.json').read_text())['model']
+        self.assertEqual(states['type=double']['model'], held['model'])
+        self.assertEqual(states['type=bottom']['model'], 'minecraft:block/petrified_oak_slab')
+        self.assertEqual(states['type=top']['model'], 'minecraft:block/petrified_oak_slab_top')
+
     def test_red_reservoir_rises_on_front_and_side_at_32_pixels_per_block(self):
         textures = Path(__file__).resolve().parents[2] / 'resource-pack/src/assets/mandomc/textures/item/legacy/fuels'
         stages = ('empty', 'quarter_filled', 'half_filled', 'three_quarters_filled', 'full')

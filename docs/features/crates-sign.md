@@ -1,4 +1,6 @@
 # Feature: Crates building sign
+
+In Survival, hold attack to recover the decoration. You can break it by hand. Placement and recovery use block sounds.
 Status: playable on development; client visual review pending
 Branch: bilal/crates-sign
 

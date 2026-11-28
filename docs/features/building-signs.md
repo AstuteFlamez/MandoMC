@@ -1,4 +1,6 @@
 # Feature: Building signs
+
+In Survival, hold attack to recover the decoration. You can break it by hand. Placement and recovery use block sounds.
 Status: live on development and production; production client visual review pending
 Branch: bilal/star-wars-signs
 

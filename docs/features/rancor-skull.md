@@ -1,4 +1,6 @@
 # Legendary Rancor Skull
+
+In Survival, hold attack to recover the decoration. You can break it by hand. Placement and recovery use block sounds.
 Status: requested visual, badge and six-face placement revision deployed; normal startup and client pack load verified.
 Branch: `bilal/rancor-skull`.
 

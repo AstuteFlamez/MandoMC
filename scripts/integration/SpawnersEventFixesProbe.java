@@ -23,7 +23,6 @@ import net.mandomc.gameplay.crates.CrateService;
 import net.mandomc.gameplay.dungeon.*;
 import net.mandomc.gameplay.events.*;
 import net.mandomc.gameplay.spawners.MobSpawners;
-import net.mandomc.gameplay.trophies.RancorTrophies;
 import net.mandomc.integrations.mobs.MythicMobAccess;
 import org.bukkit.*;
 import org.bukkit.block.*;
@@ -77,7 +76,7 @@ public final class SpawnersEventFixesProbe extends JavaPlugin {
         actors=new NativeProbePlayers("SpawnerFix");player=actors.create(new Location(world,-200.5,200,-200.5));observer=actors.create(new Location(world,-190.5,200,-190.5));
         player.setGameMode(GameMode.SURVIVAL);player.setInvulnerable(false);mando.ranks().apply(player);
         mobs=new MythicMobAccess();spawners=(MobSpawners)field(mando,"spawners");
-        recipes();stonecutter();trophyNames();placeSpawners();experience();
+        recipes();stonecutter();placeSpawners();experience();
         mando.combat().clear(player);
         mando.credits().auctionTask(()->{mando.credits().ledger().adjust(player.getUniqueId(),"set",1_000_000_000L);return null;},(v,e)->{
             if(e!=null){finish(e);return;}later(1,this::singlePurchase);
@@ -126,16 +125,6 @@ public final class SpawnersEventFixesProbe extends JavaPlugin {
         var nativeMenu=(StonecutterMenu)cp.containerMenu;nativeMenu.clickMenuButton(cp,0);check(view.getTopInventory().getResult()!=null,"Vanilla selection retained");
         player.closeInventory();var restored=lastRecipePacket();
         check(restored.stonecutterRecipes().size()==server.getRecipeManager().stonecutterRecipes().size(),"Complete recipe list restored on close");
-    }
-    private void trophyNames()throws Exception{
-        var trophies=Bukkit.getServicesManager().load(RancorTrophies.class);check(trophies!=null,"Decoration owner available");
-        var tell=RancorTrophies.class.getDeclaredMethod("tell",Player.class,String.class,ItemStack.class);tell.setAccessible(true);
-        for(String id:List.of("rancor_skull","durasteel_helmet","beskar_helmet","robes_helmet")){
-            var item=mando.items().create(id);actors.drain(player);
-            tell.invoke(trophies,player,"placed",item);tell.invoke(trophies,player,"returned",item);
-            var messages=actors.drain(player);var name=plain(item.getItemMeta().displayName());
-            check(messages.size()==2&&messages.stream().allMatch(c->plain(c).contains(name)),"Actual saved name in place/return "+id);
-        }
     }
     private void placeSpawners()throws Exception{
         int offset=0;

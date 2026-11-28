@@ -1,5 +1,7 @@
 # Helmet decorations
 
+In Survival, hold attack to recover the decoration. You can break it by hand. Placement and recovery use block sounds.
+
 Players can hold a custom Beskar, Durasteel, Plastoid or robe helmet and sneak-right-click a block face to place it as a decoration. Normal right-click armor equip remains native. Break the decoration to recover the exact item. Floor, wall and ceiling placement use the existing six-face trophy controls.
 
 The existing `RancorTrophies` service remains the only world/inventory custody owner. Its unchanged `TrophyJournal` stores the full one-item native serialization, including name, lore, durability, dye, enchantments and arbitrary persistent data. Placement uses the same PREPARED/PLACED/RETURNING lifecycle, saved player receipts, crash recovery and single-writer durable I/O as Rancor trophies. No second journal or inventory fallback is introduced. A full inventory leaves the return saved until space becomes available.

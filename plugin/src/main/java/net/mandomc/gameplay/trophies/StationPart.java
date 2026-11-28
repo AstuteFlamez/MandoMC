@@ -10,7 +10,9 @@ enum StationPart implements PreviewBlock {
     private final NamespacedKey model;
     StationPart(String model) { this.model = new NamespacedKey("mandomc", "fuel/" + model); }
     @Override public NamespacedKey model(ItemStack held) { return model; }
-    @Override public Block site(Block clicked, BlockFace face) { return clicked.getRelative(face); }
+    @Override public Block site(Block clicked, BlockFace face) {
+        return this == METAL && clicked.isReplaceable() ? clicked : clicked.getRelative(face);
+    }
     @Override public PlacementPlan plan(TrophyJournal.Cell site, BlockFace face, float yaw) {
         return new PlacementPlan(site, 0, TrophyJournal.Face.UP, 1, 1);
     }

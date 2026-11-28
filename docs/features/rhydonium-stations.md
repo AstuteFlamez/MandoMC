@@ -1,6 +1,6 @@
 # Rhydonium fueling stations
 
-In the Tatooine wilderness, mine neuranium with an iron pickaxe or better. Both stone and deepslate ore drop one neuranium scrap. Silk Touch keeps the ore. Smelt one scrap in a normal furnace for one ingot. Nine ingots make a refined storage block that can be unpacked into nine ingots.
+In the Tatooine wilderness, mine neuranium with an iron pickaxe or better. Both stone and deepslate ore drop one neuranium scrap. Silk Touch keeps the ore. Smelt one scrap in a normal furnace for one ingot. Nine ingots make a refined storage block that can be unpacked into nine ingots. Place the block like other solid building blocks and recover it with an iron pickaxe or better.
 
 ## Building a station
 
@@ -12,7 +12,7 @@ In the Tatooine wilderness, mine neuranium with an iron pickaxe or better. Both 
 | Pipe | One neuranium ingot centered above three polished blackstone walls in a row | Six pipes |
 | Pump | Glass in the center / pipe, hose, pipe / neuranium in the center | One pump |
 
-Place the drill on original natural ground in your clan’s claim. Right-click to inspect its status and production rate. Run pipes from the drill and pump to the sides of the barrels’ bottom blocks. Fuel pipes use polished blackstone walls with a metal texture and low wall arms. The native wall post joins ends, elbows, T-junctions and vertical risers. Ordinary walls also wear the texture. Craft them with neuranium to conduct fuel. Branch barrels off a common trunk so each can be removed independently. A directly adjacent pump can draw from a barrel delivered to an outpost. The height of the bright red on the barrel shows its fill stage. The front port lights orange when full. Right-click either barrel block to read exact units. Break either block to recover the contents.
+Place the drill on original natural ground in your clan’s claim. Right-click to inspect its status and production rate. Run pipes from the drill and pump to the sides of the barrels’ bottom blocks. Fuel pipes use polished blackstone walls with a metal texture and low wall arms. The native wall post joins ends, elbows, T-junctions and vertical risers. Ordinary walls also wear the texture. Craft them with neuranium to conduct fuel. Branch barrels off a common trunk so each can be removed independently. A directly adjacent pump can draw from a barrel delivered to an outpost. The height of the bright red on the barrel shows its fill stage. The front port lights orange when full. Right-click either barrel block to read exact units above the hotbar. Hold attack on either half to recover the barrel with its fuel. A bare hand works. Recover a pipe with any pickaxe and a drill or pump with an iron pickaxe or better. The drill keeps its upgrades.
 
 A base drill extracts 30 units per minute. Level 2 costs 2,500 credits and produces 60 units per minute. Level 3 costs another 5,000 credits and produces 90. The drill keeps its paid level when picked up or moved. A level-one drill takes 8 minutes 20 seconds to replace one 74-Z tank, or 16 minutes 40 seconds to fill a barrel. At 40 blocks per unit, a minute of base production supplies 1,200 blocks of ordinary travel. Extraction pauses when the drill or its route is unloaded, the claim or ground is lost, or every connected barrel is full.
 
@@ -26,7 +26,7 @@ Use `/mmc give [player] rhydonium_barrel empty|quarter|half|three_quarters|full`
 
 ## Persistence and ore distribution
 
-The decoration journal owns placed equipment and exact barrel contents. A fuel debit records a delivery ID in the barrel until the vehicle journal has credited it. Replaying an interrupted delivery recognizes the same ID. The vehicle retains its partial distance toward the next unit burned. The hose and hand model are temporary.
+The decoration journal owns placed equipment and exact barrel contents. It migrates already-placed neuranium storage blocks in place when their chunks load. The resource pack gives the reserved double petrified oak slab state the neuranium texture. A fuel debit records a delivery ID in the barrel until the vehicle journal has credited it. Replaying an interrupted delivery recognizes the same ID. The vehicle retains its partial distance toward the next unit burned. The hose and hand model are temporary.
 
 Gold ore and deepslate gold ore carry neuranium. In the frozen Tatooine wilderness, one in four chunk coordinates is eligible to convert one existing connected iron vein of two to eight blocks between Y −48 and 48. The conversion checks the saved terrain, current block, claims and staff edits. A saved chunk marker prevents later visits from replenishing mined ore. New Tatooine chunks in the same distribution get one pocket attempt in natural stone or deepslate. Ordinary gold blocks and other metal families keep their uses.
 

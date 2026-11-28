@@ -9,7 +9,8 @@
       "rarity": "uncommon",
       "category": "fuel",
       "lore": [
-        "<gray>Place on natural ground in your claim. Right-click to inspect or upgrade."
+        "<gray>Place on natural ground in your claim. Right-click to inspect or upgrade.",
+        "<gray>Recover with an iron pickaxe or better."
       ]
     },
     "rhydonium_pipe": {
@@ -20,7 +21,8 @@
       "rarity": "uncommon",
       "category": "fuel",
       "lore": [
-        "<gray>Connect to a machine or the side of a barrel’s bottom block."
+        "<gray>Connect to a machine or the side of a barrel’s bottom block.",
+        "<gray>Recover with a pickaxe."
       ]
     },
     "rhydonium_hose": {
@@ -42,7 +44,8 @@
       "rarity": "uncommon",
       "category": "fuel",
       "lore": [
-        "<gray>Right-click for the nozzle, then right-click your parked vehicle."
+        "<gray>Right-click for the nozzle, then right-click your parked vehicle.",
+        "<gray>Recover with an iron pickaxe or better."
       ]
     },
     "neuranium_block": {
@@ -53,7 +56,8 @@
       "rarity": "uncommon",
       "category": "metals",
       "lore": [
-        "<gray>Stores nine neuranium ingots."
+        "<gray>Stores nine neuranium ingots.",
+        "<gray>Recover with an iron pickaxe or better."
       ]
     },
     "neuranium_ore": {

@@ -71,6 +71,19 @@ public final class NativeProbePlayers implements AutoCloseable {
         }
         return out;
     }
+    public List<Component> drainActionBars(Player player) throws Exception {
+        var result = new ArrayList<Component>();
+        for (var packet : drainPackets(player)) {
+            var type = packet.getClass();
+            boolean overlay = type.getSimpleName().equals("ClientboundSystemChatPacket")
+                    && (boolean) type.getMethod("overlay").invoke(packet);
+            if (!overlay && !type.getSimpleName().equals("ClientboundSetActionBarTextPacket")) continue;
+            var content = type.getMethod(overlay ? "content" : "text").invoke(packet);
+            result.add((Component) Class.forName("io.papermc.paper.adventure.PaperAdventure")
+                    .getMethod("asAdventure", Class.forName("net.minecraft.network.chat.Component")).invoke(null, content));
+        }
+        return result;
+    }
     public List<String> otherPackets(Player player){return otherPackets.remove(player.getUniqueId());}
     @SuppressWarnings("unchecked") @Override public void close(){
         for(var player:players)try{

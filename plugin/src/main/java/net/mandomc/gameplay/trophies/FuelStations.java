@@ -79,7 +79,7 @@ public final class FuelStations implements Listener, AutoCloseable {
         return n;
     }
     private ClanService clans() { return Bukkit.getServicesManager().load(ClanService.class); }
-    private String type(Entry e) {
+    String type(Entry e) {
         return e == null ? "" : types.computeIfAbsent(e.id(), id -> plugin.items().identify(trophies.decode(e)));
     }
     boolean isPipe(Entry e) { return PIPE.equals(type(e)); }
@@ -405,7 +405,7 @@ public final class FuelStations implements Listener, AutoCloseable {
             case PUMP -> start(p, block.getLocation().add(.5,.45,.5), false);
         }
     }
-    private static void say(Player p, String msg) { p.sendMessage(Component.text(msg, NamedTextColor.AQUA)); }
+    private static void say(Player p, String msg) { p.sendActionBar(Component.text(msg, NamedTextColor.AQUA)); }
     private boolean near(Location a, Location b) { return a.getWorld() == b.getWorld() && a.distanceSquared(b) <= reach * reach; }
     private boolean hasSupply(Player p, Location anchor, boolean port) {
         if (port) {
@@ -455,7 +455,7 @@ public final class FuelStations implements Listener, AutoCloseable {
         if (!near(p.getLocation(), h.anchor) || !near(entity.getLocation(), h.anchor) || !near(p.getLocation(), entity.getLocation())) {
             say(p, "Park the vehicle within " + (int) reach + " blocks of the pump."); return true;
         }
-        if (tank.units() >= tank.capacity()) { stop(p, "Tank already full."); p.sendActionBar(reading(tank.units(), tank.capacity())); return true; }
+        if (tank.units() >= tank.capacity()) { stop(p, "Tank already full."); return true; }
         if (hoses.values().stream().anyMatch(other -> vehicle.equals(other.vehicle))) { say(p, "The vehicle already has a nozzle."); return true; }
         h.attach(p, vehicle, entity.getLocation());
         h.drawAttached(entity.getLocation(), tank.capacity());
@@ -494,8 +494,9 @@ public final class FuelStations implements Listener, AutoCloseable {
             p.playSound(inlet, Sound.BLOCK_NOTE_BLOCK_PLING, .45f, 1.3f);
         } else if (supplied < request) {
             stop(p, (h.port ? "Carried fuel exhausted." : "Fuel supply empty or disconnected.") + " Delivered " + h.delivered + " units.");
+        } else {
+            p.sendActionBar(reading(after, tank.capacity()));
         }
-        p.sendActionBar(reading(after, tank.capacity()));
     }
     private void stop(Player p, String reason) {
         var h = hoses.remove(p.getUniqueId());
@@ -505,9 +506,9 @@ public final class FuelStations implements Listener, AutoCloseable {
             h.beginRewind();
             rewinding.add(h);
             p.playSound(h.anchor, Sound.BLOCK_CHAIN_HIT, .4f, 1.2f);
-            say(p, reason);
         } else h.remove();
-        p.sendActionBar(Component.empty());
+        if (reason == null) p.sendActionBar(Component.empty());
+        else say(p, reason);
     }
     @EventHandler public void quit(PlayerQuitEvent e) { stop(e.getPlayer(), null); portClicks.remove(e.getPlayer().getUniqueId()); }
     @EventHandler public void death(org.bukkit.event.entity.PlayerDeathEvent e) { stop(e.getEntity(), null); }
