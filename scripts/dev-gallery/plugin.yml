@@ -1,5 +1,0 @@
-name: DevBlasterGallery
-version: '1'
-main: net.mandomc.dev.DevBlasterGallery
-api-version: '26.1.2'
-depend: [MandoMC, WeaponMechanics, MechanicsCore]

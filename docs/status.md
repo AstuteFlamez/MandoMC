@@ -2,7 +2,11 @@
 
 ## Inventory tooltips and menu hints (2026-11-28)
 
-The full item layout appears on hover in every game mode. Vanilla clients handle Shift and item hover inside their own inventory screen. Item titles use regular, upright text and the rarity palette. Lightsabers keep their authored colors. Virtual menu icons omit rarity and category badges. The give menu's quantity hint and recipe guide's acquisition and recipe hints use lavender footers. Search Recipes uses a gold left-click hint. Next, verify the menus, titles and Creative item copies in a connected 26.3 client.
+The Minecraft 26.3 rehearsal checked full hover lore in Survival, Adventure, Creative and a Spectator menu. It verified the Gaffi Stick's green upright title, Vader's red upright title, Creative item copies, chest transfers, and badges on the player's inventory under staff menus. The give menu's quantity hint and the recipe guide's acquisition and recipe hints use lavender footers. Search Recipes uses a gold left-click hint. Next, activate the scoped tooltip patch on local dev.
+
+## Built-in DevWorld blaster gallery (2026-11-28)
+
+MandoMC owns the eleven DevWorld displays and their catalog claims. The gallery defaults to disabled and runs only with an explicit opt-in on a loopback bind. The disposable Paper 26.3 rehearsal claimed all eleven blasters, checked heat and stat lore, and verified duplicate clicks and full inventories. The Java build passed 433 tests, and the tooling suite ran 114 tests with seven skips. Next, claim a blaster north of spawn in local DevWorld.
 
 ## Brown Jawa hitbox and dropped blaster (2026-11-26)
 

@@ -115,6 +115,11 @@ public final class ItemCatalog {
 
     public boolean external(String id) { return externalIds.contains(id); }
 
+    public String rarity(String id) {
+        var entry = entries.get(id);
+        return entry == null ? null : entry.rarity();
+    }
+
     public boolean material(ItemStack item) {
         var id = identify(item); var entry = id == null ? null : entries.get(id);
         return entry != null && Set.of("materials", "metals", "components", "crystals").contains(entry.category());

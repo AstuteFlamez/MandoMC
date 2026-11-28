@@ -3,3 +3,7 @@ schema-version: 1
 arrival:
   enabled: false
   spawn-world: minecraft:tatooine_review
+
+# Local playtest exhibits require a loopback server bind.
+dev-blaster-gallery:
+  enabled: false
