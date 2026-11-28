@@ -1,5 +1,9 @@
 # Resume here
 
+## Staff tutorial practice and mob combat (2026-11-28)
+
+Staff can open cantina lessons and use their menus with the temporary inventory saved. Leaving a lesson restores staff gear, and ending staff mode restores the original Survival gear and location. Staff in Survival can fight mobs and take damage in combat-enabled areas. The Java build passed. Next, finish the Paper walkthrough and activate the verified classes on local dev.
+
 ## Built-in DevWorld blaster gallery (2026-11-28)
 
 MandoMC owns the eleven DevWorld displays and their catalog claims. The gallery defaults to disabled and runs only with an explicit opt-in on a loopback bind. The disposable Paper 26.3 rehearsal claimed all eleven blasters, checked heat and stat lore, and verified duplicate clicks and full inventories. The Java build passed 433 tests, and the tooling suite ran 114 tests with seven skips. Next, claim a blaster north of spawn in local DevWorld.

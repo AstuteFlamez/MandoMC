@@ -77,13 +77,24 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
         shopsOnly = Files.exists(getDataFolder().toPath().resolve("shops-only"));
         if (!shopsOnly && Files.exists(getDataFolder().toPath().resolve("beskar-only"))) { observer=actors.create(mando.worlds().spawn("Batuu"));beskar();return; }
         if (!shopsOnly && Files.exists(getDataFolder().toPath().resolve("restart-ready"))) { restartCheck(); return; }
-        player=actors.create(mando.worlds().spawn("Batuu"));observer=actors.create(mando.worlds().spawn("Batuu"));
+        staffPractice = Files.exists(getDataFolder().toPath().resolve("staff-practice"));
+        var start = staffPractice ? staffArena() : mando.worlds().spawn("Batuu");
+        player = actors.create(start); observer = actors.create(start);
         player.getPersistentDataContainer().set(NamespacedKey.fromString("mandomc:starter_kit_v1"),PersistentDataType.BYTE,(byte)1);
         player.getInventory().setItem(0,new ItemStack(Material.EMERALD,13));original=player.getInventory().getContents();balance=mando.credits().ledger().balance(player.getUniqueId());
         if (shopsOnly) { packs(player);shops();return; }
-        staffPractice = Files.exists(getDataFolder().toPath().resolve("staff-practice"));
         if (staffPractice) staffCombat();
         exportTemplates();checkMetals();packs(player);choose("survival",this::mine);
+    }
+    private Location staffArena() {
+        var spawn = mando.worlds().spawn("Tatooine");
+        for (int x = -128; x <= 128; x += 16) {
+            for (int z = -128; z <= 128; z += 16) {
+                var at = spawn.clone().add(x, 0, z);
+                if (mando.territories().edits(at) && mando.territories().combat(at)) return at;
+            }
+        }
+        throw new AssertionError("Combat-enabled wilderness fixture unavailable");
     }
     private void staffCombat() {
         player.setGameMode(GameMode.SURVIVAL);
@@ -95,15 +106,7 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
         Bukkit.dispatchCommand(player, "gms");
         check(StaffMode.active(player) && player.getGameMode() == GameMode.SURVIVAL && !player.isInvulnerable(),
                 "Staff can take damage in Survival");
-        var spawn = mando.worlds().spawn("Tatooine");
-        Location arena = null;
-        for (int x = -128; x <= 128 && arena == null; x += 16) {
-            for (int z = -128; z <= 128; z += 16) {
-                var at = spawn.clone().add(x, 0, z);
-                if (mando.territories().edits(at) && mando.territories().combat(at)) { arena = at; break; }
-            }
-        }
-        check(arena != null && player.teleport(arena) && observer.teleport(arena), "Reach combat-enabled wilderness");
+        var arena = player.getLocation();
         var zombie = arena.getWorld().spawn(arena, Zombie.class);
         try {
             zombie.setTarget(player);
