@@ -29,6 +29,7 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.entity.Interaction;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -47,8 +48,12 @@ public final class DevBlasterGalleryProbe extends JavaPlugin {
     private void start() {
         var world = (CraftWorld) Bukkit.getWorld(NamespacedKey.minecraft("devworld"));
         var origin = world.getSpawnLocation().add(0.5, 1, -9.5);
+        require(Bukkit.getPluginManager().getPlugin("DevBlasterGallery") == null, "standalone gallery JAR absent");
         targets = world.getNearbyEntitiesByType(Interaction.class, origin, 18, 3, 1).stream()
                 .sorted(Comparator.comparingDouble(e -> e.getX())).toList();
+        var models = world.getNearbyEntitiesByType(ItemDisplay.class, origin, 18, 3, 1);
+        require(models.size() == 11 && models.stream().noneMatch(ItemDisplay::isPersistent)
+                && targets.stream().noneMatch(Interaction::isPersistent), "exactly eleven transient exhibits");
         var catalog = JavaPlugin.getPlugin(MandoPlugin.class).items();
         checkRarityChanges(catalog);
         for (var id : catalog.ids("weapons")) {
@@ -66,16 +71,21 @@ public final class DevBlasterGalleryProbe extends JavaPlugin {
         actor.setSilent(true);
         actor.getBukkitEntity().setCanPickupItems(false);
         actor.getBukkitEntity().setCollidable(false);
-        actor.setInvulnerable(true);
+        actor.getBukkitEntity().setInvulnerable(true);
         level.addNewPlayer(actor);
         actor.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
         actor.getBukkitEntity().addAttachment(this, "weaponmechanics.use.*", true);
         var inventory = actor.getBukkitEntity().getInventory();
         for (int i = 0; i < inventory.getStorageContents().length; i++)
             inventory.setItem(i, new ItemStack(Material.STONE, 64));
-        click(targets.getFirst());
+        click(targets.getFirst(), InteractionHand.MAIN_HAND);
         require(inventory.firstEmpty() == -1 && inventory.all(Material.STONE).size() == 36, "full inventory atomicity");
-        later(2, this::claim);
+        later(2, () -> {
+            inventory.clear();
+            click(targets.getFirst(), InteractionHand.OFF_HAND);
+            require(inventory.firstEmpty() == 0, "offhand click issued no blaster");
+            claim();
+        });
     }
 
     private void checkRarityChanges(net.mandomc.gameplay.items.ItemCatalog catalog) {
@@ -111,18 +121,19 @@ public final class DevBlasterGalleryProbe extends JavaPlugin {
         }
     }
 
-    private void click(Interaction target) {
+    private void click(Interaction target, InteractionHand hand) {
         actor.setPos(target.getX(), target.getY(), target.getZ() + 2);
-        for (var hand : InteractionHand.values()) {
-            actor.connection.handleInteract(new ServerboundInteractPacket(target.getEntityId(), hand, new Vec3(0, 1, 0), false));
-        }
+        actor.connection.handleInteract(new ServerboundInteractPacket(target.getEntityId(), hand, new Vec3(0, 1, 0), false));
     }
 
     private void claim() {
         var player = actor.getBukkitEntity();
         var inventory = player.getInventory();
         inventory.clear();
-        click(targets.get(next++));
+        var target = targets.get(next++);
+        click(target, InteractionHand.MAIN_HAND);
+        click(target, InteractionHand.OFF_HAND);
+        click(target, InteractionHand.MAIN_HAND);
         var gun = inventory.getItemInMainHand();
         var title = WeaponMechanicsAPI.getWeaponTitle(gun);
         require(title != null && expected.remove(title), "unique catalog weapon at stand " + next);
@@ -138,7 +149,7 @@ public final class DevBlasterGalleryProbe extends JavaPlugin {
         if (next < targets.size()) later(2, this::claim);
         else {
             require(expected.isEmpty(), "catalog coverage");
-            getLogger().info("GALLERY CHECK PASSED: 11 stands, heat and stat lore, both hand packets and full inventory");
+            getLogger().info("GALLERY CHECK PASSED: 11 transient stands, heat and stat lore, click deduplication and full inventory");
             Bukkit.getPluginManager().disablePlugin(this);
         }
     }

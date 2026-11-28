@@ -6,6 +6,7 @@ import net.kyori.adventure.text.Component;
 import net.mandomc.gameplay.arrival.ArrivalDestinations;
 import net.mandomc.gameplay.arrival.ArrivalListener;
 import net.mandomc.gameplay.arrival.ArrivalSettings;
+import net.mandomc.gameplay.blasters.DevBlasterGallery;
 import net.mandomc.integrations.regions.NativeArrivalProtection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.EventHandler;
@@ -90,6 +91,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
     public net.mandomc.integrations.weapons.SaberProjectiles saberProjectiles() { return saberProjectiles; }
     public net.mandomc.gameplay.saber.SaberService sabers() { return sabers; }
     private net.mandomc.gameplay.items.ItemCatalog items;
+    private DevBlasterGallery blasterGallery;
     private net.mandomc.commands.ItemCommand itemCommands;
     private net.mandomc.gameplay.items.CraftingRecipes craftingRecipes;
     private net.mandomc.gameplay.items.RecipeGuide recipeGuide;
@@ -328,6 +330,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             getServer().getPluginManager().registerEvents(new net.mandomc.commands.RetiredTravel(), this);
             new net.mandomc.commands.AdminCommands(this, admin, worlds, utilityMessages);
             commandBindings = new net.mandomc.commands.CommandBindings(this);
+            blasterGallery = DevBlasterGallery.start(this, items);
             if (!getConfig().getBoolean("arrival.enabled", false)) {
                 getLogger().info("Foundation enabled; arrival is disabled.");
                 return;
@@ -374,6 +377,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (blasterGallery != null) blasterGallery.close();
         if (fuelStations != null) fuelStations.close();
         if (blasterPackets != null) blasterPackets.close();
         if (inventoryBadges != null) inventoryBadges.close();

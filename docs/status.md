@@ -1,5 +1,9 @@
 # Resume here
 
+## Built-in DevWorld blaster gallery (2026-11-28)
+
+MandoMC owns the eleven DevWorld displays and their catalog claims. The gallery defaults to disabled and runs only with an explicit opt-in on a loopback bind. The disposable Paper 26.3 rehearsal claimed all eleven blasters, checked heat and stat lore, and verified duplicate clicks and full inventories. The Java build passed 433 tests, and the tooling suite ran 114 tests with seven skips. Next, claim a blaster north of spawn in local DevWorld.
+
 ## Brown Jawa hitbox and dropped blaster (2026-11-26)
 
 Brown Jawas used their host pig's 0.9-block hitbox, which stopped below the visible hood. Their model now supplies a 1.5-block hitbox on spawn and load. A Minecraft 26.3 client reproduced the missing hood hit with both rifles at 20 blocks. After the fix, the Cycler damaged the lower body and hood at 20 blocks, and a shot over the hood missed. The Amban hit the lower body and hood at 80 blocks. The Cycler Rifle and Amban use their original spread settings. The dropped Jawa blaster is centered and measures about three-quarters of a block along the barrel. Next, check hood hits and return fire in a roaming Tatooine group.
