@@ -32,6 +32,10 @@ public final class WeaponMechanicsItems {
             "RelbyV10", new BadgeChange("relby_v10", "rare"),
             "CyclerRifle", new BadgeChange("cycler_rifle", "rare"));
 
+    public static boolean isWeapon(ItemStack stack) {
+        return stack.getPersistentDataContainer().has(TITLE, org.bukkit.persistence.PersistentDataType.STRING);
+    }
+
     /** Refresh changed vendor presentation and retired fire modes without regenerating loaded weapons. */
     public static boolean refreshPresentation(net.mandomc.gameplay.items.ItemCatalog items, ItemStack stack) {
         if (stack == null || stack.getType() != org.bukkit.Material.DIAMOND_HOE) return false;
