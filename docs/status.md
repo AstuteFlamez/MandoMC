@@ -1,5 +1,11 @@
 # Resume here
 
+## Tatooine wilderness encounters (2026-11-28)
+
+Roaming brown Jawas now share Tatooine's wilderness spawner with Tusken patrols, Banthas, Dewbacks and Massiffs. The shared spawner accepts the Dune Sea, Jundland Canyons, Mesa Outliers and Red Sand Basin alongside the original desert and badlands. Jawa groups keep their shop categories and configured density.
+
+The build passed 436 Java tests. A disposable Paper rehearsal passed 41 checks for scheduled Jawa and wildlife spawns across all four custom biomes, shared limits, durable shop categories and recovery from a cancelled group spawn. Local dev restarted with the scoped JAR and spawn config. The live console confirmed shared spawning and the Dune Sea biome at Mos Eisley. Encounter density on the full terrain still needs a player pass. Next, travel through the Dune Sea and Jundland Canyons to check encounter spacing.
+
 ## Jabba's Palace on the 5,000-block Tatooine map (2026-11-28)
 
 Local dev now announces the northwest palace road and entrance at X -2114, Y 121, Z -2113. The relocated layout is in the development config. The room 2 guard spawn at X -2137 was over a drop and now uses sandstone floor at X -2140, Y 107, Z -2092. A private Paper 26.3 run using the map-aware dev build passed 1,041 checks across all nine rooms, 51 enemies, 22 caches, 274 gate cells, the exit window, cleanup and a second start. All 435 Java tests passed. The idle dev event settings reloaded successfully and Jabba's Palace stayed queued. Next, walk the palace road and play a normal run with players. [Palace settings](features/jabba-dungeon.md)
