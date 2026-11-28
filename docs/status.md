@@ -2,7 +2,7 @@
 
 ## Staff tutorial practice and mob combat (2026-11-28)
 
-Staff can open cantina lessons and use their menus with the temporary inventory saved. Leaving restores staff gear, and ending staff mode restores the original Survival gear and location. Staff in Survival can fight mobs and take damage in combat-enabled areas. The initial Paper rehearsal passed 68 checks for damage, tutorial menus, reward isolation and inventory recovery. Next, verify the scoped patch with the updated Tatooine spawner and activate it on local dev.
+Staff can open cantina lessons and use their menus with the temporary inventory saved. Leaving restores staff gear, and ending staff mode restores the original Survival gear and location. Use `/gms` to test mob combat in Survival with staff permissions. All 436 Java tests and 68 Paper 26.3 checks passed, including damage in both directions, the practice furnace and Jawa menus, reward isolation, and inventory recovery after death or an interrupted lesson. Local dev restarted with the tested classes and kept Jabba's Palace queued. Next, play a full lesson and a roaming encounter in a connected client.
 
 ## Tatooine wilderness encounters (2026-11-28)
 
