@@ -23,7 +23,7 @@ import org.bukkit.inventory.*;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
 
-/** Encounter placement, neutral group policy and NPC shops. Mythic owns rig, locomotion and the blaster attack pose. */
+/** Trader groups, neutral group policy and NPC shops. Mythic owns rig, locomotion and the blaster attack pose. */
 public final class JawaTraders implements Listener, AutoCloseable {
     private final MandoPlugin plugin;
     private final YamlConfiguration config;
@@ -47,9 +47,8 @@ public final class JawaTraders implements Listener, AutoCloseable {
     private record Conversation(Mob entity, boolean hadAI, Set<UUID> viewers) { }
     private final Map<UUID,Conversation> conversations=new HashMap<>();
     private final Random random=new Random();
-    private final BukkitTask population, idle, grayLook;
+    private final BukkitTask idle, grayLook;
     private final Map<UUID,UUID> grayLookTargets = new HashMap<>();
-    private boolean healthy=true;
     private boolean placing;
     private boolean reconcileScheduled;
     private int clock;
@@ -90,7 +89,6 @@ public final class JawaTraders implements Listener, AutoCloseable {
         Bukkit.getPluginManager().registerEvents(this,plugin);
         for(var world:Bukkit.getWorlds()) removeOrphans(world.getEntities());
         root.register("jawa","mandomc.admin.status",this::command,(s,a)->a.length==1?List.of("gray","brown","remove","status","models"):List.of());
-        population=Bukkit.getScheduler().runTaskTimer(plugin,this::population,100,settings.interval()*20L);
         idle=Bukkit.getScheduler().runTaskTimer(plugin,this::idle,100,5);
         grayLook=Bukkit.getScheduler().runTaskTimer(plugin,this::grayLook,102,2);
         attackTask=Bukkit.getScheduler().runTaskTimer(plugin,this::combatTick,100,1);
@@ -336,7 +334,10 @@ public final class JawaTraders implements Listener, AutoCloseable {
     public void breed(EntityBreedEvent event){if(brown(event.getMother())||gray(event.getMother())||brown(event.getFather())||gray(event.getFather()))event.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void mount(EntityMountEvent event){if(brown(event.getMount())||gray(event.getMount()))event.setCancelled(true);}
-    private List<LivingEntity> browns(World world){return world.getLivingEntities().stream().filter(this::brown).toList();}
+    public Long groupSpawnTime(LivingEntity entity) {
+        return entity.getPersistentDataContainer().get(born, PersistentDataType.LONG);
+    }
+
     public List<LivingEntity> spawnGroup(List<Location> sites) {
         if(sites.isEmpty() || sites.size()>settings.categories().size())throw new IllegalArgumentException("Jawa group must have 1–"+settings.categories().size()+" members for distinct categories");
         String id=UUID.randomUUID().toString();var created=new ArrayList<LivingEntity>();
@@ -344,51 +345,19 @@ public final class JawaTraders implements Listener, AutoCloseable {
         try {
             for(var site:sites) {
                 var entity=vendor.access().spawn("JawaBrown",site,1);
-                if(entity==null || !entity.isValid())throw new IllegalStateException("Jawa spawn denied");
-                stock(entity);created.add(entity);entity.getPersistentDataContainer().set(group,PersistentDataType.STRING,id);
+                if (entity == null || !entity.isValid()) {
+                    created.forEach(vendor.access()::remove);
+                    return List.of();
+                }
+                created.add(entity);
+                stock(entity);
+                entity.getPersistentDataContainer().set(group,PersistentDataType.STRING,id);
                 entity.getPersistentDataContainer().set(born,PersistentDataType.LONG,System.currentTimeMillis());
                 entity.getPersistentDataContainer().set(categoryKey,PersistentDataType.STRING,pool.get(created.size()-1).id());
                 if(entity instanceof Mob mob)combatants.put(entity.getUniqueId(),mob);
             }
             ensureGroup(id);return List.copyOf(created);
         }catch(RuntimeException error){created.forEach(vendor.access()::remove);throw error;}
-    }
-    private Location surface(World world,int x,int z) {
-        if(!world.isChunkLoaded(Math.floorDiv(x,16),Math.floorDiv(z,16)))return null;
-        var floor=world.getHighestBlockAt(x,z,HeightMap.MOTION_BLOCKING_NO_LEAVES);
-        if(!Set.of(Material.SAND,Material.SANDSTONE,Material.SMOOTH_SANDSTONE,Material.RED_SAND,Material.TERRACOTTA).contains(floor.getType()))return null;
-        var site=floor.getLocation().add(.5,1,.5);
-        if(!site.getBlock().isPassable() || !site.clone().add(0,1,0).getBlock().isPassable()
-                || !world.getWorldBorder().isInside(site) || !plugin.territories().edits(site) || !plugin.territories().spawning(site))return null;
-        if(world.getPlayers().stream().filter(p->p.getGameMode()!=GameMode.SPECTATOR).anyMatch(p->p.getLocation().distanceSquared(site)<settings.minDistance()*settings.minDistance()))return null;
-        return site;
-    }
-    private void population() {
-        if(!healthy)return;
-        try {
-            for(String key:settings.worlds()) {
-                var world=Bukkit.getWorld(NamespacedKey.fromString(key));if(world==null)continue;
-                var current=browns(world);
-                for(var entity:current) {
-                    long created=entity.getPersistentDataContainer().getOrDefault(born,PersistentDataType.LONG,System.currentTimeMillis());
-                    if(System.currentTimeMillis()-created>settings.lifetime()*1000L && world.getPlayers().stream().noneMatch(p->p.getLocation().distanceSquared(entity.getLocation())<48*48))vendor.access().remove(entity);
-                }
-                current=browns(world);int size=random.nextInt(settings.minimum(),settings.maximum()+1);
-                if(current.size()+size>settings.cap())continue;
-                var players=world.getPlayers().stream().filter(p->p.getGameMode()!=GameMode.SPECTATOR).toList();if(players.isEmpty())continue;
-                var player=players.get(random.nextInt(players.size()));
-                for(int attempt=0;attempt<16;attempt++) {
-                    double angle=random.nextDouble()*Math.PI*2,distance=random.nextDouble(settings.minDistance(),settings.maxDistance());
-                    int x=(int)Math.floor(player.getX()+Math.cos(angle)*distance),z=(int)Math.floor(player.getZ()+Math.sin(angle)*distance);
-                    var center=surface(world,x,z);if(center==null)continue;
-                    if(current.stream().anyMatch(e->e.getLocation().distanceSquared(center)<32*32))continue;
-                    var sites=new ArrayList<Location>();sites.add(center);
-                    for(int j=1;j<size;j++){var site=surface(world,x+j*2,z+(j%2)*2);if(site!=null)sites.add(site);}
-                    if(sites.size()!=size)continue;
-                    spawnGroup(sites);break;
-                }
-            }
-        }catch(RuntimeException error){healthy=false;plugin.getLogger().log(java.util.logging.Level.SEVERE,"Jawa spawning stopped; repair configuration before restarting",error);}
     }
     /** A removed/replaced distant NPC may only become available when its chunk loads again. */
     private void removeOrphans(List<Entity> entities) {
@@ -477,7 +446,12 @@ public final class JawaTraders implements Listener, AutoCloseable {
         }
     }
     private void command(org.bukkit.command.CommandSender sender,String[] args) {
-        if(args.length==1 && args[0].equals("status")){sender.sendMessage(Component.text("Jawa spawning: "+healthy+"; gray NPCs: "+anchors.size()));return;}
+        if (args.length == 1 && args[0].equals("status")) {
+            var spawner = plugin.mobs();
+            boolean spawning = spawner != null && spawner.healthy() && settings.worlds().contains(spawner.settings().world());
+            sender.sendMessage(Component.text("Jawa spawning: " + spawning + "; gray NPCs: " + anchors.size()));
+            return;
+        }
         if(args.length==1 && args[0].equals("models")) {
             var entries=config.getConfigurationSection("npcs");
             if(entries!=null)for(String id:entries.getKeys(false)) {
@@ -491,7 +465,10 @@ public final class JawaTraders implements Listener, AutoCloseable {
         if(!(sender instanceof Player player))return;
         if(args.length==1 && args[0].equals("brown")){
             var site=player.getLocation().add(player.getLocation().getDirection().setY(0).normalize().multiply(3));
-            spawnGroup(List.of(site,site.clone().add(2,0,0)));return;
+            if (spawnGroup(List.of(site, site.clone().add(2, 0, 0))).isEmpty()) {
+                player.sendMessage(Component.text("Jawa group spawn denied."));
+            }
+            return;
         }
         if(args.length==2 && args[1].matches("[a-z0-9_]{1,32}") && Set.of("gray","remove").contains(args[0])) {
             if(placing){send(player,"saving");return;}
@@ -520,7 +497,7 @@ public final class JawaTraders implements Listener, AutoCloseable {
     }
     @Override public void close() {
         shopTitles.values().forEach(Entity::remove);shopTitles.clear();
-        population.cancel();idle.cancel();attackTask.cancel();grayLook.cancel();grayLookTargets.clear();grayModels.close();attackClock.clear();combatants.clear();ionizationHits.close();ionization.close();buyer.close();
+        idle.cancel();attackTask.cancel();grayLook.cancel();grayLookTargets.clear();grayModels.close();attackClock.clear();combatants.clear();ionizationHits.close();ionization.close();buyer.close();
         for(UUID id:List.copyOf(conversations.keySet()))endConversation(id);
         HandlerList.unregisterAll(this);
         for(var player:Bukkit.getOnlinePlayers())if(player.getOpenInventory().getTopInventory().getHolder() instanceof Menu)player.closeInventory();

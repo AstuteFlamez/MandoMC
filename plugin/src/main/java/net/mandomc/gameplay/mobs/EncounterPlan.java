@@ -58,6 +58,10 @@ public record EncounterPlan(List<Member> members, int leaderLevel) {
     }
 
     public boolean fits(int nearby, int loaded, SandySettings settings) {
-        return nearby + members.size() <= settings.localCap() && loaded + members.size() <= settings.worldCap();
+        return fits(members.size(), nearby, loaded, settings);
+    }
+
+    static boolean fits(int size, int nearby, int loaded, SandySettings settings) {
+        return size <= settings.groupCap() && nearby + size <= settings.localCap() && loaded + size <= settings.worldCap();
     }
 }

@@ -1,6 +1,8 @@
 package net.mandomc.gameplay.mobs;
 
 import java.util.*;
+import java.util.function.Function;
+import net.mandomc.gameplay.jawa.JawaTraders;
 import net.mandomc.integrations.mobs.MythicMobAccess;
 import net.mandomc.integrations.regions.MobProtection;
 import org.bukkit.*;
@@ -20,6 +22,7 @@ public final class SandySpawns implements Listener, AutoCloseable {
     private final JavaPlugin plugin;
     private final SandySettings settings;
     private final MythicMobAccess mobs;
+    private final JawaTraders jawas;
     private final MobProtection protection = new MobProtection();
     private final NamespacedKey encounter;
     private final NamespacedKey patrol;
@@ -27,28 +30,43 @@ public final class SandySpawns implements Listener, AutoCloseable {
     private final Random random = new Random();
     private final BukkitTask task;
     private boolean healthy = true;
+    private int nextJawaCheck;
 
     public SandySpawns(JavaPlugin plugin, SandySettings settings, MythicMobAccess mobs) {
+        this(plugin, settings, mobs, null);
+    }
+
+    public SandySpawns(JavaPlugin plugin, SandySettings settings, MythicMobAccess mobs, JawaTraders jawas) {
         this.plugin = plugin;
         this.settings = settings;
         this.mobs = mobs;
+        this.jawas = jawas;
         encounter = new NamespacedKey(plugin, "sandy_encounter_v1");
         patrol = new NamespacedKey(plugin, "sandy_patrol_v1");
         if (Bukkit.getWorld(NamespacedKey.fromString(settings.world())) == null) {
             throw new IllegalArgumentException("mobs/spawning.yml: configured survival world is not loaded: " + settings.world());
         }
         for (String biome : settings.biomes()) {
-            if (Registry.BIOME.get(NamespacedKey.fromString(biome)) == null)
+            var key = NamespacedKey.fromString(biome);
+            if (key == null || Registry.BIOME.get(key) == null)
                 throw new IllegalArgumentException("mobs/spawning.yml: unknown biome " + biome);
+        }
+        // The current map's biome pack is optional on servers still running the old terrain.
+        for (String biome : settings.customBiomes()) {
+            var key = NamespacedKey.fromString(biome);
+            if (key == null || key.getNamespace().equals(NamespacedKey.MINECRAFT))
+                throw new IllegalArgumentException("mobs/spawning.yml: invalid custom biome " + biome);
         }
         for (String ground : settings.ground()) {
             if (Material.matchMaterial(ground) == null) throw new IllegalArgumentException("mobs/spawning.yml: unknown ground " + ground);
         }
         Bukkit.getPluginManager().registerEvents(this, plugin);
+        nextJawaCheck = Bukkit.getCurrentTick() + 200;
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 200, settings.interval() * 20L);
     }
 
     public SandySettings settings() { return settings; }
+    public boolean healthy() { return healthy; }
 
     public static boolean eligible(GameMode mode) {
         return mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE || mode == GameMode.CREATIVE;
@@ -56,7 +74,7 @@ public final class SandySpawns implements Listener, AutoCloseable {
 
     public boolean biome(Location location) {
         return location.getWorld() != null && location.getWorld().getKey().toString().equals(settings.world())
-                && settings.biomes().contains(location.getBlock().getBiome().getKey().toString());
+                && settings.acceptsBiome(location.getBlock().getBiome().getKey().toString());
     }
 
     public boolean suppress(CreatureSpawnEvent.SpawnReason reason, Location location) {
@@ -107,27 +125,52 @@ public final class SandySpawns implements Listener, AutoCloseable {
         try {
             World world = Bukkit.getWorld(NamespacedKey.fromString(settings.world()));
             if (world == null) return;
-            var population = new ArrayList<>(world.getLivingEntities().stream().filter(entity -> mobs.managed(entity)
-                    || entity.getPersistentDataContainer().has(encounter, PersistentDataType.STRING)).toList());
+            var population = new ArrayList<LivingEntity>();
+            int jawaCount = 0;
             var players = new ArrayList<>(world.getPlayers());
-            // Remove only our natural encounters after all players leave their vicinity; no death/drop pipeline.
-            for (var entity : List.copyOf(population)) {
-                if (entity.getPersistentDataContainer().has(encounter)
-                        && !(entity instanceof org.bukkit.entity.Tameable tameable && tameable.isTamed())
+            long now = System.currentTimeMillis();
+            for (var entity : world.getLivingEntities()) {
+                var data = entity.getPersistentDataContainer();
+                Long born = jawas == null ? null : jawas.groupSpawnTime(entity);
+                if (born != null) {
+                    if (now - born > jawas.settings().lifetime() * 1000L
+                            && players.stream().noneMatch(p -> p.getLocation().distanceSquared(entity.getLocation()) < 48 * 48)) {
+                        mobs.remove(entity);
+                    } else {
+                        population.add(entity);
+                        jawaCount++;
+                    }
+                    continue;
+                }
+                boolean encounterMember = data.has(encounter, PersistentDataType.STRING);
+                if (encounterMember && !(entity instanceof Tameable tameable && tameable.isTamed())
                         && !(entity instanceof org.bukkit.entity.Mob mob && mob.isLeashed())
                         && players.stream().noneMatch(p -> horizontal(p.getLocation(), entity.getLocation()) <= 128 * 128)) {
                     mobs.remove(entity);
-                    population.remove(entity);
+                } else if (encounterMember) {
+                    population.add(entity);
+                } else {
+                    String type = mobs.type(entity);
+                    if (jawas != null && type.equals("JawaBrown")) {
+                        population.add(entity);
+                        jawaCount++;
+                    } else if (MythicMobAccess.TYPES.contains(type)) {
+                        population.add(entity);
+                    }
                 }
             }
             refreshPatrols(population, players);
             Collections.shuffle(players, random);
-            for (Player player : players) {
-                if (player.isDead() || !eligible(player.getGameMode())
-                        || !biome(player.getLocation())) continue;
+            var candidates = players.stream()
+                    .filter(player -> !player.isDead() && eligible(player.getGameMode()) && biome(player.getLocation()))
+                    .toList();
+            tryJawaEncounter(candidates, population, players, jawaCount);
+            for (Player player : candidates) {
                 claimNearby(player, population.stream().collect(java.util.stream.Collectors.toMap(Entity::getUniqueId, e -> e)));
                 for (var kind : EncounterPlan.opportunities(random, settings, patrols.playerGroup(player.getUniqueId()) == null)) {
-                    tryEncounter(player, kind, population, players);
+                    var plan = EncounterPlan.roll(kind, random, settings);
+                    tryEncounter(player, plan.members().size(), settings.minDistance(), settings.maxDistance(),
+                            population, players, sites -> spawn(plan, sites, kind == EncounterPlan.Kind.PATROL ? player : null));
                 }
             }
         } catch (RuntimeException error) {
@@ -137,29 +180,45 @@ public final class SandySpawns implements Listener, AutoCloseable {
         }
     }
 
-    private void tryEncounter(Player player, EncounterPlan.Kind kind, List<LivingEntity> population, List<Player> players) {
-        var plan = EncounterPlan.roll(kind, random, settings);
-        if (population.size() + plan.members().size() > settings.worldCap()) return;
-        if (!plan.fits((int) population.stream().filter(entity -> horizontal(entity.getLocation(), player.getLocation())
-                <= settings.radius() * settings.radius()).count(), population.size(), settings)) return;
+    private void tryJawaEncounter(List<Player> candidates, List<LivingEntity> population, List<Player> players,
+                                  int jawaCount) {
+        if (jawas == null || candidates.isEmpty()) return;
+        var traderSettings = jawas.settings();
+        int tick = Bukkit.getCurrentTick();
+        if (nextJawaCheck - tick > 0 || !traderSettings.worlds().contains(settings.world())) return;
+        nextJawaCheck = tick + traderSettings.interval() * 20;
+        int size = random.nextInt(traderSettings.minimum(), traderSettings.maximum() + 1);
+        if (jawaCount + size > traderSettings.cap()) return;
+        for (var player : candidates) {
+            if (tryEncounter(player, size, traderSettings.minDistance(), traderSettings.maxDistance(),
+                    population, players, jawas::spawnGroup)) return;
+        }
+    }
+
+    private boolean tryEncounter(Player player, int size, int minDistance, int maxDistance,
+                                 List<LivingEntity> population, List<Player> players,
+                                 Function<List<Location>, List<LivingEntity>> spawn) {
+        if (!fits(size, player.getLocation(), population)) return false;
         World world = player.getWorld();
         for (int attempt = 0; attempt < settings.attempts(); attempt++) {
             double angle = random.nextDouble() * Math.PI * 2;
-            double distance = random.nextDouble(settings.minDistance(), settings.maxDistance());
+            double distance = random.nextDouble(minDistance, maxDistance);
             int x = (int) Math.floor(player.getX() + Math.cos(angle) * distance);
             int z = (int) Math.floor(player.getZ() + Math.sin(angle) * distance);
             Location center = surface(world, x, z);
             if (center == null || population.stream().anyMatch(e -> horizontal(e.getLocation(), center)
                     < settings.separation() * settings.separation())) continue;
-            var sites = sites(center, plan.members().size(), players);
-            if (sites.size() != plan.members().size()) continue;
-            boolean fits = sites.stream().allMatch(site -> plan.fits((int) population.stream()
-                    .filter(e -> horizontal(e.getLocation(), site) <= settings.radius() * settings.radius()).count(),
-                    population.size(), settings));
-            if (!fits) continue;
-            population.addAll(spawn(plan, sites, kind == EncounterPlan.Kind.PATROL ? player : null));
-            break;
+            var sites = sites(center, size, minDistance, players);
+            if (sites.size() != size || !sites.stream().allMatch(site -> fits(size, site, population))) continue;
+            return population.addAll(spawn.apply(sites));
         }
+        return false;
+    }
+
+    private boolean fits(int size, Location center, List<LivingEntity> population) {
+        int nearby = (int) population.stream()
+                .filter(e -> horizontal(e.getLocation(), center) <= settings.radius() * settings.radius()).count();
+        return EncounterPlan.fits(size, nearby, population.size(), settings);
     }
 
     private boolean hostile(LivingEntity entity) {
@@ -283,13 +342,13 @@ public final class SandySpawns implements Listener, AutoCloseable {
         if (!eligible(event.getNewGameMode())) patrols.release(event.getPlayer().getUniqueId());
     }
 
-    private List<Location> sites(Location center, int count, List<Player> players) {
+    private List<Location> sites(Location center, int count, int minDistance, List<Player> players) {
         var result = new ArrayList<Location>();
         for (int attempt = 0; attempt < count * 12 && result.size() < count; attempt++) {
             Location site = surface(center.getWorld(), center.getBlockX() + random.nextInt(-7, 8),
                     center.getBlockZ() + random.nextInt(-7, 8));
             if (site == null || Math.abs(site.getY() - center.getY()) > 2 || !protection.encounter(site)
-                    || players.stream().anyMatch(p -> horizontal(p.getLocation(), site) < settings.minDistance() * settings.minDistance())
+                    || players.stream().anyMatch(p -> horizontal(p.getLocation(), site) < minDistance * minDistance)
                     || result.stream().anyMatch(p -> horizontal(p, site) < 9)) continue;
             result.add(site);
         }
@@ -326,10 +385,15 @@ public final class SandySpawns implements Listener, AutoCloseable {
         boolean isPatrol = plan.members().stream().anyMatch(member -> member.type().startsWith("TuskenRaider"));
         try {
             for (int i = 0; i < sites.size(); i++) {
-                if (!biome(sites.get(i)) || !protection.encounter(sites.get(i))) throw new IllegalStateException("Encounter site denied");
+                if (!biome(sites.get(i)) || !protection.encounter(sites.get(i))) {
+                    throw new IllegalStateException("Encounter site denied");
+                }
                 var member = plan.members().get(i);
                 LivingEntity entity = mobs.spawn(member.type(), sites.get(i), member.level());
-                if (entity == null || !entity.isValid()) throw new IllegalStateException("Encounter member spawn cancelled");
+                if (entity == null || !entity.isValid()) {
+                    spawned.forEach(mobs::remove);
+                    return List.of();
+                }
                 spawned.add(entity);
                 entity.getPersistentDataContainer().set(encounter, PersistentDataType.STRING, group);
                 if (isPatrol) entity.getPersistentDataContainer().set(patrol, PersistentDataType.BYTE, (byte) 1);
