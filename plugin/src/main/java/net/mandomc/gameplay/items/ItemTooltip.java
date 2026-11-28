@@ -3,7 +3,6 @@ package net.mandomc.gameplay.items;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.KeybindComponent;
@@ -21,21 +20,12 @@ public final class ItemTooltip {
     private static final Pattern CONTROL = Pattern.compile("^\\[(.+)\\]\\s+([^\\[].*)$");
     private static final Pattern WEAPON_FIELD = Pattern.compile("^(Damage|Fire rate|Accuracy|Splash|Shots to overheat|Trigger delay) (.+)$");
     private static final Pattern LOADED = Pattern.compile("(?i)^\\[?Loaded\\]?[: ]+\\d+\\s*/\\s*\\d+.*$");
+    private static final String MENU_FOOTER = "mandomc:item-menu-footer";
     private final ConfigurationSection language;
     private final MiniMessage mini = MiniMessage.miniMessage();
-    private final Component expand;
-    private final Component collapse;
 
     public ItemTooltip(ConfigurationSection language) {
         this.language = language;
-        expand = text("expand");
-        collapse = text("collapse");
-    }
-
-    public record View(List<Component> summary, List<Component> full, boolean hasDetails) {}
-
-    public Component text(String key) {
-        return mini.deserialize(Objects.requireNonNull(language.getString(key), key)).decoration(TextDecoration.ITALIC, false);
     }
 
     public Component stat(String label, String value) {
@@ -50,6 +40,12 @@ public final class ItemTooltip {
     public List<Component> actions(String group) {
         return language.getStringList("controls." + group).stream()
                 .map(line -> mini.deserialize(line).decoration(TextDecoration.ITALIC, false)).toList();
+    }
+
+    static Component menuFooter(Component text) {
+        return MiniMessage.miniMessage().deserialize("<gradient:#d8a8de:#eacfea><text></gradient>",
+                        Placeholder.unparsed("text", PLAIN.serialize(text)))
+                .decoration(TextDecoration.ITALIC, false).insertion(MENU_FOOTER);
     }
 
     /** Shared by the vendor template reader and the renderer for already-issued weapons. */
@@ -77,15 +73,20 @@ public final class ItemTooltip {
         return stat(label, field.group(2));
     }
 
-    public View render(Component badge, List<Component> source, List<Component> facts, List<Component> actions,
-                       boolean blaster, boolean personal, String itemKey) {
+    public List<Component> render(Component badge, List<Component> source, List<Component> facts,
+                                  List<Component> actions, boolean blaster, String itemKey) {
         var description = new ArrayList<Component>();
         var stats = new ArrayList<>(facts);
         var controls = new ArrayList<Component>();
         var notes = new ArrayList<Component>();
+        var footer = new ArrayList<Component>();
         boolean more = false;
         boolean paragraph = false;
         for (Component line : source) {
+            if (MENU_FOOTER.equals(line.insertion())) {
+                footer.add(line);
+                continue;
+            }
             String value = PLAIN.serialize(line).strip();
             if (value.isEmpty() && !hasKey(line)) {
                 if (!description.isEmpty()) paragraph = true;
@@ -114,21 +115,17 @@ public final class ItemTooltip {
                 paragraph = false;
             }
         }
-        var summary = new ArrayList<>(List.of(badge));
+        var rows = new ArrayList<Component>();
+        if (badge != null) rows.add(badge);
         var replacement = itemKey == null || itemKey.isEmpty() ? null : language.getString("description." + itemKey);
-        append(summary, replacement == null ? description
+        append(rows, replacement == null ? description
                 : List.of(mini.deserialize(replacement).decoration(TextDecoration.ITALIC, false)));
-        var full = new ArrayList<>(summary);
-        append(full, stats);
+        append(rows, stats);
         if (blaster) controls.addAll(0, actions); else controls.addAll(actions);
-        append(full, controls);
-        append(full, notes);
-        boolean details = full.size() > summary.size();
-        if (personal && details) {
-            append(summary, List.of(expand));
-            append(full, List.of(collapse));
-        }
-        return new View(List.copyOf(summary), List.copyOf(full), details);
+        append(rows, controls);
+        append(rows, notes);
+        append(rows, footer);
+        return List.copyOf(rows);
     }
 
     private Component formatControl(Component original) {
@@ -164,7 +161,7 @@ public final class ItemTooltip {
 
     private static void append(List<Component> out, List<Component> section) {
         if (!section.isEmpty()) {
-            out.add(Component.empty());
+            if (!out.isEmpty()) out.add(Component.empty());
             out.addAll(section);
         }
     }

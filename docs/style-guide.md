@@ -39,13 +39,14 @@ Scope: the new MandoMC project. This guide is the baseline and applies to newly 
 
 ## Item tooltip standard
 
-Every custom gameplay item uses its existing name and rarity/category badges. Keep one blank line between available sections.
+Use the item's existing name and show rarity and category badges on playable inventory items. Virtual menu icons use the name and information relevant to the menu. Keep one blank line between available sections.
 
-- In personal Survival and Adventure inventories, show the badges and gray description on normal hover. Items with additional information end with the lavender `[Shift + Right Click] for Expanded Information` hint.
-- In the expanded view, put each applicable stat on its own line. Use sky-blue `[Base Damage]` labels and paler values such as `2 HP`. Omit section titles and loaded-round counts.
+- On hover in any game mode, show the badges, gray description and any applicable stats and controls. A description-only item ends at its description.
+- Put each applicable stat on its own line. Use sky-blue `[Base Damage]` labels and paler values such as `2 HP`. Omit section titles and loaded-round counts.
 - Put controls beneath stats. Use gold bracketed client keybindings and pale gold action names, including `[Q] Vent` for blasters when the player uses the default drop key. Show actions that the item actually supports.
-- End the expanded view with `[Shift + Right Click] to Collapse Information`. A description-only item ends at its description. Container tooltips show the full information while Shift-click transfers items.
-- Shared colors, footer text, control groups and description overrides live in `language/item-tooltips.yml`. Use the existing badge images and the owning gameplay system’s values.
+- Place menu actions and recipe acquisition notes in a lavender gradient footer below the item lore.
+- Shift-click follows the inventory's normal transfer behavior.
+- Shared colors, control groups and description overrides live in `language/item-tooltips.yml`. Use the existing badge images and the owning gameplay system’s values.
 
 ## Player-facing language
 - Use short, concrete messages: what happened and what the player can do next.

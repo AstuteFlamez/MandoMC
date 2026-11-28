@@ -1,5 +1,6 @@
 package net.mandomc.gameplay.items;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -12,6 +13,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -20,8 +22,10 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.persistence.PersistentDataType;
 
 /** Read-only recipe previews. All inventory transfers are blocked, including hotbar/shift/drag paths. */
 public final class RecipeGuide implements Listener, AutoCloseable {
@@ -30,6 +34,7 @@ public final class RecipeGuide implements Listener, AutoCloseable {
     private final ConfigurationSection config;
     private final RecipeGuideOrder order;
     private static final int[] GRID = {10, 11, 12, 19, 20, 21, 28, 29, 30};
+    private static final NamespacedKey MENU_CONTROL = new NamespacedKey("mandomc", "menu_control");
 
     private static final class Menu implements InventoryHolder {
         private final UUID viewer;
@@ -97,11 +102,15 @@ public final class RecipeGuide implements Listener, AutoCloseable {
     }
 
     private void category(Menu menu, int slot, String category, List<RecipeDefinition> entries) {
-        var icon = recipes.result(entries.getFirst());
-        icon.setAmount(1);
+        var sample = recipes.result(entries.getFirst());
+        var icon = new ItemStack(sample.getType());
+        icon.copyDataFrom(sample, type -> type == DataComponentTypes.ITEM_MODEL
+                || type == DataComponentTypes.CUSTOM_MODEL_DATA);
         var meta = icon.getItemMeta();
         meta.displayName(text("category", label(category)));
         meta.lore(List.of(text("category-hint", Integer.toString(entries.size()))));
+        meta.addItemFlags(ItemFlag.values());
+        meta.getPersistentDataContainer().set(MENU_CONTROL, PersistentDataType.STRING, "recipe-category");
         icon.setItemMeta(meta);
         menu.inventory.setItem(slot, icon);
         menu.actions.put(slot, p -> open(p, category, 0));
@@ -146,7 +155,7 @@ public final class RecipeGuide implements Listener, AutoCloseable {
         for (int slot = 0, i = page * 45; slot < 45 && i < choices.size(); slot++, i++) {
             var recipe = choices.get(i);
             var icon = recipes.result(recipe);
-            menu.inventory.setItem(slot, obtainPreview(icon, recipe.result()));
+            menu.inventory.setItem(slot, obtainPreview(icon, recipe.result(), "hint"));
             menu.actions.put(slot, p -> detail(p, recipe, v -> open(v, category, page, query, uses)));
         }
         button(menu, 45, Material.CHEST, "categories", "", this::categories);
@@ -175,9 +184,10 @@ public final class RecipeGuide implements Listener, AutoCloseable {
                 if (symbol == ' ') continue;
                 String ingredient = recipe.ingredients().get(symbol);
                 int slot = GRID[(y + recipe.guideRowOffset()) * 3 + x];
-                menu.inventory.setItem(slot, obtainPreview(recipes.ingredient(ingredient), ingredient));
+                var matches = recipesFor(ingredient);
+                menu.inventory.setItem(slot, obtainPreview(recipes.ingredient(ingredient), ingredient,
+                        matches.isEmpty() ? "obtain-hint" : "hint"));
                 menu.actions.put(slot, p -> {
-                    var matches = recipesFor(ingredient);
                     if (matches.isEmpty()) {
                         String source = config.getString("sources." + ingredient);
                         p.sendMessage(source == null ? text("unavailable", "") : render(source));
@@ -202,22 +212,24 @@ public final class RecipeGuide implements Listener, AutoCloseable {
         var item = new ItemStack(material);
         var meta = item.getItemMeta();
         meta.displayName(text(key, value));
+        if (key.equals("search")) meta.lore(List.of(text("search-hint", "")));
         item.setItemMeta(meta);
         menu.inventory.setItem(slot, item);
         menu.actions.put(slot, action);
     }
 
-    private ItemStack obtainPreview(ItemStack original, String itemId) {
+    private ItemStack obtainPreview(ItemStack original, String itemId, String hint) {
         var preview = original.clone();
         var meta = preview.getItemMeta();
         var lore = meta.lore() == null ? new ArrayList<Component>() : new ArrayList<>(meta.lore());
         lore.add(Component.empty());
         String source = config.getString("sources." + itemId);
         if (source != null && !source.isBlank()) {
-            for (String line : source.split("\\R")) lore.add(render(line));
-            lore.add(Component.empty());
+            for (String line : source.split("\\R")) {
+                if (!line.isBlank()) lore.add(ItemTooltip.menuFooter(render(line)));
+            }
         }
-        lore.add(text("obtain-hint", ""));
+        lore.add(ItemTooltip.menuFooter(text(hint, "")));
         meta.lore(lore);
         preview.setItemMeta(meta);
         return preview;
@@ -234,7 +246,10 @@ public final class RecipeGuide implements Listener, AutoCloseable {
                 key.equals("shapeless") ? "<yellow>Craft in any arrangement"
                         : key.equals("stonecutting") ? "<yellow>Choose a saber style at a stonecutter"
                         : key.equals("furnace") ? "<yellow>Smelt in a furnace"
-                        : key.equals("obtain-hint") ? "<yellow>Click to see how to obtain." : null), "items/recipes.yml: guide." + key)
+                        : key.equals("obtain-hint") ? "<yellow>Click to see how to obtain."
+                        : key.equals("search-hint")
+                                ? "<gradient:#ffdc70:#fff0b0>[Left Click] Open search menu</gradient>" : null),
+                "items/recipes.yml: guide." + key)
                 .replace("<value>", value));
     }
 

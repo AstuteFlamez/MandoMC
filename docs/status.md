@@ -1,5 +1,9 @@
 # Resume here
 
+## Inventory tooltips and menu hints (2026-11-28)
+
+The full item layout appears on hover in every game mode. Vanilla clients handle the Shift key and item hover inside their own inventory screen. The give menu's quantity hint and the recipe guide's acquisition notes and click hints use a lavender footer. Next, verify tooltip layout, normal Shift-click transfers and Creative item copies in a connected 26.3 client.
+
 ## Brown Jawa hitbox and dropped blaster (2026-11-26)
 
 Brown Jawas used their host pig's 0.9-block hitbox, which stopped below the visible hood. Their model now supplies a 1.5-block hitbox on spawn and load. A Minecraft 26.3 client reproduced the missing hood hit with both rifles at 20 blocks. After the fix, the Cycler damaged the lower body and hood at 20 blocks, and a shot over the hood missed. The Amban hit the lower body and hood at 80 blocks. The Cycler Rifle and Amban use their original spread settings. The dropped Jawa blaster is centered and measures about three-quarters of a block along the barrel. Next, check hood hits and return fire in a roaming Tatooine group.
