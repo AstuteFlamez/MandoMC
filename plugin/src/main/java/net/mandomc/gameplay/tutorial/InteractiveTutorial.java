@@ -7,6 +7,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.mandomc.bootstrap.MandoPlugin;
+import net.mandomc.gameplay.admin.StaffMode;
 import net.mandomc.gameplay.items.RecipeGuide;
 import net.mandomc.gameplay.ui.MenuItems;
 import net.mandomc.gameplay.vehicles.VehicleModels;
@@ -172,7 +173,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         finally { internal.remove(player.getUniqueId()); }
     }
     private boolean busy(Player player) {
-        if (net.mandomc.gameplay.admin.StaffMode.active(player) || net.mandomc.integrations.weapons.WeaponMechanicsItems.reloading(player)
+        if (net.mandomc.integrations.weapons.WeaponMechanicsItems.reloading(player)
                 || plugin.combat().tagged(player) || player.isInsideVehicle() || plugin.vehicles().mountedType(player) != null
                 || player.isDead() || net.mandomc.gameplay.ilum.ParkourInventory.stored(player)
                 || plugin.credits().auctions().pending(player)) return true;
@@ -221,7 +222,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             player.closeInventory();
             net.mandomc.integrations.weapons.WeaponMechanicsItems.stopActions(player);
             plugin.sabers().finish(player.getUniqueId());
-            TutorialInventory.capture(player);
+            TutorialInventory.capture(player, !StaffMode.active(player));
             var session = new Session(player, lease, world, section, text("messages.lesson-bar", "type", section.id()));
             sessions.put(player.getUniqueId(), session);
             player.getInventory().clear(); player.setGameMode(GameMode.ADVENTURE);
@@ -625,7 +626,9 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         finally { internal.remove(session.player.getUniqueId()); }
     }
     private void complete(Session session) {
-        var player = session.player; int bit = session.progress.section().bit();
+        var player = session.player;
+        if (StaffMode.active(player)) { end(player, true); return; }
+        int bit = session.progress.section().bit();
         player.getPersistentDataContainer().set(SECTIONS, PersistentDataType.INTEGER, sections(player) | bit);
         player.saveData(); end(player, true); sectionRewards(player);
     }
@@ -650,6 +653,9 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         if (!ending.add(player.getUniqueId())) return;
         try { endSession(player, completed); } finally { ending.remove(player.getUniqueId()); }
     }
+    public void endIfActive(Player player) {
+        if (TutorialInventory.active(player) || waiting.containsKey(player.getUniqueId())) end(player, false);
+    }
     private void cleanupSession(Session session) {
         session.player.hideBossBar(session.bar);
         sessions.remove(session.player.getUniqueId(), session);
@@ -665,7 +671,11 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
     }
     private void endSession(Player player, boolean completed) {
         if (waiting.containsKey(player.getUniqueId())) {
-            cancelWaiting(player, true); TutorialInventory.flag(player, TutorialInventory.OFFERED); player.saveData();
+            cancelWaiting(player, true);
+            if (!StaffMode.active(player)) {
+                TutorialInventory.flag(player, TutorialInventory.OFFERED);
+                player.saveData();
+            }
             hint(player, "ended"); return;
         }
         var session = sessions.get(player.getUniqueId());
@@ -679,11 +689,17 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             var destination = TutorialInventory.destination(player, plugin.vehicles().navigation().cantina());
             if (!teleport(player, destination)) throw new IllegalStateException("Tutorial exit teleport denied; inventory recovery retained");
             TutorialInventory.restore(player);
-            TutorialInventory.flag(player, TutorialInventory.KIT_PENDING); player.saveData();
+            boolean practice = StaffMode.active(player);
+            if (!practice) {
+                TutorialInventory.flag(player, TutorialInventory.KIT_PENDING);
+                player.saveData();
+            }
             if (session != null) cleanupSession(session);
             hint(player, completed ? "complete" : "ended");
-            plugin.credits().auctions().recoverAfterTutorial(player);
-            rewards(player);
+            if (!practice) {
+                plugin.credits().auctions().recoverAfterTutorial(player);
+                rewards(player);
+            }
         } catch (RuntimeException error) {
             fail(player, error);
             if (session != null) cleanupSession(session);
@@ -753,10 +769,12 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
     public void command(PlayerCommandPreprocessEvent event) {
         var player = event.getPlayer();
         if (!TutorialInventory.active(player) && !waiting.containsKey(player.getUniqueId())) return;
-        event.setCancelled(true);
         var parts = event.getMessage().substring(1).trim().split("\\s+");
         String root = parts[0].toLowerCase(Locale.ROOT);
         if (root.startsWith("mandomc:")) root = root.substring(8);
+        if (StaffMode.active(player) && (root.equals("staff") || root.equals("staffmode"))
+                && (parts.length == 1 || parts.length == 2 && parts[1].equalsIgnoreCase("off"))) return;
+        event.setCancelled(true);
         if (root.equals("tutorial")) {
             tutorialCommand(player, Arrays.copyOfRange(parts, 1, parts.length));
             return;
