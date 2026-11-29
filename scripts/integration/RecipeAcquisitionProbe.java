@@ -80,6 +80,37 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         var buttons = actor.getOpenInventory().getTopInventory();
         check(projectedLore(mando, actor, buttons.getItem(11)).equals(lore(buttons.getItem(11))),
                 "category buttons keep their item count without a badge");
+        verifyListedSources(actor, buttons, entries.keySet(), config);
+        String sourcePath = "sources.minecraft:dandelion";
+        String flowerSource = config.getString(sourcePath);
+        try {
+            for (String undocumented : Arrays.asList(null, config.getString("guide.unavailable"))) {
+                config.set(sourcePath, undocumented);
+                check(!mando.getCommand("wiki").tabComplete(actor, "wiki", new String[]{"minecraft:dandelion"})
+                        .contains("minecraft:dandelion"), "undocumented dandelions are absent from tab completion");
+                Bukkit.dispatchCommand(actor, "wiki minecraft:dandelion");
+                var result = actor.getOpenInventory().getTopInventory().getItem(22);
+                check(plain(result.getItemMeta().displayName()).contains("No matching items"),
+                        "undocumented dandelions are absent from search");
+                Bukkit.dispatchCommand(actor, "wiki minecraft:yellow_dye");
+                var dye = actor.getOpenInventory().getTopInventory();
+                var flower = dye.getItem(10);
+                check(flower.getType() == Material.DANDELION && !actions(dye).containsKey(10) && lore(flower).isEmpty(),
+                        "the yellow dye recipe keeps its undocumented ingredient without a placeholder or click action");
+            }
+        } finally {
+            config.set(sourcePath, flowerSource);
+        }
+        for (var material : List.of(Material.STONE_PICKAXE, Material.STONE_AXE, Material.STONE_SHOVEL, Material.STONE_HOE)) {
+            String id = material.getKey().toString();
+            check("tools".equals(entries.get(id)), id + " is listed in Tools");
+            Bukkit.dispatchCommand(actor, "wiki " + id);
+            var recipe = actor.getOpenInventory().getTopInventory();
+            check(recipe.getItem(23).getType() == Material.CRAFTING_TABLE && recipe.getItem(25).getType() == material,
+                    id + " opens its crafting recipe");
+            check(projectedLore(mando, actor, recipe.getItem(25)).getFirst().equals(plain(mando.items().badges("common", "tools"))),
+                    id + " shows a Tools badge");
+        }
         Bukkit.dispatchCommand(actor, "wiki neuranium_ore");
         check(lore(actor.getOpenInventory().getTopInventory().getItem(0)).stream()
                 .anyMatch(line -> line.contains("stone and deepslate")), "Neuranium lore describes both ore variants");
@@ -107,6 +138,14 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         check(spawnerLore.stream().anyMatch(line -> line.toLowerCase(Locale.ROOT).contains("wild"))
                 && spawnerLore.stream().noneMatch(line -> line.toLowerCase(Locale.ROOT).contains("sold by")),
                 "spawner acquisition lists the wild drop without a Jawa retail offer");
+        check("supplies".equals(entries.get("minecraft:clay_ball")) && completions.contains("minecraft:clay_ball"),
+                "clay balls are discoverable in Supplies and command completion");
+        Bukkit.dispatchCommand(actor, "wiki minecraft:clay_ball");
+        var clayListing = actor.getOpenInventory().getTopInventory();
+        var clay = clayListing.getItem(0);
+        var claySource = lore(clay).stream().filter(line -> line.contains("Tatooine")).findFirst().orElse("");
+        check(clay.getType() == Material.CLAY_BALL && (claySource.contains("underground water") || claySource.contains("aquifer"))
+                && !actions(clayListing).containsKey(0), "clay balls list Tatooine aquifers as their gathering source");
         Bukkit.dispatchCommand(actor, "wiki plastoid");
         var plastoid = actor.getOpenInventory().getTopInventory();
         int claySlots = 0;
@@ -114,11 +153,17 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
             var input = plastoid.getItem(slot);
             if (input != null && input.getType() == Material.CLAY_BALL) {
                 claySlots++;
-                check(!actions(plastoid).containsKey(slot), "hidden clay input has no click action");
+                check(lore(input).contains(claySource) && !actions(plastoid).containsKey(slot),
+                        "Plastoid clay slot " + slot + " shows the same aquifer source");
             }
         }
-        check(claySlots == 2 && "plastoid".equals(mando.items().identify(plastoid.getItem(25))),
-                "the visible Plastoid recipe retains both required clay slots");
+        var output = plastoid.getItem(25);
+        check(claySlots == 2 && output.getAmount() == 2 && "plastoid".equals(mando.items().identify(output)),
+                "the Plastoid preview shows both required clay slots and two Plastoid");
+        var grid = new ItemStack[]{new ItemStack(Material.CLAY_BALL), new ItemStack(Material.CLAY_BALL),
+                new ItemStack(Material.SAND), new ItemStack(Material.COAL), null, null, null, null, null};
+        check(Bukkit.craftItemResult(grid, actor.getWorld(), actor).getResult().equals(output),
+                "two clay balls, sand and coal craft the displayed Plastoid output");
         Bukkit.dispatchCommand(actor, "wiki e11");
         var inventory = actor.getOpenInventory().getTopInventory();
         check(inventory.getItem(25).equals(mando.items().create("e11")), "craftable blaster opens its registered recipe");
@@ -153,6 +198,15 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         var definitions = (List<RecipeDefinition>) field(guide, "definitions");
         check(definitions.stream().noneMatch(recipe -> hidden.contains(recipe.result())),
                 "the recipe graph excludes every hidden native and custom result");
+        var dyeIngredients = Map.of("minecraft:blue_dye", Set.of("electrum_dust"),
+                "minecraft:light_blue_dye", Set.of("minecraft:blue_dye", "minecraft:white_dye"),
+                "minecraft:magenta_dye", Set.of("minecraft:purple_dye", "minecraft:pink_dye"));
+        for (var dye : dyeIngredients.entrySet()) {
+            var routes = definitions.stream().filter(recipe -> recipe.result().equals(dye.getKey())).toList();
+            check(routes.stream().anyMatch(recipe -> Set.copyOf(recipe.ingredients().values()).equals(dye.getValue()))
+                    && routes.stream().allMatch(recipe -> entries.keySet().containsAll(recipe.ingredients().values())),
+                    dye.getKey() + " shows its obtainable recipe and only discoverable ingredients");
+        }
         var detail = RecipeGuide.class.getDeclaredMethod("detail", Player.class, RecipeDefinition.class, Consumer.class);
         detail.setAccessible(true);
         var lookup = RecipeGuide.class.getDeclaredMethod("recipesFor", String.class);
@@ -168,6 +222,7 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 var notes = lore(inventory.getItem(slot));
                 boolean crafts = !((List<?>) lookup.invoke(guide, id)).isEmpty();
                 check(crafts == notes.contains("Click to view recipe."), "recipe prompt matches registered wiki route for " + id);
+                check(notes.stream().noneMatch(this::unavailableSource), "ingredient preview omits placeholder source for " + id);
                 check(notes.stream().noneMatch(line -> line.contains("Buy from brown Jawas") || line.contains("gray Jawa on Batuu")),
                         "ingredient acquisition omits removed Jawa purchase routes: " + id);
             }
@@ -179,6 +234,43 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 "hide utilities and all sixteen harness recipes remain available");
         tooltipPrices(mando);
         actor.closeInventory();
+    }
+
+    private void verifyListedSources(Player actor, Inventory buttons, Set<String> entries,
+            org.bukkit.configuration.ConfigurationSection config) throws Exception {
+        var sources = Map.of("minecraft:dandelion", List.of("bone meal", "grass"),
+                "minecraft:poppy", List.of("bone meal", "grass"), "minecraft:vine", List.of("shear", "mangrove"),
+                "minecraft:wheat_seeds", List.of("grass"), "minecraft:brown_wool", List.of("bantha"));
+        check(entries.containsAll(sources.keySet()), "gatherable flowers, vines, wheat seeds and brown wool remain discoverable");
+        var ids = List.copyOf(entries);
+        actions(buttons).get(10).accept(actor);
+        for (int start = 0; start < ids.size(); start += 45) {
+            var page = actor.getOpenInventory().getTopInventory();
+            var clicks = actions(page);
+            for (int slot = 0; slot < 45 && start + slot < ids.size(); slot++) {
+                String id = ids.get(start + slot);
+                var notes = lore(page.getItem(slot));
+                check(notes.stream().noneMatch(this::unavailableSource), "listing omits placeholder source for " + id);
+                if (!clicks.containsKey(slot)) {
+                    String source = config.getString("sources." + id, "");
+                    var lines = source.lines().filter(line -> !line.isBlank())
+                            .map(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()::deserialize)
+                            .map(this::plain).toList();
+                    check(!lines.isEmpty() && notes.containsAll(lines), "listing shows the documented acquisition route for " + id);
+                }
+                if (sources.containsKey(id)) {
+                    String description = String.join(" ", notes).toLowerCase(Locale.ROOT);
+                    check(!clicks.containsKey(slot) && sources.get(id).stream().allMatch(description::contains),
+                            "listing names the survival source for " + id);
+                }
+            }
+            if (start + 45 < ids.size()) clicks.get(50).accept(actor);
+        }
+    }
+
+    private boolean unavailableSource(String line) {
+        return line.contains("No survival source") || line.contains("No current survival source")
+                || line.contains("Not currently obtainable");
     }
 
     private List<String> projectedLore(MandoPlugin mando, Player viewer, ItemStack item) throws Exception {
@@ -213,7 +305,8 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
     }
 
     private List<String> lore(ItemStack item) {
-        return item.getItemMeta().lore().stream().map(this::plain).toList();
+        var lines = item.getItemMeta().lore();
+        return lines == null ? List.of() : lines.stream().map(this::plain).toList();
     }
 
     @SuppressWarnings("unchecked")

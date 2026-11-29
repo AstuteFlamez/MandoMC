@@ -4,6 +4,8 @@
 
 Open `/wiki` to browse MandoMC items and the Minecraft ingredients and supplies used in their recipes. Search by item name or switch to **Uses this ingredient**. Item previews show rarity and category. Hover an ingredient or drop to see its source. Click a craftable item to see the workstation, layout and output quantity. Back returns to the recipe or results you were viewing.
 
+The stone pickaxe, axe, shovel and hoe appear in Tools. Supplies includes plants players can grow and harvest. The dye previews show how to mix obtainable colors, starting with Electrum Dust for blue dye. Brown wool comes from adult Banthas on Tatooine.
+
 Right-click a brown Jawa in the Tatooine wilderness or a gray Jawa on Batuu to open **Sell Goods** directly. Hover an item to see its price, deposit it and confirm the quoted total.
 
 ## Rules
@@ -18,7 +20,9 @@ Open the E-11 recipe, click Durasteel, and hover its scrap to see where to mine 
 
 ## Ownership and configuration
 
-The item catalog supplies identities and categories. The wiki uses the recipe registry and `items/recipes.yml`. `mobs/jawas.yml` defines item-specific rates in `shop.purchases` and the default in `shop.default-sell-price`. The default is $1 per item. Restart to apply config changes. The sell tray retains the existing credit ledger and saved item custody.
+The item catalog supplies identities and categories. The wiki uses the recipe registry and `items/recipes.yml`. A standalone listing needs a visible recipe or an acquisition note. Blank notes and the default missing-source message do not qualify. This rule also applies to search and tab completion.
+
+`mobs/jawas.yml` defines item-specific rates in `shop.purchases` and the default in `shop.default-sell-price`. The default is $1 per item. Restart to apply config changes. The sell tray retains the existing credit ledger and saved item custody.
 
 ## Verification
 

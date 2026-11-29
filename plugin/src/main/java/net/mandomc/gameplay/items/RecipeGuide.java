@@ -115,7 +115,8 @@ public final class RecipeGuide implements Listener, AutoCloseable {
             String canonical = canonicalId(id);
             if (canonical.startsWith("minecraft:")) entries.putIfAbsent(canonical, "supplies");
         }
-        entries.keySet().removeIf(id -> !recipes.visibleInGuide(id));
+        entries.keySet().removeIf(id -> !recipes.visibleInGuide(id)
+                || (!byResult.containsKey(id) && sourceNote(id).isEmpty()));
         var events = ((net.mandomc.bootstrap.MandoPlugin) plugin).events();
         if (events == null || !events.enabled("koth")) entries.keySet().removeAll(kothRewards);
         return entries;
@@ -294,23 +295,26 @@ public final class RecipeGuide implements Listener, AutoCloseable {
 
     private ItemStack obtainPreview(ItemStack original, String itemId, String hint) {
         var preview = original.clone();
+        var footer = new ArrayList<Component>();
+        if (hint.isEmpty()) {
+            sourceNote(canonicalId(itemId)).lines().filter(line -> !line.isBlank()).map(this::render).forEach(footer::add);
+        } else {
+            if (itemId.startsWith("#")) footer.add(text("planks-hint", ""));
+            footer.add(text(hint, ""));
+        }
+        if (footer.isEmpty()) return preview;
         var meta = preview.getItemMeta();
         var lore = meta.lore() == null ? new ArrayList<Component>() : new ArrayList<>(meta.lore());
         lore.add(Component.empty());
-        if (hint.isEmpty()) source(canonicalId(itemId)).forEach(line -> lore.add(ItemTooltip.menuFooter(line)));
-        else {
-            if (itemId.startsWith("#")) lore.add(ItemTooltip.menuFooter(text("planks-hint", "")));
-            lore.add(ItemTooltip.menuFooter(text(hint, "")));
-        }
+        footer.stream().map(ItemTooltip::menuFooter).forEach(lore::add);
         meta.lore(lore);
         preview.setItemMeta(meta);
         return preview;
     }
 
-    private List<Component> source(String id) {
-        String note = config.getString("sources." + id);
-        if (note == null || note.isBlank()) return List.of(text("unavailable", ""));
-        return note.lines().filter(line -> !line.isBlank()).map(this::render).toList();
+    private String sourceNote(String id) {
+        String note = config.getString("sources." + id, "").strip();
+        return note.equals(config.getString("guide.unavailable")) ? "" : note;
     }
 
     private List<RecipeDefinition> recipesFor(String itemId) {

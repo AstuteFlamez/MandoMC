@@ -45,7 +45,10 @@ final class NativeWikiRecipes {
             var row = new StringBuilder();
             for (var choice : shapeless.getChoiceList()) {
                 char symbol = (char) ('A' + ingredients.size());
-                ingredients.put(symbol, input(choice));
+                String id = input(choice);
+                // Electrum Dust is the obtainable lapis item accepted by the native blue dye recipe.
+                if (key.equals("blue_dye") && id.equals("minecraft:lapis_lazuli")) id = "electrum_dust";
+                ingredients.put(symbol, id);
                 row.append(symbol);
                 if (row.length() == 3) {
                     shape.add(row.toString());
@@ -67,8 +70,13 @@ final class NativeWikiRecipes {
 
     private static RecipeDefinition definition(String key, org.bukkit.inventory.ItemStack result, List<String> shape,
             Map<Character, String> ingredients, int cookTime, boolean shapeless, boolean blasting) {
-        return new RecipeDefinition("minecraft:" + key, result.getType().getKey().toString(), result.getAmount(),
-                "supplies", shape, ingredients, cookTime, 0, shapeless, 0, blasting);
+        Material material = result.getType();
+        String category = switch (material) {
+            case STONE_PICKAXE, STONE_AXE, STONE_SHOVEL, STONE_HOE -> "tools";
+            default -> "supplies";
+        };
+        return new RecipeDefinition("minecraft:" + key, material.getKey().toString(), result.getAmount(),
+                category, shape, ingredients, cookTime, 0, shapeless, 0, blasting);
     }
 
     private static String input(RecipeChoice choice) {
