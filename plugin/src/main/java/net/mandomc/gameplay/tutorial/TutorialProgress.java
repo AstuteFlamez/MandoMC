@@ -7,13 +7,13 @@ import java.util.Locale;
 /** One selected lesson per private session. Only observed objectives advance its route. */
 public final class TutorialProgress {
     public enum Step { WARP, MINING, SMELTING, CRAFTING, MAP, WILDERNESS, CREATE, CLAIM, DISBAND,
-        COMBAT, RECIPES, SABER, BUY, SELL, FUEL, PLACE, BOARD, FLIGHT, RIGHT, LEFT, STOP, TARGET, LAND, EVENTS, COMPLETE }
+        COMBAT, RECIPES, SABER, SELL, FUEL, PLACE, BOARD, FLIGHT, RIGHT, LEFT, STOP, TARGET, LAND, EVENTS, COMPLETE }
 
     public enum Section {
         SURVIVAL(0, Step.MINING, Step.SMELTING, Step.CRAFTING),
         CLANS(1, Step.MAP, Step.WILDERNESS, Step.CREATE, Step.CLAIM, Step.DISBAND),
         BLASTER(2, Step.COMBAT),
-        SHOPS(3, Step.BUY, Step.SELL),
+        SHOPS(3, Step.SELL),
         VEHICLES(4, Step.FUEL, Step.PLACE, Step.BOARD, Step.FLIGHT, Step.RIGHT, Step.LEFT, Step.STOP, Step.TARGET, Step.LAND, Step.WARP),
         SABER(5, Step.SABER, Step.RECIPES);
 

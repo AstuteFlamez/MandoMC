@@ -8,7 +8,7 @@ public class TutorialProgressTest {
     @Test public void sectionsStartDirectlyAndOnlyAdvanceAlongTheirOwnRoute() {
         route(Section.SURVIVAL, Step.MINING, Step.SMELTING, Step.CRAFTING);
         route(Section.CLANS, Step.MAP, Step.WILDERNESS, Step.CREATE, Step.CLAIM, Step.DISBAND);
-        route(Section.SHOPS, Step.BUY, Step.SELL);
+        route(Section.SHOPS, Step.SELL);
         route(Section.BLASTER, Step.COMBAT);
         route(Section.SABER, Step.SABER, Step.RECIPES);
         route(Section.VEHICLES, Step.FUEL, Step.PLACE, Step.BOARD, Step.FLIGHT, Step.RIGHT,

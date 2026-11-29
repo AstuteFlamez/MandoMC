@@ -68,17 +68,6 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         check(entries.get("jawa_ionization_blaster").equals("weapons"), "source-only blasters are browsable in Weapons");
         var actor = nativeTestPlayer(Bukkit.getWorlds().getFirst(), Bukkit.getWorlds().getFirst().getSpawnLocation());
         actor.addAttachment(mando, "mandomc.recipes", true);
-        var grid = new ItemStack[9];
-        Arrays.setAll(grid, i -> mando.items().create("electrum_dust"));
-        var lapisBlock = Bukkit.craftItemResult(grid, actor.getWorld(), actor).getResult();
-        check(lapisBlock.getType() == Material.LAPIS_BLOCK, "Electrum Dust can supply lapis in survival");
-        grid = new ItemStack[9];
-        grid[0] = lapisBlock;
-        var lapis = Bukkit.craftItemResult(grid, actor.getWorld(), actor).getResult();
-        check(lapis.getType() == Material.LAPIS_LAZULI && lapis.getAmount() == 9, "unpacking yields nine lapis");
-        grid[0] = mando.items().create("electrum_dust");
-        check(Bukkit.craftItemResult(grid, actor.getWorld(), actor).getResult().getType() == Material.BLUE_DYE,
-                "Electrum Dust crafts into blue dye");
         check(Bukkit.dispatchCommand(actor, "wiki") && RecipeGuide.isMenu(actor.getOpenInventory().getTopInventory()), "wiki opens");
         check(Bukkit.dispatchCommand(actor, "recipes") && RecipeGuide.isMenu(actor.getOpenInventory().getTopInventory()), "recipe alias opens the wiki");
         var buttons = actor.getOpenInventory().getTopInventory();
@@ -101,6 +90,14 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         check(!actions(listing).containsKey(0), "source-only item has no click action");
         check(blaster.stream().anyMatch(line ->
                 line.contains("Drops from brown Jawas in the Tatooine wilderness")), "noncraftable blaster shows its verified drop");
+        Bukkit.dispatchCommand(actor, "wiki massiff_spawner");
+        var spawnerLore = lore(actor.getOpenInventory().getTopInventory().getItem(0));
+        check(spawnerLore.stream().anyMatch(line -> line.toLowerCase(Locale.ROOT).contains("wild"))
+                && spawnerLore.stream().noneMatch(line -> line.toLowerCase(Locale.ROOT).contains("sold by")),
+                "spawner acquisition lists the wild drop without a Jawa retail offer");
+        Bukkit.dispatchCommand(actor, "wiki minecraft:soul_sand");
+        check(lore(actor.getOpenInventory().getTopInventory().getItem(0)).contains("No survival source is currently documented."),
+                "former Jawa supplies without a known source show the wiki fallback");
         Bukkit.dispatchCommand(actor, "wiki e11");
         var inventory = actor.getOpenInventory().getTopInventory();
         check(inventory.getItem(25).equals(mando.items().create("e11")), "craftable blaster opens its registered recipe");
@@ -148,8 +145,8 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 var notes = lore(inventory.getItem(slot));
                 boolean crafts = !((List<?>) lookup.invoke(guide, id)).isEmpty();
                 check(crafts == notes.contains("Click to view recipe."), "recipe prompt matches registered wiki route for " + id);
-                check(notes.stream().noneMatch(line -> line.contains("No survival source is currently documented")),
-                        "every shown ingredient has an acquisition route: " + id);
+                check(notes.stream().noneMatch(line -> line.contains("Buy from brown Jawas") || line.contains("gray Jawa on Batuu")),
+                        "ingredient acquisition omits removed Jawa purchase routes: " + id);
             }
         }
         var hideUtilities = recipes.guideDefinitions().stream().filter(r -> r.id().startsWith("bantha_")).toList();

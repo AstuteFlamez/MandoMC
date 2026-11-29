@@ -2,9 +2,9 @@
 
 ## Player experience
 
-Open `/wiki` to browse MandoMC items and the Minecraft ingredients and supplies used by its recipes and traders. Search by item name or switch to **Uses this ingredient**. Item previews show rarity and category. Hover a drop or shop item to see its source. Click a craftable item to see the workstation, layout and output quantity. Back returns to the recipe or results you were viewing.
+Open `/wiki` to browse MandoMC items and the Minecraft ingredients and supplies used in their recipes. Search by item name or switch to **Uses this ingredient**. Item previews show rarity and category. Hover an ingredient or drop to see its source. Click a craftable item to see the workstation, layout and output quantity. Back returns to the recipe or results you were viewing.
 
-Both brown and gray Jawas have **Sell Goods**. The Price section on an item shows what they pay. Find brown Jawas in the Tatooine wilderness or use a gray shop on Batuu. Deposit items and confirm the quoted total.
+Right-click a brown Jawa in the Tatooine wilderness or a gray Jawa on Batuu to open **Sell Goods** directly. Hover an item to see its price, deposit it and confirm the quoted total.
 
 ## Rules
 

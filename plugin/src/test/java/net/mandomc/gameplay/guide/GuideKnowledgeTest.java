@@ -35,7 +35,7 @@ public class GuideKnowledgeTest {
         assertEquals("forge",knowledge.find("how do saber upgrades work").getFirst().id());
         assertEquals("item:blue_kyber",knowledge.find("where can I get blue kyber crystals").getFirst().id());
         var coil=knowledge.find("how do I craft precision emitter coils").getFirst();
-        assertEquals("item:precision_emitter_coil",coil.id());assertTrue(coil.facts().contains("2 electrum"));assertTrue(coil.facts().contains("brown Jawa"));
+        assertEquals("item:precision_emitter_coil",coil.id());assertTrue(coil.facts().contains("2 electrum"));assertFalse(coil.facts().contains("sold by"));
         assertTrue(knowledge.find("what is the capital of France").isEmpty());
         assertFalse(config.getString("text.question").toLowerCase().contains("groq"));
         for(String question:java.util.List.of("what to do", "what should I do", "what do I do next?", "I just joined, any advice?")){

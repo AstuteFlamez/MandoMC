@@ -1,6 +1,6 @@
 # Native materials and reliable stonecutting
 
-Bantha Hide is the existing `bantha_hide` identity on native LEATHER. Normal leather drops, generated loot, pickup, opened inventories, hopper moves and crafting normalize plain native leather without adding drops or changing counts. Books, item frames and ordinary leather recipes still work. Owned legacy ECHO_SHARD hides migrate with custom names, enchantments, PDC and player lore preserved; third-party or customized unidentified leather is untouched. Jawa supply stock references the same identity. The native leather language key reads Bantha Hide, including in the recipe book.
+Bantha Hide is the existing `bantha_hide` identity on native LEATHER. Normal leather drops, generated loot, pickup, opened inventories, hopper moves and crafting normalize plain native leather without adding drops or changing counts. Books, item frames and ordinary leather recipes still work. Owned legacy ECHO_SHARD hides migrate with custom names, enchantments, PDC and player lore preserved; third-party or customized unidentified leather is untouched. Jawa buyback rates use the same identity. The native leather language key reads Bantha Hide, including in the recipe book.
 
 Material badges follow actual acquisition:
 

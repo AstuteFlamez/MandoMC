@@ -7,6 +7,7 @@ import net.mandomc.gameplay.jawa.JawaSellInventory;
 import org.bukkit.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.inventory.*;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -48,28 +49,30 @@ public final class JawaBuyerProbe extends JavaPlugin {
         check(model.getBlueprint().getAnimations().keySet().containsAll(Set.of("idle","walk","attack","death")),"gray retains complete brown animation set");
     }
     private void checkEntryPoints() {
-        mando.jawas().open(buyer,brown);
-        check(top().getItem(32).getType()==Material.EMERALD,"brown shop has a Sell Goods button");
-        click(32,ClickType.LEFT);
+        interact(brown);
         later(2,()->{
-            check(top().getHolder() instanceof JawaSellInventory.Tray && !brown.hasAI(),"brown Jawa opens the sell tray and waits");
+            var tray = top().getHolder();
+            check(tray instanceof JawaSellInventory.Tray && !brown.hasAI(),"right-click opens the brown sell tray directly and pauses navigation");
+            check(top().getItem(28).getType()==Material.GRAY_STAINED_GLASS_PANE,"the former Back control is a filler");
             click(28,ClickType.LEFT);
-            later(2,()->{
-                check(!(top().getHolder() instanceof JawaSellInventory.Tray) && top().getItem(32).getType()==Material.EMERALD,
-                        "sell tray goes back to the same brown shop");
+            later(10,()->{
+                check(top().getHolder()==tray && !brown.hasAI(),"the former Back slot leaves the same tray open and the Jawa waiting across idle checks");
                 buyer.closeInventory();
-                check(brown.hasAI(),"closing the brown shop restores its AI");
-                mando.jawas().open(buyer,gray);
-                check(top().getItem(32).getType()==Material.EMERALD,"gray shop has a Sell Goods button");
-                click(32,ClickType.LEFT);
+                check(brown.hasAI(),"closing the brown sell tray restores its AI");
+                interact(gray);
                 later(2,()->{
-                    check(top().getHolder() instanceof JawaSellInventory.Tray,"gray Jawa opens the same sell tray");
+                    check(top().getHolder() instanceof JawaSellInventory.Tray,"right-click opens the gray sell tray directly");
                     mixed();
                 });
             });
         });
     }
-    private void open(){trays.open(buyer,gray);check(top().getHolder() instanceof JawaSellInventory.Tray,"gray buyer opens its deposit inventory");}
+    private void interact(LivingEntity jawa) {
+        var event=new PlayerInteractEntityEvent(buyer,jawa,EquipmentSlot.HAND);
+        Bukkit.getPluginManager().callEvent(event);
+        check(event.isCancelled(),"the Jawa handles the interaction");
+    }
+    private void open(){mando.jawas().open(buyer,gray);check(top().getHolder() instanceof JawaSellInventory.Tray,"gray buyer opens its deposit inventory");}
     private Inventory top(){return buyer.getOpenInventory().getTopInventory();}
     private void mixed(){
         check(top().getSize()==36,"buyer tray uses 27 input slots and one control row");
@@ -114,7 +117,7 @@ public final class JawaBuyerProbe extends JavaPlugin {
         buyer.getInventory().clear();buyer.getInventory().setItem(0,treasure.clone());open();shift(0);
         for(int i=0;i<36;i++)buyer.getInventory().setItem(i,new ItemStack(Material.STONE,64));buyer.closeInventory();
         check(buyer.getPersistentDataContainer().has(journal)&&count(Material.DIAMOND)==0,"full inventory retains a cancelled deposit in saved custody");
-        trays.open(buyer,gray);check(!(top().getHolder() instanceof JawaSellInventory.Tray)&&buyer.getPersistentDataContainer().has(journal),"full inventory cannot overwrite pending returns with a new tray");
+        mando.jawas().open(buyer,gray);check(!(top().getHolder() instanceof JawaSellInventory.Tray)&&buyer.getPersistentDataContainer().has(journal),"full inventory cannot overwrite pending returns with a new tray");
         buyer.getInventory().setItem(0,null);open();check(count(Material.DIAMOND)==4&&buyer.getInventory().containsAtLeast(treasure,4),"making room and reopening recovers original metadata");buyer.closeInventory();
         recovery();
     }

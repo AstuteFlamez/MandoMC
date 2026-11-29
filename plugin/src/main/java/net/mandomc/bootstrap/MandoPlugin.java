@@ -282,7 +282,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             mobExperience = new net.mandomc.gameplay.mobs.MobExperience(this, loadFeature("mobs/experience.yml"));
             spawners = new net.mandomc.gameplay.spawners.MobSpawners(this, loadFeature("mobs/spawners.yml"));
             jawas = new net.mandomc.gameplay.jawa.JawaTraders(this, loadFeature("mobs/jawas.yml"), root);
-            recipeGuide = new net.mandomc.gameplay.items.RecipeGuide(this, craftingRecipes, items, recipeConfig, jawas.settings());
+            recipeGuide = new net.mandomc.gameplay.items.RecipeGuide(this, craftingRecipes, items, recipeConfig);
             var mobConfig = loadFeature("mobs/spawning.yml");
             if (mobConfig.getBoolean("enabled", false)) {
                 var settings = net.mandomc.gameplay.mobs.SandySettings.read(mobConfig);

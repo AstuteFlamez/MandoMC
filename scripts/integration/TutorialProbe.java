@@ -166,42 +166,52 @@ public final class TutorialProbe extends JavaPlugin {
         later(25, this::shops);
     }
     private void shops() throws Exception {
-        stage("BUY"); var brown = (LivingEntity) Bukkit.getEntity((UUID) field(session(player), "brown"));
-        put(player, brown.getLocation().clone().add(-2, 0, 0));
+        stage("SELL");
         long balance = mando.credits().ledger().balance(player.getUniqueId());
-        mando.jawas().open(player, brown); check(player.getOpenInventory().getTopInventory().getItem(13).getType() == Material.OAK_SAPLING, "Brown model opens lesson buy menu");
-        player.closeInventory(); stage("BUY"); mando.jawas().open(player, brown); click(player, 13);
+        var gray = player.getWorld().getLivingEntities().stream().filter(mando.jawas()::gray).findFirst().orElseThrow();
+        put(player, gray.getLocation().clone().add(-2, 0, 0));
+        mando.jawas().open(player, gray);
+        depositPracticeString();
+        player.closeInventory();
+        check(player.getInventory().contains(Material.STRING,16),"Closing returns unsold practice salvage");
+        mando.jawas().open(player,gray);
+        depositPracticeString();
+        click(player,31);
         later(3, () -> {
-            stage("SELL"); check(mando.credits().ledger().balance(player.getUniqueId()) == balance, "Practice purchase leaves real credits unchanged");
-            var gray = (LivingEntity) Bukkit.getEntity((UUID) field(session(player), "gray")); put(player, gray.getLocation().clone().add(-2, 0, 0));
-            mando.jawas().open(player, gray); click(player, 31); stage("SELL");
-            // Storage hotbar slot one is raw 64 in the 36-slot sale window.
-            click(player, 64); check(player.getOpenInventory().getTopInventory().getItem(0) != null, "Scrap moves into sale tray");
-            player.closeInventory(); check(mando.items().identify(player.getInventory().getItem(1)).equals("agrinium_scrap"), "Closing returns unsold scrap");
-            mando.jawas().open(player, gray); click(player, 64); click(player, 31);
+            stage("RECIPES");
+            check(player.getLocation().distanceSquared(new Location(player.getWorld(), 8.5, 65, .5)) < .01, "Sale returns to lesson starting point");
+            check(player.getLocation().getPitch() == 0 && player.getLocation().getYaw() == -90, "Recipe lesson faces straight ahead");
+            check(mando.credits().ledger().balance(player.getUniqueId()) == balance, "Practice sale leaves real credits unchanged");
+            command(player, "/recipes"); check(net.mandomc.gameplay.items.RecipeGuide.isMenu(player.getOpenInventory().getTopInventory()), "Actual recipe guide opens");
+            stage("RECIPES"); player.closeInventory();
             later(3, () -> {
-                stage("RECIPES");
-                check(player.getLocation().distanceSquared(new Location(player.getWorld(), 8.5, 65, .5)) < .01, "Sale returns to lesson starting point");
-                check(player.getLocation().getPitch() == 0 && player.getLocation().getYaw() == -90, "Recipe lesson faces straight ahead");
-                check(mando.credits().ledger().balance(player.getUniqueId()) == balance, "Practice sale leaves real credits unchanged");
-                command(player, "/recipes"); check(net.mandomc.gameplay.items.RecipeGuide.isMenu(player.getOpenInventory().getTopInventory()), "Actual recipe guide opens");
-                stage("RECIPES"); player.closeInventory();
+                stage("RECIPES"); command(player, "/recipes");
+                var inventory = player.getOpenInventory().getTopInventory(); int weapons = -1;
+                var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+                for (int slot = 0; slot < inventory.getSize(); slot++) {
+                    var item = inventory.getItem(slot);
+                    if (item != null && item.getItemMeta().displayName() != null && plain.serialize(item.getItemMeta().displayName()).contains("Weapons")) weapons = slot;
+                }
+                check(weapons >= 0, "Weapons category present"); click(player, weapons);
                 later(3, () -> {
-                    stage("RECIPES"); command(player, "/recipes");
-                    var inventory = player.getOpenInventory().getTopInventory(); int weapons = -1;
-                    var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
-                    for (int slot = 0; slot < inventory.getSize(); slot++) {
-                        var item = inventory.getItem(slot);
-                        if (item != null && item.getItemMeta().displayName() != null && plain.serialize(item.getItemMeta().displayName()).contains("Weapons")) weapons = slot;
-                    }
-                    check(weapons >= 0, "Weapons category present"); click(player, weapons);
-                    later(3, () -> {
-                        check(net.mandomc.gameplay.items.RecipeGuide.isCategory(player.getOpenInventory().getTopInventory(), "weapons"), "Actual weapons page is required");
-                        player.closeInventory(); later(5, this::flight);
-                    });
+                    check(net.mandomc.gameplay.items.RecipeGuide.isCategory(player.getOpenInventory().getTopInventory(), "weapons"), "Actual weapons page is required");
+                    player.closeInventory(); later(5, this::flight);
                 });
             });
         });
+    }
+    private void depositPracticeString() {
+        var view=player.getOpenInventory();
+        check(view.getTopInventory().getHolder() instanceof net.mandomc.gameplay.jawa.JawaSellInventory.Tray,"Practice opens directly in the sell tray");
+        for (int raw=view.getTopInventory().getSize();raw<view.countSlots();raw++) {
+            var item=view.getItem(raw);
+            if (item!=null && item.getType()==Material.STRING) {
+                click(player,raw);
+                click(player,0);
+                return;
+            }
+        }
+        throw new AssertionError("Missing practice salvage");
     }
     private void flight() throws Exception {
         stage("PLACE");
@@ -363,7 +373,7 @@ public final class TutorialProbe extends JavaPlugin {
     }
     private void recoveryCheck() throws Exception {
         var before = Arrays.stream(player.getInventory().getContents()).map(i -> i == null ? null : i.clone()).toArray(ItemStack[]::new);
-        TutorialInventory.capture(player); player.getInventory().clear(); player.getInventory().setItem(0, mando.items().create("vader"));
+        TutorialInventory.capture(player,false); player.getInventory().clear(); player.getInventory().setItem(0, mando.items().create("vader"));
         player.setGameMode(GameMode.ADVENTURE); player.setInvulnerable(true); player.saveData();
         // Join recovery has no in-memory session, as after an unexpected process exit.
         mando.tutorial().join(new PlayerJoinEvent(player, Component.empty()));
@@ -397,7 +407,7 @@ public final class TutorialProbe extends JavaPlugin {
         var folder = getDataFolder().toPath(); Files.createDirectories(folder);
         var expected = ItemStack.serializeItemsAsBytes(player.getInventory().getContents());
         Files.write(folder.resolve("expected-inventory.bin"), expected);
-        TutorialInventory.capture(player); player.getInventory().clear(); player.getInventory().setItem(0, mando.items().create("vader"));
+        TutorialInventory.capture(player,false); player.getInventory().clear(); player.getInventory().setItem(0, mando.items().create("vader"));
         TutorialInventory.flag(player, TutorialInventory.REWARD_PENDING); player.saveData();
         Path saved;
         try (var paths = Files.walk(Path.of(".").toAbsolutePath())) {

@@ -2,7 +2,6 @@ package net.mandomc.verification;
 
 import java.nio.file.*;
 import java.util.*;
-import java.util.function.BooleanSupplier;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.craftbukkit.CraftServer;
@@ -15,6 +14,7 @@ import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.inventory.StonecutterMenu;
 import net.mandomc.bootstrap.MandoPlugin;
+import net.mandomc.gameplay.jawa.JawaSellInventory;
 import me.deecaad.weaponmechanics.WeaponMechanics;
 import me.deecaad.weaponmechanics.weapon.projectile.weaponprojectile.Projectile;
 import me.deecaad.core.compatibility.HitBox;
@@ -30,7 +30,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.block.*;
-import org.bukkit.event.inventory.*;
+import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -39,12 +39,10 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class SpawnersEventFixesProbe extends JavaPlugin {
     private MandoPlugin mando;private NativeProbePlayers actors;private Player player,observer;
     private World world;private MythicMobAccess mobs;private MobSpawners spawners;private LivingEntity gray;
-    private JabbaEvent jabba;private int checks;private Inventory shop;
+    private JabbaEvent jabba;private int checks;
     @FunctionalInterface private interface Work {void run() throws Exception;}
     private void check(boolean ok,String reason){if(!ok)throw new AssertionError(reason);checks++;}
     private void later(int ticks,Work work){Bukkit.getScheduler().runTaskLater(this,()->{try{work.run();}catch(Throwable e){finish(e);}},ticks);}
-    private void until(BooleanSupplier ready,Work work){waitFor(ready,work,0);}
-    private void waitFor(BooleanSupplier ready,Work work,int age){later(2,()->{if(ready.getAsBoolean())work.run();else if(age>300)throw new AssertionError("Async operation timeout");else waitFor(ready,work,age+2);});}
     private Object field(Object o,String name)throws Exception{var f=o.getClass().getDeclaredField(name);f.setAccessible(true);return f.get(o);}
     private void invoke(Object o,String name)throws Exception{var m=o.getClass().getDeclaredMethod(name);m.setAccessible(true);m.invoke(o);}
     private String plain(Component c){return PlainTextComponentSerializer.plainText().serialize(c);}
@@ -78,9 +76,13 @@ public final class SpawnersEventFixesProbe extends JavaPlugin {
         mobs=new MythicMobAccess();spawners=(MobSpawners)field(mando,"spawners");
         recipes();stonecutter();placeSpawners();experience();
         mando.combat().clear(player);
-        mando.credits().auctionTask(()->{mando.credits().ledger().adjust(player.getUniqueId(),"set",1_000_000_000L);return null;},(v,e)->{
-            if(e!=null){finish(e);return;}later(1,this::singlePurchase);
-        });
+        gray=mobs.spawn("JawaGray",player.getLocation().clone().add(2,0,0),1);
+        gray.getPersistentDataContainer().set(new NamespacedKey(mando,"jawa_npc_v1"),PersistentDataType.STRING,"feedback");
+        mando.jawas().open(player,gray);
+        var tray=player.getOpenInventory().getTopInventory();
+        check(tray.getHolder() instanceof JawaSellInventory.Tray && tray.getItem(0)==null,"gray Jawa opens with an empty deposit area");
+        player.closeInventory();
+        koth();palace();
     }
     private void recipes(){
         var matrix=new ItemStack[9];matrix[1]=new ItemStack(Material.BOOK);matrix[3]=mando.items().create("durasteel");matrix[5]=mando.items().create("durasteel");
@@ -164,36 +166,7 @@ public final class SpawnersEventFixesProbe extends JavaPlugin {
         check(environmental.isDead()&&Objects.equals(seen.get(environmental.getUniqueId()),0),"Environmental mob death gives no player XP");
         HandlerList.unregisterAll(listener);
     }
-    private void singlePurchase()throws Exception{
-        gray=mobs.spawn("JawaGray",player.getLocation().clone().add(2,0,0),1);
-        var config=(YamlConfiguration)field(mando.jawas(),"config");config.set("npcs.feedback.category","minerals");
-        gray.getPersistentDataContainer().set(new NamespacedKey(mando,"jawa_npc_v1"),PersistentDataType.STRING,"feedback");
-        mando.jawas().open(player,gray);shop=player.getOpenInventory().getTopInventory();
-        check(plain(player.getOpenInventory().title()).contains("Spawners"),"Spawners menu title");
-        for(int i=0;i<4;i++)check(List.of("massiff_spawner","dewback_spawner","bantha_spawner","jawa_spawner").get(i).equals(mando.items().identify(shop.getItem(i))),"Requested shop order "+i);
-        var busy=(Set<UUID>)field(mando.credits().auctions(),"busy");
-        click(0,ClickType.LEFT);
-        until(()->count("massiff_spawner")==1&&!busy.contains(player.getUniqueId()),()->{
-            check(player.getOpenInventory().getTopInventory()==shop,"Normal purchase keeps inventory open");
-            check(mando.credits().ledger().balance(player.getUniqueId())==990_000_000L,"One item charged exact price");
-            click(0,ClickType.SHIFT_LEFT);
-            until(()->count("massiff_spawner")==65&&!busy.contains(player.getUniqueId()),this::afterStack);
-        });
-    }
     private int count(String id){return Arrays.stream(player.getInventory().getStorageContents()).filter(Objects::nonNull).filter(i->id.equals(mando.items().identify(i))).mapToInt(ItemStack::getAmount).sum();}
-    private void click(int slot,ClickType type){var e=new InventoryClickEvent(player.getOpenInventory(),InventoryType.SlotType.CONTAINER,slot,type,type==ClickType.SHIFT_LEFT?InventoryAction.MOVE_TO_OTHER_INVENTORY:InventoryAction.PICKUP_ALL);Bukkit.getPluginManager().callEvent(e);check(e.isCancelled(),"Menu transfer cancelled");}
-    private void afterStack()throws Exception{
-        check(player.getOpenInventory().getTopInventory()==shop,"Stack purchase keeps inventory open");
-        check(mando.credits().ledger().balance(player.getUniqueId())==350_000_000L,"Stack charged 64 unit prices");
-        click(3,ClickType.SHIFT_LEFT);later(12,()->{
-            check(count("jawa_spawner")==0&&mando.credits().ledger().balance(player.getUniqueId())==350_000_000L,"Unaffordable stack neither charged nor delivered");
-            check(player.getOpenInventory().getTopInventory()==shop,"Failed purchase keeps inventory open");
-            for(int i=0;i<36;i++)player.getInventory().setItem(i,new ItemStack(Material.STONE,64));
-            click(0,ClickType.LEFT);check(mando.credits().ledger().balance(player.getUniqueId())==350_000_000L,"Full inventory does not debit purchase");
-            check(player.getOpenInventory().getTopInventory()==shop,"Full-inventory denial keeps shop open");
-            player.getInventory().clear();player.closeInventory();koth();palace();
-        });
-    }
     private void koth()throws Exception{
         var event=(KothEvent)mando.events().event("koth");var settings=event.settings();var hoth=Bukkit.getWorld(NamespacedKey.fromString(settings.world()));
         mando.combat().clear(player);
@@ -204,7 +177,7 @@ public final class SpawnersEventFixesProbe extends JavaPlugin {
         }
         var site=hoth.getBlockAt(100,200,100);var original=site.getState();site.setType(Material.SPAWNER,false);
         var place=new BlockPlaceEvent(site,original,site.getRelative(0,-1,0),mando.items().create("massiff_spawner"),player,true,EquipmentSlot.HAND);
-        spawners.validate(place);check(!place.isCancelled(),"Hoth Wilderness permits purchased spawners");spawners.place(place);
+        spawners.validate(place);check(!place.isCancelled(),"Hoth Wilderness permits placed spawners");spawners.place(place);
         for(int attempt=0;attempt<5;attempt++){((Map<?,Integer>)field(spawners,"sites")).replaceAll((k,v)->0);invoke(spawners,"tick");}
         check(hoth.getNearbyEntities(site.getLocation(),8,5,8).stream().anyMatch(e->mobs.type(e).equals("Massiff")),"Scoped spawner creates real mob on Hoth");
         var natural=hoth.spawn(site.getLocation().add(6,0,6),Cow.class);

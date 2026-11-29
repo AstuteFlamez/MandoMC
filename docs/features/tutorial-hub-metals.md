@@ -11,7 +11,7 @@ At the Mos Eisley cantina, click a group label or any of its instructors to star
 | Din Djarin | `/tutorial saber` | Throw a saber, then browse lightsaber recipes |
 | Beskar Mandalorians | `/tutorial clans` | View the map, then create, claim and disband a practice clan |
 | Gamorrean, Quarren and Twi'lek guards | `/tutorial blaster` | Defeat three targets with a blaster |
-| Jawas | `/tutorial shops` | Buy a component and sell salvage |
+| Jawas | `/tutorial shops` | Sell 16 string to a gray Jawa |
 | Bossk and Boba Fett | `/tutorial survival` | Mine Agrinium, smelt the scrap and craft a pickaxe |
 
 The Darksaber floats above Din’s Saber Training sign. The A280 floats above the Gamorrean group’s Blaster Training sign. Ochre froglights illuminate the tables and fixtures where the original cantina used light gray terracotta. To apply the lighting to an older copy of the Mos Eisley map, run this once from the server console.

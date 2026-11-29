@@ -8,7 +8,6 @@ event-page-seconds: 9
 items:
   blaster: se14c
   saber: vader
-  junk: agrinium_scrap
   vehicle-ammo: proton_torpedo
   vehicle: xwing
 messages:
@@ -48,7 +47,6 @@ messages:
   map-walk: <gray>The orange squares are Safezone. Walk east along the path, across the yellow line, into Wilderness.
   clan-name: '<yellow>Name: 3-16 letters, digits or _'
   claim-position: <yellow>Walk to X 48-63, then /c claim.
-  sell-junk: <yellow>Add all 8 scrap, then click Sell.
   fuel-retry: <yellow>Look for a rhydonium canister.
   shop-route: 'Follow the particles to the practice gray Jawa.'
   sell-inside: '<yellow>Gray Jawa: sell your 16 String.'
@@ -62,7 +60,6 @@ steps:
   disband: '<gold>Disband clan: <yellow>/c disband'
   combat: '<gold>Defeat guards: <yellow><kills>/3'
   saber: '<yellow>Sneak + attack: throw your saber'
-  buy: '<gold>Brown Jawa: buy Wiring Coil'
   sell: '<yellow>Gray Jawa: sell 16 String'
   recipes: '<yellow>/wiki <gray>→ Lightsabers'
   place: <gold>Hold X-wing; right-click pad.
@@ -82,14 +79,6 @@ steps:
 menus:
   warp: <gold>Galaxy Map
   fuel: <gold>Which item carries rhydonium?
-  buy: <gold>Brown Jawa · Components
-  saplings: <yellow>Wiring Coil
-  buy-hint: <yellow>Click to buy one Wiring Coil for $24.
-  wallet: '<gold>Practice balance: $100'
-  sell: <gray>Jawa salvage buyer
-  sell-hint: <yellow>Click the scrap in your inventory to add it; click Sell to finish.
-  sell-button: <green>Sell items » $6
-  close: <red>Return items & close
 holograms:
   fuel: <gold>Rhydonium fuel<newline><white>Speeders and starships run on rhydonium.<newline><yellow>Choose the fuel canister in /vehicle menu.
   warp: <gold>Planetary travel<newline><white>A hyperdrive carries your crew between planets.<newline><yellow>Pick a destination in the practice chart.
@@ -103,10 +92,7 @@ holograms:
     aim · Attack: fire · Drop key: vent<newline><aqua>Blue cools instantly. <gold>Gold grants heat-free fire.'
   saber: '<gold>Lightsaber throw practice<newline><yellow>Sneak + attack: hit the Gamorrean.<newline><white>Missed?
     Catch your saber and retry after one second.<newline><gray>Ilum awards keys for the Kyber crystal crate.'
-  buy: <gold>Brown Jawas · Components<newline><white>Basic parts are always stocked.<newline><gray>Each Jawa spawns
-    with lucky advanced finds.<newline><yellow>Buy a Wiring Coil for $24 in practice credits.
-  sell: <gold>Practice salvage buyer<newline><white>The titles show their goods categories.<newline><gray>Buy
-    ordinary supplies or choose Sell Goods.<newline><yellow>Sell your 16 String to a gray Jawa.
+  sell: <gold>Practice sale<newline><white>Put your 16 String in the tray.<newline><yellow>Click Sell to confirm the quote.
   recipes: <gold>Find recipes<newline><yellow>/wiki → Search<newline><white>Search output names or toggle ingredient
     uses.<newline><gray>Hover for sources. Click to open recipes.
   place: <gold>X-wing deployment<newline><white>Your X-wing is in your hotbar.<newline><yellow>Hold it and right-click

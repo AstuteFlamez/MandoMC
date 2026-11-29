@@ -59,19 +59,21 @@ public final class JawaSellInventory implements Listener, AutoCloseable {
     private static ItemStack copy(ItemStack item){return item==null || item.isEmpty()?null:item.clone();}
     private static boolean empty(ItemStack item){return item==null || item.isEmpty();}
     private boolean mode(Player player){return player.getGameMode()==GameMode.SURVIVAL || player.getGameMode()==GameMode.ADVENTURE;}
-    public void open(Player player,LivingEntity jawa) {
-        if(!canTrade.test(player,jawa))return;
+    public boolean open(Player player,LivingEntity jawa) {
+        if(!canTrade.test(player,jawa))return false;
         player.closeInventory();recover(player);
         // Unreturned items remain saved until there is room; never overwrite that custody with another tray.
-        if(!saved(player).isEmpty())return;
+        if(!saved(player).isEmpty())return false;
         var tray=new Tray(player,jawa,label("gray-title"));
         tray.practice = plugin.tutorial() != null && plugin.tutorial().selling(player);
         var info=new ItemStack(Material.BOOK);var meta=info.getItemMeta();meta.displayName(label("buyer-info-title"));
         meta.lore(text.getStringList("buyer-info-lines").stream().map(line->MiniMessage.miniMessage().deserialize(line).decoration(TextDecoration.ITALIC,false)).toList());info.setItemMeta(meta);markControl(info);tray.inventory.setItem(27,info);
         var close=new ItemStack(Material.BARRIER);meta=close.getItemMeta();meta.displayName(label("buyer-close"));close.setItemMeta(meta);markControl(close);tray.inventory.setItem(35,close);
-        var back=new ItemStack(Material.CHEST);back.editMeta(m->m.displayName(label("gray-back")));markControl(back);tray.inventory.setItem(28,back);
         refresh(tray);player.openInventory(tray.inventory);
-        if(player.getOpenInventory().getTopInventory().getHolder()==tray){sessions.put(player.getUniqueId(),tray);persist(player,tray);}
+        if (player.getOpenInventory().getTopInventory().getHolder() != tray) return false;
+        sessions.put(player.getUniqueId(), tray);
+        persist(player, tray);
+        return true;
     }
     private List<ItemStack> saved(Player player) {
         String raw=player.getPersistentDataContainer().get(custody,PersistentDataType.STRING);
@@ -169,10 +171,6 @@ public final class JawaSellInventory implements Listener, AutoCloseable {
         boolean denied=event.isCancelled();event.setCancelled(true);
         if(denied || !(event.getWhoClicked() instanceof Player player) || !active(player,tray) || tray.locked)return;
         int raw=event.getRawSlot();
-        if(raw==28 && !tray.practice){tray.locked=true;Bukkit.getScheduler().runTask(plugin,()->{
-            if (!active(player,tray)) return;
-            var entity=Bukkit.getEntity(tray.jawa);player.closeInventory();if(entity instanceof LivingEntity jawa)plugin.jawas().open(player,jawa);
-        });return;}
         if(raw==35){tray.locked=true;Bukkit.getScheduler().runTask(plugin,()->{if(active(player,tray))player.closeInventory();});return;}
         if(raw==31 && event.getClick()==ClickType.LEFT){tray.locked=true;Bukkit.getScheduler().runTask(plugin,()->sell(player,tray));return;}
         if(!mutable(raw))return;
@@ -251,7 +249,7 @@ public final class JawaSellInventory implements Listener, AutoCloseable {
         for(var tray:List.copyOf(sessions.values())) {
             var player=Bukkit.getPlayer(tray.owner);var jawa=Bukkit.getEntity(tray.jawa);
             if(player==null)continue;
-            if(!(jawa instanceof LivingEntity) || !jawa.isValid() || jawa.getWorld()!=player.getWorld() || jawa.getLocation().distanceSquared(player.getLocation())>36 || plugin.combat().tagged(player))player.closeInventory();
+            if (!(jawa instanceof LivingEntity living) || !canTrade.test(player, living)) player.closeInventory();
         }
     }
     @Override public void close() {

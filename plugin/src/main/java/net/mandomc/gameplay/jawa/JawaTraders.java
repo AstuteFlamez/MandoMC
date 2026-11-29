@@ -5,11 +5,9 @@ import java.util.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.commands.RootCommand;
 import net.mandomc.gameplay.credits.CreditLedger;
-import net.mandomc.gameplay.ui.MenuItems;
 import net.mandomc.integrations.mobs.JawaMobs;
 import net.mandomc.integrations.models.ModelFacing;
 import org.bukkit.*;
@@ -53,15 +51,6 @@ public final class JawaTraders implements Listener, AutoCloseable {
     private boolean placing;
     private boolean reconcileScheduled;
     private int clock;
-    private static final class Menu implements InventoryHolder {
-        final UUID viewer, jawa; final boolean buying; final Inventory inventory;
-        final Map<Integer,JawaSettings.Offer> offers=new HashMap<>();
-        Menu(Player player,Entity entity,boolean buying,Component title) {
-            viewer=player.getUniqueId();jawa=entity.getUniqueId();this.buying=buying;
-            inventory=Bukkit.createInventory(this,36,title);MenuItems.fill(inventory);
-        }
-        @Override public Inventory getInventory(){return inventory;}
-    }
     public JawaTraders(MandoPlugin plugin,YamlConfiguration config,RootCommand root) throws Exception {
         this.plugin=plugin;this.config=config;
         try(var reader=new java.io.InputStreamReader(Objects.requireNonNull(plugin.getResource("mobs/jawas.yml")),java.nio.charset.StandardCharsets.UTF_8)) {
@@ -73,7 +62,7 @@ public final class JawaTraders implements Listener, AutoCloseable {
         categoryGroups=new JawaCategoryGroups(plugin.getDataFolder().toPath().resolve("data/jawa-category-groups.yml"));
         attackClock=new JawaAttackClock(JawaAttackClock.Settings.read(Objects.requireNonNull(config.getConfigurationSection("combat-timing"))),random);
         group=new NamespacedKey(plugin,"jawa_group_v1");born=new NamespacedKey(plugin,"jawa_born_v1");npc=new NamespacedKey(plugin,"jawa_npc_v1");paused=new NamespacedKey(plugin,"jawa_conversation_ai_v1");categoryKey=new NamespacedKey(plugin,"jawa_category_v1");
-        for(String key:List.of("brown-title","gray-title","buy-price","sell-price","buy-hint","sell-hint","balance","too-far","angry","missing-items","inventory-full","placed","usage"))
+        for(String key:List.of("buyer-name","gray-title","too-far","angry","placed","usage"))
             if(!config.isString("text."+key))throw new IllegalArgumentException("mobs/jawas.yml: missing text."+key);
         for(var offer:settings.supplies()) item(offer);
         for(var offer:settings.purchases()) item(offer);
@@ -99,11 +88,9 @@ public final class JawaTraders implements Listener, AutoCloseable {
     }
     public JawaSettings settings(){return settings;}
     public JawaSellPrices sellPrices() { return sellPrices; }
-    private Component text(String key,String... values) {
-        var tags=new ArrayList<net.kyori.adventure.text.minimessage.tag.resolver.TagResolver>();
-        for(int i=0;i<values.length;i+=2)tags.add(Placeholder.unparsed(values[i],values[i+1]));
-        return MiniMessage.miniMessage().deserialize(Objects.requireNonNull(config.getString("text."+key),key),
-                tags.toArray(net.kyori.adventure.text.minimessage.tag.resolver.TagResolver[]::new)).decoration(TextDecoration.ITALIC,false);
+    private Component text(String key) {
+        return MiniMessage.miniMessage().deserialize(Objects.requireNonNull(config.getString("text."+key), key))
+                .decoration(TextDecoration.ITALIC, false);
     }
     private void send(Player player,String key){player.sendMessage(text(key));}
     public boolean brown(Entity entity){return entity!=null && vendor.access().type(entity).equals("JawaBrown");}
@@ -155,9 +142,7 @@ public final class JawaTraders implements Listener, AutoCloseable {
             for(var entity:groupMembers(id)) {
                 String assigned=categoryGroups.category(id,entity.getUniqueId());
                 if(assigned==null){ensureGroup(id);continue;}
-                String previous=entity.getPersistentDataContainer().get(categoryKey,PersistentDataType.STRING);
                 entity.getPersistentDataContainer().set(categoryKey,PersistentDataType.STRING,assigned);
-                if(!Objects.equals(previous,assigned))endConversation(entity.getUniqueId());
             }
         });
     }
@@ -197,32 +182,9 @@ public final class JawaTraders implements Listener, AutoCloseable {
             plugin.tutorial().jawa(player, entity); return;
         }
         if (net.mandomc.gameplay.admin.StaffMode.active(player)) return;
-        boolean buying=brown(entity);
-        if(!buying && !gray(entity))return;
-        if(!canTrade(player,entity))return;
-        String anchor=entity.getPersistentDataContainer().get(npc,PersistentDataType.STRING);
-        var category=buying?null:settings.category(config.getString("npcs."+anchor+".category",settings.categories().getFirst().id()));
-        var menu=new Menu(player,entity,true,buying?text("brown-title"):text("gray-buy-title","category",category.name()));
-        var offers=buying?stock(entity):category.offers();
-        for(int i=0;i<offers.size();i++) {
-            var offer=offers.get(i);var preview=item(offer);if(!buying)preview.setAmount(1);var meta=preview.getItemMeta();
-            var lore=new ArrayList<Component>(meta.hasLore()?meta.lore():List.of());lore.add(Component.empty());
-            lore.add(text("buy-price","amount",buying?String.valueOf(offer.amount()):"1","price",CreditLedger.format(buying?offer.price():JawaPurchase.unitPrice(offer))));
-            lore.add(text(buying?"buy-hint":"gray-buy-hint"));meta.lore(lore);preview.setItemMeta(meta);
-            menu.inventory.setItem(i,preview);menu.offers.put(i,offer);
-        }
-        var info=new ItemStack(Material.BOOK);var infoMeta=info.getItemMeta();
-        infoMeta.displayName(buying?text("category-title"):text("gray-buy-title","category",category.name()));
-        infoMeta.lore(List.of(text(buying?"category-info":"gray-stock-info")));info.setItemMeta(infoMeta);menu.inventory.setItem(30,info);
-        var balance=new ItemStack(Material.GOLD_NUGGET);var meta=balance.getItemMeta();
-        meta.displayName(text("balance","balance",CreditLedger.format(plugin.credits().ledger().balance(player.getUniqueId()))));balance.setItemMeta(meta);
-        menu.inventory.setItem(31,balance);
-        var sell=new ItemStack(Material.EMERALD);
-        sell.editMeta(m->m.displayName(text("gray-sell")));
-        menu.inventory.setItem(32,sell);
-        player.openInventory(menu.inventory);
-        if(buying && player.getOpenInventory().getTopInventory().getHolder()==menu && entity instanceof Mob mob)
-            pause(player, mob);
+        boolean roaming = brown(entity);
+        if (!roaming && !gray(entity)) return;
+        if (buyer.open(player, entity) && roaming && entity instanceof Mob mob) pause(player, mob);
     }
     private void pause(Player player, Mob mob) {
         var conversation=conversations.computeIfAbsent(mob.getUniqueId(),id->{
@@ -249,11 +211,7 @@ public final class JawaTraders implements Listener, AutoCloseable {
         resume(id);
     }
     private static UUID trader(Inventory inventory) {
-        return switch (inventory.getHolder()) {
-            case Menu menu -> menu.jawa;
-            case JawaSellInventory.Tray tray -> tray.jawa;
-            case null, default -> null;
-        };
+        return inventory.getHolder() instanceof JawaSellInventory.Tray tray ? tray.jawa : null;
     }
     @EventHandler public void closed(InventoryCloseEvent event) {
         UUID id = trader(event.getInventory());
@@ -268,6 +226,7 @@ public final class JawaTraders implements Listener, AutoCloseable {
     }
     @EventHandler public void died(EntityDeathEvent event){endConversation(event.getEntity().getUniqueId());}
     private boolean canTrade(Player player,LivingEntity entity) {
+        if (!player.isOnline() || player.isDead()) return false;
         if(!entity.isValid() || entity.isDead() || player.getWorld()!=entity.getWorld() || player.getLocation().distanceSquared(entity.getLocation())>36) {
             send(player,"too-far");return false;
         }
@@ -276,55 +235,12 @@ public final class JawaTraders implements Listener, AutoCloseable {
     }
     @EventHandler(priority=EventPriority.HIGHEST)
     public void interact(PlayerInteractEntityEvent event) {
+        if (net.mandomc.gameplay.tutorial.TutorialInventory.active(event.getPlayer())) return;
         if(!brown(event.getRightClicked()) && !gray(event.getRightClicked()))return;
         event.setCancelled(true);
         if(event.getHand()==EquipmentSlot.HAND && event.getRightClicked() instanceof LivingEntity entity)
             Bukkit.getScheduler().runTask(plugin,()->open(event.getPlayer(),entity));
     }
-    @EventHandler(priority=EventPriority.HIGHEST)
-    public void click(InventoryClickEvent event) {
-        if(!(event.getView().getTopInventory().getHolder() instanceof Menu menu))return;
-        event.setCancelled(true);
-        if(!(event.getWhoClicked() instanceof Player player) || !menu.viewer.equals(player.getUniqueId())
-                || event.getRawSlot()<0 || event.getRawSlot()>=36
-                || event.getClick()!=ClickType.LEFT && event.getClick()!=ClickType.SHIFT_LEFT)return;
-        if(event.getRawSlot()==32 && Bukkit.getEntity(menu.jawa) instanceof LivingEntity jawa && (gray(jawa) || brown(jawa))) {
-            Bukkit.getScheduler().runTask(plugin,()->{
-                if(!player.isOnline() || player.getOpenInventory().getTopInventory()!=menu.inventory) return;
-                buyer.open(player,jawa);
-                if (brown(jawa) && jawa instanceof Mob mob
-                        && player.getOpenInventory().getTopInventory().getHolder() instanceof JawaSellInventory.Tray tray
-                        && tray.jawa.equals(jawa.getUniqueId())) pause(player, mob);
-            });return;
-        }
-        var offer=menu.offers.get(event.getRawSlot());if(offer==null)return;
-        if(!(Bukkit.getEntity(menu.jawa) instanceof LivingEntity jawa) || (!brown(jawa)&&!gray(jawa)) || !canTrade(player,jawa))return;
-        var stack=item(offer);
-        long price=offer.price();
-        if(gray(jawa)) {
-            int amount=event.getClick()==ClickType.SHIFT_LEFT?stack.getMaxStackSize():1;
-            stack.setAmount(amount);price=JawaPurchase.price(offer,amount);
-        } else if(event.getClick()!=ClickType.LEFT)return;
-        if(!menu.buying && !player.getInventory().containsAtLeast(stack,stack.getAmount())){send(player,"missing-items");return;}
-        if(menu.buying && !fits(player,stack)){send(player,"inventory-full");return;}
-        // Auction escrow handles serialization, save failures, disconnects and claims after restart.
-        plugin.credits().auctions().supply(player,stack,price,menu.buying,()->{
-            if(player.isOnline() && player.getOpenInventory().getTopInventory()==menu.inventory) {
-                var balance=menu.inventory.getItem(31);
-                balance.editMeta(meta->meta.displayName(text("balance","balance",CreditLedger.format(plugin.credits().ledger().balance(player.getUniqueId())))));
-            }
-        });
-    }
-    private boolean fits(Player player,ItemStack stack) {
-        int room=0;
-        for(var slot:player.getInventory().getStorageContents()) {
-            if(slot==null || slot.isEmpty())room+=stack.getMaxStackSize();
-            else if(slot.isSimilar(stack))room+=Math.max(0,slot.getMaxStackSize()-slot.getAmount());
-        }
-        return room>=stack.getAmount();
-    }
-    @EventHandler(priority=EventPriority.HIGHEST)
-    public void drag(InventoryDragEvent event){if(event.getView().getTopInventory().getHolder() instanceof Menu)event.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST)
     public void damage(EntityDamageEvent event){if(gray(event.getEntity()))event.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
@@ -427,7 +343,7 @@ public final class JawaTraders implements Listener, AutoCloseable {
             var conversation=conversations.get(id);
             if(!conversation.entity().isValid() || conversation.entity().isDead()){endConversation(id);continue;}
             conversation.viewers().removeIf(viewer->{var player=Bukkit.getPlayer(viewer);return player==null || !player.isOnline()
-                    || !(player.getOpenInventory().getTopInventory().getHolder() instanceof Menu menu) || !menu.jawa.equals(id);});
+                    || !id.equals(trader(player.getOpenInventory().getTopInventory()));});
             if(conversation.viewers().isEmpty()){resume(id);continue;}
             var mob=conversation.entity();mob.getPathfinder().stopPathfinding();mob.setAI(false);mob.setVelocity(new org.bukkit.util.Vector());
             var player=Bukkit.getPlayer(conversation.viewers().iterator().next());
@@ -445,23 +361,16 @@ public final class JawaTraders implements Listener, AutoCloseable {
                 entity.getPersistentDataContainer().set(npc,PersistentDataType.STRING,id);vendor.access().persist(entity);anchors.put(id,entity.getUniqueId());
             }
             grayModels.ensure(entity,clock*5L);
-            String categoryId=config.getString("npcs."+id+".category",settings.categories().getFirst().id());
             var title=shopTitles.get(id);
             if(title==null || !title.isValid()){
                 double extra=0;
                 for(String other:entries.getKeys(false))if(other.compareTo(id)<0){var near=anchor(other);if(near!=null && near.getWorld()==home.getWorld() && Math.abs(near.getY()-home.getY())<.5 && Math.pow(near.getX()-home.getX(),2)+Math.pow(near.getZ()-home.getZ(),2)<4)extra+=.4;}
                 title=home.getWorld().spawn(home.clone().add(0,2.1+extra,0),TextDisplay.class,t->{t.setPersistent(false);t.setInvulnerable(true);t.setBillboard(Display.Billboard.CENTER);t.setViewRange(.5f);t.setLineWidth(180);t.setSeeThrough(false);t.setShadowed(true);});shopTitles.put(id,title);
             }
-            title.text(text("gray-name","category",settings.category(categoryId).name()));
+            title.text(text("buyer-name"));
             entity.setInvulnerable(true);entity.setCollidable(false);entity.setSilent(true);entity.setRemoveWhenFarAway(false);
             if(entity instanceof Mob mob){mob.setAI(false);mob.setTarget(null);}
             if(entity.getWorld()!=home.getWorld() || entity.getLocation().distanceSquared(home)>.01)entity.teleport(home);
-        }
-        for(var player:Bukkit.getOnlinePlayers())if(player.getOpenInventory().getTopInventory().getHolder() instanceof Menu menu) {
-            var source=Bukkit.getEntity(menu.jawa);
-            if(!(source instanceof LivingEntity living) || !source.isValid() || source.getWorld()!=player.getWorld()
-                    || source.getLocation().distanceSquared(player.getLocation())>36 || plugin.combat().tagged(player)
-                    || living instanceof Mob mob && (brown(living)?vendor.target(mob):mob.getTarget())!=null)player.closeInventory();
         }
     }
     private void command(org.bukkit.command.CommandSender sender,String[] args) {
@@ -519,6 +428,5 @@ public final class JawaTraders implements Listener, AutoCloseable {
         idle.cancel();attackTask.cancel();grayLook.cancel();grayLookTargets.clear();grayModels.close();attackClock.clear();combatants.clear();ionizationHits.close();ionization.close();buyer.close();
         for(UUID id:List.copyOf(conversations.keySet()))endConversation(id);
         HandlerList.unregisterAll(this);
-        for(var player:Bukkit.getOnlinePlayers())if(player.getOpenInventory().getTopInventory().getHolder() instanceof Menu)player.closeInventory();
     }
 }
