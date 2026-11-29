@@ -182,3 +182,11 @@ produces side/above views at the same physical scale, a rider fit view and a wal
 These are offline geometry reviews, not connected-client screenshots. Reviewed walk frames
 keep the saddle attached, with the rider seated and straps clear of moving legs. The next
 visual check is an authenticated Minecraft client ride with each animal.
+
+The local art rollout installed the two reviewed blueprints and scoped pack `dc6fcabb1b68`.
+It changed two saddle model JSONs, added the two species atlases and removed the obsolete
+shared atlas; all 2,033 unrelated existing pack entries stayed byte-identical. Backups,
+baseline checks and one normal restart protected the running world and plugin. The
+served ZIP, retained gameplay JAR and exact runtime saddle bakes verified after activation,
+and the previous event schedule was restored. The final integrated build passed 450 Java
+tests and the exact-build guide check; 123 tooling tests passed with seven environment skips.
