@@ -8,7 +8,9 @@ import java.util.Objects;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.mandomc.gameplay.blasters.HeatGauge;
 import net.mandomc.gameplay.trophies.TrophyJournal.Entry;
+import net.mandomc.gameplay.explosions.TemporaryExplosions;
 import net.mandomc.gameplay.tutorial.TutorialInventory;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
@@ -41,16 +43,22 @@ public final class EWebCannons implements Listener, AutoCloseable {
 
     private final RancorTrophies trophies;
     private final EWebWeapon weapon;
+    private final EWebIntegrity integrity;
     private final Map<UUID, Gunner> gunners = new HashMap<>();
     private final Map<UUID, UUID> occupants = new HashMap<>();
+    private final HeatGauge heatGauge;
+    private final Map<UUID, EWebHeat> heat = new HashMap<>();
     private final Map<UUID, Long> nextShot = new HashMap<>();
     private final Map<String, Component> messages = new HashMap<>();
     private final BukkitTask task;
     private long tick;
 
-    public EWebCannons(JavaPlugin plugin, RancorTrophies trophies, EWebWeapon weapon, ConfigurationSection language) {
+    public EWebCannons(JavaPlugin plugin, RancorTrophies trophies, EWebWeapon weapon, ConfigurationSection language,
+            HeatGauge heatGauge, TemporaryExplosions explosions) {
         this.trophies = trophies;
         this.weapon = weapon;
+        this.integrity = weapon.installIntegrity(plugin, trophies, explosions);
+        this.heatGauge = heatGauge;
         for (var key : new String[] {"connected", "released", "occupied", "empty-hands", "unavailable"}) {
             var line = Objects.requireNonNull(language.getString(key), "Missing E-Web message " + key);
             messages.put(key, MiniMessage.miniMessage().deserialize(line));
@@ -60,6 +68,7 @@ public final class EWebCannons implements Listener, AutoCloseable {
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::update, 1, 1);
     }
 
+    public EWebIntegrity integrity() { return integrity; }
     boolean occupied(UUID cannon) { return occupants.containsKey(cannon); }
     boolean connected(Player player) { return gunners.containsKey(player.getUniqueId()); }
 
@@ -150,6 +159,22 @@ public final class EWebCannons implements Listener, AutoCloseable {
                 aim(player, gun);
             }
         }
+        if (tick % 2 == 0) updateHeat();
+    }
+
+    private void updateHeat() {
+        var rules = weapon.heatRules();
+        heat.entrySet().removeIf(row -> {
+            var burst = row.getValue();
+            int amount = burst.remaining(rules, tick);
+            var operator = occupants.get(row.getKey());
+            var player = operator == null ? null : Bukkit.getPlayer(operator);
+            if (player != null) {
+                player.sendActionBar(heatGauge.automatic((double) amount / rules.capacity(),
+                        amount < burst.stored(), burst.lockedTicks(rules, tick)));
+            }
+            return amount == 0;
+        });
     }
 
     private void fire(Player player, Gunner gun) {
@@ -161,6 +186,8 @@ public final class EWebCannons implements Listener, AutoCloseable {
             release(player, true);
             return;
         }
+        var burst = heat.getOrDefault(entry.id(), EWebHeat.COLD);
+        if (burst.lockedTicks(weapon.heatRules(), tick) > 0) return;
         var pivot = aim(player, gun);
         var direction = pivot.getDirection();
         var up = pivot.clone();
@@ -169,6 +196,7 @@ public final class EWebCannons implements Listener, AutoCloseable {
         var muzzle = pivot.clone().add(direction.clone().multiply(MUZZLE_FORWARD)).add(up.getDirection().multiply(MUZZLE_UP));
         if (weapon.fire(player, pivot, direction, muzzle, block -> trophies.cannonCarrier(entry, block))) {
             nextShot.put(entry.id(), tick + weapon.cooldownTicks());
+            heat.put(entry.id(), burst.fired(weapon.heatRules(), tick));
         }
     }
 
@@ -220,10 +248,12 @@ public final class EWebCannons implements Listener, AutoCloseable {
     @Override public void close() {
         trophies.cannons(null);
         task.cancel();
+        integrity.close();
         weapon.close();
         HandlerList.unregisterAll(this);
         gunners.clear();
         occupants.clear();
         nextShot.clear();
+        heat.clear();
     }
 }

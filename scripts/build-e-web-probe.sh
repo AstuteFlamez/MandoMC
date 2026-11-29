@@ -8,7 +8,7 @@ mkdir -p "$probe_dir/classes"
 ./mvnw -o --batch-mode --no-transfer-progress "-Dmaven.repo.local=$MANDOMC_ROOT/.local/maven-repository" -pl plugin \
  org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath "-Dmdep.outputFile=$probe_dir/classpath.txt"
 "$JAVA_HOME/bin/javac" --release 25 -cp "plugin/target/classes:$(cat "$probe_dir/classpath.txt")" \
- -d "$probe_dir/classes" scripts/integration/NativeProbePlayers.java scripts/integration/EWebCombatChecks.java scripts/integration/EWebProbe.java
+ -d "$probe_dir/classes" scripts/integration/NativeProbePlayers.java scripts/integration/EWebCombatChecks.java scripts/integration/EWebHeatChecks.java scripts/integration/EWebTerritoryChecks.java scripts/integration/EWebProbe.java
 cat > "$probe_dir/classes/plugin.yml" <<'YAML'
 name: EWebProbe
 version: '1'

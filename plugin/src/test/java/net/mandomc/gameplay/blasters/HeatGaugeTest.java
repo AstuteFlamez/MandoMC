@@ -38,6 +38,18 @@ public class HeatGaugeTest {
         assertTrue(text(gauge.display(hot, 160)).endsWith("Ready"));
     }
 
+    @Test public void fixedTurretUsesPlainFillAndAutomaticOverheatWithoutAKeyPrompt() {
+        assertTrue(text(gauge.automatic(.125, false, 0)).endsWith("Heating · 13%"));
+        assertTrue(text(gauge.automatic(.875, false, 0)).endsWith("High heat · 88%"));
+        assertTrue(text(gauge.automatic(.25, true, 0)).endsWith("Cooling · 25%"));
+        var overheat = gauge.automatic(1, false, 40);
+        assertEquals(0xe000 + 119, text(overheat).charAt(0));
+        assertTrue(text(overheat).endsWith("Overheated · 2.0s"));
+        assertTrue(text(gauge.automatic(.5, true, 20)).endsWith("Overheated · 1.0s"));
+        assertTrue(text(gauge.automatic(0, true, 0)).endsWith("Ready"));
+        for (var part : overheat.iterable(ComponentIteratorType.DEPTH_FIRST)) assertFalse(part instanceof KeybindComponent);
+    }
+
     @Test public void sameWidthTimingCueHighlightsOnlyTheCurrentlyPlayableWindow() {
         var waiting = gauge.display(hot, 100).children().getLast();
         var blue = gauge.display(hot, 118).children().getLast();
