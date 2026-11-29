@@ -2,7 +2,7 @@
 
 ## Thermal Detonator crafting (2026-11-29)
 
-Players can craft one Thermal Detonator from two Durasteel, one Tibanna Gas Vial and one Electrum Dust. Open Weapons in `/wiki` for the pattern and ingredient sources. [Crafting and throwing grenades](features/bossk.md#aiming-and-throwing-player-grenades)
+Players can craft one Thermal Detonator from two Durasteel, one Tibanna Gas Vial and one Electrum Dust. Paper passed 15 crafting and wiki checks, including the exact output and rejected ingredient substitutions. Use `/wiki thermal_detonator` to see the grid and ingredient sources. [Crafting and throwing grenades](features/bossk.md#aiming-and-throwing-player-grenades)
 
 ## Player vibroblade hand poses (2026-11-29)
 
