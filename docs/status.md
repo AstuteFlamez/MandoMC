@@ -4,7 +4,7 @@
 
 Successfully breaking a placed custom block drops one item at the part that was broken. Players pick it up with Minecraft's normal pickup delay and inventory-space rules. The item keeps its saved metadata, including barrel fuel, drill upgrades and packed E-Web hull damage. Failed breaks produce no drop, and the world’s block-drop setting applies.
 
-Paper 26.3 passed 26 checks on the scoped development JAR, covering native mining, full-inventory pickup, blocked breaks on multi-block placements, exact barrel fuel and disabled block drops. All 459 Java tests passed, and the tooling suite ran 125 checks with seven environment skips. The next action is to mine and pick up a fueled barrel during a normal local development fueling run.
+Paper 26.3 passed 26 custom-block checks covering native mining, full-inventory pickup, blocked breaks on multi-block placements, exact barrel fuel and disabled block drops. The E-Web fixture passed 151 checks, including picking up and placing a cannon with its remaining hull health. All 459 Java tests passed, and the tooling suite ran 125 checks with seven environment skips. Local dev restarted with the exact rehearsed JAR, verified by its deployed checksum, and resumed Beskar Breakout after event recovery. The next action is to mine and pick up a fueled barrel during a normal local development fueling run.
 
 ## Equipped Bantha and Dewback saddle artwork (2026-11-29)
 
