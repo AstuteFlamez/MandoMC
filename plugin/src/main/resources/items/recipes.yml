@@ -1328,11 +1328,11 @@
       "amount": 1,
       "category": "weapons",
       "shape": [
-        " R ",
+        " E ",
         "DVD"
       ],
       "ingredients": {
-        "R": "minecraft:redstone",
+        "E": "electrum_dust",
         "D": "durasteel",
         "V": "tibanna_gas_vial"
       }
