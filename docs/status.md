@@ -1,5 +1,11 @@
 # Resume here
 
+## Protected clan claims (2026-11-29)
+
+Warpoints and clan raiding have been removed. PvP kills grant no access to another clan’s blocks, doors or storage. Claim protection covers offline clans and the 24 hours between inactivity and reclamation. Existing clan saves retain their members, roles, alliances, homes and claims. Old rivalry scores and raid timers are discarded. The clan menu, handbook and M4-ND describe the updated rules.
+
+Build `b2ca8e334a66` passed 438 Java tests and 81 Paper 26.3 checks. The Paper rehearsal loaded an active raid and a 47-point rivalry, tested ordinary PvP, TNT and weapon blasts across a claim boundary, and verified chest access through inactivity and restoration. The tooling suite ran 115 tests with seven environment skips. Local dev restarted with the tested plugin, kept the existing claim and its owner, served the updated `/c help`, and loaded the matching M4-ND guide. For a player check, have a member and an outsider try the same claimed chest. [Clan rules](features/native-clans.md)
+
 ## Thermal detonator and grenade aiming (2026-11-29)
 
 The Thermal Detonator uses the shared wilderness explosion and restoration rules. Both player grenades have a private blue trajectory preview. The inventory icon is the native 32×32 sprite. The held and thrown item use the supplied four-cube Blockbench model and its embedded texture. Paper 26.3 verified the private aiming packets, impact location, safe-zone boundary, and original block recovery after the 60-second delay. The in-client check is to hold each grenade in Wilderness and look up before throwing. See [grenade controls](features/bossk.md#aiming-and-throwing-player-grenades).
