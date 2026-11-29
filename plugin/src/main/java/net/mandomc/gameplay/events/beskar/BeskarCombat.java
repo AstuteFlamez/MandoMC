@@ -19,7 +19,8 @@ final class BeskarCombat {
         DODGE_RIGHT("dodge_right", "", 5, 1, 45),
         GALAAR("attack1", "Galaar15", 18, 3, 84), GALAAR_QUICK("attack2", "Galaar15", 9, 3, 65),
         PISTOL("pistol", "IB94", 9, 1, 50), RIFLE("rifle", "AmbanRifle", 30, 1, 82),
-        BIRDS("whistling_birds", "", 14, 1, 66), HOOK("grappling_hook", "", 20, 1, 82);
+        BIRDS("whistling_birds", "", 14, 1, 66), HOOK("grappling_hook", "", 20, 1, 82),
+        VIBROBLADE("melee", "", 21, 1, 50);
         final String clip, weapon;
         final int windup, rounds, interval;
         Attack(String clip, String weapon, int windup, int rounds, int interval) {
@@ -61,7 +62,7 @@ final class BeskarCombat {
     private final List<Dart> darts = new ArrayList<>();
     private final BeskarArsenal weapons = new BeskarArsenal();
     private final Predicate<Location> allowed;
-    private final double birdDamage, range, hookRange, pull, flameReach, flameDamage;
+    private final double birdDamage, range, hookRange, pull, flameReach, flameDamage, bladeReach, bladeDamage;
     private int tick;
 
     BeskarCombat(ConfigurationSection config, Predicate<Location> allowed) throws ReflectiveOperationException {
@@ -69,6 +70,10 @@ final class BeskarCombat {
         birdDamage = config.getDouble("whistling-bird-damage", 4);
         range = config.getDouble("target-range", 25);
         hookRange = config.getDouble("grapple-range", 36);
+        bladeReach = config.getDouble("vibroblade-range", 3);
+        bladeDamage = config.getDouble("vibroblade-damage", 7);
+        if (!(bladeReach >= 2 && bladeReach <= 4 && bladeDamage > 0 && bladeDamage <= 20))
+            throw new IllegalArgumentException("Invalid Beskar vibroblade range or damage");
         flameReach = config.getDouble("gunslinger-flame-range", 9);
         flameDamage = config.getDouble("gunslinger-flame-damage", 2);
         if (!(flameReach >= 2 && flameReach <= range && flameDamage > 0 && flameDamage <= 20))
@@ -116,8 +121,10 @@ final class BeskarCombat {
     }
 
     private Attack nextAttack(Guard guard, double distance) {
-        if (guard.rig.equals("din_djarin"))
+        if (guard.rig.equals("din_djarin")) {
+            if (distance <= bladeReach) return Attack.VIBROBLADE;
             return distance > range ? Attack.HOOK : BOSS.get(Math.floorMod(guard.turn++, BOSS.size()));
+        }
         if (guard.rig.equals("mandalorian_c")) return (guard.turn++ & 1) == 0 ? Attack.GALAAR : Attack.GALAAR_QUICK;
         if (guard.dodgePending) {
             guard.dodgePending = false;
@@ -166,27 +173,20 @@ final class BeskarCombat {
                 return;
             }
         }
+        Reel reel = reels.get(guard.target.getUniqueId());
+        boolean reelingTarget = reel != null && reel.caster() == mob;
+        if (boss && guard.attack == null && tick >= guard.next && !reelingTarget
+                && !eligible(guard.target, mob, bladeReach)) {
+            guard.target = visible(mob, bladeReach).stream().findFirst().orElse(guard.target);
+        }
         Player player = guard.target;
         guard.lastSeen = player.getLocation();
         guard.seenAt = tick;
         double distance = guard.lastSeen.distance(mob.getLocation());
         track(guard, guard.lastSeen, guard.attack == null && distance > 8);
         if (guard.attack == null) {
-            if (tick < guard.next || distance > (boss ? hookRange : range)) return;
-            guard.attack = nextAttack(guard, distance);
-            guard.started = tick;
-            guard.next = tick + guard.attack.interval;
-            guard.fired = 0;
-            weapons.animate(mob, guard.rig, guard.attack.clip);
-            if (boss) {
-                guard.plantedClip = guard.attack.clip;
-                mob.getPathfinder().stopPathfinding();
-            }
-            if (guard.attack == Attack.JET_SHOT) {
-                mob.getWorld().playSound(mob.getLocation(), "mandomc:mobs.jetpack", 1, 1);
-                if (mob.isOnGround() && !mob.collidesAt(mob.getLocation().add(0, 0.7, 0)))
-                    mob.setVelocity(mob.getVelocity().setY(0.4));
-            }
+            if (tick < guard.next || reelingTarget || distance > (boss ? hookRange : range)) return;
+            startAttack(guard, nextAttack(guard, distance));
         }
         Attack attack = guard.attack;
         if (distance > (attack == Attack.HOOK ? hookRange : range)) {
@@ -210,6 +210,10 @@ final class BeskarCombat {
         } else if (attack == Attack.HOOK) {
             mob.getWorld().playSound(mob.getEyeLocation(), Sound.ITEM_CROSSBOW_SHOOT, 1, 0.8f);
             launch(mob, player, weapons.gauntlet(mob), null);
+        } else if (attack == Attack.VIBROBLADE) {
+            mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 1.1f);
+            if (distance <= bladeReach)
+                player.damage(bladeDamage, DamageSource.builder(DamageType.MOB_ATTACK).withDirectEntity(mob).build());
         } else if (attack == Attack.FLAME) {
             spray(guard, aim);
         } else if (attack == Attack.DODGE_LEFT || attack == Attack.DODGE_RIGHT) {
@@ -220,6 +224,24 @@ final class BeskarCombat {
                 mob.setVelocity(side.setY(0.15));
         } else weapons.fire(mob, attack.weapon, aim);
         if (++guard.fired >= attack.rounds) guard.attack = null;
+    }
+
+    private void startAttack(Guard guard, Attack attack) {
+        Mob mob = guard.mob;
+        guard.attack = attack;
+        guard.started = tick;
+        guard.next = tick + attack.interval;
+        guard.fired = 0;
+        weapons.animate(mob, guard.rig, attack.clip);
+        if (guard.rig.equals("din_djarin")) {
+            guard.plantedClip = attack.clip;
+            mob.getPathfinder().stopPathfinding();
+        }
+        if (attack == Attack.JET_SHOT) {
+            mob.getWorld().playSound(mob.getLocation(), "mandomc:mobs.jetpack", 1, 1);
+            if (mob.isOnGround() && !mob.collidesAt(mob.getLocation().add(0, 0.7, 0)))
+                mob.setVelocity(mob.getVelocity().setY(0.4));
+        }
     }
 
     private void spray(Guard guard, Location aim) {
@@ -338,6 +360,12 @@ final class BeskarCombat {
         double remaining = travel.length();
         if (remaining <= 0.22 || (feet.distanceSquared(boss) <= 1.8 * 1.8 && Math.abs(feet.getY() - boss.getY()) <= 0.45)) {
             target.setVelocity(new Vector());
+            Guard guard = guards.get(caster.getUniqueId());
+            if (guard != null && guard.target == target && guard.attack == null
+                    && feet.distanceSquared(boss) <= bladeReach * bladeReach) {
+                weapons.stop(caster, guard.rig, Attack.HOOK.clip);
+                startAttack(guard, Attack.VIBROBLADE);
+            }
             return true;
         }
         // Ease off before arrival so the client's momentum cannot carry the miner through Din.

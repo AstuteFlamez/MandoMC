@@ -85,7 +85,7 @@ public final class DinMotionProbe extends JavaPlugin implements Listener {
         var walk = handler.getAnimation("walk");
         boolean walking = walk != null && !walk.isEnded();
         var attacks = new ArrayList<String>();
-        for (String clip : List.of("pistol","rifle","whistling_birds","grappling_hook"))
+        for (String clip : List.of("pistol","rifle","whistling_birds","grappling_hook","melee"))
             if (handler.isPlayingAnimation(clip)) attacks.add(clip);
         boolean drawing = attacks.contains("rifle");
         var leg = rotation(renderer,"torso").invert().mul(rotation(renderer,"left_leg")).normalize();

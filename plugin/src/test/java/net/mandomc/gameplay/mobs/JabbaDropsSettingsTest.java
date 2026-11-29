@@ -28,20 +28,34 @@ public class JabbaDropsSettingsTest {
                 assertTrue(drops.stream().filter(rule.weapon()::equals).count() <= 1);
                 if (rule.guaranteeEquipment()) {
                     assertTrue(drops.contains(rule.weapon())
-                            || rule.extras().stream().anyMatch(extra -> drops.contains(extra.item())));
+                            || rule.extras().stream().filter(JabbaDropsSettings.Extra::countsAsEquipment)
+                                    .anyMatch(extra -> drops.contains(extra.item())));
                 }
                 weapons += drops.stream().filter(rule.weapon()::equals).count();
                 ammo += drops.stream().filter(rule.ammo()::equals).count();
             }
             double rate = rule.weaponChance();
             if (rule.guaranteeEquipment()) {
-                rate += (1 - rate) * rule.extras().stream().mapToDouble(extra -> 1 - extra.chance())
+                rate += (1 - rate) * rule.extras().stream().filter(JabbaDropsSettings.Extra::countsAsEquipment)
+                        .mapToDouble(extra -> 1 - extra.chance())
                         .reduce(1.0, (a, b) -> a * b);
             }
             assertEquals(10000 * rate, weapons, Math.max(1, 6 * Math.sqrt(10000 * rate * (1 - rate))));
             assertEquals(10000 * rule.ammoRolls() * rule.ammoChance(), ammo,
                     Math.max(1, 6 * Math.sqrt(10000 * rule.ammoRolls() * rule.ammoChance() * (1 - rule.ammoChance()))));
         }
+    }
+
+    @Test public void dinsBladeIsAnIndependentBonusAlongsideHisGuaranteedFirearm() {
+        var config = config();
+        assertEquals(0.25, config.getDouble("drops.DinDjarin.bonus-drops.vibroblade"), 0);
+        config.set("drops.DinDjarin.bonus-drops.vibroblade", 1.0);
+        config.set("drops.DinDjarin.weapon-chance", 0.0);
+        config.set("drops.DinDjarin.equipment.amban", 0.0);
+        var rule = JabbaDropsSettings.read(config).mobs().get("DinDjarin");
+        assertEquals(List.of("vibroblade", "ib94"), rule.roll(new Random(1)));
+        config.set("drops.DinDjarin.bonus-drops.vibroblade", 0.0);
+        assertEquals(List.of("ib94"), JabbaDropsSettings.read(config).mobs().get("DinDjarin").roll(new Random(1)));
     }
 
     @Test public void noMobAwardsRetiredBlasterCells() {

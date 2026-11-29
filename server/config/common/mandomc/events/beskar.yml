@@ -16,6 +16,8 @@ gunslinger-flame-range: 9
 gunslinger-flame-damage: 2
 grapple-range: 36
 grapple-strength: 1.2
+vibroblade-range: 3
+vibroblade-damage: 7
 entrance:
 - 0
 - 7

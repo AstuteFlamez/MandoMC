@@ -1,0 +1,40 @@
+{
+  "parent": "modelengine:din_djarin/vibroblade",
+  "display": {
+    "gui": {
+      "rotation": [82, -44, -90],
+      "translation": [-0.342, 0.36, 0.189],
+      "scale": [1.9, 1.9, 1.9]
+    },
+    "ground": {
+      "rotation": [0, -70, 68],
+      "translation": [0.057, -2.939, 0.156],
+      "scale": [0.9, 0.9, 0.9]
+    },
+    "fixed": {
+      "rotation": [82, -44, -90],
+      "translation": [-0.261, 0.275, 0.144],
+      "scale": [1.45, 1.45, 1.45]
+    },
+    "firstperson_righthand": {
+      "rotation": [62, 22, -70],
+      "translation": [-0.836, 2.136, -3.015],
+      "scale": [1.4, 1.4, 1.4]
+    },
+    "thirdperson_righthand": {
+      "rotation": [71, 0, -77],
+      "translation": [-0.031, 2.384, -0.679],
+      "scale": [1.1, 1.1, 1.1]
+    },
+    "firstperson_lefthand": {
+      "rotation": [62, 22, -70],
+      "translation": [-0.725, 2.021, -3.327],
+      "scale": [1.4, 1.4, 1.4]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [71, 0, -77],
+      "translation": [0.031, 2.297, -0.932],
+      "scale": [1.1, 1.1, 1.1]
+    }
+  }
+}

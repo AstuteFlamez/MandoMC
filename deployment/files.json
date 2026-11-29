@@ -166,6 +166,10 @@
       "target": "plugins/MandoMC/items/catalog.yml"
     },
     {
+      "source": "plugin/src/main/resources/items/definitions/beskar.yml",
+      "target": "plugins/MandoMC/items/definitions/beskar.yml"
+    },
+    {
       "source": "server/config/common/mandomc/items/definitions/boba-equipment.yml",
       "target": "plugins/MandoMC/items/definitions/boba-equipment.yml"
     },
