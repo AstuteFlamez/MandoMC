@@ -271,9 +271,13 @@ public final class EWebProbe extends JavaPlugin {
     }
 
     private void closeAttack() throws Exception {
-        target = world.spawn(anchor.getLocation().add(2.85, .05, -1.4), Husk.class);
+        target = world.spawn(anchor.getLocation().add(1.75, .05, -1.05), Husk.class);
         prepareTarget();
         aimAt(gunner, target.getBoundingBox().getCenter().toLocation(world));
+        var sight = world.rayTraceEntities(gunner.getEyeLocation(), gunner.getEyeLocation().getDirection(),
+                3, entity -> entity.equals(target));
+        check(sight != null && sight.getHitPosition().subtract(head.getLocation().toVector())
+                .dot(gunner.getEyeLocation().getDirection()) < 0, "close hostile is on the operator side of the hinge");
         var packet = Class.forName("net.minecraft.network.protocol.game.ServerboundAttackPacket");
         var listener = connection(gunner);
         listener.getClass().getMethod("handleAttack", packet)

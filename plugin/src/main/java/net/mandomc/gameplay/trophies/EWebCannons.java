@@ -36,6 +36,7 @@ public final class EWebCannons implements Listener, AutoCloseable {
     private static final double REACH = 3.5;
     private static final double MUZZLE_FORWARD = .972;
     private static final double MUZZLE_UP = .144;
+    private static final double MUZZLE_DISTANCE = Math.hypot(MUZZLE_FORWARD, MUZZLE_UP);
     private record Gunner(Entry entry, ItemDisplay head) {}
 
     private final RancorTrophies trophies;
@@ -115,10 +116,11 @@ public final class EWebCannons implements Listener, AutoCloseable {
         if (target != null) {
             var offset = target.toVector().subtract(pose.toVector());
             double distance = offset.length();
-            if (distance > MUZZLE_FORWARD + MUZZLE_UP && offset.dot(angles.getDirection()) > 0) {
+            if (distance > 1e-5) {
                 angles.setDirection(offset);
-                // The bore is above the hinge. Tilt it down just enough to intersect the crosshair.
-                angles.setPitch(angles.getPitch() + (float) Math.toDegrees(Math.asin(MUZZLE_UP / distance)));
+                // Aim the bore through distant hits and the hinge-to-muzzle segment through nearer hits.
+                double tilt = Math.asin(MUZZLE_UP / Math.max(distance, MUZZLE_DISTANCE));
+                angles.setPitch(angles.getPitch() + (float) Math.toDegrees(tilt));
             }
         }
         float pitch = Math.clamp(angles.getPitch(), -35f, 25f);

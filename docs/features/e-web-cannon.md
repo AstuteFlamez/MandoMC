@@ -4,7 +4,7 @@
 
 Craft one E-Web at a crafting table. The top row takes two Barrel Liners and a Fusion Coil Stabilizer. The middle row takes a Circuit Board, a Plasma Capacitor Array and another Circuit Board. Put one Durasteel in each bottom corner. The Weapons section in the item wiki shows the recipe.
 
-The inventory icon shows the E-Web packed for transport. Hold it and aim at a flat **2×2** foundation with two blocks of headroom. The tripod's hinge sits at the junction of the four tiles. The hologram follows the targeted tile and faces the direction you are looking. Blue means the pad is available. Red means the floor, space or build permissions prevent placement. Use confirms the position.
+The inventory slot shows the complete 3D cannon, including its tripod and generator. Hold it and aim at a flat **2×2** foundation with two blocks of headroom. The tripod's hinge sits at the junction of the four tiles. The hologram follows the targeted tile and faces the direction you are looking. Blue means the pad is available. Red means the floor, space or build permissions prevent placement. Use confirms the position.
 
 With both hands empty, use the placed cannon to take the controls. Look and press Attack to fire. The tripod, cable and generator stay planted while the head turns a full circle and pitches from 35° up to 25° down. The barrel converges on targets under the crosshair within its elevation limits. Stay within 3.5 blocks of the hinge. Sneak, equip an item, teleport or leave to release the cannon for another player.
 
