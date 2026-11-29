@@ -41,6 +41,7 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         var entries = (Map<String, String>) entriesMethod.invoke(guide);
         var config = (org.bukkit.configuration.ConfigurationSection) field(guide, "config");
         var hidden = Set.copyOf(config.getStringList("guide.hidden-results"));
+        check(Collections.disjoint(entries.keySet(), hidden), "every hidden result is absent from the wiki index");
         check(hidden.containsAll(mando.items().ids("ammo")) && !entries.containsValue("ammo"), "ammo and its tab are hidden");
         check(hidden.containsAll(List.of("money_note", "purple_xwing", "shops_sign", "cantina_sign",
                 "crates_sign", "leaderboards_sign")), "retired items and decorative signs are hidden");
@@ -68,12 +69,18 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         check(entries.get("jawa_ionization_blaster").equals("weapons"), "source-only blasters are browsable in Weapons");
         var actor = nativeTestPlayer(Bukkit.getWorlds().getFirst(), Bukkit.getWorlds().getFirst().getSpawnLocation());
         actor.addAttachment(mando, "mandomc.recipes", true);
+        var completions = mando.getCommand("wiki").tabComplete(actor, "wiki", new String[]{""});
+        check(Collections.disjoint(completions, hidden), "tab completion excludes every hidden result");
+        check(completions.containsAll(List.of("deepslate_durasteel_ore", "minecraft:blue_dye", "electrum_dust")),
+                "deepslate Durasteel, blue dye and Electrum Dust remain discoverable");
         check(Bukkit.dispatchCommand(actor, "wiki") && RecipeGuide.isMenu(actor.getOpenInventory().getTopInventory()), "wiki opens");
         check(Bukkit.dispatchCommand(actor, "recipes") && RecipeGuide.isMenu(actor.getOpenInventory().getTopInventory()), "recipe alias opens the wiki");
         var buttons = actor.getOpenInventory().getTopInventory();
         check(projectedLore(mando, actor, buttons.getItem(11)).equals(lore(buttons.getItem(11))),
                 "category buttons keep their item count without a badge");
-        for (String id : List.of("money_note", "purple_xwing", "proton_torpedo", "cantina_sign")) {
+        for (String id : List.of("money_note", "purple_xwing", "proton_torpedo", "cantina_sign",
+                "minecraft:soul_sand", "old_ion_chamber", "minecraft:paper", "rhydonium_pump",
+                "agrinium_flint_and_steel", "agrinium_soul_lantern")) {
             Bukkit.dispatchCommand(actor, "wiki " + id);
             var empty = actor.getOpenInventory().getTopInventory();
             check(plain(empty.getItem(22).getItemMeta().displayName()).contains("No matching items"),
@@ -95,9 +102,18 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         check(spawnerLore.stream().anyMatch(line -> line.toLowerCase(Locale.ROOT).contains("wild"))
                 && spawnerLore.stream().noneMatch(line -> line.toLowerCase(Locale.ROOT).contains("sold by")),
                 "spawner acquisition lists the wild drop without a Jawa retail offer");
-        Bukkit.dispatchCommand(actor, "wiki minecraft:soul_sand");
-        check(lore(actor.getOpenInventory().getTopInventory().getItem(0)).contains("No survival source is currently documented."),
-                "former Jawa supplies without a known source show the wiki fallback");
+        Bukkit.dispatchCommand(actor, "wiki plastoid");
+        var plastoid = actor.getOpenInventory().getTopInventory();
+        int claySlots = 0;
+        for (int slot : List.of(10, 11, 12, 19, 20, 21, 28, 29, 30)) {
+            var input = plastoid.getItem(slot);
+            if (input != null && input.getType() == Material.CLAY_BALL) {
+                claySlots++;
+                check(!actions(plastoid).containsKey(slot), "hidden clay input has no click action");
+            }
+        }
+        check(claySlots == 2 && "plastoid".equals(mando.items().identify(plastoid.getItem(25))),
+                "the visible Plastoid recipe retains both required clay slots");
         Bukkit.dispatchCommand(actor, "wiki e11");
         var inventory = actor.getOpenInventory().getTopInventory();
         check(inventory.getItem(25).equals(mando.items().create("e11")), "craftable blaster opens its registered recipe");
@@ -130,6 +146,8 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         check(lore(furnace.getItem(10)).stream().anyMatch(line -> line.contains("Tatooine")), "noncraftable sand names the planet");
 
         var definitions = (List<RecipeDefinition>) field(guide, "definitions");
+        check(definitions.stream().noneMatch(recipe -> hidden.contains(recipe.result())),
+                "the recipe graph excludes every hidden native and custom result");
         var detail = RecipeGuide.class.getDeclaredMethod("detail", Player.class, RecipeDefinition.class, Consumer.class);
         detail.setAccessible(true);
         var lookup = RecipeGuide.class.getDeclaredMethod("recipesFor", String.class);
