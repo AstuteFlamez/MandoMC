@@ -343,9 +343,13 @@ public final class EWebProbe extends JavaPlugin implements Listener {
             check(observer.teleport(observer.getLocation().add(6, 0, 0)), "observer teleports away to release the cannon");
             integrity = Bukkit.getServicesManager().load(EWebIntegrity.class);
             check(integrity != null && integrity.health(entry()) == 100, "fresh cannon has full health");
-            observer.getInventory().setItemInMainHand(mando.items().create("e11"));
-            fireHandheld();
-            later(12, this::packDamaged);
+            observer.addAttachment(this, "weaponmechanics.use.*", true);
+            var rifle = mando.items().create("e11");
+            var vendor = Bukkit.getPluginManager().getPlugin("WeaponMechanics");
+            var tag = vendor.getClass().getClassLoader().loadClass("me.deecaad.weaponmechanics.utils.CustomTag");
+            tag.getMethod("setInteger", ItemStack.class, int.class).invoke(tag.getField("AMMO_LEFT").get(null), rifle, 12);
+            observer.getInventory().setItemInMainHand(rifle);
+            later(24, () -> { fireHandheld(); later(12, this::packDamaged); });
         });
     }
 
