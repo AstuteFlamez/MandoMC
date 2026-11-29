@@ -61,13 +61,11 @@ public final class KothPresentationProbe extends JavaPlugin implements Listener 
         Files.createDirectories(getDataFolder().toPath());world=Bukkit.getWorlds().getFirst();hill=world.getSpawnLocation().clone();
         territory=new TerritoryService(this,resource("territory/maps.yml"),resource("language/territory.yml"));
         clans=new ClanService(this,territory,resource("clans/settings.yml"),resource("language/clans.yml"));
-        var a=new Actor("Holder",true,hill);var b=new Actor("Raider",true,hill.clone().add(30,0,0));
+        var a=new Actor("Holder",true,hill);var b=new Actor("Rival",true,hill.clone().add(30,0,0));
         var c=new Actor("Other",true,hill.clone().add(30,0,0));var mate=new Actor("Clanmate",true,hill.clone().add(1,0,0));
         var denied=new Actor("Denied",false,hill.clone().add(30,0,0));
         own=clans.state().create("CanyonClan",a.id,System.currentTimeMillis());own.members.add(mate.id);
-        enemy=clans.state().create("RaidClan",b.id,System.currentTimeMillis());third=clans.state().create("OtherClan",c.id,System.currentTimeMillis());
-        for(int i=0;i<10;i++)clans.state().kill(enemy.id,own.id,System.currentTimeMillis());
-        check(clans.state().breach(enemy.id,own.id,System.currentTimeMillis(),60000,10),"Real raid authority starts directional relationship");
+        enemy=clans.state().create("RivalClan",b.id,System.currentTimeMillis());third=clans.state().create("OtherClan",c.id,System.currentTimeMillis());
         Bukkit.getPluginManager().registerEvents(this,this);
         event=fixture(false);event.start();clear();int before=broadcasts;
         event.sample(actors.stream().map(x->x.player).toList());
@@ -81,14 +79,11 @@ public final class KothPresentationProbe extends JavaPlugin implements Listener 
         check(NamedTextColor.YELLOW.equals(color(a.messages.getFirst(),"ᴍᴀɴᴅᴏᴍᴄ",null)),"Event prefix stays yellow");
         for(var actor:List.of(a,b,c,mate))check(NamedTextColor.GRAY.equals(color(actor.messages.getFirst(),"is capturing",null)),"Body stays gray independent of relationship");
         check(NamedTextColor.GREEN.equals(color(a.messages.getFirst(),"CanyonClan",null)),"Own chat name green");
-        check(NamedTextColor.RED.equals(color(b.messages.getFirst(),"CanyonClan",null)),"Active attacker chat name red");
+        check(NamedTextColor.BLUE.equals(color(b.messages.getFirst(),"CanyonClan",null)),"Rival chat name blue");
         check(NamedTextColor.BLUE.equals(color(c.messages.getFirst(),"CanyonClan",null)),"Other chat name blue");
-        // Membership/raid updates are recomputed while a stationary holder continues capture.
-        var pair=enemy.id.compareTo(own.id)<0?new ClanState.Pair(enemy.id,own.id):new ClanState.Pair(own.id,enemy.id);
-        clans.state().rivalries.put(pair,new ClanState.Rivalry(0,enemy.id,System.currentTimeMillis()-1));
+        // Membership updates are recomputed while a stationary holder continues capture.
         a.at=hill.clone().add(30,0,0);event.sample(actors.stream().map(x->x.player).toList());
         check(event.capture().ticks()==10&&event.capture().holder().equals(own.id.toString()),"Clanmate retains capture after initial player leaves");
-        check(NamedTextColor.BLUE.equals(color(b.bar.name(),"CanyonClan",null)),"Raid expiry updates stationary viewer label");
         own.members.add(c.id);third.members.remove(c.id);event.sample(actors.stream().map(x->x.player).toList());
         check(NamedTextColor.GREEN.equals(color(c.bar.name(),"CanyonClan",null)),"Membership change updates stationary viewer label");
         event.sample(actors.stream().map(x->x.player).toList());check(event.capture().ticks()==30,"Timer unchanged before completion");
@@ -107,7 +102,6 @@ public final class KothPresentationProbe extends JavaPlugin implements Listener 
         crates=new net.mandomc.gameplay.crates.CrateService(this,items,crateConfig,p->false,p->false);
         Bukkit.getServicesManager().register(net.mandomc.gameplay.crates.CrateService.class,crates,this,org.bukkit.plugin.ServicePriority.Normal);
         own.members.remove(c.id);third.members.add(c.id);
-        clans.state().rivalries.put(pair,new ClanState.Rivalry(0,enemy.id,System.currentTimeMillis()+60000));
         a.at=hill;b.at=hill.clone().add(30,0,0);c.at=hill.clone().add(30,0,0);
         event=fixture(true);event.start();event.sample(actors.stream().map(x->x.player).toList());clear();before=broadcasts;
         for(int i=0;i<4;i++)event.sample(actors.stream().map(x->x.player).toList());
@@ -120,7 +114,7 @@ public final class KothPresentationProbe extends JavaPlugin implements Listener 
         check(crates.keys(a.player,crates.definitions().get("koth"))+crates.keys(mate.player,crates.definitions().get("koth"))==1,
                 "Key belongs to one eligible present winning member");
         check(NamedTextColor.GREEN.equals(color(a.messages.getFirst(),"CanyonClan",null)),"Reward own clan name green");
-        check(NamedTextColor.RED.equals(color(b.messages.getFirst(),"CanyonClan",null)),"Reward raid viewer clan name red");
+        check(NamedTextColor.BLUE.equals(color(b.messages.getFirst(),"CanyonClan",null)),"Reward rival clan name blue");
         check(NamedTextColor.BLUE.equals(color(c.messages.getFirst(),"CanyonClan",null)),"Reward other viewer clan name blue");
         check(plain(a.messages.getFirst()).matches("ᴍᴀɴᴅᴏᴍᴄ » CanyonClan won KOTH! (Holder|Clanmate) received one KOTH Crate Key. /crates open koth \\[listener\\]"),
                 "Actual reward wording, clan and recipient");
@@ -153,7 +147,7 @@ public final class KothPresentationProbe extends JavaPlugin implements Listener 
         }
         check(a.bar!=b.bar&&b.bar!=c.bar,"Different native bar objects per viewer");
         check(NamedTextColor.GREEN.equals(color(a.bar.name(),"CanyonClan",null)),"Own bar name green");
-        check(NamedTextColor.RED.equals(color(b.bar.name(),"CanyonClan",null)),"Raiding viewer bar name red");
+        check(NamedTextColor.BLUE.equals(color(b.bar.name(),"CanyonClan",null)),"Rival viewer bar name blue");
         check(NamedTextColor.BLUE.equals(color(c.bar.name(),"CanyonClan",null)),"Other viewer bar name blue");
         check(NamedTextColor.GREEN.equals(color(mate.bar.name(),"CanyonClan",null)),"Clanmate bar name green");
     }

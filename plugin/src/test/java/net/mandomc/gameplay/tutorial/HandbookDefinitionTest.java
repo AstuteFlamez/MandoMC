@@ -10,26 +10,34 @@ import static org.junit.Assert.*;
 public class HandbookDefinitionTest {
     private YamlConfiguration config(){return YamlConfiguration.loadConfiguration(new InputStreamReader(
             getClass().getResourceAsStream("/language/handbook.yml"),StandardCharsets.UTF_8));}
-    @Test public void approvedElevenTopicsKeepJawaShopsThirdAndCombineEvents() {
+    @Test public void approvedTenTopicsKeepJawaShopsThirdAndCombineEvents() {
         var book=HandbookDefinition.read(config());
-        assertEquals(11,book.pages().size());
+        assertEquals(10,book.pages().size());
         assertEquals(List.of("travel","combat_weapons","jawas","mining_materials","crafting","credits_auctions",
-                "clans_claims","raids_warpoints","events","vehicles","ilum_crates"),book.pages().stream().map(HandbookDefinition.Page::id).toList());
+                "clans_claims","events","vehicles","ilum_crates"),book.pages().stream().map(HandbookDefinition.Page::id).toList());
         assertEquals("Jawa Shops",book.pages().get(2).heading());
         assertEquals("Jawa Shops",book.pages().get(2).topic());
         assertTrue(book.pages().get(2).body().contains("Brown Jawas on Tatooine"));
         assertTrue(book.pages().get(2).body().contains("confirm the price to sell"));
         assertFalse(book.pages().stream().anyMatch(page->page.id().equals("armor_repairs")));
         assertEquals(1,book.pages().stream().filter(page->page.id().equals("jawas")).count());
-        assertEquals("Events",book.pages().get(8).heading());
-        assertTrue(book.pages().get(8).body().contains("Beskar Breakout"));
-        assertTrue(book.pages().get(8).body().contains("Tatooine"));
+        assertEquals("Events",book.pages().get(7).heading());
+        assertTrue(book.pages().get(7).body().contains("Beskar Breakout"));
+        assertTrue(book.pages().get(7).body().contains("Tatooine"));
         assertFalse(book.pages().stream().anyMatch(page->List.of("koth","jabba").contains(page.id())));
         for(var page:book.pages()) {
             int lines=BookPageLayout.wrap(page.heading(),true).size()+1+BookPageLayout.wrap(page.body(),false).size();
             assertTrue(page.id()+" overflows: "+lines,lines<=14);
             for(var line:BookPageLayout.wrap(page.body(),false))assertTrue(BookPageLayout.width(line,false)<=114);
         }
+    }
+    @Test public void installedElevenPageConfigurationSkipsTheRetiredTopic() {
+        var installed=config();
+        var pages=new java.util.ArrayList<>(installed.getMapList("pages"));
+        pages.add(7, java.util.Map.of("id", "raids_warpoints", "topic", "Old topic", "heading", "Old heading", "body", "Old rules"));
+        installed.set("pages", pages);
+        installed.set("page-count", pages.size());
+        assertEquals(HandbookDefinition.read(config()).pages(), HandbookDefinition.read(installed).pages());
     }
     @Test public void combinedCombatPageIncludesAllFourRequestedSubjects() {
         var body=HandbookDefinition.read(config()).pages().get(1).body();

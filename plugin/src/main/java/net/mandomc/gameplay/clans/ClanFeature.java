@@ -51,7 +51,7 @@ public final class ClanFeature implements AutoCloseable {
                 }
                 if(!crates.definitions().containsKey("koth"))throw new IllegalStateException("Shared crate service lacks KOTH");
                 startup.cancel();
-                plugin.getLogger().info("Native clans ready: four members, four claims, one-hour raids and shared KOTH crate.");
+                plugin.getLogger().info("Native clans ready: protected claims and shared KOTH crate.");
             }catch(Exception error){startup.cancel();plugin.getLogger().log(java.util.logging.Level.SEVERE,"Clan crate startup failed",error);}
         },1,10);
     }

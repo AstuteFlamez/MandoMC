@@ -1,14 +1,14 @@
 # Feature: Starter-kit handbook
 
 ## Player experience
-A new player receives one current native MandoMC Handbook alongside the existing first-join gear. The book is the same eleven-page handbook produced by `/tutorial`, with the installed content and clan guidance.
+A new player receives one current native MandoMC Handbook alongside the existing first-join gear. Its ten pages cover gameplay basics and clan claims.
 
 ## Rules
 StarterKit retains ownership of `starter_kit_v1` and `starter_kit_pending_v1`. First join schedules one atomic kit delivery; full storage keeps the kit pending for an eligible reconnect. The capacity check includes the handbook. Failure gives none of the kit, overwrites no items and leaves existing handbook contents unchanged. Once granted, reconnects and deaths never refill either the gear or book. Established players without a pending kit keep their existing eligibility.
 
 If an eligible player already has a marked handbook in storage or the offhand, successful kit delivery refreshes that book using TutorialHandbook.create(), preserving its stack count and adding no duplicate. Storage/offhand refresh commits only after the complete kit fits. The four Desert Robes pieces equip in empty armor slots when the entire kit fits. Occupied armor slots keep their gear, with the corresponding robe going into storage. The kit also includes 64 Dewback Legs, 64 dirt, 16 grass blocks, 16 string, one of every vanilla sapling, and a blue Training Lightsaber with wooden-sword base damage. The four-point damage rating follows the starter copy through inventory refreshes and style changes.
 
-The resource-pack success welcome and `arrival_tutorial_v1` marker remain separate from kit ownership. Pack callbacks do not give books. `/tutorial` still opens, gives or refreshes the book with its existing full-inventory/cursor/crafting behavior. No resource-pack or messaging change.
+The resource-pack success welcome and `arrival_tutorial_v1` marker remain separate from kit ownership. Pack callbacks do not give books. Existing marked books receive the current pages when their owner joins, opens a container or picks up a dropped copy.
 
 ## Implementation and deployment
 StarterKit uses the existing TutorialHandbook identity/template API. No book-generation fork or bootstrap/command lifecycle change. The release overlay replaces only StarterKit.class after checking the exact live JAR, original StarterKit hash and matching handbook/kit dependencies; every other JAR entry remains byte-identical. Rebuild the overlay if another task changes the baseline before deployment.

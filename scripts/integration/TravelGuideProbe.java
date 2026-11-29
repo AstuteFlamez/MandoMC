@@ -104,7 +104,7 @@ public final class TravelGuideProbe extends JavaPlugin {
   packet(p,guides.bodies().get("cassian_andor"),"MAIN_HAND");later(2,()->{
    check(books(p)==1,"First actual Cassian packet delivers one current handbook");
    var b=Arrays.stream(p.getInventory().getContents()).filter(i->i!=null&&i.getType()==Material.WRITTEN_BOOK).findFirst().orElseThrow();
-   check(((org.bukkit.inventory.meta.BookMeta)b.getItemMeta()).getPageCount()==11,"Current authoritative eleven-page handbook");
+   check(((org.bukkit.inventory.meta.BookMeta)b.getItemMeta()).getPageCount()==10,"Current authoritative ten-page handbook");
    check("2026-11-12".equals(p.getPersistentDataContainer().get(TravelGuides.DAILY,PersistentDataType.STRING)),"Only successful delivery records local calendar day");
    p.loadData();check("2026-11-12".equals(p.getPersistentDataContainer().get(TravelGuides.DAILY,PersistentDataType.STRING)),"Daily entitlement survives native disk save/load");
    p.teleport(guides.bodies().get("cassian_andor").getLocation().add(1,0,0));actors.drain(p);actors.otherPackets(p);

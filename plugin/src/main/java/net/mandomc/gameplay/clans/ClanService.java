@@ -18,7 +18,7 @@ import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
-/** Clan lifecycle, pairwise raid authority and persistent activity timestamps. */
+/** Clan lifecycle, claim access and persistent activity timestamps. */
 public final class ClanService implements Listener, AutoCloseable {
     private final JavaPlugin plugin;
     private final TerritoryService territory;
@@ -98,15 +98,16 @@ public final class ClanService implements Listener, AutoCloseable {
         var owner=owner(l);
         return available() && !land.restoring(LandRestoration.chunk(l)) && (owner==null || owner.members.contains(p.getUniqueId()));
     }
-    public List<Component> help(){return language.getStringList("help").stream()
+    public List<Component> help(){return language.getStringList("clan-commands").stream()
             .map(line->MiniMessage.miniMessage().deserialize(line)).toList();}
     public boolean recruitStorageDenied(Player p,Location l,boolean storage) {
         var owner=owner(l);
-        return storage&&owner!=null&&owner.abandonedAt==0&&state.role(owner,p.getUniqueId())==ClanRole.RECRUIT;
+        return storage && state.role(owner, p.getUniqueId()) == ClanRole.RECRUIT;
     }
     public static boolean storage(org.bukkit.inventory.Inventory inventory) {
         var holder=inventory.getHolder();
         return holder instanceof org.bukkit.block.Container || holder instanceof org.bukkit.block.DoubleChest
+                || holder instanceof ChestBoat
                 || holder instanceof org.bukkit.entity.minecart.StorageMinecart || holder instanceof org.bukkit.entity.minecart.HopperMinecart
                 || (holder instanceof org.bukkit.entity.ChestedHorse horse&&horse.isCarryingChest())
                 || inventory.getType()==org.bukkit.event.inventory.InventoryType.ENDER_CHEST;
@@ -139,12 +140,7 @@ public final class ClanService implements Listener, AutoCloseable {
         return holder instanceof org.bukkit.block.BlockState block ? block.getLocation() : holder.getInventory().getLocation();
     }
     private boolean canContainerSingle(Player p,Location l,boolean storage) {
-        if(!available())return false;
-        var owner=owner(l);if(owner==null)return true;
-        if(owner.abandonedAt!=0)return true;
-        if(owner.members.contains(p.getUniqueId()))return !recruitStorageDenied(p,l,storage);
-        var attacker=member(p);
-        return attacker!=null&&state.canRaid(attacker.id,owner.id,System.currentTimeMillis(),settings.raidThreshold());
+        return canEdit(p, l) && !recruitStorageDenied(p, l, storage);
     }
     public static Player attacker(Entity source) {
         if(source instanceof Player p)return p;
@@ -153,13 +149,10 @@ public final class ClanService implements Listener, AutoCloseable {
         if(source instanceof AreaEffectCloud cloud && cloud.getSource() instanceof Player p)return p;
         return null;
     }
-    public boolean blast(Entity source,Location l) {
-        if(!available()||!territory.edits(l)||land.restoring(LandRestoration.chunk(l)))return false;
-        var owner=owner(l);
-        if(owner==null)return land.ready(LandRestoration.chunk(l));
-        if(owner.abandonedAt!=0)return attacker(source)!=null; // Public explosive access during the loot window.
-        var player=attacker(source);var attacker=player==null?null:member(player);
-        return attacker!=null&&state.canRaid(attacker.id,owner.id,System.currentTimeMillis(),settings.raidThreshold());
+    public boolean blast(Location location) {
+        var chunk = LandRestoration.chunk(location);
+        return available() && territory.edits(location) && state.owner(chunk) == null
+                && !land.restoring(chunk) && land.ready(chunk);
     }
     public boolean wilderness(ClanState.Chunk c) {
         World world=Bukkit.getWorld(NamespacedKey.fromString(c.world()));
@@ -194,26 +187,14 @@ public final class ClanService implements Listener, AutoCloseable {
                     clan.abandonedAt=now;dirty=true;
                     var ally = state.ally(clan);
                     if (ally != null) state.endAlliance(clan, ally);
-                    String locations=state.claims.entrySet().stream().filter(e->e.getValue().equals(clan.id))
-                            .map(e->e.getKey().world()+" X "+(e.getKey().x()*16)+" Z "+(e.getKey().z()*16))
-                            .collect(java.util.stream.Collectors.joining("; "));
-                    if(locations.isEmpty())locations="no claims";
-                    Bukkit.broadcast(message("abandonment","clan",clan.name,"locations",locations));
+                    Bukkit.broadcast(message("awaiting-reclamation", "clan", clan.name));
                 } else if(clan.members.stream().anyMatch(id->Bukkit.getPlayer(id)!=null)) {
                     clan.lastActive=now;dirty=true;
                 }
-            } else if(now-clan.abandonedAt>=settings.lootMillis()) {
+            } else if(now-clan.abandonedAt>=settings.reclamationDelayMillis()) {
                 for(var e:List.copyOf(state.claims.entrySet()))if(e.getValue().equals(clan.id))land.restoreAbandoned(e.getKey());
                 state.remove(clan);dirty=true;
                 Bukkit.broadcast(message("reclaimed","clan",clan.name));
-            }
-        }
-        for(var e:List.copyOf(state.rivalries.entrySet())) {
-            var rivalry=e.getValue();
-            if(rivalry.activeAttacker()!=null&&rivalry.activeUntil()<=now) {
-                var first=state.clans.get(e.getKey().first());var second=state.clans.get(e.getKey().second());
-                state.rivalries.put(e.getKey(),new ClanState.Rivalry(0,null,0));dirty=true;
-                if(first!=null&&second!=null)Bukkit.broadcast(message("raid-ended","clan",first.name,"rival",second.name));
             }
         }
         if(dirty)save();
@@ -228,14 +209,6 @@ public final class ClanService implements Listener, AutoCloseable {
         Player p=attacker(e.getDamageSource().getCausingEntity());if(p==null)p=attacker(e.getDamager());
         if(p==null||p.equals(victim))return;
         if (sameSide(p, victim)) e.setCancelled(true);
-    }
-    @EventHandler(priority=EventPriority.MONITOR)
-    public void death(PlayerDeathEvent e) {
-        if(!available())return;
-        var killer=e.getEntity().getKiller();if(killer==null||killer.equals(e.getEntity()))return;
-        var a=member(killer);var b=member(e.getEntity());
-        if(a==null||b==null||a.abandonedAt!=0||b.abandonedAt!=0)return;
-        state.kill(a.id,b.id,System.currentTimeMillis());save();
     }
     @EventHandler(priority=EventPriority.HIGHEST)
     public void respawn(PlayerRespawnEvent e) {
@@ -266,15 +239,6 @@ public final class ClanService implements Listener, AutoCloseable {
         if(hazards.contains(l.getBlock().getType())||hazards.contains(l.clone().add(0,1,0).getBlock().getType())
                 ||hazards.contains(l.clone().add(0,-1,0).getBlock().getType()))return null;
         return l;
-    }
-    public void breached(Entity source,List<org.bukkit.block.Block> blocks) {
-        var p=attacker(source);var a=p==null?null:member(p);if(a==null)return;
-        boolean changed=false;
-        for(var b:blocks){var defender=owner(b.getLocation());if(defender!=null&&state.breach(a.id,defender.id,
-                System.currentTimeMillis(),settings.raidMillis(),settings.raidThreshold())) {
-            Bukkit.broadcast(message("raid-started","clan",a.name,"rival",defender.name));changed=true;
-        }}
-        if(changed)save();
     }
     @Override public void close() {
         if(closed)return;
