@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "mandomc:item/grenades/thermal_detonator"
+    "model": "mandomc:item/projectiles/thermal_detonator"
   }
 }
