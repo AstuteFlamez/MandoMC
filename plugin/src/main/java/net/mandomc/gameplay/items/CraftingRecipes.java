@@ -245,7 +245,7 @@ public final class CraftingRecipes implements org.bukkit.event.Listener, AutoClo
         if (id.startsWith("#minecraft:")) return new RecipeChoice.MaterialChoice(Objects.requireNonNull(
                 Bukkit.getTag(org.bukkit.Tag.REGISTRY_ITEMS, NamespacedKey.fromString(id.substring(1)), Material.class)));
         var ingredient = ingredient(id);
-        return id.startsWith("minecraft:") ? new RecipeChoice.MaterialChoice(ingredient.getType()) : new RecipeChoice.ExactChoice(ingredient);
+        return id.startsWith("minecraft:") ? new RecipeChoice.MaterialChoice(ingredient.getType()) : items.exactIngredient(id, ingredient);
     }
 
     public ItemStack result(RecipeDefinition recipe) {

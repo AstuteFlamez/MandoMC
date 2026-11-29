@@ -76,7 +76,7 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
         vanillaBadges = Map.copyOf(byRarity);
         catalog = items;
         weapons = new WeaponTooltipStats(plugin.getServer().getPluginManager().getPlugin("WeaponMechanics"));
-        tooltips = new InventoryItemTooltips(style, weapons, sabers, seats);
+        tooltips = new InventoryItemTooltips(style, weapons, sabers, seats, items);
         plugin.getServer().getScheduler().runTaskTimer(plugin, () ->
                 plugin.getServer().getOnlinePlayers().forEach(poses::tick), 1, 1);
         weapons.onReload(plugin, this, () -> {

@@ -414,7 +414,7 @@
       "name": "<green>Barrel Liner",
       "custom-model-data": 120,
       "rarity": "uncommon",
-      "category": "materials",
+      "category": "components",
       "lore": [
         "<gray>Standard liner that enhances",
         "<gray>weapon durability."
@@ -486,7 +486,7 @@
       "name": "<green>Precision Emitter Coil",
       "custom-model-data": 126,
       "rarity": "uncommon",
-      "category": "materials",
+      "category": "components",
       "lore": [
         "<gray>Designed for superior accuracy",
         "<gray>in energy projection."
@@ -556,7 +556,7 @@
       "name": "<aqua>Circuit Board",
       "custom-model-data": 133,
       "rarity": "uncommon",
-      "category": "materials",
+      "category": "components",
       "lore": [
         "<gray>Core component of electronic systems."
       ],

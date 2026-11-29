@@ -7,6 +7,7 @@ import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemToo
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.nbt.NBTByte;
 import com.github.retrooper.packetevents.protocol.nbt.NBTCompound;
+import com.github.retrooper.packetevents.protocol.nbt.NBTInt;
 import com.github.retrooper.packetevents.protocol.nbt.NBTList;
 import com.github.retrooper.packetevents.protocol.nbt.NBTString;
 import com.github.retrooper.packetevents.util.adventure.AdventureSerializer;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.kyori.adventure.text.Component;
+import net.mandomc.gameplay.items.ItemCatalog;
 import net.mandomc.gameplay.items.ItemTooltip;
 import net.mandomc.gameplay.saber.SaberSettings;
 import net.mandomc.gameplay.trophies.RhydoniumBarrel;
@@ -26,6 +28,7 @@ final class InventoryItemTooltips {
     private static final String ORIGINAL = "mandomc:inventory_tooltip_source";
 
     private final ItemTooltip style;
+    private final ItemCatalog catalog;
     private final WeaponTooltipStats weapons;
     private final SaberSettings sabers;
     private final Map<String, Integer> seats;
@@ -36,8 +39,10 @@ final class InventoryItemTooltips {
     private final List<Component> selectFire;
     private final Map<String, List<Component>> stationControls;
 
-    InventoryItemTooltips(ItemTooltip style, WeaponTooltipStats weapons, SaberSettings sabers, Map<String, Integer> seats) {
+    InventoryItemTooltips(ItemTooltip style, WeaponTooltipStats weapons, SaberSettings sabers, Map<String, Integer> seats,
+            ItemCatalog catalog) {
         this.style = style;
+        this.catalog = catalog;
         this.weapons = weapons;
         this.sabers = sabers;
         this.seats = Map.copyOf(seats);
@@ -53,8 +58,13 @@ final class InventoryItemTooltips {
         String weapon = tags == null ? null : tags.getStringTagValueOrNull("weaponmechanics:weapon-title");
         String model = stack.getComponent(ComponentTypes.ITEM_MODEL).map(m -> m.getModelLocation().toString()).orElse("");
         boolean blaster = weapon != null && model.startsWith("mandomc:blasters/");
+        String material = stack.getType().getName().toString();
         String kind = id == null ? "" : id;
-        if (kind.isEmpty() && model.startsWith("mandomc:legacy/rhydonium_barrel")) kind = RhydoniumBarrel.ITEM;
+        if (id == null && material.equals("minecraft:echo_shard") && RhydoniumBarrel.legacy(
+                tags != null && tags.getTagOfTypeOrNull("mandomc:current_fuel", NBTInt.class) != null
+                        && tags.getTagOfTypeOrNull("mandomc:max_fuel", NBTInt.class) != null, model,
+                stack.getComponent(ComponentTypes.CUSTOM_MODEL_DATA_LISTS).map(data -> data.getFloats()).orElse(List.of()),
+                stack.getComponent(ComponentTypes.CUSTOM_NAME).orElse(null))) kind = RhydoniumBarrel.ITEM;
         if (menuIcon && kind.isEmpty() && !model.startsWith("mandomc:") && !blaster
                 && (tags == null || tags.getTagNames().stream().noneMatch(key -> key.startsWith("mandomc:")))
                 && original.stream().noneMatch(c -> c.insertion() != null && c.insertion().startsWith("mandomc:"))) return null;
@@ -95,9 +105,17 @@ final class InventoryItemTooltips {
             }
             controls.addAll(stationControls.getOrDefault(kind, List.of()));
         }
-        String priceId = kind.isEmpty() && weapon == null ? stack.getType().getName().toString() : kind;
-        priceId = net.mandomc.gameplay.items.MetalMigration.ingotId(priceId);
-        if (priceId.equals("electrum_scrap")) priceId = "electrum_dust";
+        var ids = catalog.saleIds();
+        String saleId = kind.isEmpty() ? null : kind;
+        if (saleId == null && material.equals("minecraft:enchanted_book")) {
+            var enchants = stack.getComponent(ComponentTypes.STORED_ENCHANTMENTS).orElse(null);
+            if (enchants != null && enchants.getEnchantmentCount() == 1) {
+                var entry = enchants.iterator().next();
+                saleId = ids.book(entry.getKey().getName().toString(), entry.getValue());
+            }
+        }
+        String priceId = ids.resolve(material, saleId, weapon,
+                tags == null ? null : tags.getStringTagValueOrNull("weaponmechanics:ammo-name"));
         var lines = style.render(badge, original, facts, controls, blaster, blaster ? weapon : kind, style.price(priceId));
         return project(stack, lines, hideAttributes);
     }
@@ -111,10 +129,11 @@ final class InventoryItemTooltips {
         var name = stack.getComponent(type).orElse(null);
         if (name == null) return stack;
         boolean customName = type == ComponentTypes.CUSTOM_NAME;
-        boolean saber = (itemId != null && sabers.variants().containsKey(itemId))
-                || stack.getComponent(ComponentTypes.ITEM_MODEL)
-                .map(model -> model.getModelLocation().toString().startsWith("mandomc:sabers/")).orElse(false);
-        var title = style.title(name, saber ? null : rarity, customName);
+        String model = stack.getComponent(ComponentTypes.ITEM_MODEL).map(m -> m.getModelLocation().toString()).orElse("");
+        boolean authoredColor = itemId != null && (sabers.variants().containsKey(itemId) || itemId.endsWith("_kyber"))
+                || model.startsWith("mandomc:sabers/")
+                || model.startsWith("mandomc:legacy/") && model.endsWith("_kyber");
+        var title = style.title(name, authoredColor ? null : rarity, customName);
         if (title.equals(name)) return stack;
 
         var data = viewData(stack);

@@ -37,9 +37,10 @@ public final class ItemTooltip {
     public ItemTooltip(ConfigurationSection language, JawaSellPrices sellPrices) {
         this.language = language;
         var rows = new java.util.HashMap<String, List<Component>>();
-        sellPrices.configured().forEach((id, rate) -> rows.put(id, priceRows(rate)));
+        var byRate = new java.util.HashMap<Long, List<Component>>();
+        sellPrices.configured().forEach((id, rate) -> rows.put(id, byRate.computeIfAbsent(rate, this::priceRows)));
         prices = java.util.Map.copyOf(rows);
-        defaultPrice = priceRows(sellPrices.fallback());
+        defaultPrice = byRate.computeIfAbsent(sellPrices.fallback(), this::priceRows);
     }
 
     public List<Component> price(String id) {

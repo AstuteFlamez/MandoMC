@@ -65,7 +65,18 @@ public final class JawaTraders implements Listener, AutoCloseable {
         for(String key:List.of("buyer-name","gray-title","too-far","angry","placed","usage"))
             if(!config.isString("text."+key))throw new IllegalArgumentException("mobs/jawas.yml: missing text."+key);
         for(var offer:settings.supplies()) item(offer);
-        for(var offer:settings.purchases()) item(offer);
+        var catalogIds = plugin.items().ids();
+        for (var offer : settings.purchases()) {
+            if (offer.item().startsWith("minecraft:")) {
+                Material material = Material.matchMaterial(offer.item());
+                if (material == null || !material.isItem() || material.isAir() || offer.amount() > material.getMaxStackSize())
+                    throw new IllegalArgumentException("Invalid Jawa buyback: " + offer.item());
+            } else if (!catalogIds.contains(offer.item())) {
+                throw new IllegalArgumentException("Unknown Jawa buyback: " + offer.item());
+            } else if (offer.amount() > 1 && !plugin.items().external(offer.item())) {
+                item(offer);
+            }
+        }
         for(var offer:settings.basicComponents()) item(offer);
         for(var offer:settings.advancedComponents()) item(offer);
         var npcs=config.getConfigurationSection("npcs");boolean changed=false;

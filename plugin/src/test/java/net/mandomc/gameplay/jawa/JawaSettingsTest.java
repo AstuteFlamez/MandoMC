@@ -38,10 +38,15 @@ public class JawaSettingsTest {
         }
         var config=config();config.set("shop.supplies.oak.price","-1");assertThrows(IllegalArgumentException.class,()->JawaSettings.read(config));
     }
-    @Test public void grayBuysCanonicalMetalsHideAndPartsInsteadOfReplacedVanillaMaterials(){
-        var settings=JawaSettings.read(config());var items=settings.purchases().stream().map(JawaSettings.Offer::item).toList();
-        assertTrue(items.containsAll(List.of("bantha_hide","agrinium","durasteel","wiring_coil")));
-        for(String item:List.of("minecraft:iron_ore","minecraft:iron_ingot","minecraft:diamond","minecraft:leather"))assertFalse(items.contains(item));
+    @Test public void nativeItemsKeepTheirRateWhenNormalizedToCatalogItems() {
+        var rates = new JawaSellPrices(JawaSettings.read(config()).purchases(), 100).configured();
+        var aliases = new HashMap<>(Map.of("minecraft:leather", "bantha_hide", "minecraft:redstone", "electrum_dust"));
+        net.mandomc.gameplay.items.MetalMaterials.FORMS.forEach((material, id) ->
+                aliases.put("minecraft:" + material.name().toLowerCase(Locale.ROOT), id));
+        for (var alias : aliases.entrySet()) {
+            assertNotNull(alias.getValue(), rates.get(alias.getValue()));
+            assertEquals(alias.getKey(), rates.get(alias.getValue()), rates.get(alias.getKey()));
+        }
     }
     @Test public void allThreeCashCropsHaveStockAndBuybackRates() {
         var settings = JawaSettings.read(config());
@@ -62,6 +67,38 @@ public class JawaSettingsTest {
             for (var offer : offers) {
                 assertTrue(offer.id(), offer.price() >= offer.amount() * prices.centsPerItem(offer.item()));
             }
+        }
+    }
+
+    @Test public void unitPricesAndOlderBundleOverridesCanCoexist() {
+        var rows = config();
+        rows.set("shop.purchases", null);
+        rows.set("shop.purchases.minecraft:sand", 3);
+        rows.set("shop.purchases.old_bundle.item", "agrinium");
+        rows.set("shop.purchases.old_bundle.amount", 4);
+        rows.set("shop.purchases.old_bundle.price", "10");
+        var prices = new JawaSellPrices(JawaSettings.read(rows).purchases(), 100);
+        assertEquals(300, prices.centsPerItem("minecraft:sand"));
+        assertEquals(300, prices.centsPerItem("agrinium"));
+        for (var invalid : List.of("0", "-1", "3.50")) {
+            rows.set("shop.purchases.minecraft:sand", invalid);
+            assertThrows(IllegalArgumentException.class, () -> JawaSettings.read(rows));
+        }
+    }
+
+    @Test public void storageAndCosmeticConversionsPreserveTheBuybackValue() {
+        var prices = new JawaSellPrices(JawaSettings.read(config()).purchases(), 100).configured();
+        for (String metal : List.of("agrinium", "raw_agrinium", "electrum", "neuranium", "durasteel", "beskar")) {
+            assertEquals(metal, 9 * prices.get(metal), prices.get(metal + "_block").longValue());
+        }
+        var recipes = YamlConfiguration.loadConfiguration(new InputStreamReader(
+                Objects.requireNonNull(getClass().getResourceAsStream("/items/recipes.yml"))));
+        var styles = recipes.getConfigurationSection("stonecutting");
+        for (String key : styles.getKeys(false)) {
+            var from = styles.getString(key + ".input");
+            var to = styles.getString(key + ".result");
+            assertNotNull("Unpriced style " + to, prices.get(to));
+            assertEquals(key, prices.get(from), prices.get(to));
         }
     }
 }

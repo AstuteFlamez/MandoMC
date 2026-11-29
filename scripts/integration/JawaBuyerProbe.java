@@ -87,7 +87,11 @@ public final class JawaBuyerProbe extends JavaPlugin {
         var drag=new InventoryDragEvent(buyer.getOpenInventory(),new ItemStack(Material.AIR),buyer.getItemOnCursor().clone(),false,Map.of(4,one(hide),5,one(hide)));Bukkit.getPluginManager().callEvent(drag);
         check(drag.isCancelled()&&buyer.getItemOnCursor().isEmpty()&&countTopCustom("bantha_hide")==3,"drag distributes exact custom stacks without duplication");
         var title=net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(top().getItem(31).getItemMeta().displayName());
-        check(title.contains("39.00"),"quote totals whole-credit unit prices across input slots");
+        var rates=mando.jawas().sellPrices();
+        balance=32*rates.centsPerItem("minecraft:sand")+3*rates.centsPerItem("bantha_hide")
+                +4*rates.centsPerItem("minecraft:diamond");
+        check(title.endsWith("$"+String.format(Locale.US,"%,d",balance/100)),
+                "the quote totals the configured prices and displays whole credits");
         click(2,ClickType.LEFT);var held=buyer.getItemOnCursor().clone();
         var blocked=new InventoryDragEvent(buyer.getOpenInventory(),new ItemStack(Material.AIR),held,false,Map.of(27,held));Bukkit.getPluginManager().callEvent(blocked);
         check(blocked.isCancelled()&&buyer.getItemOnCursor().isSimilar(held)&&top().getItem(27).getType()==Material.BOOK,"drag cannot overwrite the info item or consume cursor items");click(2,ClickType.LEFT);
@@ -95,9 +99,9 @@ public final class JawaBuyerProbe extends JavaPlugin {
         later(35,this::mixedDone);
     }
     private void mixedDone(){
-        balance=3900;check(mando.credits().ledger().balance(buyer.getUniqueId())==balance,"mixed tray pays exactly once for accepted quantities");
+        check(mando.credits().ledger().balance(buyer.getUniqueId())==balance,"mixed tray pays exactly once for accepted quantities");
         check(count(Material.SAND)==0&&countCustom("bantha_hide")==0,"only accepted stacks leave player custody");
-        check(count(Material.DIAMOND)==0,"formerly unpriced items sell at one credit each");
+        check(count(Material.DIAMOND)==0,"all four diamonds sold at the configured diamond rate");
         check(!buyer.getPersistentDataContainer().has(journal),"finished mixed tray clears custody receipt");
         check(mando.credits().ledger().auctions().claims().values().stream().noneMatch(c->c.owner().equals(buyer.getUniqueId())),"sale creates no dangling item claims");
         partial();
