@@ -1,6 +1,7 @@
 package net.mandomc.gameplay.items;
 
 import java.util.Set;
+import net.mandomc.gameplay.tutorial.TutorialHandbook;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryOpenEvent;
@@ -12,9 +13,11 @@ import org.bukkit.plugin.java.JavaPlugin;
 /** Refresh known presentation fields on older catalog stacks without replacing their other metadata. */
 public final class ItemPresentationRefresh implements Listener {
     private final ItemCatalog items;
+    private final TutorialHandbook handbook;
 
     public ItemPresentationRefresh(JavaPlugin plugin, ItemCatalog items) {
         this.items = items;
+        handbook = new TutorialHandbook(plugin);
         new BanthaHideMaterials(plugin, items);
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         plugin.getServer().getOnlinePlayers().forEach(player -> refresh(player.getInventory()));
@@ -74,7 +77,7 @@ public final class ItemPresentationRefresh implements Listener {
     private void refresh(Inventory inventory) {
         for (int slot = 0; slot < inventory.getSize(); slot++) {
             var item = inventory.getItem(slot);
-            if (item != null && refresh(items, item)) inventory.setItem(slot, item);
+            if (item != null && (handbook.refreshPages(item) || refresh(items, item))) inventory.setItem(slot, item);
         }
     }
 
@@ -87,7 +90,7 @@ public final class ItemPresentationRefresh implements Listener {
     public void pickup(org.bukkit.event.entity.EntityPickupItemEvent event) {
         if (!(event.getEntity() instanceof org.bukkit.entity.Player)) return;
         var stack = event.getItem().getItemStack();
-        if (net.mandomc.integrations.weapons.WeaponMechanicsItems.refreshPresentation(items, stack)
+        if (handbook.refreshPages(stack) || net.mandomc.integrations.weapons.WeaponMechanicsItems.refreshPresentation(items, stack)
                 || (LegacyFacilityLore.affected(items.identify(stack)) || items.material(stack) || net.mandomc.gameplay.spawners.SpawnerItems.known(items.identify(stack))) && refresh(items, stack))
             event.getItem().setItemStack(stack);
     }

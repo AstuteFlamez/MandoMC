@@ -192,13 +192,14 @@ knowledge:
     answer: Pilot an X-wing or U-wing, open /vehicle menu, then choose Hyperdrive. A jump costs 100 rhydonium
       for the whole crew. Your ship lands at the selected port or your clan's clear landing zone.
   clans:
-    tags: clan clans base claim claims raid raiding warpoints rivalry
-    facts: Use /c for clan commands and /c map for zones and claims. Wilderness is claimable subject to clan limits and spacing.
-      A +10 pairwise net-kill lead permits an approved explosive breach against that rival; the first breach begins a fixed
-      one-hour raid and resets/freezes that rivalry for the hour. Clanmates cannot damage one another. Safezones stay protected.
+    tags: clan clans base claim claims storage protection raid raiding warpoints inactivity
+    facts: Use /c for clan commands and /c map for zones and claims. Clan members can claim eligible Wilderness subject to
+      clan limits and spacing. Clan claims block explosive damage and keep storage private to members ranked Member or higher.
+      Clan raiding and warpoints have been removed. PvP kills never grant access to a claim. Clanmates and allies have friendly-fire protection.
+      After seven days of inactivity, claims stay protected for another 24 hours before the clan disbands and its land is restored.
       Wilderness edits last until a server reset restores the original pre-release world save.
-    answer: Use /c for clan commands and /c map to inspect zones and claims. Build in eligible Wilderness, traveler. Safezones
-      are protected, and rival raids require a pairwise ten-kill lead before an approved breach.
+    answer: Clan raiding and warpoints have been removed. Other players cannot blow up your claimed blocks or loot your clan's storage,
+      even when everyone is offline. Only your own clan's Members, Officers and Leader can use its storage.
   credits:
     tags: money credit credits balance pay auction auctionhouse earning earn currency
     facts: Use /balance to view credits, /pay to send credits and /ah for player trading. Sell spare items to brown Jawas on Tatooine or gray Jawas

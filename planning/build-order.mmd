@@ -7,10 +7,9 @@ flowchart LR
   subgraph activities ["Add reasons to venture out"]
     koth["5. KOTH"] --> jabba["6. Jabba"]
     jabba --> vehicles["7. Speeder + aircraft"]
-    vehicles --> raids["8. Rival-only raids"]
   end
   supplies --> koth
-  raids --> playtest(["Integrated friends playtest"])
+  vehicles --> playtest(["Integrated friends playtest"])
   style foundation fill:#C2E5FF,stroke:#3DADFF
   style activities fill:#FFECBD,stroke:#FFC943
   style playtest fill:#CDF4D3,stroke:#66D575

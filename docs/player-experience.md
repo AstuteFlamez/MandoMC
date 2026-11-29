@@ -2,7 +2,7 @@
 Status: working design, not a finalized feature order.
 
 ## Confirmed foundation
-Players use Java Minecraft and a required resource pack. They form player groups, build in claimable wilderness on Tatooine and Hoth, and encounter PvP outside designated safe areas. Death drops carried items, weapons and armor. KOTH and Jabba are proven activities. A base can be vulnerable, including offline, to a rival group that has earned the required pairwise net-kill lead. Force powers and resource planets are deferred.
+Players use Java Minecraft and a required resource pack. They form player groups, build in claimable wilderness on Tatooine and Hoth, and encounter PvP outside designated safe areas. Death drops carried items, weapons and armor. KOTH and Jabba are proven activities. Clan claims protect bases and their storage while members are offline. Force powers and resource planets are deferred.
 
 ## Inspecting items
 
@@ -11,7 +11,7 @@ Hover over an item in your inventory or a container to see its rarity, category,
 ## Player-facing group identity
 Clans is the accepted name. `/c map` is the first native command, with `/clan map` and `/cl map` aliases.
 
-The user replaced the FactionsUUID direction on 2026-11-10: remove the vendor and implement clans in MandoMC. Native membership, four-player clans, four-chunk claims, clan homes, group-aware respawn, pairwise raiding and gradual land restoration are deployed and ready for client playtesting; see [native clans](features/native-clans.md). Mandalore's single spawn outpost is safezone, central caves and approaches are warzone, and the remaining land/builds are wilderness. All of Batuu is safezone. MandoMC now enforces zones natively, replacing WorldGuard. Entering a different zone shows a title: orange Safezone, dark red Warzone or gray Wilderness.
+The user replaced the FactionsUUID direction on 2026-11-10: remove the vendor and implement clans in MandoMC. Native membership, four-player clans, four-chunk claims, clan homes, group-aware respawn and gradual land restoration are deployed and ready for client playtesting; see [native clans](features/native-clans.md). Mandalore's single spawn outpost is safezone, central caves and approaches are warzone, and the remaining land/builds are wilderness. All of Batuu is safezone. MandoMC now enforces zones natively, replacing WorldGuard. Entering a different zone shows a title: orange Safezone, dark red Warzone or gray Wilderness.
 
 ## Confirmed first session and recovery
 New players arrive inside the Mos Eisley cantina on Tatooine. Pilots use their starship to take the crew to a temporary landing zone on Tatooine or Mandalore, or to a suitable clan home. See [vehicle fuel and hyperdrives](features/vehicle-hyperspace.md).
@@ -42,9 +42,9 @@ Resource planets are deferred. The initial supply loop must work with ordinary s
 Use [the feature brief](templates/feature.md). Record unresolved gameplay choices as unresolved; infrastructure work must not silently decide them.
 
 ## Proposed development slices
-The [build order](build-order.md) proposes: arrival/protection → combat → KOTH → Jabba → vehicles → crafting/progression → remaining equipment recipes → later raids (clan integration deferred). These are small internal checkpoints toward the integrated friends playtest, not separate launch promises. Both KOTH and Jabba remain in scope.
+The [build order](build-order.md) proposes: arrival/protection → combat → KOTH → Jabba → vehicles → crafting/progression → remaining equipment recipes. These are small internal checkpoints toward the integrated friends playtest, not separate launch promises. Both KOTH and Jabba remain in scope.
 
-Record pairwise kills when combat lands; enable explosive raiding only after claim and damage permissions have been verified. Begin with the [arrival/protection brief](features/arrival-and-protection.md). The order is an advisor recommendation awaiting review, not a new accepted gameplay decision.
+Begin with the [arrival/protection brief](features/arrival-and-protection.md). The order is an advisor recommendation awaiting review, not a new accepted gameplay decision.
 
 ## Next player decisions
 - Review the consolidated gameplay loop and proposed implementation order.
@@ -92,22 +92,11 @@ The user delegated the KOTH rules to a conventional model. Selected baseline: co
 
 This differs from the recovered `KothActiveTask`, which resets immediately when multiple contestants occupy the zone. Change that rule deliberately during porting. Published precedents checked 2026-11-05: [AxKoth capture mode](https://docs.artillex-studios.com/axkoth-capture.html) uses uninterrupted occupancy and a three-minute default; [Netherite's KOTH guide](https://netherite.gg/wiki/lifesteal/combat/koth) describes losing capture on leaving, death or disconnect. The group adaptation and starting duration are advisor-selected under the user's delegation; these examples do not establish a measured majority of servers.
 
-## Warpoints and base vulnerability
-Warpoints are specific to each pair of opposing groups, not a global group power pool. Each pair starts at zero. A kill gives the killer's group +1 against the victim's group and the victim's group -1 against the killer's group. Those are two views of one kill, not a two-point change. No score against an unrelated group changes.
+## Clan base protection
 
-`score(A, B) = kills by A against B - kills by B against A`; `score(B, A) = -score(A, B)`.
+Claimed land and storage stay protected regardless of PvP results. Explosions cannot destroy claimed blocks. Clanmates and allies have friendly-fire protection.
 
-A configurable positive net-kill threshold unlocks A's permission to raid B. Only the group that earned that advantage may breach the rival's base; it does not make the base globally vulnerable. Killing that same rival's members recovers the losing side's score. Passive time-based recovery is not part of the selected model. The accepted threshold is +10 (2026-11-10).
-
-Event PvP kills/deaths at KOTH and Jabba count toward the corresponding rivalry. Losses therefore risk both carried equipment and the survival base. Raid eligibility can persist while the defending group is offline.
-
-Eligible attackers may breach using approved explosives and loot accessible chests. Defenders retain land ownership. This does not permit takeover, unclaiming or unrestricted hand-breaking. Approved explosive types and block-damage limits remain configurable design work. Safe spawn/adventure regions remain protected.
-
-The first successful explosive breach starts a fixed one-hour raid. That pair's warpoints immediately reset to zero and stop changing for the hour, including at KOTH/Jabba. Other rivalries keep scoring. Additional attacks cannot extend the hour. When it expires, ten fresh net kills are needed for another raid. This supersedes the old continuation-window proposal.
-
-An unrelated group may enter through an existing breach and pick up dropped items, but cannot break blocks or open the defender's chests. An eligible raider's permissions do not transfer to other groups. This base protection rule is distinct from Jabba's open chest/boss loot.
-
-Clanmates cannot damage one another. Seven days with nobody online starts an irreversible 24-hour public-loot announcement/window; then the clan disbands, claims become wilderness and blocks gradually return to their pre-edit baseline. Ordinary wilderness edits persist until staff restore the pre-release world save during a planned server reset. See [native clans](features/native-clans.md) for permissions, timers and restoration limits.
+After seven days with nobody online, a final 24-hour countdown begins. The clan keeps its land and storage permissions through the countdown. At expiry, the clan disbands and its land gradually returns to the original terrain. Ordinary wilderness edits persist until a planned server reset. See [native clans](features/native-clans.md).
 
 ## Public world travel
 Ships use rhydonium for local flight and hyperdrive jumps. The ship menu offers planetary navigation.

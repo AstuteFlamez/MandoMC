@@ -14,7 +14,7 @@ Elytra flight, potions and ordinary swords/bows/crossbows/shields are disabled; 
 - Expiry uses monotonic elapsed time, independent of TPS. One sidebar row updates every two server ticks. Previous scoreboard is restored on expiry, death, quit or disable if still owned by this feature. Team friendly-fire/collision/nameplate rules are mirrored from the original board while the sidebar is active.
 - No normal logout, kick or timeout bypass. A clean server shutdown or disabled service does not punish players. A process crash cannot synthesize a death; crash recovery is not a second punishment system.
 - Combat logout restores a reserved airborne saber before the native death pipeline. The death event forces full carried-item loss even if keepInventory was enabled. No duplicate manual drops or logout NPC.
-- Existing safe-zone cancellation stays authoritative. Ordinary deaths remain native; survival keepInventory must remain false. Clan rules and pairwise kill scoring are deferred with clan integration.
+- Existing safe-zone cancellation stays authoritative. Ordinary deaths remain native; survival keepInventory must remain false. Clanmates and allied players have friendly-fire protection. PvP results do not change claim permissions.
 - Potions cannot be drunk, thrown, dispensed, brewed or applied through potion/cloud effects. Food, beacons and plugin abilities keep their effects. Banned items cannot be crafted or used, but this does not erase existing stored items.
 - First-join kit uses a persistent granted marker. Construct and capacity-check the complete kit before delivery; a failed first-join grant remains pending for the next join. WeaponMechanics owns weapon identity, loaded magazine, reserve ammo and consumption.
 

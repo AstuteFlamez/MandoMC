@@ -70,7 +70,6 @@ public final class ClanMapCommand implements CommandExecutor, TabCompleter {
         var clans = pluginClans();
         var clanState = clans == null ? null : clans.state();
         var viewerClan = clans == null ? null : clans.member(player);
-        long now = System.currentTimeMillis();
         var plugin = org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(ClanMapCommand.class);
         var tutorial = plugin instanceof net.mandomc.bootstrap.MandoPlugin mando ? mando.tutorial() : null;
         for (int z = atlas.minZ(); z <= atlas.maxZ(); z++) {
@@ -85,7 +84,7 @@ public final class ClanMapCommand implements CommandExecutor, TabCompleter {
                 };
                 var owner = clanState == null ? null
                         : clanState.owner(new net.mandomc.gameplay.clans.ClanState.Chunk(world, x, z));
-                var identity = TerritoryIdentity.read(staticZone, owner, viewerClan, clanState, now);
+                var identity = TerritoryIdentity.read(staticZone, owner, viewerClan, clanState);
                 String practice = tutorial == null ? null : tutorial.practiceClaim(player, world, x, z);
                 var relation = practice == null ? identity.relation() : TerritoryIdentity.Relation.OWN;
                 var color = here ? NamedTextColor.YELLOW : relation != TerritoryIdentity.Relation.NONE

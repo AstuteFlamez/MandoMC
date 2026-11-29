@@ -13,6 +13,16 @@ public class GuideKnowledgeTest {
         assertEquals("identity",knowledge.find("who are you").getFirst().id());
         assertEquals("forge",knowledge.find("how do saber upgrades work").getFirst().id());
     }
+    @Test public void clanRaidQuestionsExplainClaimProtection() {
+        var config=YamlConfiguration.loadConfiguration(new InputStreamReader(getClass().getResourceAsStream("/guide/protocol-droid.yml")));
+        var knowledge=new GuideKnowledge(config.getConfigurationSection("knowledge"));
+        for (String question : java.util.List.of("Can I raid another clan?", "How do I get warpoints?", "Can I loot an inactive clan's storage?")) {
+            var note=knowledge.find(question).getFirst();
+            assertEquals("clans", note.id());
+            assertTrue(note.facts().contains("PvP kills never grant access to a claim"));
+            assertTrue(note.fallback().contains("even when everyone is offline"));
+        }
+    }
     @Test public void verifiedAnswersUseCurrentRecipeSourcesRatherThanUpgradeAdvice(){
         var config=YamlConfiguration.loadConfiguration(new InputStreamReader(getClass().getResourceAsStream("/guide/protocol-droid.yml")));
         var recipes=YamlConfiguration.loadConfiguration(new InputStreamReader(getClass().getResourceAsStream("/items/recipes.yml")));

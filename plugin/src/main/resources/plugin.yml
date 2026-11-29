@@ -59,8 +59,8 @@ commands:
     usage: /parkourfinish <player>
     permission: mandomc.parkour.admin
   c:
-    description: Manage your clan, claims, alliances and rivalries
-    usage: /c [create|invite|join|claim|home|info|ally|unally|warpoints|map]
+    description: Manage clan members, claims and alliances
+    usage: /c [create|invite|join|claim|home|info|ally|unally|map]
     aliases: [clan, cl]
     permission: mandomc.clan.map
   auctionhouse:

@@ -50,12 +50,7 @@ public final class ClanCommands implements CommandExecutor, TabCompleter, AutoCl
                 return true;
             }
             if(clan==null)throw new IllegalArgumentException("not-member");
-            if(action.equals("warpoints")) {
-                length(args,2);var target=state.named(args[1]);if(target==null)throw new IllegalArgumentException("unknown-clan");
-                p.sendMessage(clans.message("warpoints","clan",clan.name,"rival",target.name,"score",""+state.score(clan.id,target.id),
-                        "raid",state.canRaid(clan.id,target.id,now,clans.settings().raidThreshold())?"Eligible":"Locked"));return true;
-            }
-            if(clan.abandonedAt!=0)throw new IllegalArgumentException("abandoned");
+            if(clan.abandonedAt!=0)throw new IllegalArgumentException("inactive-clan");
             if(action.equals("home")) {
                 length(args,1);if(clans.home(clan)==null)throw new IllegalArgumentException("no-home");
                 var loc = clans.home(clan);
@@ -159,11 +154,11 @@ public final class ClanCommands implements CommandExecutor, TabCompleter, AutoCl
     }
     private void ally(Player player, ClanState.Clan own, ClanState.Clan target, long now) {
         var state = clans.state();
-        state.checkAlliance(own, target, now);
+        state.checkAlliance(own, target);
         allianceRequests.values().removeIf(request -> request.expires() <= now);
         var reciprocal = allianceRequests.get(target.id);
         if (reciprocal != null && reciprocal.target().equals(own.id) && reciprocal.leader().equals(target.leader)) {
-            state.formAlliance(own, target, now);
+            state.formAlliance(own, target);
             allianceRequests.remove(own.id);
             allianceRequests.remove(target.id);
             allianceChanged(player, own, target, "alliance-formed");
@@ -200,11 +195,20 @@ public final class ClanCommands implements CommandExecutor, TabCompleter, AutoCl
     @Override public void close(){menu.close();}
     private static void length(String[] args,int count){if(args.length!=count)throw new IllegalArgumentException("usage");}
     @Override public List<String> onTabComplete(CommandSender sender,Command cmd,String label,String[] args) {
-        List<String> choices=args.length==1?List.of("help","map","create","invite","join","leave","kick","leader","promote","demote","disband",
-                "claim","unclaim","unclaimall","sethome","setlanding","home","info","warpoints","ally","unally"):args.length==2?
-                Set.of("join","info","warpoints","ally","unally").contains(args[0].toLowerCase(Locale.ROOT))?
-                        clans.state().clans.values().stream().map(c->c.name).toList():
-                        Bukkit.getOnlinePlayers().stream().filter(p->!(sender instanceof Player viewer)||viewer.canSee(p)).map(Player::getName).toList():List.of();
+        List<String> choices;
+        if (args.length == 1) {
+            choices = List.of("help", "map", "create", "invite", "join", "leave", "kick", "leader", "promote", "demote",
+                    "disband", "claim", "unclaim", "unclaimall", "sethome", "setlanding", "home", "info", "ally", "unally");
+        } else if (args.length == 2) {
+            choices = switch (args[0].toLowerCase(Locale.ROOT)) {
+                case "join", "info", "ally", "unally" -> clans.state().clans.values().stream().map(c -> c.name).toList();
+                case "invite", "kick", "leader", "promote", "demote" -> Bukkit.getOnlinePlayers().stream()
+                        .filter(p -> !(sender instanceof Player viewer) || viewer.canSee(p)).map(Player::getName).toList();
+                default -> List.of();
+            };
+        } else {
+            return List.of();
+        }
         return choices.stream().filter(s->s.toLowerCase(Locale.ROOT).startsWith(args[args.length-1].toLowerCase(Locale.ROOT))).toList();
     }
 }

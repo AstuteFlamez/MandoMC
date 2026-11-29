@@ -12,6 +12,8 @@ import org.bukkit.event.entity.*;
 import org.bukkit.event.hanging.*;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.*;
+import org.bukkit.event.vehicle.VehicleDamageEvent;
+import org.bukkit.event.vehicle.VehicleDestroyEvent;
 
 /** Ownership checks are independent from static zones. Existing cancellations always win. */
 public final class ClanProtection implements Listener {
@@ -69,19 +71,19 @@ public final class ClanProtection implements Listener {
             }
             return;
         }
-        String mechanism = b.getType().name();
-        var owner=clans.owner(b.getLocation());
-        if (owner == null && territory.mechanisms(b.getLocation()) && (mechanism.endsWith("_BUTTON")
-                || mechanism.endsWith("_PRESSURE_PLATE") || mechanism.endsWith("_DOOR")
-                || mechanism.endsWith("_TRAPDOOR") || b.getType() == org.bukkit.Material.LEVER)) return;
-        // Doors, redstone and physical/tool interactions cannot modify a rival's base.
-        if(!clans.canEdit(e.getPlayer(),b.getLocation())&&(owner==null||owner.abandonedAt==0)) {
-            e.setUseInteractedBlock(Event.Result.DENY);return;
-        }
         String item=e.getMaterial().name();
         boolean modifies=item.endsWith("_HOE")||item.endsWith("_SHOVEL")||item.endsWith("_AXE")||item.endsWith("_BUCKET")
                 ||Set.of("BONE_MEAL","FLINT_AND_STEEL","FIRE_CHARGE","SHEARS","SWEET_BERRIES").contains(item)
                 ||e.getAction()==Action.PHYSICAL;
+        if (!clans.canEdit(e.getPlayer(), b.getLocation())) {
+            e.setUseInteractedBlock(Event.Result.DENY);
+            if (modifies) e.setUseItemInHand(Event.Result.DENY);
+            return;
+        }
+        String mechanism = b.getType().name();
+        if (clans.owner(b.getLocation()) == null && territory.mechanisms(b.getLocation()) && (mechanism.endsWith("_BUTTON")
+                || mechanism.endsWith("_PRESSURE_PLATE") || mechanism.endsWith("_DOOR")
+                || mechanism.endsWith("_TRAPDOOR") || b.getType() == org.bukkit.Material.LEVER)) return;
         if(modifies&&!edit(e.getPlayer(),b)){e.setUseInteractedBlock(Event.Result.DENY);e.setUseItemInHand(Event.Result.DENY);}
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
@@ -103,9 +105,30 @@ public final class ClanProtection implements Listener {
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void storageEntityDamage(EntityDamageEvent e) {
-        if(!(e.getEntity() instanceof org.bukkit.inventory.InventoryHolder holder)||!ClanService.storage(holder.getInventory()))return;
-        var player=ClanService.attacker(e.getDamageSource().getCausingEntity());
-        if(player!=null&&!staff(player)&&clans.recruitStorageDenied(player,e.getEntity().getLocation(),true))e.setCancelled(true);
+        Entity source = e.getDamageSource().getCausingEntity();
+        boolean explosion = e.getCause() == EntityDamageEvent.DamageCause.ENTITY_EXPLOSION
+                || e.getCause() == EntityDamageEvent.DamageCause.BLOCK_EXPLOSION;
+        if (storageDamageDenied(e.getEntity(), source, explosion)) e.setCancelled(true);
+    }
+
+    @EventHandler(priority=EventPriority.HIGHEST, ignoreCancelled=true)
+    public void storageVehicleDamage(VehicleDamageEvent event) {
+        if (storageDamageDenied(event.getVehicle(), event.getAttacker(), true)) event.setCancelled(true);
+    }
+
+    @EventHandler(priority=EventPriority.HIGHEST, ignoreCancelled=true)
+    public void storageVehicleDestroy(VehicleDestroyEvent event) {
+        if (storageDamageDenied(event.getVehicle(), event.getAttacker(), true)) event.setCancelled(true);
+    }
+
+    private boolean storageDamageDenied(Entity target, Entity source, boolean protectUnattributed) {
+        if (!(target instanceof org.bukkit.inventory.InventoryHolder holder) || !ClanService.storage(holder.getInventory())) {
+            return false;
+        }
+        var location = target.getLocation();
+        var player = ClanService.attacker(source);
+        if (player != null) return !staff(player) && !clans.canContainer(player, location, true);
+        return protectUnattributed && (clans.owner(location) != null || clans.land().restoring(LandRestoration.chunk(location)));
     }
     private boolean automated(Block from,Block to) {
         var a=clans.owner(from.getLocation());var b=clans.owner(to.getLocation());
@@ -179,7 +202,12 @@ public final class ClanProtection implements Listener {
     public void entityChange(EntityChangeBlockEvent e){if(clans.owner(e.getBlock().getLocation())!=null
             ||clans.land().restoring(LandRestoration.chunk(e.getBlock())))e.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
-    public void ignite(BlockIgniteEvent e){if(e.getPlayer()==null&&clans.owner(e.getBlock().getLocation())!=null)e.setCancelled(true);}
+    public void ignite(BlockIgniteEvent e) {
+        var location = e.getBlock().getLocation();
+        var player = e.getPlayer();
+        if (player == null ? clans.owner(location) != null
+                : !staff(player) && !clans.canEdit(player, location)) e.setCancelled(true);
+    }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void burn(BlockBurnEvent e){if(clans.owner(e.getBlock().getLocation())!=null)e.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
@@ -197,7 +225,7 @@ public final class ClanProtection implements Listener {
         e.setCancelled(true);
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
-    public void decorationDamage(EntityDamageEvent e){if(!(e.getEntity() instanceof ArmorStand))return;
+    public void decorationDamage(EntityDamageEvent e){if(!(e.getEntity() instanceof ArmorStand || e.getEntity() instanceof ItemFrame))return;
         var owner=clans.owner(e.getEntity().getLocation());if(owner==null)return;
         var p=ClanService.attacker(e.getDamageSource().getCausingEntity());
         if(p==null||(!staff(p)&&!clans.canEdit(p,e.getEntity().getLocation())))e.setCancelled(true);

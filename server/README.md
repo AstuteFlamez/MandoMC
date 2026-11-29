@@ -40,7 +40,7 @@ Historical baseline: all 12 plugins enabled together. Verified `/mandomc`, conso
 Expected startup notices: newer Minecraft/Paper is available; ModelEngine has no MineSkin API key for optional skin generation; Java reports a third-party Unsafe deprecation. These did not prevent startup.
 
 ## What is ready
-SpawnWorld, a protected survival landing, a replayable tutorial and shared `/spawn` and `/survival` travel are deployed locally. KOTH, Jabba and the legacy transport vehicles are implemented. Group branding and raids remain deferred. E-11, Desert Robes, the accepted Vader throw, first-join kit and combat basics are implemented; see the feature briefs. Native `/c map` is available; membership and claims remain deferred. This remains a local development build.
+SpawnWorld, a protected survival landing, a replayable tutorial and shared `/spawn` and `/survival` travel are deployed locally. KOTH, Jabba and the legacy transport vehicles are implemented. Clans protect their claimed terrain and storage. E-11, Desert Robes, the accepted Vader throw, first-join kit and combat basics are implemented; see the feature briefs. Use `/c map` to see clan claims. This remains a local development build.
 
 EssentialsX and Multiverse-Core are removed. MandoMC supplies the selected administration, personal travel and world-loading features. Credits are deferred; Vault has no economy provider. Removed plugin userdata/balances remain archived for rollback.
 

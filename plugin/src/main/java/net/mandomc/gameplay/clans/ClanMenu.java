@@ -1,7 +1,5 @@
 package net.mandomc.gameplay.clans;
 
-import io.papermc.paper.datacomponent.DataComponentTypes;
-import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -121,7 +119,7 @@ public final class ClanMenu implements Listener, AutoCloseable {
             boolean own = relation == TerritoryIdentity.Relation.OWN;
             var ally = state.ally(clan);
             entries.put(4, item(Material.WHITE_BANNER, clan.name, relation.color(),
-                    clan.abandonedAt == 0 ? "Active clan" : "Public loot: disbanding cannot be cancelled."));
+                    clan.abandonedAt == 0 ? "Active clan" : "Inactive clan awaiting land reclamation."));
             if (own) {
                 var role = state.role(clan, view.player);
                 entries.put(10, item(Material.COMPASS, "Your role: " + role.label(),
@@ -147,25 +145,6 @@ public final class ClanMenu implements Listener, AutoCloseable {
                 entries.put(20, item(Material.BLUE_BANNER, "Ally: " + ally.name, NamedTextColor.BLUE,
                         "Shared roster: " + (clan.members.size() + ally.members.size()) + "/" + ClanState.ALLIANCE_MEMBERS));
             }
-            var rivals=new ArrayList<String>();long now=System.currentTimeMillis();
-            var rivalEntries=new ArrayList<>(clans.state().rivalries.entrySet());
-            rivalEntries.sort(Comparator.<Map.Entry<ClanState.Pair,ClanState.Rivalry>>comparingInt(entry->entry.getValue().activeUntil()>now?0:1)
-                    .thenComparingLong(entry->-Math.abs((long)entry.getValue().score())));
-            for(var entry:rivalEntries){
-                var pair=entry.getKey();if(!pair.first().equals(clan.id)&&!pair.second().equals(clan.id))continue;
-                var id=pair.first().equals(clan.id)?pair.second():pair.first();var rival=clans.state().clans.get(id);if(rival==null)continue;
-                var raid=entry.getValue();String status=raid.activeUntil()>now
-                        ? (clan.id.equals(raid.activeAttacker())?"Raiding ":"Under raid by ")+rival.name+" ("+Math.max(1,(raid.activeUntil()-now+59999)/60000)+"m)"
-                        : rival.name+": "+clans.state().score(clan.id,id)+" warpoints";
-                rivals.add(status);
-            }
-            var sword = item(Material.IRON_SWORD, "Warpoints & raids", rivals.isEmpty()
-                    ? new String[]{"No rival warpoints or active raids.", "+10 starts explosive raid eligibility.",
-                            "/c warpoints <clan>"}
-                    : rivals.stream().limit(6).toArray(String[]::new));
-            sword.setData(DataComponentTypes.TOOLTIP_DISPLAY,
-                    TooltipDisplay.tooltipDisplay().addHiddenComponents(DataComponentTypes.ATTRIBUTE_MODIFIERS));
-            entries.put(22, sword);
             var members=new ArrayList<>(clan.members);
             members.sort(Comparator.comparingInt((UUID id)->clans.state().role(clan,id).ordinal()).reversed().thenComparing(UUID::toString));
             int pages=Math.max(1,(members.size()+17)/18);view.page=Math.max(0,Math.min(view.page,pages-1));

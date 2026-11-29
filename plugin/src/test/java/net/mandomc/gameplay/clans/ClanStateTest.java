@@ -2,6 +2,7 @@ package net.mandomc.gameplay.clans;
 
 import java.nio.file.*;
 import java.util.*;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -86,64 +87,47 @@ public class ClanStateTest {
         a.members.add(UUID.randomUUID());var retained=Set.copyOf(a.members);
         assertThrows(IllegalArgumentException.class,()->state.join(a,UUID.randomUUID(),4,0));assertEquals(retained,a.members);
     }
-    @Test public void pairwiseKillsAreAntisymmetricAndUnrelatedClansStayAtZero() {
-        var a=clan("Alpha");var b=clan("Bravo");var c=clan("Charlie");
-        state.kill(a.id,b.id,1000);state.kill(a.id,b.id,1001);state.kill(b.id,a.id,1002);
-        assertEquals(1,state.score(a.id,b.id));assertEquals(-1,state.score(b.id,a.id));assertEquals(0,state.score(a.id,c.id));
-        state.kill(a.id,a.id,1003);assertEquals(0,state.score(a.id,a.id));
-    }
-    private void unlock(ClanState.Clan a,ClanState.Clan b){for(int i=0;i<10;i++)state.kill(a.id,b.id,2000+i);}
-    @Test public void firstBreachConsumesTenWarpointsAndFreezesOnlyThatPairForAnHour() {
-        var a=clan("Alpha");var b=clan("Bravo");var c=clan("Charlie");
-        for(int i=0;i<9;i++)state.kill(a.id,b.id,1000+i);
-        assertFalse(state.canRaid(a.id,b.id,2000,10));state.kill(a.id,b.id,2000);
-        assertTrue(state.canRaid(a.id,b.id,2000,10));assertFalse(state.canRaid(c.id,b.id,2000,10));
-        assertTrue(state.breach(a.id,b.id,3000,3600000,10));
-        assertEquals(0,state.score(a.id,b.id));assertTrue(state.canRaid(a.id,b.id,3001,10));
-        assertFalse(state.canRaid(b.id,a.id,3001,10));
-        for(int i=0;i<20;i++)state.kill(b.id,a.id,4000+i);
-        assertEquals(0,state.score(a.id,b.id));state.kill(a.id,c.id,4000);assertEquals(1,state.score(a.id,c.id));
-        assertFalse(state.breach(a.id,b.id,5000,3600000,10));
-        assertTrue(state.canRaid(a.id,b.id,3602999,10));assertFalse(state.canRaid(a.id,b.id,3603000,10));
-        state.kill(b.id,a.id,3603000);assertEquals(-1,state.score(a.id,b.id));
-    }
-    @Test public void aSecondRaidRequiresTenNewKills() {
-        var a=clan("Alpha");var b=clan("Bravo");unlock(a,b);state.breach(a.id,b.id,3000,1000,10);
-        assertFalse(state.breach(a.id,b.id,4001,1000,10));
-        for(int i=0;i<10;i++)state.kill(a.id,b.id,5000+i);
-        assertTrue(state.breach(a.id,b.id,6000,1000,10));
-    }
     @Test public void abandonedClansCannotRecruitOrClaim() {
         var a=clan("Alpha");a.abandonedAt=2000;
         assertThrows(IllegalArgumentException.class,()->state.join(a,UUID.randomUUID(),5,3000));
         assertThrows(IllegalArgumentException.class,()->state.claim(a,new ClanState.Chunk("world",0,0),4,c->true));
     }
-    @Test public void disbandRemovesClaimsAndOnlyItsOwnRivalries() {
-        var a=clan("Alpha");var b=clan("Bravo");var c=clan("Charlie");
-        state.claim(a,new ClanState.Chunk("world",0,0),4,ignored->true);
-        state.kill(a.id,b.id,1000);state.kill(b.id,c.id,1000);state.remove(a);
-        assertTrue(state.claims.isEmpty());assertNull(state.member(a.leader));assertEquals(1,state.rivalries.size());
-        assertEquals(1,state.score(b.id,c.id));
+    @Test public void disbandReleasesOnlyItsOwnClaimsAndEndsItsAlliance() {
+        var a = clan("Alpha");
+        var b = clan("Bravo");
+        var first = new ClanState.Chunk("world", 0, 0);
+        var second = new ClanState.Chunk("world", 2, 0);
+        state.claim(a, first, 4, chunk -> true);
+        state.claim(b, second, 4, chunk -> true);
+        state.join(a, UUID.randomUUID(), 4, 1000);
+        state.join(b, UUID.randomUUID(), 4, 1000);
+        state.formAlliance(a, b);
+
+        state.remove(a);
+        assertNull(state.owner(first));
+        assertNull(state.member(a.leader));
+        assertNull(state.ally(b));
+        assertEquals(b, state.owner(second));
     }
     @Test public void alliancesRequireExactlyFourAndShareTheirRecruitmentCapacity() {
         var a = clan("Alpha");
         var b = clan("Bravo");
         var c = clan("Charlie");
         assertEquals("ally-members", assertThrows(IllegalArgumentException.class,
-                () -> state.formAlliance(a, b, 1000)).getMessage());
+                () -> state.formAlliance(a, b)).getMessage());
         var recruit = UUID.randomUUID();
         state.join(a, recruit, 4, 1000);
         state.join(b, UUID.randomUUID(), 4, 1000);
         state.join(b, UUID.randomUUID(), 4, 1000);
         assertEquals("ally-members", assertThrows(IllegalArgumentException.class,
-                () -> state.formAlliance(a, b, 1000)).getMessage());
+                () -> state.formAlliance(a, b)).getMessage());
         state.kick(b, b.leader, b.members.stream().filter(id -> !id.equals(b.leader)).findFirst().orElseThrow());
 
-        state.formAlliance(a, b, 1000);
+        state.formAlliance(a, b);
         assertTrue(state.allied(a.id, b.id));
         assertTrue(state.allied(b.id, a.id));
         assertEquals("ally-limit", assertThrows(IllegalArgumentException.class,
-                () -> state.formAlliance(a, c, 1000)).getMessage());
+                () -> state.formAlliance(a, c)).getMessage());
         assertEquals("ally-full", assertThrows(IllegalArgumentException.class,
                 () -> state.checkRecruitment(a, 4)).getMessage());
         state.kick(a, a.leader, recruit);
@@ -156,32 +140,13 @@ public class ClanStateTest {
         state.join(a, recruit, 4, 2002);
     }
 
-    @Test public void alliancesCannotBeUsedToEndAnActiveRaidOrStartAnother() {
-        var a = clan("Alpha");
-        var b = clan("Bravo");
-        state.join(a, UUID.randomUUID(), 4, 1000);
-        state.join(b, UUID.randomUUID(), 4, 1000);
-        unlock(a, b);
-        assertTrue(state.breach(a.id, b.id, 3000, 1000, 10));
-        assertEquals("ally-active-raid", assertThrows(IllegalArgumentException.class,
-                () -> state.formAlliance(a, b, 3999)).getMessage());
-        for (int i = 0; i < 10; i++) state.kill(a.id, b.id, 4000 + i);
-        state.formAlliance(a, b, 5000);
-        state.kill(a.id, b.id, 5001);
-        assertEquals(10, state.score(a.id, b.id));
-        assertFalse(state.canRaid(a.id, b.id, 5001, 10));
-        assertFalse(state.breach(a.id, b.id, 5002, 1000, 10));
-        state.remove(b);
-        assertNull(state.ally(a));
-    }
-
     @Test public void restartKeepsAnAllianceWithOpenRosterSlots() throws Exception {
         var a = clan("Alpha");
         var b = clan("Bravo");
         var recruit = UUID.randomUUID();
         state.join(a, recruit, 4, 1000);
         state.join(b, UUID.randomUUID(), 4, 1000);
-        state.formAlliance(a, b, 2000);
+        state.formAlliance(a, b);
         state.kick(a, a.leader, recruit);
         Path file = Files.createTempFile("clan-alliance-test", ".yml");
         try {
@@ -194,16 +159,67 @@ public class ClanStateTest {
         } finally { Files.deleteIfExists(file); }
     }
 
-    @Test public void restartPreservesClaimsMembershipAbandonmentHomeAndRaidDeadline() throws Exception {
-        var a=clan("Alpha");var b=clan("Bravo");unlock(a,b);state.breach(a.id,b.id,3000,3600000,10);
-        state.claim(a,new ClanState.Chunk("minecraft:test",-2,4),4,c->true);
-        a.home=new ClanState.Home("minecraft:test",-20.5,65,70.5,90,10);b.abandonedAt=12345;
-        Path folder=Files.createTempDirectory("clan-state-test"),file=folder.resolve("clans.yml");
+    @Test public void loadingOldStateDiscardsRaidsAndWarpointsAndPreservesClanData() throws Exception {
+        var active = clan("Alpha");
+        var ally = clan("Bravo");
+        var inactive = clan("Charlie");
+        var officer = UUID.randomUUID();
+        state.join(active, officer, 4, 1000);
+        active.roles.put(officer, ClanRole.OFFICER);
+        state.join(ally, UUID.randomUUID(), 4, 1000);
+        state.formAlliance(active, ally);
+        state.claim(active, new ClanState.Chunk("minecraft:test", -2, 4), 4, chunk -> true);
+        state.claim(inactive, new ClanState.Chunk("minecraft:test", 5, 4), 4, chunk -> true);
+        active.home = new ClanState.Home("minecraft:test", -20.5, 65, 70.5, 90, 10);
+        active.landing = new ClanState.Home("minecraft:test", -27.5, 70, 68.5, 90, 0);
+        inactive.abandonedAt = 12345;
+
+        var legacy = new YamlConfiguration();
+        legacy.loadFromString(ClanStorage.encode(state));
+        legacy.set("schema-version", 1);
+        var attacking = ClanState.Pair.of(active.id, inactive.id);
+        var scored = ClanState.Pair.of(ally.id, inactive.id);
+        legacy.set("rivalries", List.of(
+                Map.of("first", attacking.first().toString(), "second", attacking.second().toString(),
+                        "score", 0, "attacker", active.id.toString(), "until", Long.MAX_VALUE),
+                Map.of("first", scored.first().toString(), "second", scored.second().toString(),
+                        "score", 10, "until", 0)));
+        Path file = Files.createTempFile("clan-state-upgrade", ".yml");
         try {
-            Files.writeString(file,ClanStorage.encode(state));var loaded=ClanStorage.load(file);
-            assertEquals(a.name,loaded.member(a.leader).name);assertEquals(a.home,loaded.clans.get(a.id).home);
-            assertEquals(12345,loaded.clans.get(b.id).abandonedAt);assertEquals(state.claims,loaded.claims);
-            assertTrue(loaded.canRaid(a.id,b.id,3500,10));assertEquals(0,loaded.score(a.id,b.id));
-        }finally{Files.deleteIfExists(file);Files.deleteIfExists(folder);}
+            legacy.save(file.toFile());
+            var loaded = ClanStorage.load(file);
+            var updated = ClanStorage.encode(loaded);
+            assertFalse(updated.contains("rivalries"));
+            Files.writeString(file, updated);
+            var restarted = ClanStorage.load(file);
+            var clan = restarted.member(officer);
+            assertEquals(active.id, clan.id);
+            assertEquals(active.leader, clan.leader);
+            assertEquals(active.members, clan.members);
+            assertEquals(ClanRole.OFFICER, restarted.role(clan, officer));
+            assertEquals(active.home, clan.home);
+            assertEquals(active.landing, clan.landing);
+            assertEquals(active.lastActive, clan.lastActive);
+            assertTrue(restarted.allied(active.id, ally.id));
+            assertEquals(inactive.abandonedAt, restarted.clans.get(inactive.id).abandonedAt);
+            assertEquals(state.claims, restarted.claims);
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    @Test public void legacyReclamationDelayIsPreservedAcrossTheConfigRename() throws Exception {
+        var defaults = new YamlConfiguration();
+        try (var reader = new java.io.InputStreamReader(
+                getClass().getResourceAsStream("/clans/settings.yml"), java.nio.charset.StandardCharsets.UTF_8)) {
+            defaults.load(reader);
+        }
+        var config = new YamlConfiguration();
+        config.setDefaults(defaults);
+        assertEquals(86400000L, ClanSettings.read(config).reclamationDelayMillis());
+        config.set("public-loot-seconds", 123);
+        assertEquals(123000L, ClanSettings.read(config).reclamationDelayMillis());
+        config.set("reclamation-delay-seconds", 234);
+        assertEquals(234000L, ClanSettings.read(config).reclamationDelayMillis());
     }
 }

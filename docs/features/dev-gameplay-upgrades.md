@@ -25,7 +25,7 @@ The API key lives only in ignored, owner-only local/runtime `secrets/groq-api-ke
 Crate and scenery startup now wait for their vendor catalogs/blueprints before validation. This preserves one shared crate service and prevents asynchronous vendor startup from disabling Ilum, KOTH rewards or scenery.
 
 ## Content and guidance
-Bundled defaults and reviewed server overrides are paired. Update the interactive Shops lesson, event explanations, recipe search lesson, eleven-topic handbook, ingredient acquisition hints, travel-guide hints and droid knowledge together. The Shops exercise buys a Wiring Coil using practice credits, then sells supplied String through the normal gray tray. Rewards and isolated tutorial inventory behavior remain unchanged.
+Bundled defaults and reviewed server overrides are paired. Update the interactive Shops lesson, event explanations, recipe search lesson, handbook, ingredient acquisition hints, travel-guide hints and droid knowledge together. The Shops exercise buys a Wiring Coil using practice credits, then sells supplied String through the normal gray tray. Rewards and isolated tutorial inventory behavior remain unchanged.
 
 ## Verification
 All 354 Java tests, 85 tooling checks, 133 native gameplay checks and 548 focused tutorial checks pass. The disposable Paper probe exercises actual search/detail/Back, native text dialogs, seven existing gray shops/titles, entity stock, actual Darksaber crafting and ingredient rejection, exact forge payment, native combat attributes, item serialization, Cassian replacement, off-topic refusal and the Groq response path. No probe is installed on shared development. Client appearance and gameplay balance still require player feedback.

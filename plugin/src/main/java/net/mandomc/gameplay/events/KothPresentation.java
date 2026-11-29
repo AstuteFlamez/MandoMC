@@ -10,8 +10,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.mandomc.gameplay.clans.ClanState;
 import net.mandomc.gameplay.messaging.ChatCategory;
 import net.mandomc.gameplay.messaging.ChatStyle;
-import net.mandomc.gameplay.territory.TerritoryIdentity;
-import net.mandomc.gameplay.territory.TerritoryPolicy;
 import org.bukkit.Bukkit;
 import org.bukkit.command.BlockCommandSender;
 import org.bukkit.command.CommandSender;
@@ -19,19 +17,16 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.server.BroadcastMessageEvent;
 import org.bukkit.permissions.Permissible;
 
-/** KOTH presentation only. Capture, membership and raid state retain their existing owners. */
+/** KOTH presentation only. Capture and membership retain their existing owners. */
 final class KothPresentation {
     private static final String NAME = "mandomc:koth:contestant";
     private static final String MARKER = "\uE000koth-contestant\uE001";
     private KothPresentation() {}
 
-    static Component name(ClanState.Clan owner, ClanState.Clan viewer, ClanState state,
-                          Component solo, long now) {
+    static Component name(ClanState.Clan owner, ClanState.Clan viewer, Component solo) {
         if (owner == null) return solo;
-        var identity = TerritoryIdentity.read(TerritoryPolicy.Zone.WILDERNESS, owner, viewer, state, now);
-        var color = identity.relation() == TerritoryIdentity.Relation.OWN ? NamedTextColor.GREEN
-                : identity.relation() == TerritoryIdentity.Relation.RAID ? NamedTextColor.RED : NamedTextColor.BLUE;
-        return Component.text(identity.name(), color);
+        var color = viewer != null && owner.id.equals(viewer.id) ? NamedTextColor.GREEN : NamedTextColor.BLUE;
+        return Component.text(owner.name, color);
     }
 
     static Component template(String template, int seconds, String recipient, boolean chat) {
