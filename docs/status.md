@@ -4,6 +4,14 @@
 
 The Thermal Detonator uses the shared wilderness explosion and restoration rules. Both player grenades have a private blue trajectory preview. The inventory icon is the native 32×32 sprite. The held and thrown item use the supplied four-cube Blockbench model and its embedded texture. Paper 26.3 verified the private aiming packets, impact location, safe-zone boundary, and original block recovery after the 60-second delay. The in-client check is to hold each grenade in Wilderness and look up before throwing. See [grenade controls](features/bossk.md#aiming-and-throwing-player-grenades).
 
+## Wiki components, Kyber colors and Jawa sell prices (2026-11-29)
+
+Plastoid marks Materials and a Circuit Board marks Components. All 24 Components entries show the Component badge, including the ten that previously said Material. Existing component stacks still work in recipes. All eight Kyber crystal titles use the matching saber color, including crystals on older stacks.
+
+Jawas now have a whole-credit unit price for all 289 MandoMC items and all 1,657 Minecraft item types in Paper 26.3. A Circuit Board sells for $80, an E-11 for $182 and a Rancor Skull for $1,450. The tooltip, sale quote and payout use the same prices. [Full price list](../plugin/src/main/resources/mobs/jawas.yml#L268)
+
+Build `6b64e0c5f188` passed 441 Java tests, 3,273 Paper wiki and crafting checks, and 90 Jawa buyer checks. The tooling suite ran 115 tests with seven environment skips. Local dev restarted, loaded the matching M4-ND knowledge, answered `/wiki` and resumed Jabba’s Palace. For the next playtest, compare a Circuit Board’s $80 tooltip with the quote in a Jawa’s Sell Goods tray.
+
 ## Tatooine aquifers, starter string and item wiki (2026-11-28)
 
 Local dev has 74 underground water aquifers on Tatooine, up from 37. Each bank has 36 clay blocks. Two clay balls, sand and coal craft two Plastoid. The starter kit grants 16 string once. Both legacy Raw Agrinium forms remain in the wiki. The four stone tools appear in Tools, and Supplies shows verified acquisition notes for flowers, vines, seeds and clay. The dye and wool previews use obtainable ingredients.
