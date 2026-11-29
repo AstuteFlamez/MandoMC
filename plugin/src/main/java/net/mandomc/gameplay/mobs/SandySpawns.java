@@ -24,7 +24,7 @@ public final class SandySpawns implements Listener, AutoCloseable {
     private final MythicMobAccess mobs;
     private final JawaTraders jawas;
     private final MobProtection protection = new MobProtection();
-    private final NamespacedKey encounter;
+    private static final NamespacedKey ENCOUNTER = new NamespacedKey("mandomc", "sandy_encounter_v1");
     private final NamespacedKey patrol;
     private final PatrolState patrols = new PatrolState();
     private final Random random = new Random();
@@ -41,7 +41,6 @@ public final class SandySpawns implements Listener, AutoCloseable {
         this.settings = settings;
         this.mobs = mobs;
         this.jawas = jawas;
-        encounter = new NamespacedKey(plugin, "sandy_encounter_v1");
         patrol = new NamespacedKey(plugin, "sandy_patrol_v1");
         if (Bukkit.getWorld(NamespacedKey.fromString(settings.world())) == null) {
             throw new IllegalArgumentException("mobs/spawning.yml: configured survival world is not loaded: " + settings.world());
@@ -70,6 +69,10 @@ public final class SandySpawns implements Listener, AutoCloseable {
 
     public static boolean eligible(GameMode mode) {
         return mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE || mode == GameMode.CREATIVE;
+    }
+
+    public static boolean isWildEncounter(Entity entity) {
+        return entity.getPersistentDataContainer().has(ENCOUNTER, PersistentDataType.STRING);
     }
 
     public boolean biome(Location location) {
@@ -130,7 +133,6 @@ public final class SandySpawns implements Listener, AutoCloseable {
             var players = new ArrayList<>(world.getPlayers());
             long now = System.currentTimeMillis();
             for (var entity : world.getLivingEntities()) {
-                var data = entity.getPersistentDataContainer();
                 Long born = jawas == null ? null : jawas.groupSpawnTime(entity);
                 if (born != null) {
                     if (now - born > jawas.settings().lifetime() * 1000L
@@ -142,7 +144,7 @@ public final class SandySpawns implements Listener, AutoCloseable {
                     }
                     continue;
                 }
-                boolean encounterMember = data.has(encounter, PersistentDataType.STRING);
+                boolean encounterMember = isWildEncounter(entity);
                 if (encounterMember && !(entity instanceof Tameable tameable && tameable.isTamed())
                         && !(entity instanceof org.bukkit.entity.Mob mob && mob.isLeashed())
                         && players.stream().noneMatch(p -> horizontal(p.getLocation(), entity.getLocation()) <= 128 * 128)) {
@@ -191,8 +193,19 @@ public final class SandySpawns implements Listener, AutoCloseable {
         if (jawaCount + size > traderSettings.cap()) return;
         for (var player : candidates) {
             if (tryEncounter(player, size, traderSettings.minDistance(), traderSettings.maxDistance(),
-                    population, players, jawas::spawnGroup)) return;
+                    population, players, this::spawnRoamingJawas)) return;
         }
+    }
+
+    private List<LivingEntity> spawnRoamingJawas(List<Location> sites) {
+        var group = jawas.spawnGroup(sites);
+        if (!group.isEmpty()) {
+            String id = group.getFirst().getUniqueId().toString();
+            for (var member : group) {
+                member.getPersistentDataContainer().set(ENCOUNTER, PersistentDataType.STRING, id);
+            }
+        }
+        return group;
     }
 
     private boolean tryEncounter(Player player, int size, int minDistance, int maxDistance,
@@ -232,7 +245,7 @@ public final class SandySpawns implements Listener, AutoCloseable {
         var byId = new HashMap<UUID, LivingEntity>();
         for (var entity : population) {
             byId.put(entity.getUniqueId(), entity);
-            String id = entity.getPersistentDataContainer().get(encounter, PersistentDataType.STRING);
+            String id = entity.getPersistentDataContainer().get(ENCOUNTER, PersistentDataType.STRING);
             if (id != null) byGroup.computeIfAbsent(id, ignored -> new ArrayList<>()).add(entity);
         }
         var active = new HashSet<String>();
@@ -306,7 +319,7 @@ public final class SandySpawns implements Listener, AutoCloseable {
         if (!(event.getEntity() instanceof LivingEntity entity) || !(event.getTarget() instanceof Player player)) return;
         if (!entity.getWorld().getKey().toString().equals(settings.world())) return;
         if (player.isDead() || !eligible(player.getGameMode())) return;
-        String id = entity.getPersistentDataContainer().get(encounter, PersistentDataType.STRING);
+        String id = entity.getPersistentDataContainer().get(ENCOUNTER, PersistentDataType.STRING);
         if (id == null || !mobs.managed(entity)) return;
         if (!entity.getPersistentDataContainer().has(patrol) && !mobs.type(entity).startsWith("TuskenRaider")) return;
         patrols.track(id, entity.getUniqueId(), hostile(entity));
@@ -395,7 +408,7 @@ public final class SandySpawns implements Listener, AutoCloseable {
                     return List.of();
                 }
                 spawned.add(entity);
-                entity.getPersistentDataContainer().set(encounter, PersistentDataType.STRING, group);
+                entity.getPersistentDataContainer().set(ENCOUNTER, PersistentDataType.STRING, group);
                 if (isPatrol) entity.getPersistentDataContainer().set(patrol, PersistentDataType.BYTE, (byte) 1);
             }
             if (isPatrol) {
