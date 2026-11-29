@@ -1,5 +1,6 @@
 schema-version: 1
 range: 80
+bolt-speed-blocks-per-tick: 4.5
 radius: 5
 center-damage: 18
 edge-damage: 6

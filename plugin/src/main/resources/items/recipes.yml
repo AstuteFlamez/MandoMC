@@ -1323,6 +1323,20 @@
         "D": "durasteel"
       }
     },
+    "thermal_detonator": {
+      "result": "thermal_detonator",
+      "amount": 1,
+      "category": "weapons",
+      "shape": [
+        " E ",
+        "DVD"
+      ],
+      "ingredients": {
+        "E": "electrum_dust",
+        "D": "durasteel",
+        "V": "tibanna_gas_vial"
+      }
+    },
     "vibroblade": {
       "result": "vibroblade",
       "amount": 1,

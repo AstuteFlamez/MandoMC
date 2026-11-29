@@ -1,5 +1,6 @@
 package net.mandomc.gameplay.trophies;
 
+import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import java.util.HashMap;
 import java.util.Map;
@@ -35,6 +36,7 @@ public final class EWebCannons implements Listener, AutoCloseable {
     private static final double REACH = 3.5;
     private static final double MUZZLE_FORWARD = .972;
     private static final double MUZZLE_UP = .144;
+    private static final double MUZZLE_DISTANCE = Math.hypot(MUZZLE_FORWARD, MUZZLE_UP);
     private record Gunner(Entry entry, ItemDisplay head) {}
 
     private final RancorTrophies trophies;
@@ -114,10 +116,11 @@ public final class EWebCannons implements Listener, AutoCloseable {
         if (target != null) {
             var offset = target.toVector().subtract(pose.toVector());
             double distance = offset.length();
-            if (distance > MUZZLE_FORWARD + MUZZLE_UP && offset.dot(angles.getDirection()) > 0) {
+            if (distance > 1e-5) {
                 angles.setDirection(offset);
-                // The bore is above the hinge. Tilt it down just enough to intersect the crosshair.
-                angles.setPitch(angles.getPitch() + (float) Math.toDegrees(Math.asin(MUZZLE_UP / distance)));
+                // Aim the bore through distant hits and the hinge-to-muzzle segment through nearer hits.
+                double tilt = Math.asin(MUZZLE_UP / Math.max(distance, MUZZLE_DISTANCE));
+                angles.setPitch(angles.getPitch() + (float) Math.toDegrees(tilt));
             }
         }
         float pitch = Math.clamp(angles.getPitch(), -35f, 25f);
@@ -131,6 +134,7 @@ public final class EWebCannons implements Listener, AutoCloseable {
 
     private void update() {
         tick++;
+        weapon.tick();
         nextShot.values().removeIf(ready -> tick >= ready);
         var it = gunners.entrySet().iterator();
         while (it.hasNext()) {
@@ -166,6 +170,15 @@ public final class EWebCannons implements Listener, AutoCloseable {
         if (weapon.fire(player, pivot, direction, muzzle, block -> trophies.cannonCarrier(entry, block))) {
             nextShot.put(entry.id(), tick + weapon.cooldownTicks());
         }
+    }
+
+    // Paper can send only the punch animation when the crosshair is over a nearby part of the emplacement.
+    // All attack inputs share the cannon's recharge, including the paired entity-attack and punch packets.
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void swing(PlayerArmSwingEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND) return;
+        var gun = gunners.get(event.getPlayer().getUniqueId());
+        if (gun != null) fire(event.getPlayer(), gun);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -207,6 +220,7 @@ public final class EWebCannons implements Listener, AutoCloseable {
     @Override public void close() {
         trophies.cannons(null);
         task.cancel();
+        weapon.close();
         HandlerList.unregisterAll(this);
         gunners.clear();
         occupants.clear();

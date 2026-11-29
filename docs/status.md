@@ -4,6 +4,10 @@
 
 Both equipped saddles now use nine solid cuboids and separate native-pixel leather/cloth atlases. Every face uses two texture pixels per model unit with proportional UVs. Regeneration replaces existing saddles deterministically; original animal geometry, animation and saddle/mount identities remain unchanged. Paper 26.3 passed eighteen native equipment/rider checks and recorded eighty-one advancing poses. Minecraft 26.3 baked all 346 animal/saddle quads from the built pack. Side/above, seated-player and native walk reviews showed attached saddles and clear moving straps. These are offline baked reviews; an authenticated client appearance check remains. All 449 Java tests passed; the tooling suite ran 123 checks with seven environment skips. The scoped pack preserves all 2,033 unrelated live entries byte for byte. Local rollout is pending. Next action: install the scoped artwork on local dev. [Artwork workflow](features/bantha-dewback-herds.md#equipped-saddle-artwork-2026-11-29)
 
+## Thermal Detonator crafting (2026-11-29)
+
+Players can craft one Thermal Detonator from two Durasteel, one Tibanna Gas Vial and one Electrum Dust. Paper passed 15 crafting and wiki checks, including the exact output and rejected ingredient substitutions. Use `/wiki thermal_detonator` to see the grid and ingredient sources. [Crafting and throwing grenades](features/bossk.md#aiming-and-throwing-player-grenades)
+
 ## Player vibroblade hand poses (2026-11-29)
 
 The first-person Vibroblade uses the diamond sword’s grip position, tip position and blade plane in either hand. In third person, it projects forward from the fist at a right angle to the forearm. The pose tests measure the grip against the 26.3 sword model and check both hands. All 449 Java tests passed, and the tooling suite ran 121 checks with seven environment skips. For an in-game comparison, switch between the Vibroblade and a vanilla sword in first person, then view the held blade from the side in third person.
@@ -14,7 +18,9 @@ Dioxis has a native 32×32 inventory sprite. Its held and thrown steel canister 
 
 ## E-Web Heavy Repeating Blaster (2026-11-29)
 
-The craftable E-Web uses a 2×2 foundation and a private placement hologram. One nearby gunner controls the rotating head and can deal up to 18 HP of splash damage. Model tests check every cube across the full aiming range. The next check is the two-player Paper rehearsal for placement, gunner handoff, crafting, damage and recovery. [Cannon controls and recipe](features/e-web-cannon.md)
+The E-Web is active on local dev. Craft one from two Barrel Liners, two Circuit Boards, two Durasteel, a Fusion Coil Stabilizer and a Plasma Capacitor Array. Aim at the southeast tile of a flat 2×2 pad to see the private placement hologram. Empty both hands, use the base, and aim and fire with Attack. The head turns independently of the tripod and generator. A hit deals up to 18 HP, with splash falling to 6 HP at five blocks. [Cannon controls and recipe](features/e-web-cannon.md)
+
+Build `4e7feaa63f01` passed 445 Java tests and 121 tooling tests. Paper 26.3 passed 76 crafting, placement and combat checks, plus 75 checks across two JVMs with the cannon installed across four chunks. The same two displays and head pose survived the restart. Another player could operate it and recover exactly one item. Local dev loaded the rehearsed JAR and pack, the matching M4-ND knowledge, and the item and wiki commands. For the next player check, fire from each side of the pad and judge the crosshair alignment at close range.
 
 ## Protected clan claims (2026-11-29)
 

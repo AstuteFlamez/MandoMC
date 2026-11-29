@@ -17,6 +17,7 @@ public class EWebWeaponTest {
     @Test public void damageFallsFromDirectHitToBlastEdgeAndStopsAtTheRadius() {
         var balance = new EWebWeapon.Balance(config());
         assertEquals(80, balance.range(), 0);
+        assertEquals(4.5, balance.speed(), 0);
         assertEquals(20, balance.cooldown());
         assertEquals(18, balance.damage(0), 0);
         assertEquals(12, balance.damage(2.5), 0);
@@ -34,6 +35,16 @@ public class EWebWeaponTest {
         yaml.set("edge-damage", 6);
         yaml.set("cooldown-ticks", 0);
         assertThrows(IllegalArgumentException.class, () -> new EWebWeapon.Balance(yaml));
+    }
+
+    @Test public void existingConfigsGetNormalBoltSpeedAndRejectNonfiniteOrUnboundedSpeeds() {
+        var yaml = config();
+        yaml.set("bolt-speed-blocks-per-tick", null);
+        assertEquals(4.5, new EWebWeapon.Balance(yaml).speed(), 0);
+        for (double speed : new double[] { 0, Double.NaN, Double.POSITIVE_INFINITY, 17 }) {
+            yaml.set("bolt-speed-blocks-per-tick", speed);
+            assertThrows(IllegalArgumentException.class, () -> new EWebWeapon.Balance(yaml));
+        }
     }
 
     @Test public void firstProtectedOrUnloadedVoxelClipsRightAtItsFace() {
