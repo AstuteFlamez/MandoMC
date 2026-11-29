@@ -4,7 +4,7 @@
 
 Open `/wiki` to browse MandoMC items and the Minecraft ingredients and supplies used in their recipes. Search by item name or switch to **Uses this ingredient**. Item previews show rarity and category. Hover an ingredient or drop to see its source. Click a craftable item to see the workstation, layout and output quantity. Back returns to the recipe or results you were viewing.
 
-The stone pickaxe, axe, shovel and hoe appear in Tools. Supplies includes plants players can grow and harvest. The dye previews show how to mix obtainable colors, starting with Electrum Dust for blue dye. Brown wool comes from adult Banthas on Tatooine.
+Plastoid marks the Materials tab and a Circuit Board marks Components. Items in Components display their component badge. The stone pickaxe, axe, shovel and hoe appear in Tools. Supplies includes plants players can grow and harvest. The dye previews show how to mix obtainable colors, starting with Electrum Dust for blue dye. Brown wool comes from adult Banthas on Tatooine.
 
 Look for clay along the banks of underground water pools in the Tatooine wilderness. One clay block drops four clay balls without Silk Touch. Two clay balls, one sand and one coal make two Plastoid. The first starter kit includes 16 string for crafting a fishing rod. Raw Agrinium and its storage block remain listed for players with legacy stock.
 
@@ -20,13 +20,13 @@ Both Jawa types use the same buyback rates and transaction ledger. Jawa buyback 
 
 ## Smallest playable version
 
-Open the E-11 recipe, click Durasteel, and hover its scrap to see where to mine it. Find the Jawa Ionization Blaster in Weapons and read its Tatooine drop source. Sell sand and an item at the default rate together and compare the quote with both tooltips.
+Open the E-11 recipe, click Durasteel, and hover its scrap to see where to mine it. Find the Jawa Ionization Blaster in Weapons and read its Tatooine drop source. Sell a stack of sand and one Durasteel Scrap together. The Jawa quotes one credit per sand and 28 credits per scrap.
 
 ## Ownership and configuration
 
 The item catalog supplies identities and categories. The wiki uses the recipe registry and `items/recipes.yml`. A standalone listing needs a visible recipe or an acquisition note. Blank notes and the default missing-source message do not qualify. This rule also applies to search and tab completion.
 
-`mobs/jawas.yml` defines item-specific rates in `shop.purchases` and the default in `shop.default-sell-price`. The default is $1 per item. Restart to apply config changes. The sell tray retains the existing credit ledger and saved item custody.
+`mobs/jawas.yml` defines item-specific rates in `shop.purchases` and the default in `shop.default-sell-price`. Each catalog item and each registered Minecraft item has its own whole-credit price. The $1 default covers newly added items until a price is assigned. Restart to apply config changes. The sell tray retains the existing credit ledger and saved item custody.
 
 ## Verification
 

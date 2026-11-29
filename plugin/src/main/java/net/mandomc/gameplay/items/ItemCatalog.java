@@ -16,11 +16,15 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.RecipeChoice.ExactChoice;
 import org.bukkit.persistence.PersistentDataType;
 
 /** Main-thread catalog. Reload builds a complete candidate snapshot before replacing the active one. */
 public final class ItemCatalog {
     public static final NamespacedKey ITEM_ID = new NamespacedKey("mandomc", "item_id");
+    private static final Set<String> FORMER_MATERIALS = Set.of(
+            "alloy_plating", "barrel_liner", "circuit_board", "energy_conduits", "fusion_coil_stabilizer",
+            "plasma_capacitor_array", "precision_crafted_lens", "precision_emitter_coil", "transparisteel_shard", "wiring_coil");
     private final Path directory;
     private final MiniMessage mini = MiniMessage.miniMessage();
     private record Entry(String category, String rarity, java.util.function.Supplier<ItemStack> factory) { }
@@ -32,6 +36,8 @@ public final class ItemCatalog {
     public record TooltipCatalog(Map<String, Component> badges, Set<String> rows, Map<String, String> rarities) {}
     private volatile TooltipCatalog tooltipCatalog = new TooltipCatalog(Map.of(), Set.of(), Map.of());
     public TooltipCatalog tooltipCatalog() { return tooltipCatalog; }
+    private volatile SaleItemIds saleIds;
+    public SaleItemIds saleIds() { return saleIds; }
 
     private YamlConfiguration badgeConfig;
     private final java.util.function.BiFunction<String, String, ItemStack> externalFactory;
@@ -102,6 +108,7 @@ public final class ItemCatalog {
             badges.put(category, Set.copyOf(texts));
         }
         badgeTexts = Map.copyOf(badges);
+        saleIds = new SaleItemIds(definitions.values(), external);
         badgeConfig = presentation;
         entries = Collections.unmodifiableMap(candidate);
         externalIds = external == null ? Set.of() : Set.copyOf(external.getKeys(false));
@@ -131,10 +138,24 @@ public final class ItemCatalog {
         if (lore == null || lore.isEmpty()) return false;
         String category = entries.get(id).category();
         var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
-        if (!badgeTexts.getOrDefault(category, Set.of()).contains(plain.serialize(lore.getFirst()))) return false;
+        String row = plain.serialize(lore.getFirst());
+        if (!badgeTexts.getOrDefault(category, Set.of()).contains(row)
+                && !(FORMER_MATERIALS.contains(id) && badgeTexts.get("materials").contains(row))) return false;
         var badge = create(id).getItemMeta().lore().getFirst();
         if (lore.getFirst().equals(badge)) return false;
         var updated = new ArrayList<>(lore); updated.set(0, badge); meta.lore(updated); item.setItemMeta(meta); return true;
+    }
+
+    /** Older stacks can reach a crafter through hoppers before an inventory is opened for badge refresh. */
+    ExactChoice exactIngredient(String id, ItemStack ingredient) {
+        if (!FORMER_MATERIALS.contains(id)) return new ExactChoice(ingredient);
+        var legacy = ingredient.clone();
+        legacy.editMeta(meta -> {
+            var lore = new ArrayList<>(meta.lore());
+            lore.set(0, badges(rarity(id), "materials"));
+            meta.lore(lore);
+        });
+        return new ExactChoice(ingredient, legacy);
     }
 
     /** Returns an independent item. Callers never receive a cached mutable template. */

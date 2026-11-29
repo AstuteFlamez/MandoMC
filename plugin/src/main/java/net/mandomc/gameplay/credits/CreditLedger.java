@@ -54,6 +54,9 @@ public final class CreditLedger {
     }
     private static void validate(long cents) { if (cents < 0 || cents > MAX) throw new IllegalArgumentException("amount"); }
     public static String format(long cents) { return String.format(Locale.US, "%,d.%02d", cents / 100, cents % 100); }
+    public static String formatPrice(long cents) {
+        return cents % 100 == 0 ? String.format(Locale.US, "%,d", cents / 100) : format(cents);
+    }
     public long balance(UUID id) { return balances.getOrDefault(id, 0L); }
     public int drillLevel(UUID serial, int legacyLevel) {
         return serial == null ? legacyLevel : Math.max(legacyLevel, drillLevels.getOrDefault(serial, 1));

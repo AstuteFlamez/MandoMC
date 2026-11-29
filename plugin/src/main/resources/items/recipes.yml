@@ -2047,6 +2047,10 @@
     "close": "<red>Close",
     "all": "<yellow>All Items",
     "category": "<yellow>Category: <value>",
+    "category-icons": {
+      "materials": "plastoid",
+      "components": "circuit_board"
+    },
     "hint": "<gray>Click to view recipe.",
     "ingredient-hint": "<gray>Hover for sources. Click to open recipes.",
     "crafting": "<yellow>Craft at a crafting table",
