@@ -1,5 +1,11 @@
 # Resume here
 
+## Approved wiki removals and Neuranium Ore (2026-11-28)
+
+Local dev now hides the 52 reviewed item listings and all eight dependent recipes. One Neuranium Ore entry explains where to find the stone and deepslate variants and how Silk Touch affects the drop. Recipes that require an unavailable ingredient still show the ingredient in its original slot.
+
+All 439 Java tests and 621 Paper wiki checks passed. Local dev restarted on build `66ce16993934`, verified `/wiki` and M4-ND readiness, and resumed Jabba’s Palace. Next, hover Neuranium Ore in `/wiki` to check the combined description in game.
+
 ## Item wiki cleanup and Hyperdrive (2026-11-28)
 
 Wiki previews show rarity and category. Hovering shows acquisition notes, and clicking a craftable item opens its recipe. The Vehicles tab lists the four rideable models. The ship menus and guides use Hyperdrive. Wilderness gathering notes now point to Tatooine. The guide hides 81 entries, including the 70 confirmed removals, and hides Black Kyber and the KOTH Crate Key while KOTH is disabled.
