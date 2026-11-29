@@ -4,6 +4,8 @@ import org.bukkit.configuration.ConfigurationSection;
 /** First-pass Bossk tuning, in server ticks and blocks. */
 public record DioxisSettings(int flightTicks, int cloudTicks, double radius, int stunTicks,
         int immunityTicks, int poisonTicks, int poisonAmplifier, int fakeHitInterval, double arcHeight) {
+    public static final int PLAYER_THROW_RANGE = 16;
+
     public static DioxisSettings read(ConfigurationSection c) {
         if(c==null)throw new IllegalArgumentException("mobs/bossk.yml: missing dioxis settings");
         return new DioxisSettings(c.getInt("flight-ticks"),c.getInt("cloud-ticks"),c.getDouble("radius"),

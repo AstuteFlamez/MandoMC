@@ -14,7 +14,7 @@ record GrenadeTrajectory(Location origin, Location destination, double height, i
         var eye = player.getEyeLocation();
         var direction = eye.getDirection();
         var world = eye.getWorld();
-        var hit = world.rayTraceBlocks(eye, direction, 16, FluidCollisionMode.NEVER, true);
+        var hit = world.rayTraceBlocks(eye, direction, DioxisSettings.PLAYER_THROW_RANGE, FluidCollisionMode.NEVER, true);
         var origin = eye.clone().add(direction.clone().multiply(0.45));
         if (hit != null) {
             var target = hit.getHitPosition().toLocation(world);
@@ -23,7 +23,7 @@ record GrenadeTrajectory(Location origin, Location destination, double height, i
             return new GrenadeTrajectory(origin, target, settings.arcHeight(), settings.flightTicks());
         }
         double height = settings.arcHeight() + MAX_AIM_LIFT * Math.max(0, direction.getY());
-        var ground = eye.clone().add(direction.multiply(16));
+        var ground = eye.clone().add(direction.multiply(DioxisSettings.PLAYER_THROW_RANGE));
         ground.setY(player.getY() + 2);
         var floor = world.rayTraceBlocks(ground, new Vector(0, -1, 0), 32, FluidCollisionMode.NEVER, true);
         var target = floor == null ? ground.add(0, -16, 0) : floor.getHitPosition().toLocation(world).add(0, 0.1, 0);

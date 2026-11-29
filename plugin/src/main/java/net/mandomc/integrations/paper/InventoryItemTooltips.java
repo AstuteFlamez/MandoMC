@@ -17,8 +17,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.kyori.adventure.text.Component;
+import net.mandomc.gameplay.explosions.BlastSettings;
 import net.mandomc.gameplay.items.ItemCatalog;
 import net.mandomc.gameplay.items.ItemTooltip;
+import net.mandomc.gameplay.mobs.DioxisSettings;
 import net.mandomc.gameplay.saber.SaberSettings;
 import net.mandomc.gameplay.trophies.RhydoniumBarrel;
 import net.mandomc.integrations.weapons.WeaponTooltipStats;
@@ -37,10 +39,11 @@ final class InventoryItemTooltips {
     private final List<Component> speederControls;
     private final List<Component> flightControls;
     private final List<Component> selectFire;
+    private final List<Component> thermalStats;
     private final Map<String, List<Component>> stationControls;
 
-    InventoryItemTooltips(ItemTooltip style, WeaponTooltipStats weapons, SaberSettings sabers, Map<String, Integer> seats,
-            ItemCatalog catalog) {
+    InventoryItemTooltips(ItemTooltip style, WeaponTooltipStats weapons, SaberSettings sabers, BlastSettings blasts,
+            Map<String, Integer> seats, ItemCatalog catalog) {
         this.style = style;
         this.catalog = catalog;
         this.weapons = weapons;
@@ -51,6 +54,17 @@ final class InventoryItemTooltips {
         speederControls = style.actions("speeder");
         flightControls = style.actions("aircraft");
         selectFire = style.actions("select-fire");
+        // Paper's native explosion reaches twice its strength. At full exposure and zero distance,
+        // ExplosionDamageCalculator gives 7 HP per block of that radius, plus 1 HP.
+        int damageRadius = 2 * blasts.radius();
+        int peakDamage = 7 * damageRadius + 1;
+        thermalStats = List.of(
+                style.stat("Base Damage", "Up to " + peakDamage + " HP (" + ItemTooltip.number(peakDamage / 2.0) + " hearts)"),
+                style.stat("Damage Radius", damageRadius + " blocks"),
+                style.stat("Falloff", "Distance and cover reduce damage"),
+                style.stat("Throw Range", "Up to " + DioxisSettings.PLAYER_THROW_RANGE + " blocks horizontally"),
+                style.stat("Crater", blasts.radius() + "-block radius, up to " + blasts.maxBlocks() + " blocks"),
+                style.stat("Terrain Repair", "Starts after " + blasts.restoreSeconds() + " s"));
         stationControls = Map.of("rhydonium_drill", style.actions("drill"), "rhydonium_pump", style.actions("pump"));
     }
 
@@ -89,6 +103,7 @@ final class InventoryItemTooltips {
                 facts.add(style.stat("Throw Range", ItemTooltip.number(sabers.range()) + " blocks"));
                 facts.add(style.stat("Throw Cooldown", ItemTooltip.number(sabers.cooldown() / 20.0) + " s"));
             }
+            if (kind.equals("thermal_detonator")) facts.addAll(thermalStats);
             stack.getComponent(ComponentTypes.FOOD).ifPresent(food ->
                     facts.add(style.stat("Nutrition", food.getNutrition() + " hunger")));
             if (seats.containsKey(kind)) {

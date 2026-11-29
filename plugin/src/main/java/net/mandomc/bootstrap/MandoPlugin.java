@@ -313,7 +313,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             if (getServer().getPluginManager().isPluginEnabled("packetevents")) {
                 inventoryBadges = new net.mandomc.integrations.paper.InventoryBadges(this, items,
                         new net.mandomc.gameplay.items.ItemTooltip(loadFeature("language/item-tooltips.yml"), jawas.sellPrices()),
-                        sabers.settings(), vehicles.seatCounts());
+                        sabers.settings(), explosions.settings(), vehicles.seatCounts());
             }
             new net.mandomc.gameplay.trophies.RancorTrophies(this, items, (player, location) -> {
                 var territory = net.mandomc.integrations.regions.NativeTerritoryAccess.current();
