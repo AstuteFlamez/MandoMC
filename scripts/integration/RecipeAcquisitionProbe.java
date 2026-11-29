@@ -492,9 +492,12 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         // the actual data-pack enchantment IDs, just as PacketEvents does on a connected player's channel.
         var server = Bukkit.getServer().getClass().getMethod("getServer").invoke(Bukkit.getServer());
         var taskClass = Class.forName("net.minecraft.server.network.config.SynchronizeRegistriesTask");
-        var task = taskClass.getConstructors()[0].newInstance(List.of(), server.getClass().getMethod("registries").invoke(server));
+        var core = Class.forName("net.minecraft.server.packs.repository.KnownPack").getMethod("vanilla", String.class)
+                .invoke(null, "core");
+        var knownPacks = List.of(core);
+        var task = taskClass.getConstructors()[0].newInstance(knownPacks, server.getClass().getMethod("registries").invoke(server));
         var outgoing = new ArrayList<>();
-        taskClass.getMethod("handleResponse", List.class, Consumer.class).invoke(task, List.of(), (Consumer<Object>) outgoing::add);
+        taskClass.getMethod("handleResponse", List.class, Consumer.class).invoke(task, knownPacks, (Consumer<Object>) outgoing::add);
         var registryPacket = Class.forName("net.minecraft.network.protocol.configuration.ClientboundRegistryDataPacket");
         var version = PacketEvents.getAPI().getServerManager().getVersion().toClientVersion();
         var user = new User(null, ConnectionState.CONFIGURATION, version, new UserProfile(player.getUniqueId(), player.getName()));
@@ -503,15 +506,17 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
             var key = registryPacket.getMethod("registry").invoke(packet);
             var id = key.getClass().getMethod("identifier").invoke(key).toString();
             if (!id.equals("minecraft:enchantment")) continue;
-            var elements = new ArrayList<WrapperConfigServerRegistryData.RegistryElement>();
-            for (var entry : (List<?>) registryPacket.getMethod("entries").invoke(packet)) {
-                var name = entry.getClass().getMethod("id").invoke(entry).toString();
-                var data = (Optional<?>) entry.getClass().getMethod("data").invoke(entry);
-                elements.add(new WrapperConfigServerRegistryData.RegistryElement(new ResourceLocation(name),
-                        data.map(SpigotReflectionUtil::fromMinecraftNBT).orElse(null)));
+            var bytes = io.netty.buffer.Unpooled.buffer();
+            try {
+                var encode = Class.forName("net.minecraft.network.codec.StreamEncoder").getMethod("encode", Object.class, Object.class);
+                encode.invoke(registryPacket.getField("STREAM_CODEC").get(null), SpigotReflectionUtil.createPacketDataSerializer(bytes), packet);
+                var wrapper = new WrapperConfigServerRegistryData(new ResourceLocation(id), List.of());
+                wrapper.setBuffer(bytes);
+                wrapper.read();
+                SynchronizedRegistriesHandler.handleRegistry(user, wrapper, wrapper.getRegistryKey(), wrapper.getElements(), null);
+            } finally {
+                bytes.release();
             }
-            var wrapper = new WrapperConfigServerRegistryData(new ResourceLocation(id), elements);
-            SynchronizedRegistriesHandler.handleRegistry(user, wrapper, wrapper.getRegistryKey(), elements, null);
             return user;
         }
         throw new IllegalStateException("Server did not synchronize its enchantment registry");
