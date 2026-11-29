@@ -1,14 +1,14 @@
 tutorial:
   - '<gold><bold>Welcome to MandoMC — Black Spire Outpost</bold></gold>'
   - '<gray>Batuu is the protected spawn hub.</gray>'
-  - '<aqua>Board your starship, then open /vehicle menu to reach Hyperspace.</aqua>'
+  - '<aqua>Pilot an X-wing or U-wing and choose Hyperdrive in /vehicle menu.</aqua>'
   - '<gray>Carried items drop on death. Type /tutorial to read this again.</gray>'
 unavailable: '<red>The arrival route is unavailable. Please contact a server administrator.</red>'
 players-only: '<gray>Use this command in game.</gray>'
 from-spawn: '<yellow>Transport departs from Black Spire Outpost.</yellow>'
 dismount: '<yellow>Dismount and leave passengers behind before travelling.</yellow>'
 departing: '<gold>Departing in {seconds} seconds. Stand still; movement or damage cancels departure.</gold>'
-cancelled: '<yellow>Departure cancelled. Open Hyperspace in your starship.</yellow>'
+cancelled: '<yellow>Departure cancelled. Open the Hyperdrive menu in your starship.</yellow>'
 arrived: '<green>You have arrived.</green>'
 already-departing: '<yellow>Your shuttle is preparing. Stand still.</yellow>'
 
@@ -136,8 +136,8 @@ ranks:
   unknown: '<red>Unknown rank. Use /mmc rank list.'
 vehicles:
   hyperspace:
-    pilot-only: '<red>Only the seated pilot can open hyperspace navigation.'
-    combat-locked: '<red>Hyperspace is locked during combat.'
+    pilot-only: '<red>Only the seated pilot can open the Hyperdrive menu.'
+    combat-locked: '<red>The hyperdrive is locked during combat.'
     insufficient-fuel: '<red>Need <units> more rhydonium.'
     blocked: '<red>The landing zone or its approach is obstructed.'
     arrived: '<gray>Arrived.'

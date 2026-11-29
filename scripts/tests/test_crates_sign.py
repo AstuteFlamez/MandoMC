@@ -37,6 +37,8 @@ class CratesSignTests(unittest.TestCase):
                 if path.name == 'recipes.yml':
                     recipes = json.loads(path.read_text())
                     self.assertIn('placed by staff', recipes['sources'].pop('crates_sign'))
+                    self.assertIn('crates_sign', recipes['guide']['hidden-results'])
+                    recipes['guide']['hidden-results'].remove('crates_sign')
                     self.assertNotIn('crates_sign', json.dumps(recipes), str(path))
                     continue
                 self.assertNotIn('crates_sign', path.read_text(), str(path))

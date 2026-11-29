@@ -37,13 +37,21 @@ public final class ItemPresentationRefresh implements Listener {
             return true;
         }
         if (id != null && Set.of("speederbike", "xwing", "tiefighter", "uwing").contains(id)) {
-            // Change only the badge row: packed health, identity tokens and other lore stay intact.
             var meta = item.getItemMeta();
             var lore = meta.lore();
-            var badge = items.create(id).getItemMeta().lore().getFirst();
-            if (lore == null || lore.isEmpty() || lore.getFirst().equals(badge)) return false;
+            if (lore == null || lore.isEmpty()) return false;
+            var template = items.create(id).getItemMeta().lore();
             var updated = new java.util.ArrayList<>(lore);
-            updated.set(0, badge);
+            updated.set(0, template.getFirst());
+            // Catalog lore starts with a badge, a blank line and the vehicle description.
+            if (lore.size() > 2 && template.size() > 2) {
+                var description = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+                        .plainText().serialize(lore.get(2));
+                if (description.equals("Aerial transport.") || description.equals("Surface transport.")) {
+                    updated.set(2, template.get(2));
+                }
+            }
+            if (updated.equals(lore)) return false;
             meta.lore(updated);
             item.setItemMeta(meta);
             return true;

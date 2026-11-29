@@ -22,7 +22,7 @@ public final class RetiredTravel implements Listener {
         String command = event.getMessage().substring(1).split("\\s+",2)[0];
         if (retired(command)) {
             event.setCancelled(true);
-            event.getPlayer().sendMessage("Planetary travel is available from your starship’s Hyperspace menu.");
+            event.getPlayer().sendMessage("Planetary travel is available from your starship’s Hyperdrive menu.");
         }
     }
     @EventHandler public void labels(PlayerCommandSendEvent event) { event.getCommands().removeIf(RetiredTravel::retired); }

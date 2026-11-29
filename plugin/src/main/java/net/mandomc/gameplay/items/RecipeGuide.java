@@ -41,10 +41,10 @@ public final class RecipeGuide implements Listener, AutoCloseable {
     private final List<RecipeDefinition> definitions;
     private final Map<String, List<RecipeDefinition>> byResult;
     private final Map<String, String> traderSources;
+    private final java.util.Set<String> kothRewards;
     private static final String PERMISSION = "mandomc.recipes";
     private static final int[] GRID = {10, 11, 12, 19, 20, 21, 28, 29, 30};
     private static final NamespacedKey MENU_CONTROL = new NamespacedKey("mandomc", "menu_control");
-    private static final NamespacedKey WIKI_PREVIEW = new NamespacedKey("mandomc", "wiki_preview");
 
     private static final class Menu implements InventoryHolder {
         private final UUID viewer;
@@ -65,9 +65,11 @@ public final class RecipeGuide implements Listener, AutoCloseable {
         this.recipes = recipes;
         this.items = items;
         this.config = config;
+        kothRewards = java.util.Set.copyOf(config.getStringList("guide.koth-rewards"));
         var order = new RecipeGuideOrder(recipes.definitions());
         var all = new ArrayList<>(recipes.guideDefinitions().stream().sorted(order.comparator()).toList());
-        all.addAll(NativeWikiRecipes.read(config.getStringList("guide.native-recipes")));
+        NativeWikiRecipes.read(config.getStringList("guide.native-recipes")).stream()
+                .filter(recipe -> recipes.visibleInGuide(recipe.result())).forEach(all::add);
         definitions = List.copyOf(all);
         var grouped = new LinkedHashMap<String, List<RecipeDefinition>>();
         for (var recipe : definitions) grouped.computeIfAbsent(recipe.result(), id -> new ArrayList<>()).add(recipe);
@@ -128,6 +130,9 @@ public final class RecipeGuide implements Listener, AutoCloseable {
             String canonical = canonicalId(id);
             if (canonical.startsWith("minecraft:")) entries.putIfAbsent(canonical, "supplies");
         }
+        entries.keySet().removeIf(id -> !recipes.visibleInGuide(id));
+        var events = ((net.mandomc.bootstrap.MandoPlugin) plugin).events();
+        if (events == null || !events.enabled("koth")) entries.keySet().removeAll(kothRewards);
         return entries;
     }
 
@@ -232,10 +237,9 @@ public final class RecipeGuide implements Listener, AutoCloseable {
             String id = choices.get(i);
             var matches = recipesFor(id);
             menu.inventory.setItem(slot, obtainPreview(icon(id), id, matches.isEmpty() ? "" : "hint"));
-            menu.actions.put(slot, p -> {
-                if (matches.isEmpty()) p.sendMessage(Component.join(net.kyori.adventure.text.JoinConfiguration.newlines(), source(id)));
-                else detail(p, matches.getFirst(), v -> open(v, category, page, query, uses));
-            });
+            if (!matches.isEmpty()) {
+                menu.actions.put(slot, p -> detail(p, matches.getFirst(), v -> open(v, category, page, query, uses)));
+            }
         }
         button(menu, 45, Material.CHEST, "categories", "", this::categories);
         if (page > 0) button(menu, 48, Material.ARROW, "previous", "", p -> open(p, category, page - 1, query, uses));
@@ -266,18 +270,13 @@ public final class RecipeGuide implements Listener, AutoCloseable {
                 String id = canonicalId(ingredient);
                 var matches = recipesFor(id);
                 menu.inventory.setItem(slot, obtainPreview(icon(id), ingredient, matches.isEmpty() ? "" : "hint"));
-                menu.actions.put(slot, p -> {
-                    if (matches.isEmpty()) p.sendMessage(Component.join(net.kyori.adventure.text.JoinConfiguration.newlines(), source(id)));
-                    else detail(p, matches.getFirst(), v -> detail(v, recipe, back));
-                });
+                if (!matches.isEmpty()) {
+                    menu.actions.put(slot, p -> detail(p, matches.getFirst(), v -> detail(v, recipe, back)));
+                }
             }
         }
         var result = icon(recipe.result());
         result.setAmount(recipe.amount());
-        if (recipe.result().startsWith("minecraft:")) {
-            // Mark vanilla results as item previews so their sale price is shown in the menu.
-            result.editPersistentDataContainer(data -> data.set(WIKI_PREVIEW, PersistentDataType.BYTE, (byte) 1));
-        }
         menu.inventory.setItem(25, result);
         button(menu, 23, recipe.category().equals("lightsabers") ? Material.SMITHING_TABLE : recipe.stonecutting() ? Material.STONECUTTER : recipe.smelting()
                         ? recipe.blasting() ? Material.BLAST_FURNACE : Material.FURNACE : Material.CRAFTING_TABLE,

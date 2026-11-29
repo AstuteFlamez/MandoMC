@@ -17,7 +17,7 @@ pages:
   heading: Travel
   body: 'Start in the Mos Eisley cantina.
 
-    Pilot a ship. Use /vehicle menu and choose Hyperspace.
+    Pilot an X-wing or U-wing. Open /vehicle menu and choose Hyperdrive.
 
     Land on Tatooine, Mandalore or at Clan Home.'
 - id: combat_weapons

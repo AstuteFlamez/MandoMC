@@ -121,7 +121,7 @@ public final class Hyperspace implements Listener, AutoCloseable {
     private static final class MapMenu implements InventoryHolder {
         final UUID ship;
         final Map<Integer,String> routes = new HashMap<>();
-        final Inventory inventory = Bukkit.createInventory(this, 54, Component.text("Hyperspace"));
+        final Inventory inventory = Bukkit.createInventory(this, 54, Component.text("Hyperdrive"));
 
         MapMenu(UUID ship) { this.ship = ship; }
         @Override public Inventory getInventory() { return inventory; }

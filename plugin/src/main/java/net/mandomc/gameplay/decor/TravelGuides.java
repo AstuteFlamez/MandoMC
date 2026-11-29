@@ -154,7 +154,7 @@ public final class TravelGuides implements Listener, AutoCloseable {
         clicked.put(click, now);
         if (guide.guide.id.equals("rebel_pilot")) {
             if (plugin.tutorial() != null && plugin.tutorial().entrances().useNpc(player, guide.guide.id)) return;
-            player.sendMessage("Board a starship and open Vehicle Controls → Hyperspace to travel.");
+            player.sendMessage("Board a starship and open Vehicle Controls → Hyperdrive to travel.");
         } else cassian(player);
     }
     private boolean hasBook(Player player) {

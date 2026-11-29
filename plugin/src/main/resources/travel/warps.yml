@@ -1,6 +1,6 @@
 {
   "schema-version": 1,
-  "gui-title": "<dark_gray>Hyperspace",
+  "gui-title": "<dark_gray>Hyperdrive",
   "gui-size": 54,
   "messages": {
     "players-only": "<red>Open warps in game.",
@@ -21,7 +21,7 @@
       "material": "STICK",
       "item-model": "mandomc:planets/mandalore",
       "slot": 32,
-      "description": "<green>Contested mining\n<gray>Resources: Beskar only during Beskar Breakout\n<gray>Bases: Claim in Wilderness; mines are Warzone\n<gray>Danger: Expect PvP competition\n<gray>Activities: Beskar Breakout: 10 ore nodes",
+      "description": "<green>Contested mining\n<gray>Resources: Beskar only during Beskar Breakout\n<gray>Bases: Build on Tatooine\n<gray>Danger: Expect PvP competition\n<gray>Activities: Beskar Breakout: 10 ore nodes",
       "badges": "<white>Ēġ"
     }
   }

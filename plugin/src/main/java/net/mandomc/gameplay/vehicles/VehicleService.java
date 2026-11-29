@@ -162,7 +162,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         var r = owner == null ? null : records.values().stream().filter(v -> !v.tutorial && v.state == State.DEPLOYED
                 && owner.getUniqueId().equals(v.owner)).findFirst().orElse(null);
         if (r == null) { sender.sendMessage("That online player has no deployed vehicle."); return; }
-        if (navigation.busy(r.id)) { sender.sendMessage("That ship is in hyperspace."); return; }
+        if (navigation.busy(r.id)) { sender.sendMessage("That ship is making a hyperdrive jump."); return; }
         int before = r.fuel.units(), maximum = capacity(r), after;
         try {
             if (args[1].equalsIgnoreCase("fill") && args.length == 2) after = maximum;
@@ -943,7 +943,7 @@ public final class VehicleService implements Listener, AutoCloseable {
 
     List<String> stats(String type) {
         var definition = definitions.get(type);
-        return List.of("Hyperspace: " + (navigation.supports(type) ? "Yes" : "No"),
+        return List.of("Hyperdrive: " + (navigation.supports(type) ? "Yes" : "No"),
                 "Max Health: " + (int)definition.health(), "Max Fuel: " + capacity(type),
                 String.format(Locale.ROOT, "Max BPS: %.1f", definition.maxBps()));
     }
@@ -956,7 +956,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         var lore = new ArrayList<>(old == null ? List.<net.kyori.adventure.text.Component>of() : old);
         // Keep the catalog badges, description, controls and packed vehicle readouts around this block.
         var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
-        lore.removeIf(line -> plain.serialize(line).matches("^(Hyperspace|Max Health|Max Fuel|Max BPS): .*"));
+        lore.removeIf(line -> plain.serialize(line).matches("^(Hyperdrive|Hyperspace|Max Health|Max Fuel|Max BPS): .*"));
         int index = Math.min(3, lore.size());
         for (String stat : stats(type)) lore.add(index++, net.kyori.adventure.text.Component.text(stat,
                 net.kyori.adventure.text.format.NamedTextColor.GRAY)
@@ -1269,7 +1269,7 @@ public final class VehicleService implements Listener, AutoCloseable {
                 displayedFuel = live.record.fuel.units();
                 inventory.setItem(navigation.supports(live.record.type) ? navigationSlot - 2 : 22, navigation.fuelItem(live.record));
                 if (navigation.supports(live.record.type))
-                    inventory.setItem(navigationSlot, Hyperspace.button(Material.COMPASS, "Hyperspace", "Pilot • choose a destination"));
+                    inventory.setItem(navigationSlot, Hyperspace.button(Material.COMPASS, "Hyperdrive", "Pilot • choose a destination"));
             }
             if (seats.equals(displayed)) return;
             displayed = seats;

@@ -14,7 +14,7 @@ Clans is the accepted name. `/c map` is the first native command, with `/clan ma
 The user replaced the FactionsUUID direction on 2026-11-10: remove the vendor and implement clans in MandoMC. Native membership, four-player clans, four-chunk claims, clan homes, group-aware respawn, pairwise raiding and gradual land restoration are deployed and ready for client playtesting; see [native clans](features/native-clans.md). Mandalore's single spawn outpost is safezone, central caves and approaches are warzone, and the remaining land/builds are wilderness. All of Batuu is safezone. MandoMC now enforces zones natively, replacing WorldGuard. Entering a different zone shows a title: orange Safezone, dark red Warzone or gray Wilderness.
 
 ## Confirmed first session and recovery
-New players arrive inside the Mos Eisley cantina on Tatooine. Pilots use their starship to take the crew to a temporary landing zone on Tatooine or Mandalore, or to a suitable clan home. See [vehicle fuel and hyperspace](features/vehicle-hyperspace.md).
+New players arrive inside the Mos Eisley cantina on Tatooine. Pilots use their starship to take the crew to a temporary landing zone on Tatooine or Mandalore, or to a suitable clan home. See [vehicle fuel and hyperdrives](features/vehicle-hyperspace.md).
 
 A solo player can create a group and claim a starter base on eligible land outside the spawn safe zone, without a credit requirement. A group creation cooldown of around three hours was suggested tentatively; neither the cooldown nor its duration is decided. Clans now have at most four players and four claims, with one full intervening chunk between rivals or static safezones/warzones, including diagonals.
 
@@ -110,7 +110,7 @@ An unrelated group may enter through an existing breach and pick up dropped item
 Clanmates cannot damage one another. Seven days with nobody online starts an irreversible 24-hour public-loot announcement/window; then the clan disbands, claims become wilderness and blocks gradually return to their pre-edit baseline. Ordinary wilderness edits persist until staff restore the pre-release world save during a planned server reset. See [native clans](features/native-clans.md) for permissions, timers and restoration limits.
 
 ## Public world travel
-Ships use rhydonium for both local and hyperspace travel. The ship menu offers planetary navigation.
+Ships use rhydonium for local flight and hyperdrive jumps. The ship menu offers planetary navigation.
 
 The recovered Hoth map is protected against edits/explosions, with the old warzone's PvP boundary and a safe arrival. KOTH/events use the recovered hourly framework. Native clan capture and a random present-member KOTH crate key are implemented; the accepted three-minute continuous hold and last-member-removal reset apply. Shared-server deployment completed on 2026-11-10. The event menu shows current/next/selection chances and routes travel through the same service. See [KOTH and warps](features/koth-and-warps.md).
 

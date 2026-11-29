@@ -12,7 +12,7 @@ public class JawaAcquisitionNotesTest {
         }
         assertTrue(config.getString("sources.minecraft:string").contains("General Supplies"));
         assertTrue(config.getString("sources.minecraft:paper").contains("Farming"));
-        assertTrue(config.getString("sources.minecraft:lapis_lazuli").contains("Jawa shops do not stock lapis"));
+        assertTrue(config.getString("sources.minecraft:lapis_lazuli").contains("Electrum Dust into a Lapis Block"));
         assertTrue(config.getString("sources.jawa_ionization_blaster").contains("Tatooine wilderness"));
         assertTrue(config.getString("sources.ee3").contains("Boba Fett"));
         assertTrue(config.getString("sources.cycler_rifle").contains("Tusken Raiders"));

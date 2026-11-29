@@ -39,14 +39,67 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         var entriesMethod = RecipeGuide.class.getDeclaredMethod("entries");
         entriesMethod.setAccessible(true);
         var entries = (Map<String, String>) entriesMethod.invoke(guide);
-        check(entries.keySet().containsAll(mando.items().ids()), "wiki includes the entire MandoMC catalog");
+        var config = (org.bukkit.configuration.ConfigurationSection) field(guide, "config");
+        var hidden = Set.copyOf(config.getStringList("guide.hidden-results"));
+        check(hidden.containsAll(mando.items().ids("ammo")) && !entries.containsValue("ammo"), "ammo and its tab are hidden");
+        check(hidden.containsAll(List.of("money_note", "purple_xwing", "shops_sign", "cantina_sign",
+                "crates_sign", "leaderboards_sign")), "retired items and decorative signs are hidden");
+        var kothRewards = Set.of("black_kyber", "koth_crate_key");
+        for (String id : mando.items().ids()) {
+            boolean visible = !hidden.contains(id) && (!kothRewards.contains(id) || mando.events().enabled("koth"));
+            check(entries.containsKey(id) == visible, "catalog visibility for " + id);
+        }
+        var eventEntries = mando.events().getClass().getDeclaredField("entries");
+        eventEntries.setAccessible(true);
+        var originalEvents = (Map<String, net.mandomc.gameplay.events.EventRotation.Entry>) eventEntries.get(mando.events());
+        var alternate = new HashMap<>(originalEvents);
+        boolean enabled = !mando.events().enabled("koth");
+        alternate.put("koth", new net.mandomc.gameplay.events.EventRotation.Entry("koth", 30, 1, enabled));
+        try {
+            eventEntries.set(mando.events(), alternate);
+            var changed = (Map<?, ?>) entriesMethod.invoke(guide);
+            for (var id : kothRewards) check(changed.containsKey(id) == enabled, "wiki follows KOTH enablement for " + id);
+        } finally {
+            eventEntries.set(mando.events(), originalEvents);
+        }
+        check(entries.entrySet().stream().filter(entry -> entry.getValue().equals("vehicles")).map(Map.Entry::getKey)
+                .collect(java.util.stream.Collectors.toSet()).equals(Set.of("speederbike", "uwing", "xwing", "tiefighter")),
+                "Vehicles contains the four rideable models");
         check(entries.get("jawa_ionization_blaster").equals("weapons"), "source-only blasters are browsable in Weapons");
         var actor = nativeTestPlayer(Bukkit.getWorlds().getFirst(), Bukkit.getWorlds().getFirst().getSpawnLocation());
         actor.addAttachment(mando, "mandomc.recipes", true);
+        var grid = new ItemStack[9];
+        Arrays.setAll(grid, i -> mando.items().create("electrum_dust"));
+        var lapisBlock = Bukkit.craftItemResult(grid, actor.getWorld(), actor).getResult();
+        check(lapisBlock.getType() == Material.LAPIS_BLOCK, "Electrum Dust can supply lapis in survival");
+        grid = new ItemStack[9];
+        grid[0] = lapisBlock;
+        var lapis = Bukkit.craftItemResult(grid, actor.getWorld(), actor).getResult();
+        check(lapis.getType() == Material.LAPIS_LAZULI && lapis.getAmount() == 9, "unpacking yields nine lapis");
+        grid[0] = mando.items().create("electrum_dust");
+        check(Bukkit.craftItemResult(grid, actor.getWorld(), actor).getResult().getType() == Material.BLUE_DYE,
+                "Electrum Dust crafts into blue dye");
         check(Bukkit.dispatchCommand(actor, "wiki") && RecipeGuide.isMenu(actor.getOpenInventory().getTopInventory()), "wiki opens");
         check(Bukkit.dispatchCommand(actor, "recipes") && RecipeGuide.isMenu(actor.getOpenInventory().getTopInventory()), "recipe alias opens the wiki");
+        var buttons = actor.getOpenInventory().getTopInventory();
+        check(projectedLore(mando, actor, buttons.getItem(11)).equals(lore(buttons.getItem(11))),
+                "category buttons keep their item count without a badge");
+        for (String id : List.of("money_note", "purple_xwing", "proton_torpedo", "cantina_sign")) {
+            Bukkit.dispatchCommand(actor, "wiki " + id);
+            var empty = actor.getOpenInventory().getTopInventory();
+            check(plain(empty.getItem(22).getItemMeta().displayName()).contains("No matching items"),
+                    "direct lookup excludes " + id);
+        }
+        Bukkit.dispatchCommand(actor, "wiki xwing");
+        check(projectedLore(mando, actor, actor.getOpenInventory().getTopInventory().getItem(25)).stream()
+                .anyMatch(line -> line.contains("four wingtip cannons")), "real X-wing describes its weapons");
         Bukkit.dispatchCommand(actor, "wiki jawa_ionization_blaster");
-        check(lore(actor.getOpenInventory().getTopInventory().getItem(0)).stream().anyMatch(line ->
+        var listing = actor.getOpenInventory().getTopInventory();
+        var blaster = projectedLore(mando, actor, listing.getItem(0));
+        check(blaster.getFirst().equals(plain(mando.items().tooltipCatalog().badges().get("jawa_ionization_blaster"))),
+                "wiki results start with their rarity and category");
+        check(!actions(listing).containsKey(0), "source-only item has no click action");
+        check(blaster.stream().anyMatch(line ->
                 line.contains("Drops from brown Jawas in the Tatooine wilderness")), "noncraftable blaster shows its verified drop");
         Bukkit.dispatchCommand(actor, "wiki e11");
         var inventory = actor.getOpenInventory().getTopInventory();
@@ -56,6 +109,9 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         var smelting = actor.getOpenInventory().getTopInventory();
         check("durasteel_scrap".equals(mando.items().identify(smelting.getItem(10))), "Durasteel prefers the scrap smelting recipe");
         check(lore(smelting.getItem(10)).stream().anyMatch(line -> line.contains("Mine Durasteel Ore")), "terminal scrap shows the mining source");
+        check(!actions(smelting).containsKey(10), "source-only ingredient has no click action");
+        check(projectedLore(mando, actor, smelting.getItem(10)).getFirst()
+                .equals(plain(mando.items().tooltipCatalog().badges().get("durasteel_scrap"))), "ingredient shows its badges");
         check(!lore(smelting.getItem(10)).contains("Click to view recipe."), "terminal scrap has no recipe prompt");
         actions(smelting).get(45).accept(actor);
         check(actor.getOpenInventory().getTopInventory().getItem(25).equals(mando.items().create("e11")), "back returns to the parent recipe");
@@ -63,6 +119,8 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         inventory = actor.getOpenInventory().getTopInventory();
         check(inventory.getItem(25).getType() == Material.GLASS_BOTTLE && inventory.getItem(25).getAmount() == 3,
                 "preview uses the registered native bottle recipe");
+        check(projectedLore(mando, actor, inventory.getItem(25)).getFirst().equals(plain(mando.items().badges("common", "materials"))),
+                "vanilla recipe output shows its rarity and category");
         check(inventory.getItem(11) == null && inventory.getItem(19) == null && inventory.getItem(21) == null, "unused recipe slots stay empty");
         int glass = inventory.getItem(11) == null ? 10 : 11;
         for (int slot : new int[] {10, 11, 12, 19, 20, 21}) {
@@ -101,6 +159,18 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 "hide utilities and all sixteen harness recipes remain available");
         tooltipPrices(mando);
         actor.closeInventory();
+    }
+
+    private List<String> projectedLore(MandoPlugin mando, Player viewer, ItemStack item) throws Exception {
+        var badges = field(mando, "inventoryBadges");
+        var menuSlots = (Map<?, ?>) field(badges, "menuSlots");
+        var input = io.github.retrooper.packetevents.util.SpigotConversionUtil.fromBukkitItemStack(item);
+        var tooltip = badges.getClass().getDeclaredMethod("tooltip", input.getClass(), boolean.class);
+        tooltip.setAccessible(true);
+        var shown = (com.github.retrooper.packetevents.protocol.item.ItemStack) tooltip.invoke(badges, input,
+                menuSlots.containsKey(viewer.getUniqueId()));
+        return shown.getComponent(com.github.retrooper.packetevents.protocol.component.ComponentTypes.LORE)
+                .orElseThrow().getLines().stream().map(this::plain).toList();
     }
 
     private void tooltipPrices(MandoPlugin mando) throws Exception {

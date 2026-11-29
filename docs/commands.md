@@ -1,6 +1,6 @@
 # Commands and travel
 
-Public planetary travel now uses [vehicle hyperspace](features/vehicle-hyperspace.md). Former warp, spawn, home, back and teleport-request commands have retired. Staff moderation teleports remain available.
+Public planetary travel now uses [the ship’s Hyperdrive menu](features/vehicle-hyperspace.md). Former warp, spawn, home, back and teleport-request commands have retired. Staff moderation teleports remain available.
 
 
 ## C0-M5 and Discord account linking

@@ -27,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mandomc.gameplay.items.ItemCatalog;
+import net.mandomc.gameplay.items.RecipeGuide;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -178,9 +179,10 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
     public void menuOpened(InventoryOpenEvent event) {
         var top = event.getView().getTopInventory();
         var player = event.getPlayer().getUniqueId();
-        // Virtual menus display previews. Real storage, including ender chests, contains usable items.
+        // Wiki previews show full item tooltips. Their navigation buttons are marked as menu controls.
         if (top.getType() == InventoryType.MERCHANT || (top.getLocation() == null
                 && top.getType() != InventoryType.ENDER_CHEST && top.getType() != InventoryType.CRAFTING
+                && !RecipeGuide.isMenu(top)
                 && !(top.getHolder() instanceof net.mandomc.gameplay.jawa.JawaSellInventory.Tray))) {
             menuSlots.put(player, top.getSize());
         } else {

@@ -132,6 +132,10 @@ public final class EventManager implements Listener, AutoCloseable {
         reroll();refreshMenus();
     }
     public ManagedEvent event(String id) {return events.get(id);}
+    public boolean enabled(String id) {
+        var entry = entries.get(id);
+        return entry != null && entry.enabled();
+    }
     public String activeId() {return active;}
     public String queuedId() {return queued;}
     /** Public menu facts only; callers snapshot this on Paper's server thread. */
@@ -140,7 +144,7 @@ public final class EventManager implements Listener, AutoCloseable {
         return new PublicStatus(name(active), name(queued), config.getBoolean("scheduler.enabled"), startsIn());
     }
     public boolean start(String id) {
-        if(active!=null || !entries.containsKey(id) || !entries.get(id).enabled()) return false;
+        if(active!=null || !enabled(id)) return false;
         try {events.get(id).start();}
         catch(RuntimeException error) {events.get(id).stop(false);plugin.getLogger().warning("Cannot start event "+id+": "+error.getMessage());return false;}
         endingCountdown.reset();active=id;if(id.equals(queued)) queued=null;
@@ -151,7 +155,7 @@ public final class EventManager implements Listener, AutoCloseable {
         if(active!=null) {events.get(active).stop(announce);active=null;}
     }
     public boolean queue(String id) {
-        if(!entries.containsKey(id) || !entries.get(id).enabled()) return false;
+        if(!enabled(id)) return false;
         queued=id;return true;
     }
     public void reroll() {queued=rotation.choose(List.copyOf(entries.values()),ThreadLocalRandom.current());}

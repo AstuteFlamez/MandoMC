@@ -92,7 +92,7 @@ menus:
   close: <red>Return items & close
 holograms:
   fuel: <gold>Rhydonium fuel<newline><white>Speeders and starships run on rhydonium.<newline><yellow>Choose the fuel canister in /vehicle menu.
-  warp: <gold>Planetary travel<newline><white>A ship carries its crew through hyperspace.<newline><yellow>Pick a destination in the practice chart.
+  warp: <gold>Planetary travel<newline><white>A hyperdrive carries your crew between planets.<newline><yellow>Pick a destination in the practice chart.
   create: <gold>Make a home with your clan<newline><white>/c create <name><newline><gray>This practice clan will
     not affect your real clan.
   claim: <gold>Protect your base<newline><white>Walk along the path to X 48–63.<newline><yellow>/c claim<newline><gray>Leave
@@ -108,7 +108,7 @@ holograms:
   sell: <gold>Practice salvage buyer<newline><white>The titles show their goods categories.<newline><gray>Buy
     ordinary supplies or choose Sell Goods.<newline><yellow>Sell your 16 String to a gray Jawa.
   recipes: <gold>Find recipes<newline><yellow>/wiki → Search<newline><white>Search output names or toggle ingredient
-    uses.<newline><gray>Click ingredients to learn their sources.
+    uses.<newline><gray>Hover for sources. Click to open recipes.
   place: <gold>X-wing deployment<newline><white>Your X-wing is in your hotbar.<newline><yellow>Hold it and right-click
     the training pad.<newline><gray>Place it first, then board and fly.
   flight: '<gold>X-wing flight training<newline><white>Right-click the X-wing to board.<newline><yellow>Look up

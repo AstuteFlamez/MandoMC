@@ -663,12 +663,12 @@
     },
     "hyperspace_coil_fragment": {
       "material": "ECHO_SHARD",
-      "name": "<light_purple>Hyperspace Coil Fragment",
+      "name": "<light_purple>Hyperdrive Coil Fragment",
       "custom-model-data": 144,
       "rarity": "epic",
       "category": "materials",
       "lore": [
-        "<gray>Fragment of a hyperspace drive component."
+        "<gray>A broken piece of a hyperdrive coil."
       ],
       "item-model": "mandomc:legacy/hyperspace_coil_fragment"
     },
@@ -1058,7 +1058,7 @@
       "rarity": "epic",
       "category": "keys",
       "lore": [
-        "<gray>Carried across hyperspace lanes,",
+        "<gray>Carried along interstellar trade routes,",
         "<gray>holding valuable cargo access."
       ],
       "item-model": "mandomc:legacy/voyager_crate_key"

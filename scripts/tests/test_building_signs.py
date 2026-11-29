@@ -36,6 +36,8 @@ class BuildingSignsTests(unittest.TestCase):
                     recipes = json.loads(path.read_text())
                     for item in SIGNS:
                         self.assertIn('placed by staff', recipes['sources'].pop(item))
+                        self.assertIn(item, recipes['guide']['hidden-results'])
+                        recipes['guide']['hidden-results'].remove(item)
                         self.assertNotIn(item, json.dumps(recipes), str(path))
                     continue
                 for item in SIGNS:

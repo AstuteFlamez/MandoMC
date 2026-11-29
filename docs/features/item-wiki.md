@@ -2,13 +2,13 @@
 
 ## Player experience
 
-Open `/wiki` to browse MandoMC items and the Minecraft ingredients and supplies used by its recipes and traders. Search by item name or switch to **Uses this ingredient**. Hover a drop or shop item to see its source. Click a craftable item to see the workstation, layout and output quantity. Follow each ingredient to its recipe or read its source. Back returns to the recipe or results you were viewing.
+Open `/wiki` to browse MandoMC items and the Minecraft ingredients and supplies used by its recipes and traders. Search by item name or switch to **Uses this ingredient**. Item previews show rarity and category. Hover a drop or shop item to see its source. Click a craftable item to see the workstation, layout and output quantity. Back returns to the recipe or results you were viewing.
 
 Both brown and gray Jawas have **Sell Goods**. The Price section on an item shows what they pay. Find brown Jawas in the Tatooine wilderness or use a gray shop on Batuu. Deposit items and confirm the quoted total.
 
 ## Rules
 
-The wiki cannot transfer item previews. Empty recipe cells stay empty. `/recipes` and `/recipe` alias `/wiki` and use the same permission. Native recipes use their registered ingredient choices. Metal storage recipes remain available as alternate layouts when a refining recipe is preferred.
+The wiki cannot transfer item previews. Items that only have a source are hover-only. Empty recipe cells stay empty. `/recipes` and `/recipe` alias `/wiki` and use the same permission. The `guide.hidden-results` list applies to browsing, search, direct recipe lookup and tab completion. It includes building signs, ammunition, the Money Note and the legacy X-wing. Native recipes use their registered ingredient choices. Metal storage recipes remain available as alternate layouts when a refining recipe is preferred.
 
 Both Jawa types use the same buyback rates and transaction ledger. Jawa buyback prices are whole credits per item. Older bundle rates are converted to the nearest whole credit per item with a minimum of one credit. Closing without confirming returns the deposit and cursor. Tutorial sales use practice items and pay no real credits.
 

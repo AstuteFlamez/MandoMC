@@ -278,13 +278,26 @@ public final class HyperspaceProbe extends JavaPlugin {
             var tie = game.items().create("tiefighter");
             var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
             var lore = tie.getItemMeta().lore().stream().map(plain::serialize).toList();
-            check(lore.containsAll(List.of("Hyperspace: No", "Max Health: 150", "Max Fuel: 1000"))
+            check(lore.containsAll(List.of("Hyperdrive: No", "Max Health: 150", "Max Fuel: 1000"))
                     && lore.stream().anyMatch(line -> line.startsWith("Max BPS: ")), "TIE fighter item statistics");
+            var oldLore = new ArrayList<>(tie.getItemMeta().lore());
+            int description = lore.indexOf("A fast Imperial fighter with twin cannons for local patrols.");
+            check(description >= 0, "TIE fighter describes its role");
+            oldLore.set(description, net.kyori.adventure.text.Component.text("Aerial transport."));
+            oldLore.set(lore.indexOf("Hyperdrive: No"), net.kyori.adventure.text.Component.text("Hyperspace: No"));
+            tie.editMeta(meta -> meta.lore(oldLore));
+            pilot.getInventory().setItem(8, tie);
+            pilot.openInventory(Bukkit.createInventory(null, 9));
+            tie = pilot.getInventory().getItem(8);
+            check(tie.getItemMeta().lore().stream().map(plain::serialize).toList().equals(lore),
+                    "Old TIE updates its description and hyperdrive stat exactly once");
+            pilot.closeInventory();
+            pilot.getInventory().clear(8);
             id = game.vehicles().deploy(pilot, tie, origin);
             check(game.vehicles().mount(pilot, id, true), "Boarded TIE");
             Bukkit.getPluginCommand("vehicle").execute(pilot,"vehicle",new String[]{"menu"});
             check(pilot.getOpenInventory().getTopInventory().getItem(23).getType() != Material.COMPASS,
-                    "TIE has no hyperspace control");
+                    "TIE has no hyperdrive control");
             pilot.closeInventory();
             later(12, () -> {
                 checkParked("tiefighter", pilot, origin);
@@ -421,7 +434,12 @@ public final class HyperspaceProbe extends JavaPlugin {
                     && seats.getItem(30).getType() == Material.ECHO_SHARD
                     && seats.getItem(32).getType() == Material.COMPASS, "U-wing aisle and lower controls");
         }
-        click(seats.getSize() == 45 ? 32 : 23);
+        int navigationSlot = seats.getSize() == 45 ? 32 : 23;
+        var text = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        check(text.serialize(seats.getItem(navigationSlot).getItemMeta().displayName()).equals("Hyperdrive"),
+                "Pilots choose Hyperdrive");
+        click(navigationSlot);
+        check(text.serialize(crew.getFirst().getOpenInventory().title()).equals("Hyperdrive"), "Hyperdrive chart title");
         var map = crew.getFirst().getOpenInventory().getTopInventory();
         borders(map);
         check(map.getSize() == 54 && map.getItem(22).getType() == Material.ECHO_SHARD

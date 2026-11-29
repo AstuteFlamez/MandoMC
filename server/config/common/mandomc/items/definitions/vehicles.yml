@@ -8,7 +8,7 @@ items:
     rarity: rare
     category: vehicles
     lore:
-      - '<gray>Surface transport.'
+      - '<gray>A single-rider scout bike for skimming the dunes.'
       - ''
       - '<yellow>[<key:key.use>] Place or choose a seat'
       - '<yellow>[<key:key.sneak>] + [<key:key.use>] Pack when empty'
@@ -20,7 +20,7 @@ items:
     rarity: rare
     category: vehicles
     lore:
-      - '<gray>Aerial transport.'
+      - '<gray>A Rebel dropship with room for a gunner and six passengers.'
       - ''
       - '<yellow>[<key:key.use>] Place or choose a seat'
       - '<yellow>[<key:key.sneak>] + [<key:key.use>] Pack when empty'
@@ -32,7 +32,7 @@ items:
     rarity: rare
     category: vehicles
     lore:
-      - '<gray>Aerial transport.'
+      - '<gray>A single-seat Rebel starfighter with four wingtip cannons.'
       - ''
       - '<yellow>[<key:key.use>] Place or choose a seat'
       - '<yellow>[<key:key.sneak>] + [<key:key.use>] Pack when empty'
@@ -44,7 +44,7 @@ items:
     rarity: rare
     category: vehicles
     lore:
-      - '<gray>Aerial transport.'
+      - '<gray>A fast Imperial fighter with twin cannons for local patrols.'
       - ''
       - '<yellow>[<key:key.use>] Place or choose a seat'
       - '<yellow>[<key:key.sneak>] + [<key:key.use>] Pack when empty'

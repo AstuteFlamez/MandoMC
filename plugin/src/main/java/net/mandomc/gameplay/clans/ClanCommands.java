@@ -60,7 +60,7 @@ public final class ClanCommands implements CommandExecutor, TabCompleter, AutoCl
                 length(args,1);if(clans.home(clan)==null)throw new IllegalArgumentException("no-home");
                 var loc = clans.home(clan);
                 p.sendMessage("Clan home • " + loc.getWorld().getKey() + " • " + loc.getBlockX() + ", " + loc.getBlockY() + ", " + loc.getBlockZ());
-                p.sendMessage("Choose Clan Home in your ship’s Hyperspace menu. Leaders can mark a nearby pad with /c setlanding.");
+                p.sendMessage("Choose Clan Home in your ship’s Hyperdrive menu. Leaders can mark a nearby pad with /c setlanding.");
                 return true;
             }
             if(action.equals("leave")) {

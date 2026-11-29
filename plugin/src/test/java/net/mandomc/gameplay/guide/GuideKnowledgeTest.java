@@ -19,8 +19,8 @@ public class GuideKnowledgeTest {
         var knowledge=new GuideKnowledge(config.getConfigurationSection("knowledge"),recipes);
         var coal=knowledge.find("where to get coal").getFirst();
         assertEquals("item:minecraft:coal",coal.id());
-        for(String planet:java.util.List.of("Tatooine","Hoth","Naboo"))assertTrue(coal.facts().contains(planet));
-        assertFalse(coal.facts().contains("Mandalore"));
+        assertTrue(coal.facts().contains("Tatooine"));
+        for(String planet:java.util.List.of("Hoth","Naboo","Mandalore"))assertFalse(coal.facts().contains(planet));
         assertTrue(coal.facts().contains("pickaxe"));
         assertFalse(coal.facts().contains("<gray>"));assertFalse(coal.facts().contains("\\n"));
         assertEquals(coal.fallback(),knowledge.verifiedAnswer("where to get coal",knowledge.find("where to get coal")).orElseThrow());

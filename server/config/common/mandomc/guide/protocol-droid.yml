@@ -112,21 +112,20 @@ knowledge:
   recipes:
     tags: recipe recipes craft crafting ingredient ingredients search equipment
     facts: Use /wiki to browse equipment, drops, shop goods and crafting recipes. Search matches item names by default. Toggle
-      Uses this ingredient to find recipes consuming an item. Click an ingredient to open its recipe or read its source. Back
+      Uses this ingredient to find recipes consuming an item. Hover for sources and click to open recipes. Back
       preserves search results.
-    answer: Open /wiki, traveler. Search by the item’s name, or switch to Uses this ingredient. Clicking an ingredient
-      explains its recipe or source.
+    answer: Open /wiki, traveler. Search by the item’s name, or switch to Uses this ingredient. Hover over an ingredient
+      to read its source, or click to open its recipe.
   mining:
     tags: mining ore ores scrap scraps dust fortune yield
-    facts: Agrinium, Electrum and Durasteel have the same relative rarity in the mineable wilderness of Tatooine, Hoth,
-      Mandalore and Naboo. Agrinium is the most common of the three, followed by Electrum, then Durasteel. Beskar Ore is
-      available in the Mandalore mine during Beskar Breakout. Coal Ore is found in Tatooine, Hoth and Naboo. Each themed ore
+    facts: Tatooine has the only wilderness. Its caves contain Coal, Agrinium, Electrum and Durasteel Ore.
+      Beskar Ore is available in the Mandalore mine during Beskar Breakout. Each themed ore
       drops one matching material, Electrum Dust for Electrum Ore and scraps for the other themed ores. Fortune adds none.
       Native tools, protection and Silk Touch still apply. Use Electrum Dust in circuit recipes, place it as Electrum Wire, or fuel enchanting tables.
       Smelt one Electrum Dust in a normal furnace for one Electrum Ingot. Either intact Electrum Ore variant collected
       with Silk Touch also smelts into one ingot.
     answer: Each themed ore gives exactly one matching material, traveler. Electrum gives dust and the others give scraps.
-      Fortune adds none. Agrinium, Electrum and Durasteel occur on the four resource planets. Beskar Ore appears on Mandalore
+      Fortune adds none. Mine Agrinium, Electrum and Durasteel in Tatooine’s wilderness caves. Mine Beskar on Mandalore
       during Beskar Breakout.
   death:
     tags: death die dying killed respawn
@@ -188,13 +187,13 @@ knowledge:
       Voting or KOTH crates. Charge constantly regenerates, and Recovery makes it faster. Mending I is available from the
       KOTH Crate.
   travel:
-    tags: planet planets travel warp spawn fuel rhydonium ship vehicle hyperspace speeder
+    tags: planet planets travel warp spawn fuel rhydonium ship vehicle hyperdrive hyperspace speeder
     facts: First joins arrive in the Mos Eisley cantina on Tatooine. The X-wing and U-wing travel
-      between temporary Tatooine and Mandalore landing zones. Pilots use /vehicle menu and choose Hyperspace.
+      between temporary Tatooine and Mandalore landing zones. Pilots use /vehicle menu and choose Hyperdrive.
       One jump costs 100 rhydonium for everyone aboard. The TIE fighter and 74-Z are local-only. The U-wing tops out at 36 blocks per second.
       Ships hold 1000 units and speeders hold 250. Packing and recall preserve the tank. Clan Home is a ship
       destination when the approach is clear. Leaders mark a nearby landing site with /c setlanding.
-    answer: Board your starship as pilot, open /vehicle menu, then choose Hyperspace. A jump costs 100 rhydonium
+    answer: Pilot an X-wing or U-wing, open /vehicle menu, then choose Hyperdrive. A jump costs 100 rhydonium
       for the whole crew. Your ship lands at the selected port or your clan's clear landing zone.
   clans:
     tags: clan clans base claim claims raid raiding warpoints rivalry

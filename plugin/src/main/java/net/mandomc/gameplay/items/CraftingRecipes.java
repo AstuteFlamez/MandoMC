@@ -217,8 +217,12 @@ public final class CraftingRecipes implements org.bukkit.event.Listener, AutoClo
 
     public List<RecipeDefinition> definitions() { return definitions; }
 
+    boolean visibleInGuide(String itemId) {
+        return !hiddenResults.contains(itemId);
+    }
+
     public List<RecipeDefinition> guideDefinitions() {
-        return definitions.stream().filter(recipe -> !hiddenResults.contains(recipe.result())
+        return definitions.stream().filter(recipe -> visibleInGuide(recipe.result())
                 && !hiddenRecipes.contains(recipe.id())).toList();
     }
 
