@@ -39,6 +39,7 @@ import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import net.mandomc.gameplay.explosions.BlastSettings;
 import net.mandomc.gameplay.items.ItemTooltip;
 import net.mandomc.gameplay.saber.SaberSettings;
 import net.mandomc.integrations.weapons.WeaponTooltipStats;
@@ -56,7 +57,7 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
     private final BlasterPoseView poses = new BlasterPoseView();
     private final Map<UUID, Integer> menuSlots = new ConcurrentHashMap<>();
 
-    public InventoryBadges(JavaPlugin plugin, ItemCatalog items, ItemTooltip style, SaberSettings sabers,
+    public InventoryBadges(JavaPlugin plugin, ItemCatalog items, ItemTooltip style, SaberSettings sabers, BlastSettings blasts,
                            Map<String, Integer> seats) {
         super(PacketListenerPriority.NORMAL);
         var categories = new HashMap<String, String>();
@@ -76,7 +77,7 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
         vanillaBadges = Map.copyOf(byRarity);
         catalog = items;
         weapons = new WeaponTooltipStats(plugin.getServer().getPluginManager().getPlugin("WeaponMechanics"));
-        tooltips = new InventoryItemTooltips(style, weapons, sabers, seats, items);
+        tooltips = new InventoryItemTooltips(style, weapons, sabers, blasts, seats, items);
         plugin.getServer().getScheduler().runTaskTimer(plugin, () ->
                 plugin.getServer().getOnlinePlayers().forEach(poses::tick), 1, 1);
         weapons.onReload(plugin, this, () -> {

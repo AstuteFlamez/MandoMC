@@ -1,5 +1,9 @@
 # Resume here
 
+## Dioxis canister and thermal detonator stats (2026-11-29)
+
+Dioxis has a native 32×32 inventory sprite. Its held and thrown steel canister uses seven cuboids with the thermal model’s two texture pixels per model unit. Paper passed 21 checks covering the Dioxis model selection and thermal tooltip on both new and saved stacks. To see them, reconnect to local dev and use `/mmc give dioxis_grenade` or `/mmc give thermal_detonator`. [Grenade controls and blast stats](features/bossk.md#aiming-and-throwing-player-grenades)
+
 ## E-Web Heavy Repeating Blaster (2026-11-29)
 
 The E-Web is active on local dev. Craft one from two Barrel Liners, two Circuit Boards, two Durasteel, a Fusion Coil Stabilizer and a Plasma Capacitor Array. Aim at the southeast tile of a flat 2×2 pad to see the private placement hologram. Empty both hands, use the base, and aim and fire with Attack. The head turns independently of the tripod and generator. A hit deals up to 18 HP, with splash falling to 6 HP at five blocks. [Cannon controls and recipe](features/e-web-cannon.md)
