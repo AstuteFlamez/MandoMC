@@ -16,3 +16,10 @@ barrel-text:
 station-text:
   space: '<red>This component needs a clear block.'
   denied: '<red>You cannot install this component here.'
+
+cannon-text:
+  support: '<red>Place the tripod on a flat, solid 2×2 floor. Aim at the top of the southeast block.'
+  space: '<red>The E-Web needs a clear 2×2 area, two blocks high. Step outside the hologram.'
+  denied: '<red>You cannot place or recover the E-Web here.'
+  pending: '<yellow>Make room in your inventory to collect your E-Web.'
+  save-failed: '<red>The E-Web could not be saved. Contact staff.'

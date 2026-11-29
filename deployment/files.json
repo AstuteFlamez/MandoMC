@@ -74,6 +74,10 @@
       "target": "plugins/MandoMC/combat/combat.yml"
     },
     {
+      "source": "server/config/common/mandomc/combat/e-web.yml",
+      "target": "plugins/MandoMC/combat/e-web.yml"
+    },
+    {
       "source": "server/config/common/mandomc/combat/player-blasters.yml",
       "target": "plugins/MandoMC/combat/player-blasters.yml"
     },
@@ -188,6 +192,10 @@
     {
       "source": "server/config/common/mandomc/items/definitions/dioxis.yml",
       "target": "plugins/MandoMC/items/definitions/dioxis.yml"
+    },
+    {
+      "source": "server/config/common/mandomc/items/definitions/e-web.yml",
+      "target": "plugins/MandoMC/items/definitions/e-web.yml"
     },
     {
       "source": "server/config/common/mandomc/items/definitions/enchantments.yml",

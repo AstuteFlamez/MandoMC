@@ -1306,6 +1306,23 @@
         "raw_agrinium_block"
       ]
     },
+    "e_web_cannon": {
+      "result": "e_web_cannon",
+      "amount": 1,
+      "category": "weapons",
+      "shape": [
+        "BBF",
+        "CPC",
+        "D D"
+      ],
+      "ingredients": {
+        "B": "barrel_liner",
+        "F": "fusion_coil_stabilizer",
+        "C": "circuit_board",
+        "P": "plasma_capacitor_array",
+        "D": "durasteel"
+      }
+    },
     "vibroblade": {
       "result": "vibroblade",
       "amount": 1,
@@ -1775,6 +1792,7 @@
     }
   },
   "sources": {
+    "e_web_cannon": "<gray>Craft at a crafting table. Set up on a flat 2×2 pad and operate with both hands empty.",
     "minecraft:acacia_sapling": "<gray>Included in your first-join kit.",
     "minecraft:azalea": "<gray>Included in your first-join kit.",
     "minecraft:birch_sapling": "<gray>Included in your first-join kit.",

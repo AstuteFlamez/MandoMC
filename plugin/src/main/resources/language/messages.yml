@@ -207,3 +207,10 @@ blaster-heat:
   bonus: '<#ffd55a>Heat-free fire'
   ready: '<#9ce1cf>Ready'
   timing: '<#ff9287>Overheated <dark_gray>· <prompt>[<key:key.drop>]</prompt> <blue_window>Cool</blue_window> <dark_gray>/ <gold_window>Heat-free</gold_window>'
+
+e-web:
+  connected: "<gold>E-Web linked. <yellow>[<key:key.attack>] Fire   [<key:key.sneak>] Release"
+  released: "<gray>E-Web controls released."
+  occupied: "<yellow>Another gunner is operating this E-Web."
+  empty-hands: "<yellow>Empty both hands to operate the E-Web."
+  unavailable: "<yellow>Stand beside the E-Web in an area where you can operate it."

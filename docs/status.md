@@ -4,6 +4,10 @@
 
 Dioxis has a native 32×32 inventory sprite. Its held and thrown steel canister uses seven cuboids with the thermal model’s two texture pixels per model unit. Paper passed 21 checks covering the Dioxis model selection and thermal tooltip on both new and saved stacks. To see them, reconnect to local dev and use `/mmc give dioxis_grenade` or `/mmc give thermal_detonator`. [Grenade controls and blast stats](features/bossk.md#aiming-and-throwing-player-grenades)
 
+## E-Web Heavy Repeating Blaster (2026-11-29)
+
+The craftable E-Web uses a 2×2 foundation and a private placement hologram. One nearby gunner controls the rotating head and can deal up to 18 HP of splash damage. Model tests check every cube across the full aiming range. The next check is the two-player Paper rehearsal for placement, gunner handoff, crafting, damage and recovery. [Cannon controls and recipe](features/e-web-cannon.md)
+
 ## Protected clan claims (2026-11-29)
 
 Warpoints and clan raiding have been removed. PvP kills grant no access to another clan’s blocks, doors or storage. Claim protection covers offline clans and the 24 hours between inactivity and reclamation. Existing clan saves retain their members, roles, alliances, homes and claims. Old rivalry scores and raid timers are discarded. The clan menu, handbook and M4-ND describe the updated rules.

@@ -1,0 +1,6 @@
+schema-version: 1
+range: 80
+radius: 5
+center-damage: 18
+edge-damage: 6
+cooldown-ticks: 20
