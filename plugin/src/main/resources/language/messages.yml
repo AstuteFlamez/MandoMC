@@ -203,6 +203,7 @@ blaster-heat:
   high: '<#ffad5a>High heat'
   cooling: '<#91d9e8>Cooling'
   venting: '<#69d6ed>Venting'
+  overheated: '<#ff9287>Overheated'
   missed: '<#ff9287>Vent missed'
   bonus: '<#ffd55a>Heat-free fire'
   ready: '<#9ce1cf>Ready'

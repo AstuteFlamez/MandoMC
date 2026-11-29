@@ -30,6 +30,7 @@ public final class HeatGauge {
         for (var key : List.of("heating", "high", "cooling", "venting", "missed", "bonus", "ready")) {
             labels.put(key, mini.deserialize(Objects.requireNonNull(language.getString(key), key)));
         }
+        labels.put("overheated", mini.deserialize(language.getString("overheated", "<#ff9287>Overheated")));
         var template = Objects.requireNonNull(language.getString("timing"), "timing");
         // Keep the cursor in place during the sweep. Only the color and underline change.
         for (var window : BlasterHeat.Window.values()) {
@@ -56,9 +57,7 @@ public final class HeatGauge {
                 ? (int)Math.clamp(elapsed, 0, BlasterHeat.COOL_TIME - 1)
                 : Math.round((STEPS - 1) * value / (float)BlasterHeat.MAX);
         int glyph = value == 0 ? 0 : start + frame;
-        var bar = Component.text(String.valueOf((char)(0xe000 + glyph))).font(FONT);
-        // Status and keybinds must use the ordinary text font, outside the bitmap glyph.
-        var row = Component.empty().append(bar).append(Component.text("  "));
+        var row = row(glyph);
         if (value == 0) return row.append(labels.get("ready"));
         if (heat.phase() == BlasterHeat.Phase.OVERHEATED) {
             return row.append(timing.get(heat.window(now)));
@@ -78,6 +77,21 @@ public final class HeatGauge {
         else label = value >= HIGH_HEAT ? "high" : "heating";
         int percent = Math.clamp(Math.round(value * 100f / BlasterHeat.MAX), 1, 99);
         return detail(row, label, percent + "%");
+    }
+
+    /** Fixed emplacements use the plain fill and red cooldown frames from the shared heat font. */
+    public Component automatic(double fill, boolean cooling, int lockedTicks) {
+        int frame = (int) Math.round(fill * (STEPS - 1));
+        if (lockedTicks > 0) return detail(row(3 * STEPS + frame), "overheated", seconds(lockedTicks));
+        if (fill <= 0) return row(0).append(labels.get("ready"));
+        String label = cooling ? "cooling" : fill >= .8 ? "high" : "heating";
+        int percent = Math.clamp((int) Math.round(fill * 100), 1, 99);
+        return detail(row(frame), label, percent + "%");
+    }
+
+    private Component row(int glyph) {
+        var bar = Component.text(String.valueOf((char)(0xe000 + glyph))).font(FONT);
+        return Component.empty().append(bar).append(Component.text("  "));
     }
 
     private Component detail(Component row, String label, String value) {

@@ -6,12 +6,14 @@ import java.util.Deque;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.DoubleUnaryOperator;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mandomc.gameplay.admin.StaffMode;
 import net.mandomc.gameplay.clans.ClanService;
+import net.mandomc.gameplay.explosions.TemporaryExplosions;
 import net.mandomc.gameplay.items.ItemTooltip;
 import net.mandomc.gameplay.territory.TerritoryService;
 import org.bukkit.Color;
@@ -33,8 +35,10 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
+import org.bukkit.entity.Marker;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
@@ -49,21 +53,34 @@ public final class EWebWeapon {
     private final TerritoryService territories;
     private final Supplier<ClanService> clans;
     private final Balance balance;
+    private final EWebHeat.Rules heatRules;
+    private final EWebIntegrity.Settings hull;
+    private EWebIntegrity integrity;
     private final List<Component> stats;
 
     public EWebWeapon(TerritoryService territories, Supplier<ClanService> clans, ConfigurationSection config) {
         this.territories = territories;
         this.clans = clans;
         this.balance = new Balance(config);
+        this.heatRules = new EWebHeat.Rules(config);
+        this.hull = new EWebIntegrity.Settings(config);
         stats = List.of(
                 stat("Splash Damage: " + ItemTooltip.number(balance.center()) + " HP center / "
                         + ItemTooltip.number(balance.edge()) + " HP edge"),
                 stat("Blast Radius: " + ItemTooltip.number(balance.radius()) + " blocks"),
                 stat("Recharge: " + ItemTooltip.number(balance.cooldown() / 20.0) + " s"),
+                stat("Heat Capacity: " + heatRules.shots() + " shots"),
                 Component.empty().insertion(STAT_ROW));
     }
 
+    EWebHeat.Rules heatRules() { return heatRules; }
+
     public int cooldownTicks() { return balance.cooldown(); }
+
+    EWebIntegrity installIntegrity(JavaPlugin plugin, RancorTrophies trophies, TemporaryExplosions explosions) {
+        integrity = new EWebIntegrity(plugin, trophies, this, territories, clans, hull, explosions);
+        return integrity;
+    }
 
     /** Canonical field rows are styled by the same inventory renderer as packed vehicle stats. */
     public void describe(ItemStack stack) {
@@ -76,6 +93,8 @@ public final class EWebWeapon {
                 index++;
             }
             lore.addAll(index, stats);
+            lore.add(index, stat("Hull: " + ItemTooltip.number(EWebIntegrity.packedHealth(stack, hull.health()))
+                    + " / " + ItemTooltip.number(hull.health()) + " HP"));
             meta.lore(lore);
         });
     }
@@ -192,6 +211,7 @@ public final class EWebWeapon {
     public void close() {
         for (var bolt : bolts) bolt.display().remove();
         bolts.clear();
+        integrity = null;
     }
 
     private boolean allowed(Location point) {
@@ -202,16 +222,16 @@ public final class EWebWeapon {
 
     private Predicate<Entity> targets(Player shooter) {
         ClanService clanService = clans.get();
-        return entity -> entity instanceof LivingEntity living && eligible(shooter, living, clanService);
+        return entity -> entity instanceof LivingEntity living && eligible(shooter, living, clanService, false);
     }
 
-    private boolean eligible(Player shooter, LivingEntity target, ClanService clanService) {
-        if (target.equals(shooter) || target.isDead() || !target.isValid() || target.isInvulnerable()
+    private boolean eligible(LivingEntity shooter, LivingEntity target, ClanService clanService, boolean includeShooter) {
+        if ((!includeShooter && target.equals(shooter)) || target.isDead() || !target.isValid() || target.isInvulnerable()
                 || !territories.combat(target.getLocation())) return false;
         if (target instanceof Player player)
             return player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR
-                    && !StaffMode.active(player) && player.getWorld().getPVP()
-                    && clanService != null && clanService.available() && !clanService.friendly(shooter, player);
+                    && !StaffMode.active(player) && (!(shooter instanceof Player) || player.equals(shooter)
+                    || player.getWorld().getPVP() && clanService != null && clanService.available() && !clanService.friendly(shooter, player));
         // Several wild species and scripted opponents use pigs, horses or villagers as their base.
         return target instanceof Mob;
     }
@@ -257,6 +277,8 @@ public final class EWebWeapon {
         var face = trace.hit().getHitBlockFace();
         if (trace.hit().getHitBlock() != null && face != null) blast.add(face.getDirection().multiply(.002));
         if (!allowed(blast)) return;
+        var block = trace.hit().getHitBlock();
+        if (integrity != null && block != null) integrity.hit(block, bolt.shooter(), balance.center());
         World world = blast.getWorld();
         world.spawnParticle(Particle.FLASH, blast, 1, Color.fromRGB(255, 150, 90));
         world.spawnParticle(Particle.EXPLOSION, blast, 3, .3, .3, .3, 0);
@@ -268,18 +290,41 @@ public final class EWebWeapon {
             living.damage(balance.center(), source(DamageType.ARROW, bolt, blast));
         }
         var splash = source(DamageType.PLAYER_EXPLOSION, bolt, blast);
-        for (var target : world.getNearbyLivingEntities(blast, balance.radius())) {
+        splash(blast, direct, targets, bolt.solids(), balance.radius(), balance::damage, splash);
+    }
+
+    void destruction(Location blast, LivingEntity attacker, TemporaryExplosions explosions) {
+        if (!allowed(blast)) return;
+        var world = blast.getWorld();
+        var marker = world.spawn(blast, Marker.class, entity -> entity.setPersistent(false));
+        try {
+            var source = DamageSource.builder(attacker instanceof Player ? DamageType.PLAYER_EXPLOSION : DamageType.EXPLOSION)
+                    .withCausingEntity(attacker).withDirectEntity(marker).withDamageLocation(blast).build();
+            var clanService = clans.get();
+            Predicate<Entity> targets = entity -> entity instanceof LivingEntity living && eligible(attacker, living, clanService, true);
+            splash(blast, null, targets, b -> true, hull.radius(), d -> hull.damage() * (1 - d / hull.radius()), source);
+            world.spawnParticle(Particle.EXPLOSION_EMITTER, blast, 1);
+            world.spawnParticle(Particle.LARGE_SMOKE, blast, 35, .8, .5, .8, .07);
+            world.playSound(blast, Sound.ENTITY_GENERIC_EXPLODE, SoundCategory.BLOCKS, 2.3f, .75f);
+            explosions.vendorBlast(blast, marker);
+        } finally { marker.remove(); }
+    }
+
+    private void splash(Location blast, Entity direct, Predicate<Entity> targets, Predicate<Block> solids,
+                        double radius, DoubleUnaryOperator falloff, DamageSource source) {
+        var world = blast.getWorld();
+        for (var target : world.getNearbyLivingEntities(blast, radius)) {
             if (target.equals(direct) || !targets.test(target)) continue;
             Vector offset = target.getBoundingBox().getCenter().subtract(blast.toVector());
             double distance = offset.length();
-            double damage = balance.damage(distance);
+            double damage = falloff.applyAsDouble(distance);
             if (damage <= 0) continue;
             if (distance > EPSILON) {
                 Vector unit = offset.multiply(1 / distance);
                 if (safeDistance(blast, unit, distance, this::allowed) < distance
-                        || world.rayTraceBlocks(blast, unit, distance, FluidCollisionMode.NEVER, true, bolt.solids()) != null) continue;
+                        || world.rayTraceBlocks(blast, unit, distance, FluidCollisionMode.NEVER, true, solids) != null) continue;
             }
-            target.damage(damage, splash);
+            target.damage(damage, source);
         }
     }
 

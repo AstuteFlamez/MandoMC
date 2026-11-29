@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import net.mandomc.bootstrap.MandoPlugin;
+import net.mandomc.gameplay.clans.ClanService;
+import net.mandomc.gameplay.clans.LandRestoration;
+import net.mandomc.gameplay.trophies.EWebIntegrity;
 import net.mandomc.integrations.mobs.MythicMobAccess;
 import net.mandomc.gameplay.trophies.RancorTrophies;
 import net.mandomc.gameplay.trophies.TrophyJournal;
@@ -12,13 +15,18 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.*;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** Exercises player input, durable placement, and combat only in the isolated loopback rehearsal. */
-public final class EWebProbe extends JavaPlugin {
+public final class EWebProbe extends JavaPlugin implements Listener {
     private final List<Block> floors = new ArrayList<>();
     private final List<Chunk> tickets = new ArrayList<>();
     private NativeProbePlayers actors;
@@ -33,14 +41,23 @@ public final class EWebProbe extends JavaPlugin {
     private Mob target;
     private static final String BOLT = "mandomc:projectiles/e_web_bolt";
     private int checks;
+    private EWebIntegrity integrity;
+    private double packedHealth;
+    private int lightSmoke;
+    private boolean testingDestruction;
+    private int generatorHits, generatorExplosions;
+    private final List<Block> crater = new ArrayList<>();
 
-    @FunctionalInterface private interface Step { void run() throws Exception; }
+    @FunctionalInterface interface Step { void run() throws Exception; }
 
     @Override public void onEnable() {
-        if (Bukkit.getPort() == 25728 && "127.0.0.1".equals(Bukkit.getIp())) later(80, this::begin);
+        if (Bukkit.getPort() == 25728 && "127.0.0.1".equals(Bukkit.getIp())) {
+            Bukkit.getPluginManager().registerEvents(this, this);
+            later(80, this::begin);
+        }
     }
 
-    private void later(int ticks, Step step) {
+    void later(int ticks, Step step) {
         Bukkit.getScheduler().runTaskLater(this, () -> {
             try { step.run(); }
             catch (Throwable failure) {
@@ -68,7 +85,7 @@ public final class EWebProbe extends JavaPlugin {
         Bukkit.getScheduler().runTaskLater(this, () -> cleanFailedRun(failure, attempts + 1), 2);
     }
 
-    private void check(boolean condition, String fact) {
+    void check(boolean condition, String fact) {
         if (!condition) throw new AssertionError(fact);
         checks++;
     }
@@ -92,6 +109,10 @@ public final class EWebProbe extends JavaPlugin {
             block.setType(Material.STONE, false);
             floors.add(block);
         }
+        var land = Bukkit.getServicesManager().load(ClanService.class).land();
+        var terrain = floors.stream().map(LandRestoration::chunk).collect(java.util.stream.Collectors.toSet());
+        land.preparedScope(terrain);
+        for (var chunk : terrain) land.capture(world, chunk.x(), chunk.z());
         actors = new NativeProbePlayers("EWebTest");
         gunner = actors.createTracked(floor.getLocation().add(.5, 1, -2.5));
         observer = actors.createTracked(floor.getLocation().add(2.8, 1, .5));
@@ -123,6 +144,7 @@ public final class EWebProbe extends JavaPlugin {
         check(substituted && Bukkit.getCraftingRecipe(grid, world) == null, "untagged ingredient rejected");
         gunner.getInventory().setItemInMainHand(kit.clone());
         aimAt(gunner, floor.getLocation().add(.5,.99,.5));
+        checks += EWebTerritoryChecks.run(this, mando, placements, actors, gunner, floor);
         later(12, this::blue);
     }
 
@@ -221,13 +243,15 @@ public final class EWebProbe extends JavaPlugin {
         return handle.getClass().getField("connection").get(handle);
     }
 
-    private void punch() throws Exception {
+    private void punch() throws Exception { punch(gunner); }
+
+    static void punch(Player player) throws Exception {
         var packet = Class.forName("net.minecraft.network.protocol.game.ServerboundPunchPacket");
-        var listener = connection(gunner);
+        var listener = connection(player);
         listener.getClass().getMethod("handlePunch", packet).invoke(listener, packet.getField("INSTANCE").get(null));
     }
 
-    private List<ItemDisplay> bolts() {
+    List<ItemDisplay> bolts() {
         return world.getNearbyEntities(anchor.getLocation(), 32, 16, 32).stream()
                 .filter(ItemDisplay.class::isInstance).map(ItemDisplay.class::cast)
                 .filter(d -> BOLT.equals(String.valueOf(d.getItemStack().getItemMeta().getItemModel()))).toList();
@@ -297,28 +321,159 @@ public final class EWebProbe extends JavaPlugin {
         target.remove();
         target = null;
         checks += EWebCombatChecks.run(mando, gunner, floor.getLocation().add(12.5,3.5,12.5));
+        gunner.setRotation(-67f, -21f);
+        later(80, () -> EWebHeatChecks.run(this, gunner, observer, this::handoff, this::afterHeat));
+    }
+
+    private void handoff() throws Exception {
         Bukkit.getPluginManager().callEvent(new PlayerToggleSneakEvent(gunner, true));
         check(observer.teleport(observerStation), "observer returns after live fire");
         aimAt(observer, anchor.getLocation().add(.5,.65,.5));
         useBlock(observer, anchor);
         observer.setRotation(44f, -12f);
+        var listener = connection(observer);
+        var loaded = listener.getClass().getDeclaredMethod("markClientLoaded");
+        loaded.setAccessible(true);
+        loaded.invoke(listener);
+    }
+
+    private void afterHeat() {
         later(4, () -> {
             check(oriented(head, 44f, -12f), "second player controls cannon after release");
             check(observer.teleport(observer.getLocation().add(6, 0, 0)), "observer teleports away to release the cannon");
-            gunner.setRotation(-100, 0);
-            aimAt(gunner, anchor.getLocation().add(.5,.65,.5));
-            Block aimed = gunner.rayTraceBlocks(4.5).getHitBlock();
-            check(aimed.getType() == Material.BARRIER, "aimed at a selectable foot");
-            Bukkit.getPluginManager().callEvent(new BlockDamageEvent(gunner, aimed, gunner.getInventory().getItemInMainHand(), false));
-            later(40, this::recovered);
+            integrity = Bukkit.getServicesManager().load(EWebIntegrity.class);
+            check(integrity != null && integrity.health(entry()) == 100, "fresh cannon has full health");
+            observer.getInventory().setItemInMainHand(mando.items().create("e11"));
+            var vendor = Bukkit.getPluginManager().getPlugin("WeaponMechanics");
+            var api = Class.forName("me.deecaad.weaponmechanics.WeaponMechanicsAPI", true, vendor.getClass().getClassLoader());
+            api.getMethod("shoot", LivingEntity.class, String.class, Location.class)
+                    .invoke(null, observer, "E11", anchor.getLocation().add(.5, .5, .5));
+            later(12, this::packDamaged);
         });
     }
 
-    private void recovered() {
+    private void packDamaged() {
+        packedHealth = integrity.health(entry());
+        check(packedHealth > 0 && packedHealth < 100, "flying E-11 projectile damages the emplacement");
+        aimAt(gunner, anchor.getLocation().add(.5,.65,.5));
+        Block aimed = gunner.rayTraceBlocks(4.5).getHitBlock();
+        check(aimed.getType() == Material.BARRIER, "aimed at a selectable foot");
+        Bukkit.getPluginManager().callEvent(new BlockDamageEvent(gunner, aimed, gunner.getInventory().getItemInMainHand(), false));
+        later(40, this::recovered);
+    }
+
+    private void recovered() throws Exception {
         check(entry() == null && floors.stream().allMatch(b -> b.getRelative(BlockFace.UP).isEmpty()), "mining released all four carriers and footprint");
         check(!base.isValid() && !head.isValid(), "packing removed both displays");
-        int quantity = Arrays.stream(gunner.getInventory().getContents()).filter(i -> i != null && i.isSimilar(kit)).mapToInt(ItemStack::getAmount).sum();
-        check(quantity == 1, "exactly one kit returned");
+        check(cannonCount() == 1, "exactly one damaged kit returned");
+        int slot = java.util.stream.IntStream.range(0, 9).filter(i -> isCannon(gunner.getInventory().getItem(i))).findFirst().orElseThrow();
+        gunner.getInventory().setHeldItemSlot(slot);
+        aimAt(gunner, floor.getLocation().add(.5, .99, .5));
+        later(8, () -> { useBlock(gunner, floor); later(30, this::wear); });
+    }
+
+    private boolean isCannon(ItemStack stack) {
+        return stack != null && "e_web_cannon".equals(mando.items().identify(stack));
+    }
+
+    private int cannonCount() {
+        return Arrays.stream(gunner.getInventory().getContents()).filter(this::isCannon).mapToInt(ItemStack::getAmount).sum();
+    }
+
+    private void wear() throws Exception {
+        check(entry() != null && integrity.health(entry()) == packedHealth, "packing and replacing preserves damage");
+        base = only("cannon/e_web_base");
+        head = only("cannon/e_web_head");
+        var clans = Bukkit.getServicesManager().load(ClanService.class);
+        var state = clans.state();
+        var owned = state.create("Hull" + java.util.UUID.randomUUID().toString().substring(0, 6), gunner.getUniqueId(), 1);
+        try {
+            state.claim(owned, LandRestoration.chunk(anchor), 4, clans::wilderness);
+            check(!integrity.hit(anchor, observer, 55) && integrity.health(entry()) == packedHealth,
+                    "outsider cannot damage an emplacement protected by the owner's claim");
+        } finally { state.remove(owned); }
+        check(integrity.hit(anchor, observer, packedHealth - 56), "damage reached 56 hull");
+        check(visibleHull("56/100"), "nearby players see remaining hull on the emplacement");
+        actors.drainPackets(observer);
+        later(45, () -> {
+            lightSmoke = smoke();
+            check(lightSmoke > 0, "damaged cannon emits smoke to a nearby player");
+            check(integrity.hit(anchor, observer, 48), "damage reached critical hull");
+            check(visibleHull("8/100"), "critical health bar updates on the same head");
+            later(45, () -> {
+                check(smoke() > lightSmoke, "critical damage emits more smoke over the same interval");
+                explode();
+            });
+        });
+    }
+
+    private boolean visibleHull(String hp) {
+        var label = head.customName();
+        return head.isCustomNameVisible() && label != null
+                && net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(label).contains(hp);
+    }
+
+    private int smoke() throws Exception {
+        var parameter = Class.forName("net.minecraft.core.particles.ParticleOptions");
+        var particleType = Class.forName("net.minecraft.core.particles.ParticleType");
+        var convert = Class.forName("org.bukkit.craftbukkit.CraftParticle").getMethod("minecraftToBukkit", particleType);
+        int count = 0;
+        for (var packet : actors.drainPackets(observer)) {
+            var type = packet.getClass();
+            if (!type.getSimpleName().equals("ClientboundLevelParticlesPacket")) continue;
+            var where = new Location(world, (double)type.getMethod("x").invoke(packet),
+                    (double)type.getMethod("y").invoke(packet), (double)type.getMethod("z").invoke(packet));
+            if (where.distanceSquared(anchor.getLocation()) > 9) continue;
+            var particle = parameter.getMethod("getType").invoke(type.getMethod("particle").invoke(packet));
+            if (((Particle)convert.invoke(null, particle)).name().contains("SMOKE")) count += (int)type.getMethod("count").invoke(packet);
+        }
+        return count;
+    }
+
+    private void explode() {
+        target = world.spawn(anchor.getLocation().add(2.3, 0, -1.8), Pig.class);
+        prepareTarget();
+        testingDestruction = true;
+        check(integrity.hit(anchor, observer, 30), "lethal hit accepted");
+        check(!integrity.hit(anchor, observer, 30), "another hit during destruction cannot detonate the cannon twice");
+        later(12, () -> {
+            check(target.getHealth() < 100 && generatorHits == 1, "one blast hits the exposed mob and credits the attacker");
+            check(generatorExplosions == 1, "exactly one terrain blast");
+            check(entry() == null && !base.isValid() && !head.isValid(), "destroyed cannon is gone from the journal and world");
+            check(cannonCount() == 0 && noCannonDrop(), "lethal damage never yields a packed cannon");
+            for (var block : floors) if (block.isEmpty() && mando.explosions().reserved(block)) crater.add(block);
+            check(!crater.isEmpty(), "blast creates a journaled wilderness crater");
+            awaitTerrain(0);
+        });
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void generatorDamage(EntityDamageByEntityEvent event) {
+        if (testingDestruction && event.getEntity().equals(target) && observer.equals(event.getDamageSource().getCausingEntity())) {
+            generatorHits++;
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void generatorExplosion(EntityExplodeEvent event) {
+        if (testingDestruction && event.getLocation().getWorld() == world && event.getLocation().distanceSquared(anchor.getLocation()) < 4) {
+            generatorExplosions++;
+        }
+    }
+
+    private boolean noCannonDrop() {
+        return world.getNearbyEntities(anchor.getLocation(), 8, 8, 8).stream()
+                .noneMatch(e -> e instanceof Item item && isCannon(item.getItemStack()));
+    }
+
+    private void awaitTerrain(int seconds) {
+        if (crater.stream().anyMatch(b -> b.getType() != Material.STONE || mando.explosions().reserved(b))) {
+            if (seconds > mando.explosions().settings().restoreSeconds() + 20) throw new AssertionError("crater did not regrow");
+            later(20, () -> awaitTerrain(seconds + 1));
+            return;
+        }
+        check(entry() == null && floors.stream().allMatch(b -> b.getRelative(BlockFace.UP).isEmpty()), "only terrain grows back");
+        check(cannonCount() == 0 && noCannonDrop(), "restoration does not refund the cannon");
         getLogger().info("EWEB PROBE PASSED " + checks + " checks");
         Bukkit.getPluginManager().disablePlugin(this);
     }

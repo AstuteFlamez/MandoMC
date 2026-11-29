@@ -9,7 +9,8 @@ items:
     item-model: mandomc:cannon/e_web
     lore:
       - '<gray>Tripod-mounted heavy blaster with an independent power unit.'
-      - '<gray>Set up on a flat 2×2 pad with two blocks of clearance.'
+      - '<gray>Place on a flat 2×2 pad in Wilderness or your clan’s land.'
+      - '<gray>A smoking generator is damaged. At zero hull it explodes.'
       - ''
       - '<yellow>[<key:key.use>] Place / Operate with both hands empty'
       - '<yellow>[<key:key.attack>] Fire while connected'
