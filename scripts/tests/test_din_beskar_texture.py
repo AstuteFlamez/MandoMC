@@ -46,7 +46,23 @@ class DinBeskarTextureTest(unittest.TestCase):
         # Helmet brow, breastplate, pauldron, vambrace and thigh plate.
         for xy in ((8, 8), (4, 22), (4, 37), (60, 44), (36, 5)):
             self.assertNotEqual(old.getpixel(xy), new.getpixel(xy))
-        # Visor slit, cape, gloves, bandolier, belt buckle, boots and both weapon UV islands.
+        # Visor slit, cape, gloves, bandolier, belt buckle, boots and all weapon UV islands.
         for box in ((8, 12, 16, 13), (48, 0, 76, 22), (0, 46, 16, 49), (10, 21, 11, 22),
-                    (4, 30, 12, 32), (32, 12, 48, 16), (0, 71, 128, 128)):
+                    (4, 30, 12, 32), (32, 12, 48, 16), (64, 58, 88, 74), (0, 71, 128, 128)):
             self.assertEqual(old.crop(box).tobytes(), new.crop(box).tobytes())
+
+    def test_blade_is_drawn_for_melee_and_holstered_in_every_other_clip(self):
+        blueprint = ASSETS.parents[2] / "server/config/common/modelengine/blueprints/din_djarin.bbmodel"
+        rig = json.loads(blueprint.read_text())
+        blade = next(b["uuid"] for b in rig["groups"] if b["name"] == "vibroblade")
+        for clip in rig["animations"]:
+            with self.subTest(clip=clip["name"]):
+                keys = clip["animators"][blade]["keyframes"]
+                scales = {k["time"]: tuple(float(k["data_points"][0][axis]) for axis in "xyz")
+                          for k in keys if k["channel"] == "scale"}
+                if clip["name"] == "melee":
+                    self.assertEqual(clip["loop"], "once")
+                    self.assertEqual(scales[1.05], (1, 5, 1.3))
+                    self.assertEqual(scales[max(scales)], (0, 0, 0))
+                else:
+                    self.assertEqual(scales, {0: (0, 0, 0)})

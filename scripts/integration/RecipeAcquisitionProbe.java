@@ -324,6 +324,17 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
 
     private void verifyEquipmentRecipes(MandoPlugin mando, Player actor, Map<String, String> entries) {
         var world = actor.getWorld();
+        check("weapons".equals(entries.get("vibroblade")), "Vibroblade appears under Weapons");
+        var bladeGrid = new ItemStack[9];
+        bladeGrid[1] = mando.items().create("beskar");
+        bladeGrid[4] = mando.items().create("circuit_board");
+        bladeGrid[7] = mando.items().create("bantha_hide");
+        var blade = Bukkit.craftItemResult(bladeGrid, world, actor).getResult();
+        check("vibroblade".equals(mando.items().identify(blade)) && blade.getAmount() == 1
+                && !mando.rules().banned(blade), "one usable Vibroblade from Beskar, circuitry and hide");
+        bladeGrid[1] = ItemStack.of(bladeGrid[1].getType());
+        check(Bukkit.craftItemResult(bladeGrid, world, actor).getResult().isEmpty(),
+                "untagged material cannot stand in for Beskar");
         check(Bukkit.getRecipe(NamespacedKey.minecraft("iron_pickaxe")) == null && !entries.containsKey("minecraft:iron_pickaxe"),
                 "vanilla Iron Pickaxe has no registered recipe or wiki entry");
         var grid = new ItemStack[9];

@@ -1,0 +1,15 @@
+schema-version: 1
+items:
+  vibroblade:
+    material: DIAMOND_SWORD
+    name: "<light_purple>Vibroblade"
+    custom-model-data: 1
+    item-model: mandomc:melee/vibroblade
+    rarity: epic
+    category: weapons
+    attack-damage: 7.0
+    attack-speed: 2.0
+    lore:
+      - "<gray>Din Djarin's short blade hums as it cuts."
+      - ""
+      - "<yellow>[<key:key.attack>] Strike"

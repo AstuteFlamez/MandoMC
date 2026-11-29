@@ -2,7 +2,11 @@
 
 ## Player experience
 
-Fly to Mandalore during Beskar Breakout and enter the central mine. Din Djarin guards the middle with an IB-94 pistol, an Amban phase-pulse rifle, a grappling line and homing whistling birds. The Amban stays slung across his back as he walks. He plants his feet to attack and resumes pursuit when the pose finishes. Watch his gauntlet and break line of sight behind rock. The IB-94 is Epic and the Amban is Legendary. Din’s defeat guarantees at least one of his two firearms. Mining stays open while he is alive.
+Fly to Mandalore during Beskar Breakout and enter the central mine. Din Djarin guards the middle with an IB-94 pistol, an Amban phase-pulse rifle, a vibroblade, a grappling line and homing whistling birds. The Amban stays slung across his back as he walks. He plants his feet to attack and resumes pursuit when the pose finishes. Watch his gauntlet and break line of sight behind rock. The IB-94 is Epic and the Amban is Legendary. Din’s defeat guarantees at least one of his two firearms. He also has an independent 25% chance to drop an Epic Vibroblade. Mining stays open while he is alive.
+
+Din draws his vibroblade when a miner is within three blocks, including after his grappling line reels them in. The slash lands about a second after he starts the swing. Step back or get behind rock before it connects.
+
+You can also craft one Vibroblade at a crafting table. Place a Beskar ingot, a Circuit Board and a Bantha Hide down one column, in that order. The recipe is listed in `/wiki vibroblade`.
 
 Five Mandalorian Gunslingers and five Mandalorian Sentries defend the ten exposed seams. Gunslingers carry WESTAR-35 pistols and sentries carry GALAAR-15 carbines. Both guard weapons are Rare. They fire yellow bolts and can drop their gun. Din’s blasters and guard weapon drops use heat. Left-click fires, right-click aims and Q vents. The main-hand blaster takes priority.
 

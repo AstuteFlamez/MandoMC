@@ -32,6 +32,11 @@ public final class BeskarArsenal {
                 .map(active -> active.getAnimationHandler().isPlayingAnimation(clip)).orElse(false);
     }
 
+    public void stop(LivingEntity actor, String rig, String clip) {
+        var model = ModelEngineAPI.getModeledEntity(actor);
+        if (model != null) model.getModel(rig).ifPresent(active -> active.getAnimationHandler().stopAnimation(clip));
+    }
+
     public Location gauntlet(LivingEntity actor) {
         var model = ModelEngineAPI.getModeledEntity(actor);
         if (model != null) {

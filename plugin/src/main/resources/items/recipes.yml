@@ -1306,6 +1306,21 @@
         "raw_agrinium_block"
       ]
     },
+    "vibroblade": {
+      "result": "vibroblade",
+      "amount": 1,
+      "category": "weapons",
+      "shape": [
+        "B",
+        "C",
+        "H"
+      ],
+      "ingredients": {
+        "B": "beskar",
+        "C": "circuit_board",
+        "H": "bantha_hide"
+      }
+    },
     "e11": {
       "result": "e11",
       "amount": 1,
@@ -1984,6 +1999,7 @@
     "westar35": "<gray>Drops from Mandalorian Gunslinger during Beskar Breakout on Mandalore.",
     "galaar15": "<gray>Drops from Mandalorian Sentry during Beskar Breakout on Mandalore.",
     "ib94": "<gray>Drops from Din Djarin during Beskar Breakout on Mandalore.",
+    "vibroblade": "<gray>Craft at a crafting table or defeat Din Djarin during Beskar Breakout on Mandalore for a 25% chance to find one.",
     "amban": "<gray>Drops from Din Djarin during Beskar Breakout on Mandalore.",
     "minecraft:polished_blackstone_wall": "<gray>Craft six polished blackstone in two rows.",
     "minecraft:piston": "<gray>Craft planks, cobblestone, an iron ingot and redstone.",

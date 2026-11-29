@@ -33,6 +33,26 @@ def transform(point, pose, left=False):
 
 
 class BreakoutWeaponPoses(unittest.TestCase):
+    def test_vibroblade_reuses_dins_geometry_and_holds_the_grip_in_both_hands(self):
+        item = json.loads((ASSETS / "mandomc/items/melee/vibroblade.json").read_text())
+        blade = model(item["model"]["model"])
+        self.assertEqual(blade["parent"], "modelengine:din_djarin/vibroblade")
+        parts = model(blade["parent"])["elements"]
+        handle = max(parts, key=lambda part: part["to"][2])
+        grip = [(a + b) / 2 for a, b in zip(handle["from"], handle["to"])]
+        tip = [grip[0], grip[1], min(part["from"][2] for part in parts)]
+        for left in (False, True):
+            hand = "lefthand" if left else "righthand"
+            for context in ("firstperson", "thirdperson"):
+                with self.subTest(hand=hand, context=context):
+                    pose = blade["display"][context + "_" + hand]
+                    origin = transform(grip, pose, left)
+                    anchor = [(-0.4 if left else 0.4), -0.5, -1.8] if context == "firstperson" else [0, 0, 0]
+                    self.assertLess(math.dist(origin, anchor), 0.01)
+                    point = transform(tip, pose, left)
+                    self.assertGreater(point[1], origin[1] + 5)
+                    self.assertLess(point[2], origin[2])
+
     def test_compact_blasters_mirror_their_silhouettes_and_stay_in_the_palm(self):
         poses = (
             ("se14c_sprint", (8.5, 5.35, 8.3), (0, 0, -1)),

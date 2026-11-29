@@ -260,6 +260,10 @@
       "sha256": "63feed9fae18c8375ec20d0baefb3eaea37be0f0513f6ea1cafccefa9b15e039"
     },
     {
+      "path": "assets/modelengine/items/din_djarin/vibroblade.json",
+      "sha256": "ded549d36fe509d272fa17e45fbaf42b6d111f3bf3a53a65c8bff3d28e684c03"
+    },
+    {
       "path": "assets/modelengine/items/gamorrean_guard/axe.json",
       "sha256": "419dd6d5817e86243bb197e24d79446f5da94f9e5a7d22471276094124c12980"
     },
@@ -1064,6 +1068,10 @@
       "sha256": "f77f439e9ac7cf2cbf62fb18120f521c3331cef3ce5ad8eae74b46c36efa1c48"
     },
     {
+      "path": "assets/modelengine/models/din_djarin/vibroblade.json",
+      "sha256": "c5ab77110abfbfe3911070785fc27004229668d923fbb421a9c2cbd2d091c617"
+    },
+    {
       "path": "assets/modelengine/models/gamorrean_guard/axe.json",
       "sha256": "e1d023e47a2a3b2a0ddd29fc90b2e29268baac1d1b2fead42ae5724ef2b8e0d9"
     },
@@ -1577,7 +1585,7 @@
     },
     {
       "path": "assets/modelengine/textures/entity/models/din_djarin.png",
-      "sha256": "2ddd9bb5b1dd3eb987ede4aff00092de6b6884b9d7e59e46f02f629141b7104e"
+      "sha256": "9058fad6671802bc658f3ad7d8c833abb83cf9e37ddb57f4f5c9e0af745932a4"
     },
     {
       "path": "assets/modelengine/textures/entity/models/gamorrean_guard.png",

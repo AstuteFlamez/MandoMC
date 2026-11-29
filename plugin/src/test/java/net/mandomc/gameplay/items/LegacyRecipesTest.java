@@ -20,7 +20,7 @@ public class LegacyRecipesTest {
     @Test public void allRecoveredRecipesResolveWithoutDuplicateItemIds() throws Exception {
         var ids = new HashSet<String>();
         for (String file : java.util.List.of("legacy", "vehicles", "robes", "materials", "sabers", "tusken",
-                "koth", "jabba", "jabba-loot", "dioxis", "massiff", "dewback", "vehicle-ammo", "fueling")) {
+                "koth", "jabba", "jabba-loot", "beskar", "dioxis", "massiff", "dewback", "vehicle-ammo", "fueling")) {
             var items = resource("items/definitions/" + file + ".yml").getConfigurationSection("items");
             for (String id : items.getKeys(false)) {
                 assertTrue("Duplicate " + id, ids.add(id));

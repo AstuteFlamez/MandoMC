@@ -49,4 +49,6 @@ drops:
     guarantee-equipment: true
     equipment:
       amban: 0.30
+    bonus-drops:
+      vibroblade: 0.25
     ammo-rolls: 0

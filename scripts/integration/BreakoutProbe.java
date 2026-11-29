@@ -57,7 +57,7 @@ public final class BreakoutProbe extends JavaPlugin implements Listener {
             var stack = mando.items().create(id);
             check(stack != null && stack.getItemMeta().getItemModel().getKey().endsWith(id), "vendor item " + id);
         }
-        for (var rig : Map.of("din_djarin",7,"mandalorian_j",8,"mandalorian_c",5).entrySet()) {
+        for (var rig : Map.of("din_djarin",8,"mandalorian_j",8,"mandalorian_c",5).entrySet()) {
             var animations = ModelEngineAPI.getBlueprint(rig.getKey()).getAnimations();
             check(animations.size() == rig.getValue(), "animation count " + rig.getKey());
             for (var clip : animations.values()) check(clip.isOverride(), rig.getKey() + " override " + clip.getName());
