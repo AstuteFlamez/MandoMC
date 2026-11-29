@@ -3,6 +3,7 @@ interval-seconds: 30
 activation-range: 16
 nearby-cap: 6
 stack-limit: 64
+wild-drop-chance: 0.01
 messages:
   different-type: <red>Combine only matching spawner types.
   stack-full: <yellow>This spawner is at its stack limit.

@@ -1,5 +1,11 @@
 # Resume here
 
+## Wild spawner drops (2026-11-28)
+
+Wild Massiffs, adult untamed Dewbacks and Banthas, and roaming brown Jawas each have a 1% chance to drop one matching spawner on death. Placed cages, including stacks of 64, produce mobs with a 0% spawner drop rate. The roll uses the mob’s saved encounter origin. Existing wild herds and patrols already carry it. For brown Jawas, only new roaming groups qualify because older groups lack a reliable origin.
+
+All 438 Java tests passed. A disposable Paper 26.3 server passed 47 checks with a forced drop, including actual ground items from all four wild species and all four cages. Local dev restarted with the 1% setting and the four updated acquisition notes. Next, check the spawner entries in `/recipes` during a Tatooine hunt.
+
 ## Custom block placement and recovery (2026-11-28)
 
 Refined neuranium uses a solid block state with no placement ghost. Existing recorded blocks convert in place when loaded. Signs, helmets, trophies and barrels can be recovered by holding attack with an empty hand. Fuel pipes take any pickaxe. Refined neuranium, drills and pumps take iron or better, including equivalent custom pickaxes. Hits and placement use block sounds. Routine interactions are quiet, and fuel readings and actionable failures use the action bar. Recovered items retain their stored fuel, drill levels and custom metadata.
