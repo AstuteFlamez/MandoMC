@@ -1,5 +1,14 @@
 package net.mandomc.verification;
 
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.protocol.ConnectionState;
+import com.github.retrooper.packetevents.protocol.player.User;
+import com.github.retrooper.packetevents.protocol.player.UserProfile;
+import com.github.retrooper.packetevents.resources.ResourceLocation;
+import com.github.retrooper.packetevents.util.mappings.SynchronizedRegistriesHandler;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import com.github.retrooper.packetevents.wrapper.configuration.server.WrapperConfigServerRegistryData;
+import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
 import java.util.*;
 import java.util.function.Consumer;
 import net.mandomc.bootstrap.MandoPlugin;
@@ -14,6 +23,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public final class RecipeAcquisitionProbe extends JavaPlugin {
     private int checks;
+    private User packetViewer;
     @Override public void onEnable() {
         Bukkit.getScheduler().runTaskLater(this, () -> {
             try { verify(); getLogger().info("RECIPE ACQUISITION PASSED: " + checks + " assertions"); }
@@ -92,7 +102,6 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 "Vehicles contains the four rideable models");
         check(entries.get("jawa_ionization_blaster").equals("weapons"), "source-only blasters are browsable in Weapons");
         var actor = nativeTestPlayer(Bukkit.getWorlds().getFirst(), Bukkit.getWorlds().getFirst().getSpawnLocation());
-        saleIdentities(mando, actor);
         actor.addAttachment(mando, "mandomc.recipes", true);
         var completions = mando.getCommand("wiki").tabComplete(actor, "wiki", new String[]{""});
         check(Collections.disjoint(completions, hidden), "tab completion excludes every hidden result");
@@ -271,6 +280,7 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         verifyWoolAndRawMetal(mando, actor, entries);
         verifyEquipmentRecipes(mando, actor, entries);
         tooltipPrices(mando);
+        saleIdentities(mando, actor);
         actor.closeInventory();
         check(mando.starterKit().grant(actor), "a fresh player receives the starter kit");
         var starterString = new ItemStack(Material.STRING);
@@ -389,8 +399,14 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
             lore.set(0, items.badges(items.rarity("circuit_board"), "materials"));
             meta.lore(lore);
         });
-        var coil = (ShapedRecipe) Bukkit.getRecipe(new NamespacedKey(mando, "craft_precision_emitter_coil"));
-        check(coil.getChoiceMap().get('C').test(legacy), "legacy circuit board remains an exact crafting ingredient");
+        var grid = new ItemStack[9];
+        grid[1] = items.create("electrum");
+        grid[7] = grid[1].clone();
+        grid[3] = items.create("transparisteel_shard");
+        grid[5] = grid[3].clone();
+        grid[4] = legacy.clone();
+        var result = Bukkit.craftItemResult(grid, actor.getWorld(), actor).getResult();
+        check("precision_emitter_coil".equals(items.identify(result)), "a legacy circuit board crafts a precision emitter coil");
         check(ItemPresentationRefresh.refresh(items, legacy) && legacy.equals(board)
                         && !ItemPresentationRefresh.refresh(items, legacy),
                 "an owned circuit board updates its badge once");
@@ -446,7 +462,7 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
     private List<Component> projectedComponents(MandoPlugin mando, Player viewer, ItemStack item) throws Exception {
         var badges = field(mando, "inventoryBadges");
         var menuSlots = (Map<?, ?>) field(badges, "menuSlots");
-        var input = io.github.retrooper.packetevents.util.SpigotConversionUtil.fromBukkitItemStack(item);
+        var input = clientStack(viewer, item);
         var tooltip = badges.getClass().getDeclaredMethod("tooltip", input.getClass(), boolean.class);
         tooltip.setAccessible(true);
         var shown = (com.github.retrooper.packetevents.protocol.item.ItemStack) tooltip.invoke(badges, input,
@@ -455,16 +471,73 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 .orElseThrow().getLines();
     }
 
+    private com.github.retrooper.packetevents.protocol.item.ItemStack clientStack(Player viewer, ItemStack item) throws Exception {
+        if (item.getType() != Material.ENCHANTED_BOOK)
+            return io.github.retrooper.packetevents.util.SpigotConversionUtil.fromBukkitItemStack(item);
+        if (packetViewer == null) packetViewer = synchronizeEnchantments(viewer);
+        var bytes = io.netty.buffer.Unpooled.buffer();
+        try {
+            SpigotReflectionUtil.writeNMSItemStackPacketDataSerializer(SpigotReflectionUtil.createPacketDataSerializer(bytes),
+                    SpigotReflectionUtil.toNMSItemStack(item));
+            var packet = PacketWrapper.createUniversalPacketWrapper(bytes);
+            packet.setRegistryHolder(packetViewer);
+            return packet.readItemStack();
+        } finally {
+            bytes.release();
+        }
+    }
+
+    private User synchronizeEnchantments(Player player) throws Exception {
+        // This test player never logs in. Replay the server's configuration packet to give its item decoder
+        // the actual data-pack enchantment IDs, just as PacketEvents does on a connected player's channel.
+        var server = Bukkit.getServer().getClass().getMethod("getServer").invoke(Bukkit.getServer());
+        var taskClass = Class.forName("net.minecraft.server.network.config.SynchronizeRegistriesTask");
+        var task = taskClass.getConstructors()[0].newInstance(List.of(), server.getClass().getMethod("registries").invoke(server));
+        var outgoing = new ArrayList<>();
+        taskClass.getMethod("handleResponse", List.class, Consumer.class).invoke(task, List.of(), (Consumer<Object>) outgoing::add);
+        var registryPacket = Class.forName("net.minecraft.network.protocol.configuration.ClientboundRegistryDataPacket");
+        var version = PacketEvents.getAPI().getServerManager().getVersion().toClientVersion();
+        var user = new User(null, ConnectionState.CONFIGURATION, version, new UserProfile(player.getUniqueId(), player.getName()));
+        for (Object packet : outgoing) {
+            if (!registryPacket.isInstance(packet)) continue;
+            var key = registryPacket.getMethod("registry").invoke(packet);
+            var id = key.getClass().getMethod("identifier").invoke(key).toString();
+            if (!id.equals("minecraft:enchantment")) continue;
+            var elements = new ArrayList<WrapperConfigServerRegistryData.RegistryElement>();
+            for (var entry : (List<?>) registryPacket.getMethod("entries").invoke(packet)) {
+                var name = entry.getClass().getMethod("id").invoke(entry).toString();
+                var data = (Optional<?>) entry.getClass().getMethod("data").invoke(entry);
+                elements.add(new WrapperConfigServerRegistryData.RegistryElement(new ResourceLocation(name),
+                        data.map(SpigotReflectionUtil::fromMinecraftNBT).orElse(null)));
+            }
+            var wrapper = new WrapperConfigServerRegistryData(new ResourceLocation(id), elements);
+            SynchronizedRegistriesHandler.handleRegistry(user, wrapper, wrapper.getRegistryKey(), elements, null);
+            return user;
+        }
+        throw new IllegalStateException("Server did not synchronize its enchantment registry");
+    }
+
     private void saleIdentities(MandoPlugin mando, Player actor) throws Exception {
         var samples = new LinkedHashMap<ItemStack, String>();
         for (String id : mando.items().ids()) {
             if (mando.items().external(id)) samples.put(mando.items().create(id), id);
         }
-        for (String id : List.of("mending_book", "recovery_book", "endurance_book", "rhydonium_barrel")) {
-            var item = mando.items().create(id);
-            item.editMeta(meta -> meta.getPersistentDataContainer().remove(ItemCatalog.ITEM_ID));
-            samples.put(item, id);
+        for (var book : Map.of("minecraft:mending", "mending_book", "mandomc:recovery", "recovery_book",
+                "mandomc:endurance", "endurance_book", "mandomc:jetpack", "boba_jetpack").entrySet()) {
+            var nativeBook = ItemStack.of(Material.ENCHANTED_BOOK);
+            var enchantment = Registry.ENCHANTMENT.get(NamespacedKey.fromString(book.getKey()));
+            nativeBook.editMeta(org.bukkit.inventory.meta.EnchantmentStorageMeta.class, meta -> meta.addStoredEnchant(enchantment, 1, true));
+            samples.put(nativeBook, book.getValue());
         }
+        var barrel = mando.items().create("rhydonium_barrel");
+        barrel.editPersistentDataContainer(data -> data.remove(ItemCatalog.ITEM_ID));
+        samples.put(barrel, "rhydonium_barrel");
+        var combined = ItemStack.of(Material.ENCHANTED_BOOK);
+        combined.editMeta(org.bukkit.inventory.meta.EnchantmentStorageMeta.class, meta -> {
+            meta.addStoredEnchant(org.bukkit.enchantments.Enchantment.MENDING, 1, true);
+            meta.addStoredEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 1, true);
+        });
+        samples.put(combined, "minecraft:enchanted_book");
         for (var legacy : Map.of("agrinium_sheet", "agrinium", "electrum_scrap", "electrum_dust",
                 "saber_forge", "saber_workbench", "electrum", "electrum", "electrum_block", "electrum_block").entrySet()) {
             var material = switch (legacy.getKey()) {
@@ -490,7 +563,16 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
             check(id.equals(priceId.invoke(buyer, sample.getKey())), "Jawa identifies " + id + " from the actual stack");
             long credits = mando.jawas().sellPrices().centsPerItem(id) / 100;
             String expected = String.format(Locale.US, "[Price] $%,d each", credits);
-            check(projectedLore(mando, actor, sample.getKey()).contains(expected), "tooltip matches Jawa payout for " + id);
+            var rows = projectedLore(mando, actor, sample.getKey());
+            if (!rows.contains(expected)) {
+                var packet = clientStack(actor, sample.getKey());
+                var stored = packet.getComponent(com.github.retrooper.packetevents.protocol.component.ComponentTypes.STORED_ENCHANTMENTS);
+                getLogger().warning("Expected " + expected + " on " + packet.getType().getName() + ", model "
+                        + packet.getComponent(com.github.retrooper.packetevents.protocol.component.ComponentTypes.ITEM_MODEL)
+                        + ", packet enchantments " + stored.map(value -> value.getEnchantments().entrySet().stream()
+                        .map(entry -> entry.getKey().getName() + "@" + entry.getValue()).toList()) + ", rows " + rows);
+            }
+            check(rows.contains(expected), "tooltip matches Jawa payout for " + id);
         }
     }
 
