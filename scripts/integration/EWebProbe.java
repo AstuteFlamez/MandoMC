@@ -344,12 +344,24 @@ public final class EWebProbe extends JavaPlugin implements Listener {
             integrity = Bukkit.getServicesManager().load(EWebIntegrity.class);
             check(integrity != null && integrity.health(entry()) == 100, "fresh cannon has full health");
             observer.getInventory().setItemInMainHand(mando.items().create("e11"));
-            var vendor = Bukkit.getPluginManager().getPlugin("WeaponMechanics");
-            var api = Class.forName("me.deecaad.weaponmechanics.WeaponMechanicsAPI", true, vendor.getClass().getClassLoader());
-            api.getMethod("shoot", LivingEntity.class, String.class, Location.class)
-                    .invoke(null, observer, "E11", anchor.getLocation().add(.5, .5, .5));
+            fireHandheld();
             later(12, this::packDamaged);
         });
+    }
+
+    private void fireHandheld() throws Exception {
+        aimAt(observer, anchor.getLocation().add(.5, .5, .5));
+        var vendor = Bukkit.getPluginManager().getPlugin("WeaponMechanics");
+        var loader = vendor.getClass().getClassLoader();
+        var wrapperType = loader.loadClass("me.deecaad.weaponmechanics.wrappers.EntityWrapper");
+        var triggerType = loader.loadClass("me.deecaad.weaponmechanics.weapon.trigger.TriggerType");
+        var wrapper = vendor.getClass().getMethod("getPlayerWrapper", Player.class).invoke(vendor, observer);
+        var weapons = vendor.getClass().getMethod("getWeaponHandler").invoke(vendor);
+        var shoot = weapons.getClass().getMethod("getShootHandler").invoke(weapons);
+        var accepted = shoot.getClass().getMethod("shootWithoutTrigger", wrapperType, String.class,
+                ItemStack.class, EquipmentSlot.class, triggerType, boolean.class).invoke(shoot, wrapper, "E11",
+                observer.getInventory().getItemInMainHand(), EquipmentSlot.HAND, triggerType.getField("LEFT_CLICK").get(null), false);
+        check(Boolean.TRUE.equals(accepted), "held E-11 accepts a real trigger pull against the cannon");
     }
 
     private void packDamaged() {
