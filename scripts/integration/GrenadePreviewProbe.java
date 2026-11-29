@@ -85,8 +85,7 @@ public final class GrenadePreviewProbe extends JavaPlugin implements Listener {
         thrower.setRotation(0, 0);
         later(12, () -> {
             predicted=bluePackets(thrower);
-            require(predicted.size() >= 3 && first.stream().mapToDouble(Vector::getX).min().orElseThrow()
-                    < predicted.stream().mapToDouble(Vector::getX).min().orElseThrow()-1, "turning changes the preview");
+            require(predicted.size() >= 3 && first.getLast().getX() < predicted.getLast().getX()-1, "turning changes the preview");
             require(first.stream().mapToDouble(Vector::getY).max().orElseThrow() >
                     predicted.stream().mapToDouble(Vector::getY).max().orElseThrow()+1, "raising the camera raises the predicted arc");
             click(thrower);
@@ -112,7 +111,7 @@ public final class GrenadePreviewProbe extends JavaPlugin implements Listener {
 
     private void impact() throws Exception {
         require(blast!=null && mando.bosskDioxis().activeFlights()==0, "thermal detonates on landing");
-        require(predicted.stream().anyMatch(v->v.distance(blast.toVector())<0.6), "preview reaches the actual impact");
+        require(predicted.getLast().distance(blast.toVector())<0.01, "last preview dot matches the actual impact");
         require(bluePackets(thrower).isEmpty(), "switching away ends the aiming packets");
         long holes=slab.stream().filter(b->b.getType().isAir()).count();
         require(holes>0 && holes<=mando.explosions().settings().maxBlocks(), "wilderness blast opens a capped crater");
