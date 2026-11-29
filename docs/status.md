@@ -1,5 +1,11 @@
 # Resume here
 
+## Item wiki and Jawa buybacks (2026-11-28)
+
+`/wiki` browses all 289 MandoMC catalog items and the vanilla items used in its recipes and stores. Craftable entries link through the recipe graph. Terminal ingredients and loot-only items show their sources. Both kinds of Jawa offer Sell Goods, and the green Price section quotes whole credits per item. Unlisted items sell for one credit. Four gray Jawa retail prices rose to one credit per item so they cannot be bought and immediately resold for profit.
+
+All 439 Java tests passed, and the tooling suite ran 115 tests with seven environment skips. Paper 26.3 passed 343 wiki checks and 91 Jawa checks, including native recipe layouts, source lore, outgoing price tooltips, payouts and saved deposit recovery. Local dev restarted with the verified overlay at `e6e07c78b0fe`. The console confirmed `/wiki` and M4-ND readiness, with Jabba’s Palace running and Beskar Breakout queued. Next, play a normal wilderness trade. [Item wiki and buyback rules](features/item-wiki.md)
+
 ## Wild spawner drops (2026-11-28)
 
 Wild Massiffs, adult untamed Dewbacks and Banthas, and roaming brown Jawas each have a 1% chance to drop one matching spawner on death. Placed cages, including stacks of 64, produce mobs with a 0% spawner drop rate. The roll uses the mob’s saved encounter origin. Existing wild herds and patrols already carry it. For brown Jawas, only new roaming groups qualify because older groups lack a reliable origin.
