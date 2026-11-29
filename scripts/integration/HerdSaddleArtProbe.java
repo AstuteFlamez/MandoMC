@@ -96,7 +96,12 @@ public final class HerdSaddleArtProbe extends JavaPlugin {
                         "blueprintPosition",v(bone.getBlueprintBone().getGlobalPosition()),"visible",bone.isVisible(),
                         "parent",bone.getParent()==null?"":bone.getParent().getBoneId()));
             }
-            all.put(id,Map.of("bones",bones,"mount",v(model.getMountManager().orElseThrow().getDriverBone().getGlobalLocation()),
+            // getGlobalLocation() reuses a vector while ModelEngine's async tick rewrites it.
+            // Snapshot the published safe transform and add the stable native base instead.
+            var base=horses.get(id).getLocation();
+            var socket=new org.joml.Vector3f(model.getBone("mount").orElseThrow().getGlobalTransform().getSafePosition());
+            socket.add((float)base.getX(),(float)base.getY(),(float)base.getZ());
+            all.put(id,Map.of("bones",bones,"mount",v(socket),
                     "riderY",riders.get(id).getLocation().getY()-horses.get(id).getLocation().getY(),
                     "base",List.of(horses.get(id).getLocation().getX(),horses.get(id).getLocation().getY(),horses.get(id).getLocation().getZ()),
                     "pivot",v(((com.ticxo.modelengine.api.model.render.DisplayRenderer)model.getModelRenderer()).getPivot().getPosition().get()),"animationTime",model.getAnimationHandler().isPlayingAnimation("walk")?model.getAnimationHandler().getAnimation("walk").getTime():-1));
