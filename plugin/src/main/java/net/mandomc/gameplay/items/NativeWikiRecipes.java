@@ -31,7 +31,14 @@ final class NativeWikiRecipes {
             shaped.getChoiceMap().forEach((symbol, choice) -> {
                 if (choice != null) ingredients.put(symbol, input(choice));
             });
-            return definition(key, shaped.getResult(), List.of(shaped.getShape()), ingredients, 0, false, false);
+            var shape = new ArrayList<String>();
+            for (String row : shaped.getShape()) {
+                char[] cells = row.toCharArray();
+                // Paper's native recipe adapter assigns a character to each cell, including empty ones.
+                for (int i = 0; i < cells.length; i++) if (!ingredients.containsKey(cells[i])) cells[i] = ' ';
+                shape.add(new String(cells));
+            }
+            return definition(key, shaped.getResult(), shape, ingredients, 0, false, false);
         }
         if (recipe instanceof ShapelessRecipe shapeless) {
             var shape = new ArrayList<String>();
