@@ -33,7 +33,7 @@ def transform(point, pose, left=False):
 
 
 class BreakoutWeaponPoses(unittest.TestCase):
-    def test_vibroblade_reuses_dins_geometry_and_holds_the_grip_in_both_hands(self):
+    def test_vibroblade_matches_a_sword_in_first_person_and_points_forward_in_third_person(self):
         item = json.loads((ASSETS / "mandomc/items/melee/vibroblade.json").read_text())
         blade = model(item["model"]["model"])
         self.assertEqual(blade["parent"], "modelengine:din_djarin/vibroblade")
@@ -45,13 +45,29 @@ class BreakoutWeaponPoses(unittest.TestCase):
             hand = "lefthand" if left else "righthand"
             for context in ("firstperson", "thirdperson"):
                 with self.subTest(hand=hand, context=context):
+                    first = context == "firstperson"
+                    # Minecraft 26.3 item/handheld, sampled at the diamond sword's grip and tip pixel centers.
+                    side = -1 if left else 1
+                    vanilla = {
+                        "rotation": [0, -90 * side, (25 if first else 55) * side],
+                        "translation": [1.13, 3.2, 1.13] if first else [0, 4.0, 0.5],
+                        "scale": [0.68 if first else 0.85] * 3,
+                    }
                     pose = blade["display"][context + "_" + hand]
                     origin = transform(grip, pose, left)
-                    anchor = [(-0.4 if left else 0.4), -0.5, -1.8] if context == "firstperson" else [0, 0, 0]
-                    self.assertLess(math.dist(origin, anchor), 0.01)
                     point = transform(tip, pose, left)
-                    self.assertGreater(point[1], origin[1] + 5)
-                    self.assertLess(point[2], origin[2])
+                    self.assertLess(math.dist(origin, transform([3.5, 3.5, 8], vanilla, left)), 0.01)
+                    if first:
+                        self.assertLess(math.dist(point, transform([15.5, 15.5, 8], vanilla, left)), 0.01)
+                    else:
+                        # The held-item layer maps display +Y forward, perpendicular to the forearm.
+                        self.assertAlmostEqual(point[0], origin[0], places=3)
+                        self.assertAlmostEqual(point[2], origin[2], places=3)
+                        self.assertAlmostEqual(point[1] - origin[1], (grip[2] - tip[2]) * 1.1, places=3)
+                    # The wide face must stay in the sword plane even when both endpoints line up.
+                    face = transform([grip[0] + 1, grip[1], grip[2]], pose, left)
+                    self.assertAlmostEqual(face[1], origin[1], places=3)
+                    self.assertAlmostEqual(face[2], origin[2], places=3)
 
     def test_compact_blasters_mirror_their_silhouettes_and_stay_in_the_palm(self):
         poses = (
