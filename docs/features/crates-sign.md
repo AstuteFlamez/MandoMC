@@ -10,7 +10,7 @@ Staff obtain a Crates Sign using `/mmc give crates_sign` or `/mmc give <player> 
 ## Rules
 The sign is three blocks wide and one block tall, with three full collision blocks behind one thin visual. All three cells must be clear, loaded, inside the world border and editable by the placer. Existing native territory, clan and Bukkit block-event protection applies independently to each cell for both placement and recovery. No crafting recipe, mob drop, event reward or shop supply is registered. The admin give browser is part of `/mmc give`.
 
-One item is consumed per placement, including Creative placement. Returning a placed sign preserves its metadata and yields one item. If inventory is full, recovery waits safely in the existing custody journal. Explosions and pistons cannot move individual parts. If terrain restoration removes a part, the remaining owned parts are removed and the item is returned to the owner; unrelated replacement blocks are preserved. Unloaded parts are cleaned when their chunks load.
+One item is consumed per placement, including Creative placement. Breaking a placed sign drops one item at the broken block with its original metadata. The drop stays on the ground while inventories are full. Explosions and pistons cannot move individual parts. If terrain restoration removes a part, the remaining owned parts are removed and the item is returned to the owner; unrelated replacement blocks are preserved. Unloaded parts are cleaned when their chunks load.
 
 ## Smallest playable version
 One `crates_sign` item using the supplied six-element Java Blockbench model and embedded 128×128 texture. There is no text editor or crate-opening interaction.

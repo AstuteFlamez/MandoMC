@@ -1,5 +1,11 @@
 # Resume here
 
+## Custom block ground drops (2026-11-29)
+
+Successfully breaking a placed custom block drops one item at the part that was broken. Players pick it up with Minecraft's normal pickup delay and inventory-space rules. The item keeps its saved metadata, including barrel fuel, drill upgrades and packed E-Web hull damage. Failed breaks produce no drop, and the world’s block-drop setting applies.
+
+Paper 26.3 passed 26 checks on the scoped development JAR, covering native mining, full-inventory pickup, blocked breaks on multi-block placements, exact barrel fuel and disabled block drops. All 459 Java tests passed, and the tooling suite ran 125 checks with seven environment skips. The next action is to mine and pick up a fueled barrel during a normal local development fueling run.
+
 ## Equipped Bantha and Dewback saddle artwork (2026-11-29)
 
 Both equipped saddles now use nine solid cuboids and separate native-pixel leather/cloth atlases. Every face uses two texture pixels per model unit with proportional UVs. Regeneration replaces existing saddles deterministically; original animal geometry, animation and saddle/mount identities remain unchanged. Paper 26.3 passed eighteen native equipment/rider checks and recorded eighty-one advancing poses. Minecraft 26.3 baked all 346 animal/saddle quads from the built pack. Side/above, seated-player and native walk reviews showed attached saddles and clear moving straps. These are offline baked reviews; an authenticated client appearance check remains. All 450 Java tests passed; the tooling suite ran 123 checks with seven environment skips. The scoped pack preserves all 2,033 unrelated live entries byte for byte. Local dev activated the scoped pack `dc6fcabb1b68` and both blueprints after a normal restart; the served ZIP and runtime ModelEngine saddle bakes match the reviewed artwork. The artwork rollout retained the existing gameplay JAR and restored the previous event schedule. Next action: reconnect with Minecraft and ride each animal to confirm appearance in the connected client. [Artwork workflow](features/bantha-dewback-herds.md#equipped-saddle-artwork-2026-11-29)

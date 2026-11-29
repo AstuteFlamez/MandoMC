@@ -44,11 +44,14 @@ public final class RancorTrophies implements Listener,AutoCloseable {
     private final Set<UUID> operations=new HashSet<>(),reported=new HashSet<>();
     private final Map<UUID,UUID> players=new HashMap<>();
     private final Map<Cell,UUID> reservations=new HashMap<>();
+    private final Set<Cell> breakingCells = new HashSet<>();
+    private final Queue<Runnable> committedBreaks = new ConcurrentLinkedQueue<>();
     private final BukkitTask task;
     private final PlacementPreviews previews;
     private final DecorationMining mining;
     private final Map<UUID, Integer> refundSlots = new HashMap<>();
-    private boolean closed,checking;
+    private volatile boolean closed;
+    private boolean checking;
     public RancorTrophies(JavaPlugin plugin,ItemCatalog items,BiPredicate<Player,Location> zoneEdits)throws Exception {
         this.plugin=plugin;this.items=items;this.zoneEdits=zoneEdits;
         String path="trophies/settings.yml";var file=new File(plugin.getDataFolder(),path);
@@ -181,7 +184,7 @@ public final class RancorTrophies implements Listener,AutoCloseable {
         for (var cell : plan.cells()) {
             var reserved = reservations.get(cell);
             var saved = journal.at(cell);
-            if ((reserved != null && !reserved.equals(ownReservation))
+            if (breakingCells.contains(cell) || (reserved != null && !reserved.equals(ownReservation))
                     || (saved != null && !saved.id().equals(ownReservation))) return "busy";
             var block = loaded(cell);
             if (block == null || !clear(block) || plan.depth() > 1 && !block.isEmpty()) return "space";
@@ -468,6 +471,7 @@ public final class RancorTrophies implements Listener,AutoCloseable {
     void finishMining(Player player, Entry entry, Block clicked, BlockBreakEvent nativeBreak) {
         var current = journal.at(cell(clicked));
         if (current == null || !current.id().equals(entry.id()) || !mayBreak(player, current, clicked)) return;
+        boolean dropItems = nativeBreak == null || nativeBreak.isDropItems();
         for (var cell : current.cells()) {
             if (!current.hasCarrier(cell)) continue;
             var part = loaded(cell);
@@ -478,26 +482,60 @@ public final class RancorTrophies implements Listener,AutoCloseable {
             try { Bukkit.getPluginManager().callEvent(event); }
             finally { checking = false; }
             if (event.isCancelled()) return;
+            dropItems &= event.isDropItems();
         }
+        var world = clicked.getWorld();
+        var dropAt = clicked.getLocation().add(.5, .5, .5);
+        var stack = dropItems && Boolean.TRUE.equals(world.getGameRuleValue(GameRules.BLOCK_DROPS))
+                ? breakDrop(current) : null;
         var tool = player.getInventory().getItemInMainHand().clone();
         int slot = player.getInventory().getHeldItemSlot();
         var particles = soundData(clicked);
-        returning(current, player.getUniqueId(), () -> {
-            clicked.getWorld().playEffect(clicked.getLocation(), Effect.STEP_SOUND, particles);
+        var footprint = current.cells();
+        operations.add(current.id());
+        breakingCells.addAll(footprint);
+        Runnable finish = () -> {
+            removeWorld(current);
+            release(current);
+            breakingCells.removeAll(footprint);
+            if (stack != null) world.dropItemNaturally(dropAt, stack);
+            world.playEffect(clicked.getLocation(), Effect.STEP_SOUND, particles);
             var hand = player.getInventory().getItem(slot);
             if (player.isOnline() && player.getGameMode() == GameMode.SURVIVAL && tool.equals(hand)
                     && Tag.ITEMS_PICKAXES.isTagged(tool.getType())) {
                 player.getInventory().setItem(slot, hand.damage(1, player));
             }
+        };
+        io(current.id(), () -> {
+            journal.breakPlaced(current);
+            committedBreaks.add(finish);
+            return null;
+        }, (ignored, error) -> {
+            if (error == null) {
+                finishCommittedBreaks();
+            } else {
+                release(current);
+                breakingCells.removeAll(footprint);
+                tell(player, "save-failed", decode(current));
+            }
         });
+    }
+    private void finishCommittedBreaks() {
+        // Also drain after the writer stops so a clean shutdown completes accepted breaks.
+        Runnable finish;
+        while ((finish = committedBreaks.poll()) != null) finish.run();
+    }
+    private ItemStack breakDrop(Entry entry) {
+        if (entry.cannon() && cannons != null) {
+            var damaged = cannons.integrity().packedDamage(entry);
+            if (damaged != null) return damaged;
+        }
+        return recoveredItem(entry);
     }
     static org.bukkit.block.data.BlockData soundData(Block block) {
         return block.getType() == Material.BARRIER ? Material.STONE.createBlockData() : block.getBlockData();
     }
-    private void returning(Entry entry,UUID recipient){
-        returning(entry, recipient, () -> {});
-    }
-    private void returning(Entry entry, UUID recipient, Runnable onBreak) {
+    private void returning(Entry entry, UUID recipient) {
         if (operations.contains(entry.id())) return;
         String packed = cannons != null && entry.cannon() && entry.phase() == Phase.PLACED
                 ? cannons.integrity().packed(entry) : null;
@@ -511,7 +549,6 @@ public final class RancorTrophies implements Listener,AutoCloseable {
             release(entry);
             if (error == null) {
                 removeWorld(next);
-                onBreak.run();
                 deliver(next);
             } else tell(Bukkit.getPlayer(recipient),"save-failed",decode(entry));
         });
@@ -559,8 +596,7 @@ public final class RancorTrophies implements Listener,AutoCloseable {
         if(entry.cells().stream().anyMatch(c->{var b=loaded(c);return b!=null&&owned(b,entry);})||operations.contains(entry.id()))return; // RETURNING anchors in unloaded chunks are inert and cleaned on load.
         var player=Bukkit.getPlayer(entry.owner());if(player==null||!player.isOnline()||player.isDead())return;
         if(!receipt(player,entry.returnReceipt())){
-            var stack=decode(entry);
-            if (RhydoniumBarrel.ITEM.equals(items.identify(stack))) RhydoniumBarrel.fill(stack, RhydoniumBarrel.units(stack));
+            var stack = recoveredItem(entry);
             Integer slot=refundSlots.remove(entry.id());
             var previous=slot==null?null:player.getInventory().getItem(slot);
             if(slot!=null&&(previous==null||previous.isEmpty()))player.getInventory().setItem(slot,stack);
@@ -575,6 +611,11 @@ public final class RancorTrophies implements Listener,AutoCloseable {
         }
         operations.add(entry.id());
         io(entry.id(),()->{journal.remove(entry);return null;},(v,error)->{release(entry);if(error==null)prune(player);});
+    }
+    private ItemStack recoveredItem(Entry entry) {
+        var stack = decode(entry);
+        if (RhydoniumBarrel.ITEM.equals(items.identify(stack))) RhydoniumBarrel.fill(stack, RhydoniumBarrel.units(stack));
+        return stack;
     }
     private boolean fits(Player player,ItemStack item){for(var slot:player.getInventory().getStorageContents())if(slot==null||slot.isEmpty()||slot.isSimilar(item)&&slot.getAmount()<slot.getMaxStackSize())return true;return false;}
     private void prune(Player player){var values=receipts(player);values.removeIf(value->{for(var e:journal.entries().values())if(e.owner().equals(player.getUniqueId())&&(e.phase()==Phase.PREPARED&&value.equals(e.placeReceipt())||e.phase()==Phase.RETURNING&&value.equals(e.returnReceipt())))return false;return true;});receipts(player,values);}
@@ -655,14 +696,21 @@ public final class RancorTrophies implements Listener,AutoCloseable {
     @EventHandler public void loaded(EntitiesLoadEvent e){cleanDisplays(e.getEntities());}
     @EventHandler public void join(PlayerJoinEvent e){Bukkit.getScheduler().runTask(plugin,()->recover(e.getPlayer()));}
     @EventHandler public void closeInventory(InventoryCloseEvent e){if(e.getPlayer() instanceof Player p)Bukkit.getScheduler().runTask(plugin,()->recover(p));}
-    private boolean protectedBlock(Block b){var here=journal.at(cell(b));return here!=null&&here.phase()==Phase.PLACED;}
+    private boolean protectedBlock(Block b){
+        var cell = cell(b);
+        var here = journal.at(cell);
+        return breakingCells.contains(cell) || here != null && here.phase() == Phase.PLACED;
+    }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true) public void placeFallback(BlockPlaceEvent e){if(!checking&&(decoration(e.getItemInHand())||protectedBlock(e.getBlock())))e.setCancelled(true);}
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void breakBlock(BlockBreakEvent event) {
         var block = event.getBlock();
-        var entry = journal.at(cell(block));
-        if (checking || entry == null || entry.phase() != Phase.PLACED) return;
-        event.setCancelled(true); // Keep the footprint intact until the journal durably assigns its recipient.
+        var cell = cell(block);
+        if (checking || !protectedBlock(block)) return;
+        event.setCancelled(true); // Keep Paper from breaking the carrier or dropping its vanilla item.
+        if (breakingCells.contains(cell)) return;
+        var entry = journal.at(cell);
+        if (entry == null || entry.phase() != Phase.PLACED) return;
         if (DecorationMining.canUse(event.getPlayer(), stationPart(entry))
                 && (block.getType() != Material.BARRIER || event.getPlayer().getGameMode() == GameMode.CREATIVE)) {
             finishMining(event.getPlayer(), entry, block, event);
@@ -684,5 +732,21 @@ public final class RancorTrophies implements Listener,AutoCloseable {
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true) public void entityChange(EntityChangeBlockEvent e){if(protectedBlock(e.getBlock()))e.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true) public void dispense(BlockDispenseEvent e){if(skull(e.getItem())||sign(e.getItem())||previewBlock(e.getItem())==CannonBlock.INSTANCE)e.setCancelled(true);}
     @EventHandler(priority=EventPriority.LOWEST) public void disable(PluginDisableEvent e){if(e.getPlugin()==plugin)close();}
-    @Override public void close(){if(closed)return;closed=true;mining.close();previews.close();task.cancel();HandlerList.unregisterAll(this);Bukkit.getServicesManager().unregister(RancorTrophies.class,this);writer.shutdown();try{if(!writer.awaitTermination(20,TimeUnit.SECONDS))plugin.getLogger().severe("Trophy custody writer did not drain before shutdown");}catch(InterruptedException interrupted){Thread.currentThread().interrupt();}}
+    @Override public void close() {
+        if (closed) return;
+        closed = true;
+        mining.close();
+        previews.close();
+        task.cancel();
+        HandlerList.unregisterAll(this);
+        Bukkit.getServicesManager().unregister(RancorTrophies.class, this);
+        writer.shutdown();
+        try {
+            if (!writer.awaitTermination(20, TimeUnit.SECONDS))
+                plugin.getLogger().severe("Trophy custody writer did not drain before shutdown");
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+        finishCommittedBreaks();
+    }
 }

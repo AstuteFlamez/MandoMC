@@ -121,12 +121,17 @@ public final class EWebIntegrity implements Listener, AutoCloseable {
     }
 
     String packed(Entry entry) {
+        var item = packedDamage(entry);
+        return item == null ? null : Base64.getEncoder().encodeToString(item.serializeAsBytes());
+    }
+
+    ItemStack packedDamage(Entry entry) {
         double hp = health(entry);
         if (hp <= 0 || hp >= settings.health()) return null;
         var item = trophies.decode(entry);
         item.editMeta(meta -> meta.getPersistentDataContainer().set(PACKED, PersistentDataType.DOUBLE, hp));
         weapon.describe(item);
-        return Base64.getEncoder().encodeToString(item.serializeAsBytes());
+        return item;
     }
 
     void show(Entry entry, ItemDisplay head, boolean smoke) {

@@ -2,9 +2,9 @@
 
 In Survival, hold attack to recover the decoration. You can break it by hand. Placement and recovery use block sounds.
 
-Players can hold a custom Beskar, Durasteel, Plastoid or robe helmet and sneak-right-click a block face to place it as a decoration. Normal right-click armor equip remains native. Break the decoration to recover the exact item. Floor, wall and ceiling placement use the existing six-face trophy controls.
+Players can hold a custom Beskar, Durasteel, Plastoid or robe helmet and sneak-right-click a block face to place it as a decoration. Normal right-click armor equip remains native. Break the decoration to drop the exact item on the ground. Floor, wall and ceiling placement use the existing six-face trophy controls.
 
-The existing `RancorTrophies` service remains the only world/inventory custody owner. Its unchanged `TrophyJournal` stores the full one-item native serialization, including name, lore, durability, dye, enchantments and arbitrary persistent data. Placement uses the same PREPARED/PLACED/RETURNING lifecycle, saved player receipts, crash recovery and single-writer durable I/O as Rancor trophies. No second journal or inventory fallback is introduced. A full inventory leaves the return saved until space becomes available.
+The existing `RancorTrophies` service remains the only world/inventory custody owner. Its unchanged `TrophyJournal` stores the full one-item native serialization, including name, lore, durability, dye, enchantments and arbitrary persistent data. Placement and refunds use the same journal and saved player receipts as Rancor trophies. A successful break retires the placement and spawns one standard item drop, which players can pick up when they have space.
 
 Recognition requires a registered stable catalog ID from the four allowed helmet IDs and a native HEAD equippable component. Vanilla helmets, other equipment and arbitrary renamed items remain excluded. Inventory and equipped armor contents are never replaced by the decoration display. The saved item itself supplies the world visual so dye and other presentation metadata survive placement.
 

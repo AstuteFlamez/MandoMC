@@ -4,6 +4,7 @@ import java.util.*;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.kyori.adventure.text.Component;
 import org.bukkit.*;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 
 /** Socket-free connected native actors; used only by disposable full-runtime fixtures. */
@@ -85,6 +86,14 @@ public final class NativeProbePlayers implements AutoCloseable {
         return result;
     }
     public List<String> otherPackets(Player player){return otherPackets.remove(player.getUniqueId());}
+
+    public static void pickup(Player player, Item item) throws Exception {
+        var itemHandle = item.getClass().getMethod("getHandle").invoke(item);
+        var playerHandle = player.getClass().getMethod("getHandle").invoke(player);
+        itemHandle.getClass().getMethod("playerTouch", Class.forName("net.minecraft.world.entity.player.Player"))
+                .invoke(itemHandle, playerHandle);
+    }
+
     @SuppressWarnings("unchecked") @Override public void close(){
         for(var player:players)try{
             Bukkit.getPluginManager().callEvent(new org.bukkit.event.player.PlayerQuitEvent(player,(Component)null));

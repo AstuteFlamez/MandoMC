@@ -381,7 +381,12 @@ public final class EWebProbe extends JavaPlugin implements Listener {
     private void recovered() throws Exception {
         check(entry() == null && floors.stream().allMatch(b -> b.getRelative(BlockFace.UP).isEmpty()), "mining released all four carriers and footprint");
         check(!base.isValid() && !head.isValid(), "packing removed both displays");
-        check(cannonCount() == 1, "exactly one damaged kit returned");
+        var drops = world.getNearbyEntitiesByType(Item.class, anchor.getLocation(), 4).stream()
+                .filter(item -> isCannon(item.getItemStack())).toList();
+        check(cannonCount() == 0 && drops.size() == 1 && drops.getFirst().getItemStack().getAmount() == 1,
+                "exactly one damaged kit drops by the emplacement");
+        NativeProbePlayers.pickup(gunner, drops.getFirst());
+        check(cannonCount() == 1, "normal pickup collects the damaged kit");
         int slot = java.util.stream.IntStream.range(0, 9).filter(i -> isCannon(gunner.getInventory().getItem(i))).findFirst().orElseThrow();
         gunner.getInventory().setHeldItemSlot(slot);
         aimAt(gunner, floor.getLocation().add(.5, .99, .5));

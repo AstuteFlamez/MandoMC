@@ -101,6 +101,15 @@ public final class TrophyJournal {
     }
     public synchronized void remove(Entry expected)throws Exception {
         if(!Objects.equals(entries().get(expected.id()),expected) || expected.phase()==Phase.PLACED)throw new IllegalStateException("Cannot remove active/stale trophy");
+        erase(expected);
+    }
+    /** End placement custody before publishing a world drop so a replay cannot award it twice. */
+    synchronized void breakPlaced(Entry expected) throws Exception {
+        if (expected.phase() != Phase.PLACED || !expected.equals(entries().get(expected.id())))
+            throw new IllegalStateException("Cannot break an inactive or stale decoration");
+        erase(expected);
+    }
+    private void erase(Entry expected) throws Exception {
         var updated=new HashMap<>(entries());updated.remove(expected.id());save(updated);
     }
     private void save(Map<UUID,Entry> updated)throws Exception {

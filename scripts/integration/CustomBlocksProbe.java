@@ -1,5 +1,6 @@
 package net.mandomc.verification;
 
+import java.util.List;
 import java.util.concurrent.Callable;
 import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.gameplay.trophies.RancorTrophies;
@@ -8,6 +9,7 @@ import net.mandomc.gameplay.trophies.TrophyJournal.Cell;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -15,10 +17,14 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.Slab;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -27,17 +33,19 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** Runs only in a disposable Paper fixture on loopback port 25650. */
-public final class CustomBlocksProbe extends JavaPlugin {
+public final class CustomBlocksProbe extends JavaPlugin implements Listener {
     private NativeProbePlayers actors;
     private MandoPlugin mando;
     private RancorTrophies trophies;
     private Player miner;
     private Block floor;
     private Block site;
+    private Block protectedPart;
     private int checks;
 
     @Override public void onEnable() {
         if (Bukkit.getPort() != 25650) throw new IllegalStateException("Expected disposable fixture port");
+        Bukkit.getPluginManager().registerEvents(this, this);
         later(5, this::setup);
     }
 
@@ -48,7 +56,9 @@ public final class CustomBlocksProbe extends JavaPlugin {
         check(world != null && trophies != null, "dev world and decoration service are available");
         floor = world.getBlockAt(47, 205, 47);
         site = floor.getRelative(BlockFace.UP);
-        floor.setType(Material.STONE);
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -3; z <= 2; z++) floor.getRelative(x, 0, z).setType(Material.STONE);
+        }
         site.setType(Material.AIR);
         site.getRelative(BlockFace.UP).setType(Material.AIR);
         actors = new NativeProbePlayers("CustomBlocks");
@@ -91,11 +101,18 @@ public final class CustomBlocksProbe extends JavaPlugin {
         check(metal(), "starting a native dig leaves the block in place");
         later(ticks, () -> {
             dig(site, "STOP_DESTROY_BLOCK");
-            await(() -> site.isEmpty() && count("neuranium_block") == 1, () -> {
+            await(site::isEmpty, () -> {
+                var drop = requireDrop(site, "neuranium_block");
+                check(drop.getPickupDelay() > 0 && drop.getOwner() == null,
+                        "Paper gives the drop its normal pickup delay and no owner lock");
                 check(((Damageable) miner.getInventory().getItemInMainHand().getItemMeta()).getDamage() == 1,
                         "successful recovery spends one durability");
                 check(actors.drain(miner).isEmpty(), "placement and recovery produce no chat");
-                placeBarrel();
+                await(() -> drop.getPickupDelay() == 0, () -> {
+                    NativeProbePlayers.pickup(miner, drop);
+                    check(count("neuranium_block") == 1 && !drop.isValid(), "native pickup collects the dropped item");
+                    placeBarrel();
+                });
             });
         });
     }
@@ -131,16 +148,39 @@ public final class CustomBlocksProbe extends JavaPlugin {
         later(3, () -> {
             dig(upper, "ABORT_DESTROY_BLOCK");
             later(18, () -> {
-                check(upper.getType() == Material.BARRIER && count(RhydoniumBarrel.ITEM) == 0,
+                check(upper.getType() == Material.BARRIER && drops(upper, RhydoniumBarrel.ITEM).isEmpty(),
                         "releasing attack cancels the dig");
-                dig(upper, "START_DESTROY_BLOCK");
-                await(() -> site.isEmpty() && upper.isEmpty() && count(RhydoniumBarrel.ITEM) == 1, () -> {
-                    for (var stack : miner.getInventory().getStorageContents()) {
-                        if (RhydoniumBarrel.ITEM.equals(mando.items().identify(stack))) {
-                            check(RhydoniumBarrel.units(stack) == 187, "hand recovery retains the exact fuel");
-                        }
-                    }
-                    check(actors.drain(miner).isEmpty(), "barrel recovery produces no chat");
+                testProtectedBarrel(upper);
+            });
+        });
+    }
+
+    @EventHandler
+    public void denyBreak(BlockBreakEvent event) {
+        if (event.getBlock().equals(protectedPart)) event.setCancelled(true);
+    }
+
+    private void testProtectedBarrel(Block upper) throws Exception {
+        protectedPart = site;
+        dig(upper, "START_DESTROY_BLOCK");
+        later(24, () -> {
+            check(!site.isEmpty() && !upper.isEmpty() && drops(upper, RhydoniumBarrel.ITEM).isEmpty(),
+                    "protection on the other half prevents removal and drops");
+            protectedPart = null;
+            dig(upper, "ABORT_DESTROY_BLOCK");
+            for (int slot = 1; slot < 36; slot++) miner.getInventory().setItem(slot, ItemStack.of(Material.STONE, 64));
+            dig(upper, "START_DESTROY_BLOCK");
+            await(() -> site.isEmpty() && upper.isEmpty(), () -> {
+                var drop = requireDrop(upper, RhydoniumBarrel.ITEM);
+                check(RhydoniumBarrel.units(drop.getItemStack()) == 187, "the drop retains the exact fuel");
+                check(actors.drain(miner).isEmpty(), "barrel recovery produces no chat");
+                await(() -> drop.getPickupDelay() == 0, () -> {
+                    miner.getInventory().setItemInMainHand(ItemStack.of(Material.STONE, 64));
+                    NativeProbePlayers.pickup(miner, drop);
+                    check(drop.isValid() && count(RhydoniumBarrel.ITEM) == 0, "a full inventory leaves the drop in the world");
+                    miner.getInventory().clear();
+                    NativeProbePlayers.pickup(miner, drop);
+                    check(count(RhydoniumBarrel.ITEM) == 1 && !drop.isValid(), "making space lets normal pickup collect it");
                     placePump();
                 });
             });
@@ -160,8 +200,8 @@ public final class CustomBlocksProbe extends JavaPlugin {
                 dig(site, "ABORT_DESTROY_BLOCK");
                 miner.getInventory().setItemInMainHand(mando.items().create("agrinium_pickaxe"));
                 dig(site, "START_DESTROY_BLOCK");
-                await(() -> site.isEmpty() && count("rhydonium_pump") == 1, () -> {
-                    check(true, "the custom iron-tier pickaxe recovers the pump");
+                await(site::isEmpty, () -> {
+                    requireDrop(site, "rhydonium_pump").remove();
                     placePipe();
                 });
             });
@@ -181,14 +221,42 @@ public final class CustomBlocksProbe extends JavaPlugin {
             dig(site, "START_DESTROY_BLOCK");
             later(miningTicks(site), () -> {
                 dig(site, "STOP_DESTROY_BLOCK");
-                await(() -> site.isEmpty() && count("rhydonium_pipe") == 1, () -> {
-                    check(true, "normal mining with a wooden pickaxe recovers a pipe");
-                    actors.close();
-                    getLogger().info("CUSTOM BLOCKS PASSED " + checks + " checks");
-                    Bukkit.shutdown();
+                await(site::isEmpty, () -> {
+                    requireDrop(site, "rhydonium_pipe").remove();
+                    testBlockDropsRule();
                 });
             });
         });
+    }
+
+    private void testBlockDropsRule() {
+        miner.getInventory().setItemInMainHand(mando.items().create("rhydonium_pipe"));
+        aim(floor.getLocation().add(.5, .99, .5));
+        click(floor);
+        await(() -> site.getType() == Material.POLISHED_BLACKSTONE_WALL, () -> {
+            site.getWorld().setGameRule(GameRules.BLOCK_DROPS, false);
+            miner.getInventory().setItemInMainHand(ItemStack.of(Material.WOODEN_PICKAXE));
+            miner.breakBlock(site);
+            await(site::isEmpty, () -> {
+                check(drops(site, "rhydonium_pipe").isEmpty() && count("rhydonium_pipe") == 0,
+                        "disabled block drops suppress the recovery item");
+                actors.close();
+                getLogger().info("CUSTOM BLOCKS PASSED " + checks + " checks");
+                Bukkit.shutdown();
+            });
+        });
+    }
+
+    private Item requireDrop(Block broken, String id) {
+        var nearby = drops(broken, id);
+        check(nearby.size() == 1 && nearby.getFirst().getItemStack().getAmount() == 1 && count(id) == 0,
+                "breaking produces one " + id + " by the broken block");
+        return nearby.getFirst();
+    }
+
+    private List<Item> drops(Block broken, String id) {
+        return broken.getWorld().getNearbyEntitiesByType(Item.class, broken.getLocation().add(.5, .5, .5), 1.5)
+                .stream().filter(item -> id.equals(mando.items().identify(item.getItemStack()))).toList();
     }
 
     private int miningTicks(Block block) {

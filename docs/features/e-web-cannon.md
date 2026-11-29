@@ -8,7 +8,7 @@ The inventory slot shows the complete 3D cannon, including its tripod and genera
 
 With both hands empty, use the placed cannon to take the controls. Look and press Attack to fire. The tripod, cable and generator stay planted while the head turns a full circle and pitches from 35° up to 25° down. The barrel converges on targets under the crosshair within its elevation limits. Stay within 3.5 blocks of the hinge. Sneak, equip an item, teleport or leave to release the cannon for another player.
 
-When the gunner has released control, hold Attack on the base with an empty hand to pack the cannon. A packed cannon carries its remaining hull health when you place it again. If the installation loses its footing, the placement journal recovers the packed item for the placer.
+When the gunner has released control, hold Attack on the base with an empty hand to pack the cannon. The packed cannon drops at the broken block and carries its remaining hull health when you place it again. If the installation loses its footing, the placement journal recovers the packed item for the placer.
 
 ## Firing
 

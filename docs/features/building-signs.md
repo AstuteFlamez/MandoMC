@@ -10,7 +10,7 @@ Staff obtain `shops_sign`, `leaderboards_sign` or `cantina_sign` through `/mmc g
 ## Rules
 Shops occupies three horizontal blocks; Leaderboards occupies five. The clicked cell is the horizontal center. Cantina occupies four vertical blocks, extending upward from the clicked placement cell on walls/floors and downward from a ceiling. Wall signs face outward; floor/ceiling signs remain upright and face the player.
 
-Every occupied cell must be clear, loaded, within the build height/world border, and editable. Existing territory, clan and block-event protections apply to every cell. One item is consumed even in Creative. Breaking any part returns one item with its original metadata. Full inventories queue recovery in the existing custody journal. Explosions and pistons cannot separate the parts. Existing Crates Signs, helmets and skulls retain their identities and footprints.
+Every occupied cell must be clear, loaded, within the build height/world border, and editable. Existing territory, clan and block-event protections apply to every cell. One item is consumed even in Creative. Breaking any part drops one item with its original metadata at the broken block. Anyone nearby can pick it up when they have inventory space. Explosions and pistons cannot separate the parts. Existing Crates Signs, helmets and skulls retain their identities and footprints.
 
 ## Smallest playable version
 The three supplied models and textures become static decorations, with no crafting, reward, shop inventory or functional menu interaction.

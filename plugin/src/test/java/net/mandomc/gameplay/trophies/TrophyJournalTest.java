@@ -27,6 +27,22 @@ public class TrophyJournalTest {
         Files.delete(file);Files.createDirectory(file);Files.writeString(file.resolve("occupied"),"keep");
         assertThrows(Exception.class,()->journal.replace(entry,entry.placed()));assertEquals(entry,journal.at(entry.cell()));
     }
+    @Test public void successfulBreakRetiresPlacementAndCannotBeReplayedAfterRestart() throws Exception {
+        var path = Files.createTempDirectory("trophy-break").resolve("journal.yml");
+        var journal = new TrophyJournal(path, 20);
+        var prepared = entry();
+        var placed = prepared.placed();
+        journal.reserve(prepared);
+        assertThrows(IllegalStateException.class, () -> journal.breakPlaced(prepared));
+        journal.replace(prepared, placed);
+        var updated = journal.updateItem(placed, "ZGVm");
+        assertThrows(IllegalStateException.class, () -> journal.breakPlaced(placed));
+        journal.breakPlaced(updated);
+        var restored = new TrophyJournal(path, 20);
+        assertNull(restored.at(placed.cell()));
+        assertTrue(restored.entries().isEmpty());
+        assertThrows(IllegalStateException.class, () -> restored.breakPlaced(updated));
+    }
     @Test public void changingAPlacedBarrelInvalidatesOldPickupAndKeepsLatestPayloadAfterRestart() throws Exception {
         var file = Files.createTempDirectory("station-custody").resolve("journal.yml");
         var journal = new TrophyJournal(file, 10);
