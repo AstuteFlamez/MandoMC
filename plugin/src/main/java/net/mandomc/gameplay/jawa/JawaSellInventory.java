@@ -10,7 +10,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.gameplay.credits.CreditLedger;
 import net.mandomc.gameplay.items.ItemCatalog;
-import net.mandomc.gameplay.items.MetalMigration;
 import net.mandomc.gameplay.ui.MenuItems;
 import org.bukkit.*;
 import org.bukkit.configuration.ConfigurationSection;
@@ -27,6 +26,8 @@ import org.bukkit.scheduler.BukkitTask;
 public final class JawaSellInventory implements Listener, AutoCloseable {
     private static final int INPUTS=27, SIZE=36;
     private static final NamespacedKey MENU_CONTROL = new NamespacedKey("mandomc", "menu_control");
+    private static final NamespacedKey WEAPON_TITLE = new NamespacedKey("weaponmechanics", "weapon-title");
+    private static final NamespacedKey AMMO_NAME = new NamespacedKey("weaponmechanics", "ammo-name");
     private final MandoPlugin plugin;
     private final ConfigurationSection text;
     private final NamespacedKey custody;
@@ -101,13 +102,18 @@ public final class JawaSellInventory implements Listener, AutoCloseable {
         saved(player,remaining);player.saveData();if(!remaining.isEmpty())send(player,"buyer-pending");
     }
     private String priceId(ItemStack item) {
-        String id = item.getPersistentDataContainer().get(ItemCatalog.ITEM_ID, PersistentDataType.STRING);
-        if (id == null) return item.getType().getKey().toString();
-        id = MetalMigration.ingotId(id);
-        if (id.equals("electrum_scrap")) id = "electrum_dust";
-        // The material check prevents a catalog ID on a different base item claiming its premium rate.
-        if (prices.configured().containsKey(id) && !id.equals(plugin.items().identify(item))) return "";
-        return id;
+        var catalog = plugin.items().saleIds();
+        var tags = item.getPersistentDataContainer();
+        String id = tags.get(ItemCatalog.ITEM_ID, PersistentDataType.STRING);
+        if (id == null && net.mandomc.gameplay.trophies.RhydoniumBarrel.legacy(item)) id = "rhydonium_barrel";
+        if (id == null && item.getType() == Material.ENCHANTED_BOOK
+                && item.getItemMeta() instanceof org.bukkit.inventory.meta.EnchantmentStorageMeta book
+                && book.getStoredEnchants().size() == 1) {
+            var enchant = book.getStoredEnchants().entrySet().iterator().next();
+            id = catalog.book(enchant.getKey().getKey().toString(), enchant.getValue());
+        }
+        return catalog.resolve(item.getType().getKey().toString(), id, tags.get(WEAPON_TITLE, PersistentDataType.STRING),
+                tags.get(AMMO_NAME, PersistentDataType.STRING));
     }
 
     private Quote quote(Tray tray) {
@@ -130,7 +136,7 @@ public final class JawaSellInventory implements Listener, AutoCloseable {
     }
     private void refresh(Tray tray) {
         var quote=quote(tray);var button=new ItemStack(Material.LIME_DYE);var meta=button.getItemMeta();
-        meta.displayName(label("buyer-sell","price",CreditLedger.format(quote.cents())));
+        meta.displayName(label("buyer-sell","price",CreditLedger.formatPrice(quote.cents())));
         meta.lore(List.of(label("buyer-quote","count",String.valueOf(quote.count()),"returned",String.valueOf(quote.rejected().stream().mapToInt(ItemStack::getAmount).sum()))));
         button.setItemMeta(meta);markControl(button);tray.inventory.setItem(31,button);
     }

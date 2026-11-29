@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.gameplay.items.*;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
@@ -32,8 +33,29 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         return field.get(owner);
     }
     private String plain(Component c) { return PlainTextComponentSerializer.plainText().serialize(c); }
+    private void kyberTitles(MandoPlugin mando) throws Exception {
+        var colors = Map.of("blue", NamedTextColor.BLUE, "red", NamedTextColor.RED,
+                "green", NamedTextColor.GREEN, "yellow", NamedTextColor.YELLOW, "orange", NamedTextColor.GOLD,
+                "purple", NamedTextColor.DARK_PURPLE, "white", NamedTextColor.WHITE, "black", NamedTextColor.DARK_GRAY);
+        var badges = field(mando, "inventoryBadges");
+        var packet = com.github.retrooper.packetevents.protocol.item.ItemStack.class;
+        var tooltip = badges.getClass().getDeclaredMethod("tooltip", packet, boolean.class);
+        var title = com.github.retrooper.packetevents.protocol.component.ComponentTypes.CUSTOM_NAME;
+        tooltip.setAccessible(true);
+        for (var crystal : colors.entrySet()) {
+            var item = mando.items().create(crystal.getKey() + "_kyber");
+            for (boolean legacy : List.of(false, true)) {
+                if (legacy) item.editMeta(meta -> meta.getPersistentDataContainer().remove(ItemCatalog.ITEM_ID));
+                var input = io.github.retrooper.packetevents.util.SpigotConversionUtil.fromBukkitItemStack(item);
+                var shown = packet.cast(tooltip.invoke(badges, input, false)).getComponent(title).orElseThrow();
+                check(crystal.getValue().equals(shown.color()), crystal.getKey() + " Kyber title uses its crystal color"
+                        + (legacy ? " with its legacy item model" : " in inventory and wiki previews"));
+            }
+        }
+    }
     private void verify() throws Exception {
         var mando = (MandoPlugin) Bukkit.getPluginManager().getPlugin("MandoMC");
+        kyberTitles(mando);
         var recipes = (CraftingRecipes) field(mando, "craftingRecipes");
         var guide = (RecipeGuide) field(mando, "recipeGuide");
         var entriesMethod = RecipeGuide.class.getDeclaredMethod("entries");
@@ -70,6 +92,7 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 "Vehicles contains the four rideable models");
         check(entries.get("jawa_ionization_blaster").equals("weapons"), "source-only blasters are browsable in Weapons");
         var actor = nativeTestPlayer(Bukkit.getWorlds().getFirst(), Bukkit.getWorlds().getFirst().getSpawnLocation());
+        saleIdentities(mando, actor);
         actor.addAttachment(mando, "mandomc.recipes", true);
         var completions = mando.getCommand("wiki").tabComplete(actor, "wiki", new String[]{""});
         check(Collections.disjoint(completions, hidden), "tab completion excludes every hidden result");
@@ -80,6 +103,7 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         var buttons = actor.getOpenInventory().getTopInventory();
         check(projectedLore(mando, actor, buttons.getItem(11)).equals(lore(buttons.getItem(11))),
                 "category buttons keep their item count without a badge");
+        verifyComponentCards(mando, actor, buttons, entries);
         verifyListedSources(actor, buttons, entries.keySet(), config);
         String sourcePath = "sources.minecraft:dandelion";
         String flowerSource = config.getString(sourcePath);
@@ -324,6 +348,54 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 "the retired six-ingot and bucket canister recipe yields nothing");
     }
 
+    private void verifyComponentCards(MandoPlugin mando, Player actor, Inventory buttons, Map<String, String> entries) throws Exception {
+        var items = mando.items();
+        for (var card : Map.of("Materials", "plastoid", "Components", "circuit_board").entrySet()) {
+            int slot = actions(buttons).keySet().stream().filter(i -> {
+                var title = buttons.getItem(i).getItemMeta().displayName();
+                return title != null && plain(title).equals("Category: " + card.getKey());
+            }).findFirst().orElseThrow();
+            var button = buttons.getItem(slot);
+            var expected = items.create(card.getValue());
+            check(button.getType() == expected.getType()
+                            && expected.getItemMeta().getItemModel().equals(button.getItemMeta().getItemModel())
+                            && expected.getItemMeta().getCustomModelDataComponent().getFloats()
+                                    .equals(button.getItemMeta().getCustomModelDataComponent().getFloats()),
+                    card.getKey() + " uses the " + card.getValue() + " model");
+            actions(buttons).get(slot).accept(actor);
+            var category = card.getKey().toLowerCase(Locale.ROOT);
+            var page = actor.getOpenInventory().getTopInventory();
+            check(RecipeGuide.isCategory(page, category), "category card opens " + category);
+            if (category.equals("materials")) continue;
+            int index = 0;
+            for (var entry : entries.entrySet()) {
+                if (!category.equals(entry.getValue())) continue;
+                if (index > 0 && index % 45 == 0) {
+                    actions(page).get(50).accept(actor);
+                    page = actor.getOpenInventory().getTopInventory();
+                }
+                String id = entry.getKey();
+                var preview = page.getItem(index++ % 45);
+                check(id.equals(items.identify(preview)) && projectedLore(mando, actor, preview).getFirst()
+                                .equals(plain(items.badges(items.rarity(id), "components"))),
+                        "Components shows the catalog component badge for " + id);
+            }
+        }
+
+        var board = items.create("circuit_board");
+        var legacy = board.clone();
+        legacy.editMeta(meta -> {
+            var lore = new ArrayList<>(meta.lore());
+            lore.set(0, items.badges(items.rarity("circuit_board"), "materials"));
+            meta.lore(lore);
+        });
+        var coil = (ShapedRecipe) Bukkit.getRecipe(new NamespacedKey(mando, "craft_precision_emitter_coil"));
+        check(coil.getChoiceMap().get('C').test(legacy), "legacy circuit board remains an exact crafting ingredient");
+        check(ItemPresentationRefresh.refresh(items, legacy) && legacy.equals(board)
+                        && !ItemPresentationRefresh.refresh(items, legacy),
+                "an owned circuit board updates its badge once");
+    }
+
     private void verifyListedSources(Player actor, Inventory buttons, Set<String> entries,
             org.bukkit.configuration.ConfigurationSection config) throws Exception {
         var sources = Map.of("minecraft:dandelion", List.of("bone meal", "grass"),
@@ -383,13 +455,63 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 .orElseThrow().getLines();
     }
 
+    private void saleIdentities(MandoPlugin mando, Player actor) throws Exception {
+        var samples = new LinkedHashMap<ItemStack, String>();
+        for (String id : mando.items().ids()) {
+            if (mando.items().external(id)) samples.put(mando.items().create(id), id);
+        }
+        for (String id : List.of("mending_book", "recovery_book", "endurance_book", "rhydonium_barrel")) {
+            var item = mando.items().create(id);
+            item.editMeta(meta -> meta.getPersistentDataContainer().remove(ItemCatalog.ITEM_ID));
+            samples.put(item, id);
+        }
+        for (var legacy : Map.of("agrinium_sheet", "agrinium", "electrum_scrap", "electrum_dust",
+                "saber_forge", "saber_workbench", "electrum", "electrum", "electrum_block", "electrum_block").entrySet()) {
+            var material = switch (legacy.getKey()) {
+                case "electrum" -> Material.REDSTONE;
+                case "electrum_block" -> Material.REDSTONE_BLOCK;
+                case "saber_forge" -> Material.SMITHING_TABLE;
+                default -> Material.ECHO_SHARD;
+            };
+            var item = ItemStack.of(material);
+            item.editPersistentDataContainer(data -> data.set(ItemCatalog.ITEM_ID,
+                    org.bukkit.persistence.PersistentDataType.STRING, legacy.getKey()));
+            samples.put(item, legacy.getValue());
+        }
+        var unrelated = ItemStack.of(Material.DIRT);
+        unrelated.editPersistentDataContainer(data -> data.set(ItemCatalog.ITEM_ID,
+                org.bukkit.persistence.PersistentDataType.STRING, "rancor_skull"));
+        samples.put(unrelated, "minecraft:dirt");
+        var buyer = field(mando.jawas(), "buyer");
+        var priceId = buyer.getClass().getDeclaredMethod("priceId", ItemStack.class);
+        priceId.setAccessible(true);
+        for (var sample : samples.entrySet()) {
+            String id = sample.getValue();
+            check(id.equals(priceId.invoke(buyer, sample.getKey())), "Jawa identifies " + id + " from the actual stack");
+            long credits = mando.jawas().sellPrices().centsPerItem(id) / 100;
+            String expected = String.format(Locale.US, "[Price] $%,d each", credits);
+            check(projectedLore(mando, actor, sample.getKey()).contains(expected), "tooltip matches Jawa payout for " + id);
+        }
+    }
+
     private void tooltipPrices(MandoPlugin mando) throws Exception {
         var badges = field(mando, "inventoryBadges");
         var packetStack = com.github.retrooper.packetevents.protocol.item.ItemStack.class;
         var tooltip = badges.getClass().getDeclaredMethod("tooltip", packetStack, boolean.class);
         tooltip.setAccessible(true);
+        var rates = mando.jawas().sellPrices();
+        var registered = new HashSet<>(mando.items().ids());
+        for (var material : Material.values()) {
+            if (!material.isLegacy() && material.isItem() && !material.isAir()) registered.add(material.getKey().toString());
+        }
+        for (String id : registered) {
+            Long rate = rates.configured().get(id);
+            check(rate != null && rate > 0 && rate % 100 == 0, "explicit whole-credit unit price for " + id);
+        }
         Map<ItemStack, String> examples = Map.of(new ItemStack(Material.SAND), "$1 each",
-                mando.items().create("durasteel_scrap"), "$3 each", mando.items().create("e11"), "$1 each");
+                new ItemStack(Material.DIAMOND), "$90 each", mando.items().create("durasteel_scrap"), "$28 each",
+                mando.items().create("rancor_skull"), "$1,450 each",
+                mando.items().create("e11"), "$" + String.format(Locale.US, "%,d", rates.centsPerItem("e11") / 100) + " each");
         for (var entry : examples.entrySet()) {
             var input = io.github.retrooper.packetevents.util.SpigotConversionUtil.fromBukkitItemStack(entry.getKey());
             var shown = packetStack.cast(tooltip.invoke(badges, input, false));

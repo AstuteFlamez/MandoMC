@@ -143,7 +143,7 @@ public final class RecipeGuide implements Listener, AutoCloseable {
         var ids = entries.entrySet().stream().filter(entry -> matchesCategory(entry.getKey(), entry.getValue(), category))
                 .map(Map.Entry::getKey).toList();
         if (ids.isEmpty()) return;
-        var sample = icon(ids.getFirst());
+        var sample = icon(config.getString("guide.category-icons." + category, ids.getFirst()));
         var icon = new ItemStack(sample.getType());
         icon.copyDataFrom(sample, type -> type == DataComponentTypes.ITEM_MODEL
                 || type == DataComponentTypes.CUSTOM_MODEL_DATA);

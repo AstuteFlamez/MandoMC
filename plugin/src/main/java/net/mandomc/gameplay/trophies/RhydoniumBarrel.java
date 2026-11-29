@@ -32,15 +32,18 @@ public final class RhydoniumBarrel implements PreviewBlock {
     public static boolean legacy(ItemStack item) {
         if (item == null || item.getType() != org.bukkit.Material.ECHO_SHARD || !item.hasItemMeta()) return false;
         var meta = item.getItemMeta();
-        if (meta.getPersistentDataContainer().has(CURRENT, PersistentDataType.INTEGER)
-                && meta.getPersistentDataContainer().has(MAX, PersistentDataType.INTEGER)) return true;
+        boolean fuelTags = meta.getPersistentDataContainer().has(CURRENT, PersistentDataType.INTEGER)
+                && meta.getPersistentDataContainer().has(MAX, PersistentDataType.INTEGER);
         var model = meta.getItemModel();
-        if (model != null && model.getNamespace().equals("mandomc") &&
-                (model.getKey().equals("legacy/" + ITEM) || MODELS.stream().anyMatch(s -> model.getKey().equals("legacy/" + ITEM + "_" + s)))) return true;
-        var cmd = meta.getCustomModelDataComponent().getFloats();
-        if (cmd.size() != 1 || cmd.getFirst() < 6 || cmd.getFirst() > 10 || !meta.hasDisplayName()) return false;
-        String name = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(meta.displayName());
-        return name.equalsIgnoreCase("Rhydonium Barrel");
+        return legacy(fuelTags, model == null ? "" : model.toString(), meta.getCustomModelDataComponent().getFloats(),
+                meta.displayName());
+    }
+    public static boolean legacy(boolean fuelTags, String model, List<Float> cmd, net.kyori.adventure.text.Component name) {
+        if (fuelTags || model.equals("mandomc:legacy/" + ITEM)
+                || MODELS.stream().anyMatch(s -> model.equals("mandomc:legacy/" + ITEM + "_" + s))) return true;
+        return cmd.size() == 1 && cmd.getFirst() >= 6 && cmd.getFirst() <= 10 && name != null
+                && net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(name)
+                        .equalsIgnoreCase("Rhydonium Barrel");
     }
     public static int units(ItemStack item) {
         Integer exact = item.getPersistentDataContainer().get(CURRENT, PersistentDataType.INTEGER);
