@@ -6,7 +6,7 @@ import net.mandomc.gameplay.items.RecipeDefinition;
 import net.mandomc.gameplay.items.RecipeSearch;
 import org.bukkit.configuration.ConfigurationSection;
 
-/** Immutable public gameplay notes, including the same acquisition data shown by /recipes. */
+/** Immutable public gameplay notes, including the same acquisition data shown by /wiki. */
 public final class GuideKnowledge {
     public record Note(String id, String tags, String facts, String fallback) { }
 
@@ -75,7 +75,7 @@ public final class GuideKnowledge {
                 .filter(sources::isString).map(id -> label(id) + ": " + clean(sources.getString(id)))
                 .filter(s -> s.length() <= 300).collect(Collectors.joining(" "));
         return "Make " + recipe.amount() + " " + label(recipe.result()) + " at " + method + " using " + ingredients
-                + ". " + acquisition + " Use /recipes for the layout and ingredient sources.";
+                + ". " + acquisition + " Use /wiki for the layout and ingredient sources.";
     }
 
     private static String clean(String text) {

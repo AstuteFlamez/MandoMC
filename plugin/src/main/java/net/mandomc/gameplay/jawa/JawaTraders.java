@@ -32,6 +32,7 @@ public final class JawaTraders implements Listener, AutoCloseable {
     private final ModelFacing facing;
     private final net.mandomc.integrations.models.GrayJawaModels grayModels;
     private final JawaSellInventory buyer;
+    private final JawaSellPrices sellPrices;
     private final JawaCategoryGroups categoryGroups;
     private final Set<String> pendingGroups=new HashSet<>(), failedGroups=new HashSet<>();
     private final Map<UUID,Mob> combatants=new HashMap<>();
@@ -85,7 +86,9 @@ public final class JawaTraders implements Listener, AutoCloseable {
         if(changed)config.save(new File(plugin.getDataFolder(),"mobs/jawas.yml"));
         ionization=new JawaIonization(plugin,Objects.requireNonNull(config.getConfigurationSection("ionization")));
         ionizationHits=new net.mandomc.integrations.weapons.IonizationHits(plugin,ionization);
-        buyer=new JawaSellInventory(plugin,config,settings,this::canTrade);
+        sellPrices = new JawaSellPrices(settings.purchases(),
+                CreditLedger.amount(config.getString("shop.default-sell-price", "0.01")));
+        buyer=new JawaSellInventory(plugin,config,sellPrices,this::canTrade);
         Bukkit.getPluginManager().registerEvents(this,plugin);
         for(var world:Bukkit.getWorlds()) removeOrphans(world.getEntities());
         root.register("jawa","mandomc.admin.status",this::command,(s,a)->a.length==1?List.of("gray","brown","remove","status","models"):List.of());
@@ -95,6 +98,7 @@ public final class JawaTraders implements Listener, AutoCloseable {
         Bukkit.getScheduler().runTaskLater(plugin,this::reconcileGroups,2);
     }
     public JawaSettings settings(){return settings;}
+    public JawaSellPrices sellPrices() { return sellPrices; }
     private Component text(String key,String... values) {
         var tags=new ArrayList<net.kyori.adventure.text.minimessage.tag.resolver.TagResolver>();
         for(int i=0;i<values.length;i+=2)tags.add(Placeholder.unparsed(values[i],values[i+1]));
@@ -213,17 +217,21 @@ public final class JawaTraders implements Listener, AutoCloseable {
         var balance=new ItemStack(Material.GOLD_NUGGET);var meta=balance.getItemMeta();
         meta.displayName(text("balance","balance",CreditLedger.format(plugin.credits().ledger().balance(player.getUniqueId()))));balance.setItemMeta(meta);
         menu.inventory.setItem(31,balance);
-        if(!buying){var sell=new ItemStack(Material.EMERALD);sell.editMeta(m->m.displayName(text("gray-sell")));menu.inventory.setItem(32,sell);}
+        var sell=new ItemStack(Material.EMERALD);
+        sell.editMeta(m->m.displayName(text("gray-sell")));
+        menu.inventory.setItem(32,sell);
         player.openInventory(menu.inventory);
-        if(buying && player.getOpenInventory().getTopInventory().getHolder()==menu && entity instanceof Mob mob) {
-            var conversation=conversations.computeIfAbsent(entity.getUniqueId(),id->{
-                mob.getPersistentDataContainer().set(paused,PersistentDataType.BYTE,(byte)(mob.hasAI()?1:0));
-                return new Conversation(mob,mob.hasAI(),new HashSet<>());
-            });
-            conversation.viewers().add(player.getUniqueId());
-            mob.getPathfinder().stopPathfinding();mob.setAI(false);mob.setVelocity(new org.bukkit.util.Vector());
-            facing.face(mob,player.getEyeLocation(),15);
-        }
+        if(buying && player.getOpenInventory().getTopInventory().getHolder()==menu && entity instanceof Mob mob)
+            pause(player, mob);
+    }
+    private void pause(Player player, Mob mob) {
+        var conversation=conversations.computeIfAbsent(mob.getUniqueId(),id->{
+            mob.getPersistentDataContainer().set(paused,PersistentDataType.BYTE,(byte)(mob.hasAI()?1:0));
+            return new Conversation(mob,mob.hasAI(),new HashSet<>());
+        });
+        conversation.viewers().add(player.getUniqueId());
+        mob.getPathfinder().stopPathfinding();mob.setAI(false);mob.setVelocity(new org.bukkit.util.Vector());
+        facing.face(mob,player.getEyeLocation(),15);
     }
     private void resume(UUID id) {
         var conversation=conversations.remove(id);
@@ -236,14 +244,21 @@ public final class JawaTraders implements Listener, AutoCloseable {
         var conversation=conversations.get(id);
         if(conversation!=null)for(UUID viewer:List.copyOf(conversation.viewers())) {
             var player=Bukkit.getPlayer(viewer);
-            if(player!=null && player.getOpenInventory().getTopInventory().getHolder() instanceof Menu menu && menu.jawa.equals(id))player.closeInventory();
+            if(player!=null && id.equals(trader(player.getOpenInventory().getTopInventory()))) player.closeInventory();
         }
         resume(id);
     }
+    private static UUID trader(Inventory inventory) {
+        return switch (inventory.getHolder()) {
+            case Menu menu -> menu.jawa;
+            case JawaSellInventory.Tray tray -> tray.jawa;
+            case null, default -> null;
+        };
+    }
     @EventHandler public void closed(InventoryCloseEvent event) {
-        if(!(event.getInventory().getHolder() instanceof Menu menu))return;
-        var conversation=conversations.get(menu.jawa);
-        if(conversation!=null){conversation.viewers().remove(event.getPlayer().getUniqueId());if(conversation.viewers().isEmpty())resume(menu.jawa);}
+        UUID id = trader(event.getInventory());
+        var conversation=conversations.get(id);
+        if(conversation!=null){conversation.viewers().remove(event.getPlayer().getUniqueId());if(conversation.viewers().isEmpty())resume(id);}
     }
     @EventHandler public void quit(PlayerQuitEvent event) {
         for(UUID id:List.copyOf(conversations.keySet())) {
@@ -273,8 +288,14 @@ public final class JawaTraders implements Listener, AutoCloseable {
         if(!(event.getWhoClicked() instanceof Player player) || !menu.viewer.equals(player.getUniqueId())
                 || event.getRawSlot()<0 || event.getRawSlot()>=36
                 || event.getClick()!=ClickType.LEFT && event.getClick()!=ClickType.SHIFT_LEFT)return;
-        if(event.getRawSlot()==32 && Bukkit.getEntity(menu.jawa) instanceof LivingEntity gray && gray(gray)) {
-            Bukkit.getScheduler().runTask(plugin,()->{if(player.isOnline() && player.getOpenInventory().getTopInventory()==menu.inventory)buyer.open(player,gray);});return;
+        if(event.getRawSlot()==32 && Bukkit.getEntity(menu.jawa) instanceof LivingEntity jawa && (gray(jawa) || brown(jawa))) {
+            Bukkit.getScheduler().runTask(plugin,()->{
+                if(!player.isOnline() || player.getOpenInventory().getTopInventory()!=menu.inventory) return;
+                buyer.open(player,jawa);
+                if (brown(jawa) && jawa instanceof Mob mob
+                        && player.getOpenInventory().getTopInventory().getHolder() instanceof JawaSellInventory.Tray tray
+                        && tray.jawa.equals(jawa.getUniqueId())) pause(player, mob);
+            });return;
         }
         var offer=menu.offers.get(event.getRawSlot());if(offer==null)return;
         if(!(Bukkit.getEntity(menu.jawa) instanceof LivingEntity jawa) || (!brown(jawa)&&!gray(jawa)) || !canTrade(player,jawa))return;
@@ -321,8 +342,6 @@ public final class JawaTraders implements Listener, AutoCloseable {
         if(id!=null)for(var entity:event.getEntity().getNearbyEntities(32,16,32))
             if(entity instanceof LivingEntity living && brown(entity) && id.equals(entity.getPersistentDataContainer().get(group,PersistentDataType.STRING)))members.add(living);
         for(var member:members){endConversation(member.getUniqueId());vendor.retaliate(member,attacker);if(member instanceof Mob mob)mob.setTarget(attacker);}
-        for(var player:event.getEntity().getWorld().getPlayers())
-            if(player.getOpenInventory().getTopInventory().getHolder() instanceof Menu menu && members.stream().anyMatch(m->m.getUniqueId().equals(menu.jawa)))player.closeInventory();
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void targeting(EntityTargetLivingEntityEvent event) {

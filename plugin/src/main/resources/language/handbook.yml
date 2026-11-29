@@ -33,7 +33,7 @@ pages:
 - id: jawas
   topic: Jawa Shops
   heading: Jawa Shops
-  body: 'Brown Jawas on Tatooine sell components. Each keeps its own stock.
+  body: 'Brown Jawas in the Tatooine wilderness sell components. Both brown and gray Jawas buy items through Sell Goods. Hover any item for its Price.
 
     Use /tutorial shops to practice selling salvage to a gray Jawa.'
 - id: mining_materials
@@ -45,11 +45,11 @@ pages:
     Use ingots to craft equipment.
 
 
-    /recipes shows sources and the right furnace or workstation.'
+    /wiki shows sources and the right furnace or workstation.'
 - id: crafting
-  topic: Crafting & /recipes
+  topic: Crafting & /wiki
   heading: Crafting
-  body: 'Use /recipes to search items or ingredient uses.
+  body: 'Use /wiki to search items or ingredient uses.
 
 
     Saber Workbench: craft, style and enchant sabers.

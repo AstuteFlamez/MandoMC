@@ -91,4 +91,17 @@ public class ItemTooltipTest {
         assertEquals(name.children().getFirst().color(), saber.children().getFirst().color());
         assertEquals(TextDecoration.State.FALSE, saber.decoration(TextDecoration.BOLD));
     }
+
+    @Test public void buybackUsesTheConfiguredBundleAndShowsUpAfterControls() {
+        var prices = new net.mandomc.gameplay.jawa.JawaSellPrices(List.of(
+                new net.mandomc.gameplay.jawa.JawaSettings.Offer("sand", "minecraft:sand", 64, 250)), 1);
+        var priced = new ItemTooltip(new YamlConfiguration(), prices);
+        assertEquals(List.of("[Price] $2.50 per 64", "Sell to Jawas in the Tatooine wilderness."),
+                lines(priced.price("minecraft:sand")));
+        assertEquals("[Price] $0.01 each", lines(priced.price("westar35")).getFirst());
+        var view = style.render(badge, List.of(description, ItemTooltip.menuFooter(Component.text("Click to view recipe."))),
+                List.of(), style.actions("use"), false, "", priced.price("minecraft:sand"));
+        assertEquals(List.of("[key.use] Use", "", "[Price] $2.50 per 64", "Sell to Jawas in the Tatooine wilderness.",
+                "", "Click to view recipe."), lines(view).subList(4, view.size()));
+    }
 }

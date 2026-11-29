@@ -217,8 +217,11 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             }
             var hideConfig = loadFeature("mobs/drops/bantha.yml");
             var recipeConfig = loadFeature("items/recipes.yml");
+            try (var reader = new java.io.InputStreamReader(java.util.Objects.requireNonNull(getResource("items/recipes.yml")),
+                    java.nio.charset.StandardCharsets.UTF_8)) {
+                recipeConfig.setDefaults(YamlConfiguration.loadConfiguration(reader));
+            }
             craftingRecipes = new net.mandomc.gameplay.items.CraftingRecipes(this, items, recipeConfig);
-            recipeGuide = new net.mandomc.gameplay.items.RecipeGuide(this, craftingRecipes, recipeConfig);
             var saberConfig = new YamlConfiguration();
             saberConfig.load(new File(getDataFolder(), "combat/sabers.yml"));
             sabers = new net.mandomc.gameplay.saber.SaberService(this, items,
@@ -279,6 +282,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             mobExperience = new net.mandomc.gameplay.mobs.MobExperience(this, loadFeature("mobs/experience.yml"));
             spawners = new net.mandomc.gameplay.spawners.MobSpawners(this, loadFeature("mobs/spawners.yml"));
             jawas = new net.mandomc.gameplay.jawa.JawaTraders(this, loadFeature("mobs/jawas.yml"), root);
+            recipeGuide = new net.mandomc.gameplay.items.RecipeGuide(this, craftingRecipes, items, recipeConfig, jawas.settings());
             var mobConfig = loadFeature("mobs/spawning.yml");
             if (mobConfig.getBoolean("enabled", false)) {
                 var settings = net.mandomc.gameplay.mobs.SandySettings.read(mobConfig);
@@ -301,7 +305,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
                     language.getConfigurationSection("vehicles"));
             if (getServer().getPluginManager().isPluginEnabled("packetevents")) {
                 inventoryBadges = new net.mandomc.integrations.paper.InventoryBadges(this, items,
-                        new net.mandomc.gameplay.items.ItemTooltip(loadFeature("language/item-tooltips.yml")),
+                        new net.mandomc.gameplay.items.ItemTooltip(loadFeature("language/item-tooltips.yml"), jawas.sellPrices()),
                         sabers.settings(), vehicles.seatCounts());
             }
             new net.mandomc.gameplay.trophies.RancorTrophies(this, items, (player, location) -> {

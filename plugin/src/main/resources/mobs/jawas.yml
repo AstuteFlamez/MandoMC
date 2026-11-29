@@ -11,6 +11,7 @@ spawning:
   max-distance: 64
   lifetime-seconds: 1200
 shop:
+  default-sell-price: '0.01'
   supplies:
     oak:
       item: minecraft:oak_sapling
@@ -555,8 +556,8 @@ text:
   - <gray>Click <green>Sell items <gray>to confirm the sale.
   - ''
   - <gray>The total updates as you add items.
-  - <gray>Only items this Jawa buys are sold.
-  - <gray>Other items are returned unchanged.
+  - <gray>Hover an item to see its buyback price.
+  - <gray>Bundle prices are prorated to the cent.
   - ''
   - <gray>Closing this window cancels the sale
   - <gray>and returns everything still inside.

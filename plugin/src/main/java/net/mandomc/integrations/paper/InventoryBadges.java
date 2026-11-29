@@ -155,7 +155,7 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
 
     private ItemStack loreView(ItemStack stack, Header header, List<Component> lore, boolean hadLore, boolean menuIcon) {
         var description = header.existing() ? lore.subList(1, lore.size()) : lore;
-        var view = tooltips.present(stack, header.id(), header.tags(), menuIcon ? null : header.badge(), description);
+        var view = tooltips.present(stack, header.id(), header.tags(), menuIcon ? null : header.badge(), description, menuIcon);
         if (view != null) return view;
         if (menuIcon) return header.existing() ? InventoryItemTooltips.project(stack, description, false) : stack;
         if (header.existing()) return stack;

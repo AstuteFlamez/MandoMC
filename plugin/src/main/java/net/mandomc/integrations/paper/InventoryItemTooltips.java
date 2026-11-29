@@ -49,13 +49,13 @@ final class InventoryItemTooltips {
         stationControls = Map.of("rhydonium_drill", style.actions("drill"), "rhydonium_pump", style.actions("pump"));
     }
 
-    ItemStack present(ItemStack stack, String id, NBTCompound tags, Component badge, List<Component> original) {
+    ItemStack present(ItemStack stack, String id, NBTCompound tags, Component badge, List<Component> original, boolean menuIcon) {
         String weapon = tags == null ? null : tags.getStringTagValueOrNull("weaponmechanics:weapon-title");
         String model = stack.getComponent(ComponentTypes.ITEM_MODEL).map(m -> m.getModelLocation().toString()).orElse("");
         boolean blaster = weapon != null && model.startsWith("mandomc:blasters/");
         String kind = id == null ? "" : id;
         if (kind.isEmpty() && model.startsWith("mandomc:legacy/rhydonium_barrel")) kind = RhydoniumBarrel.ITEM;
-        if (kind.isEmpty() && !model.startsWith("mandomc:") && !blaster && !original.isEmpty()
+        if (menuIcon && kind.isEmpty() && !model.startsWith("mandomc:") && !blaster
                 && (tags == null || tags.getTagNames().stream().noneMatch(key -> key.startsWith("mandomc:")))
                 && original.stream().noneMatch(c -> c.insertion() != null && c.insertion().startsWith("mandomc:"))) return null;
 
@@ -95,8 +95,10 @@ final class InventoryItemTooltips {
             }
             controls.addAll(stationControls.getOrDefault(kind, List.of()));
         }
-        if (kind.isEmpty() && !blaster && original.isEmpty() && facts.isEmpty()) return null;
-        var lines = style.render(badge, original, facts, controls, blaster, blaster ? weapon : kind);
+        String priceId = kind.isEmpty() && weapon == null ? stack.getType().getName().toString() : kind;
+        priceId = net.mandomc.gameplay.items.MetalMigration.ingotId(priceId);
+        if (priceId.equals("electrum_scrap")) priceId = "electrum_dust";
+        var lines = style.render(badge, original, facts, controls, blaster, blaster ? weapon : kind, style.price(priceId));
         return project(stack, lines, hideAttributes);
     }
 

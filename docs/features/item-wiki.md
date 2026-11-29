@@ -1,0 +1,25 @@
+# Item wiki and Jawa buyback
+
+## Player experience
+
+Open `/wiki` to browse MandoMC items and the Minecraft ingredients and supplies used by its recipes and traders. Search by item name or switch to **Uses this ingredient**. Hover a drop or shop item to see its source. Click a craftable item to see the workstation, layout and output quantity. Follow each ingredient to its recipe or read its source. Back returns to the recipe or results you were viewing.
+
+Both brown and gray Jawas have **Sell Goods**. The Price section on an item shows what they pay. Find brown Jawas in the Tatooine wilderness or use a gray shop on Batuu. Deposit items and confirm the quoted total.
+
+## Rules
+
+The wiki cannot transfer item previews. Empty recipe cells stay empty. `/recipes` and `/recipe` alias `/wiki` and use the same permission. Native recipes use their registered ingredient choices. Metal storage recipes remain available as alternate layouts when a refining recipe is preferred.
+
+Both Jawa types use the same buyback rates and transaction ledger. Configured bundle rates are prorated by item count and rounded down to cents per item type. Every other item pays the default rate. Closing without confirming returns the deposit and cursor. Tutorial sales use practice items and pay no real credits.
+
+## Smallest playable version
+
+Open the E-11 recipe, click Durasteel, and hover its scrap to see where to mine it. Find the Jawa Ionization Blaster in Weapons and read its Tatooine drop source. Sell sand and an item at the default rate together and compare the quote with both tooltips.
+
+## Ownership and configuration
+
+The item catalog supplies identities and categories. The wiki uses the recipe registry and `items/recipes.yml`. `mobs/jawas.yml` defines configured bundle rates in `shop.purchases` and the default in `shop.default-sell-price`. The default is $0.01 per item. Restart to apply config changes. The sell tray retains the existing credit ledger and saved item custody.
+
+## Verification
+
+Use the `RecipeAcquisitionProbe` and `JawaBuyerProbe` in a disposable Paper runtime. Verify recipe navigation, sources, preview protection, both shop entry points, mixed payouts and deposit returns.

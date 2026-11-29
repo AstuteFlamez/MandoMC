@@ -2,7 +2,7 @@ schema-version: 1
 model: openai/gpt-oss-20b
 repository:
   enabled: true
-  fallback: My concise written guides cannot safely summarize that topic right now, traveler. Try /recipes for items and sources,
+  fallback: My concise written guides cannot safely summarize that topic right now, traveler. Try /wiki for items and sources,
     or /tutorial for guided practice.
 daily-answers: 10
 cooldown-seconds: 20
@@ -17,7 +17,7 @@ lore-facts: Darth Vader was formerly Anakin Skywalker. Anakin's Jedi master was 
   his Sith master was Darth Sidious, also known as Emperor Palpatine. Chewbacca is a Wookiee from Kashyyyk, Han Solo's friend
   and co-pilot aboard the Millennium Falcon. Chewbacca uses a bowcaster. Yoda was a Jedi Master who later lived in exile on
   Dagobah. His residence there does not establish a birthplace.
-unknown: My databanks lack verified details for that part of MandoMC, traveler. Try /recipes for item sources or /tutorial
+unknown: My databanks lack verified details for that part of MandoMC, traveler. Try /wiki for item sources or /tutorial
   for guidance.
 text:
   title: <gold>Ask M4-ND
@@ -106,15 +106,15 @@ knowledge:
       with /tutorial survival, clans, blaster, saber, shops or vehicles; each first completion awards 500
       credits. Begin on Tatooine and use /c map to check zones before building
       in eligible Wilderness. Mine Coal Ore on Tatooine with a pickaxe. New players get a blue Training Lightsaber.
-      Check /recipes for equipment and /events for activities on Tatooine and Mandalore.
+      Check /wiki for equipment and /events for activities on Tatooine and Mandalore.
     answer: Start with /tutorial survival, traveler. Each lesson earns 500 credits on its first completion. Then use /c map
       on Tatooine to find land for your first base. Mine coal or visit the brown Jawas in Mos Eisley for components.
   recipes:
     tags: recipe recipes craft crafting ingredient ingredients search equipment
-    facts: Use /recipes for crafting recipes and ingredient acquisition notes. Search matches output names by default. Toggle
+    facts: Use /wiki to browse equipment, drops, shop goods and crafting recipes. Search matches item names by default. Toggle
       Uses this ingredient to find recipes consuming an item. Click an ingredient to open its recipe or read its source. Back
       preserves search results.
-    answer: Open /recipes, traveler. Search by the item’s name, or switch to Uses this ingredient. Clicking an ingredient
+    answer: Open /wiki, traveler. Search by the item’s name, or switch to Uses this ingredient. Clicking an ingredient
       explains its recipe or source.
   mining:
     tags: mining ore ores scrap scraps dust fortune yield
@@ -141,9 +141,7 @@ knowledge:
       Jawa keeps the same item selection for its lifetime, across menu opens, chunk unloads and restarts. Seven gray Jawas
       at Batuu spawn sell ordinary supplies in seven titled categories: Plants & Dyes, Farming, Ocean Goods, Nether Goods,
       End Goods, General Supplies and Spawners. Buy bamboo from Plants & Dyes and cactus or sugar cane from Farming.
-      General Supplies sells Electrum Dust for circuitry and enchanting. All gray Jawas pay 20 credits per 16 bamboo, 28 credits
-      per 16 cactus and 24 credits per 16 sugar cane. Every gray Jawa opens Sell Goods to buy approved goods; place items
-      then confirm Sell, and unsupported items are returned. Closing cancels unsold deposits. Normal left-click buys one item;
+      General Supplies sells Electrum Dust for circuitry and enchanting. Both brown and gray Jawas buy items. Hover any item for its Price, then choose Sell Goods, place items in the tray and confirm the quote. Closing returns the unsold deposit. Normal left-click buys one item;
       shift-left-click buys a full stack at a proportional price. Purchases keep the menu open. The Spawners shop sells Massiff,
       Dewback, Bantha and Jawa spawners in that order. Spawners can be placed in unclaimed Wilderness and your own clan’s
       claims. Each placed spawner shows its creature model and a count label. Shift-right-click a placed spawner while holding
@@ -151,7 +149,7 @@ knowledge:
       amount. Each spawn produces one creature. More combined spawners shorten the delay: 30 seconds for one, 15 seconds for
       two and 7.5 seconds for four, with the same shared nearby cap of six.'
     answer: Brown Jawas on Tatooine sell components. Their advanced finds vary, but each Jawa keeps its stock. At Batuu, seven
-      titled gray Jawa shops sell ordinary supplies. Choose Sell Goods to sell approved salvage.
+      titled gray Jawa shops sell ordinary supplies. Both kinds buy items through Sell Goods. Hover an item to see how much they pay.
   koth:
     tags: koth hill key keys black kyber crystal darksaber dark saber rewards reward loot
     facts: KOTH is on Hoth. Hold the hill continuously for three minutes. A clan retains progress while an eligible member
@@ -169,15 +167,15 @@ knowledge:
       one blue kyber, one durasteel, one straight hilt and one plasma capacitor array. Blue kyber comes randomly from the
       Kyber Crate at Batuu; earn a key by completing Ilum (24-hour cooldown). The red Vader version uses red kyber instead.
       Components have crafting recipes; brown Jawas on Tatooine also sell selected components with fixed stock per encounter.
-      Use /recipes to see each ingredient and its source. The Saber Workbench crafts sabers, changes styles and applies enchantment
+      Use /wiki to see each ingredient and its source. The Saber Workbench crafts sabers, changes styles and applies enchantment
       books.
     answer: Your first-join kit includes a blue Training Lightsaber, traveler. Craft stronger sabers at a Saber Workbench. For the blue Obi-Wan saber, use one each of precision emitter
       coil, blue kyber, durasteel, straight hilt and plasma capacitor array. Earn a Kyber Crate key by completing Ilum, then
-      open the crate at Batuu for a random crystal. Use /recipes for component recipes and sources; brown Jawas on Tatooine
+      open the crate at Batuu for a random crystal. Use /wiki for component recipes and sources; brown Jawas on Tatooine
       sell selected components. Use the same workbench for styles and enchantment books.
   forge:
     tags: workbench forge upgrade upgrades enchant enchanting sharpness endurance recovery saber sabers lightsaber lightsabers
-    facts: Craft and place a Saber Workbench using /recipes. Use it outside combat to open crafting, saber styles or anvil-style
+    facts: Craft and place a Saber Workbench using /wiki. Use it outside combat to open crafting, saber styles or anvil-style
       enchanting. Combine equal-level books to increase their level up to their cap. Sharpness V increases a base 8-damage
       saber to 11 melee damage; throws deal the fully charged critical hit amount, 12 at base or 15 with Sharpness V before
       armor. Endurance reduces charge consumed by blocking, reflecting and throwing. Recovery increases constant charge regeneration,

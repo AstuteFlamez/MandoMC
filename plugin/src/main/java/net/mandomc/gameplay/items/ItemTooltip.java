@@ -14,6 +14,8 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import net.mandomc.gameplay.credits.CreditLedger;
+import net.mandomc.gameplay.jawa.JawaSellPrices;
 import org.bukkit.configuration.ConfigurationSection;
 
 /** Composes a tooltip from its existing description, item-specific facts and applicable actions. */
@@ -26,9 +28,33 @@ public final class ItemTooltip {
     private static final String MENU_FOOTER = "mandomc:item-menu-footer";
     private final ConfigurationSection language;
     private final MiniMessage mini = MiniMessage.miniMessage();
+    private final java.util.Map<String, List<Component>> prices;
+    private final List<Component> defaultPrice;
 
     public ItemTooltip(ConfigurationSection language) {
+        this(language, new JawaSellPrices(List.of(), 1));
+    }
+
+    public ItemTooltip(ConfigurationSection language, JawaSellPrices sellPrices) {
         this.language = language;
+        var rows = new java.util.HashMap<String, List<Component>>();
+        sellPrices.configured().forEach((id, rate) -> rows.put(id, priceRows(rate)));
+        prices = java.util.Map.copyOf(rows);
+        defaultPrice = priceRows(sellPrices.fallback());
+    }
+
+    public List<Component> price(String id) {
+        return prices.getOrDefault(id, defaultPrice);
+    }
+
+    private List<Component> priceRows(JawaSellPrices.Rate rate) {
+        String quantity = rate.amount() == 1 ? "each" : "per " + rate.amount();
+        return List.of(
+                mini.deserialize(language.getString("price", "<#88dda8>[Price] <#c9f5d5>$<credits> <quantity>"),
+                        Placeholder.unparsed("credits", CreditLedger.format(rate.cents())),
+                        Placeholder.unparsed("quantity", quantity)).decoration(TextDecoration.ITALIC, false),
+                mini.deserialize(language.getString("price-location",
+                        "<#c9f5d5>Sell to Jawas in the Tatooine wilderness.")).decoration(TextDecoration.ITALIC, false));
     }
 
     public Component title(Component title, String rarity, boolean customName) {
@@ -99,6 +125,11 @@ public final class ItemTooltip {
 
     public List<Component> render(Component badge, List<Component> source, List<Component> facts,
                                   List<Component> actions, boolean blaster, String itemKey) {
+        return render(badge, source, facts, actions, blaster, itemKey, List.of());
+    }
+
+    public List<Component> render(Component badge, List<Component> source, List<Component> facts,
+                                  List<Component> actions, boolean blaster, String itemKey, List<Component> price) {
         var description = new ArrayList<Component>();
         var stats = new ArrayList<>(facts);
         var controls = new ArrayList<Component>();
@@ -147,6 +178,7 @@ public final class ItemTooltip {
         append(rows, stats);
         if (blaster) controls.addAll(0, actions); else controls.addAll(actions);
         append(rows, controls);
+        append(rows, price);
         append(rows, notes);
         append(rows, footer);
         return List.copyOf(rows);

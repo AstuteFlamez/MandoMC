@@ -97,10 +97,10 @@ commands:
     usage: /event [gui|start koth|stop|next koth|reroll|status|list|reload|enable koth|disable koth]
     aliases: [events]
     permission: mandomc.event
-  recipes:
-    description: Browse crafting recipes and ingredient sources
-    usage: /recipes [item]
-    aliases: [recipe]
+  wiki:
+    description: Browse MandoMC items, acquisition sources and recipes
+    usage: /wiki [item]
+    aliases: [recipes, recipe]
     permission: mandomc.recipes
   mandomc:
     description: MandoMC administration and custom items
@@ -244,7 +244,7 @@ permissions:
   mandomc.event.admin:
     default: op
   mandomc.recipes:
-    description: Browse the recipe guide
+    description: Browse the item wiki
     default: true
   mandomc.items.give:
     description: Give custom items and use the item browser
