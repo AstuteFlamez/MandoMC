@@ -5,8 +5,6 @@ import math
 import unittest
 from pathlib import Path
 
-from PIL import Image
-
 
 PACK = Path(__file__).resolve().parents[2] / 'resource-pack'
 ASSETS = PACK / 'src/assets/mandomc'
@@ -36,20 +34,33 @@ def corners(cube):
 
 
 class EWebModelTest(unittest.TestCase):
-    def test_equipment_case_is_inventory_only(self):
-        kit = 'cannon/e_web'
-        packed = model(kit, 'gui')
-        self.assertEqual('minecraft:item/generated', packed['parent'])
-        texture = packed['textures']['layer0'].removeprefix('mandomc:')
-        with Image.open(ASSETS / 'textures' / (texture + '.png')) as sprite:
-            self.assertEqual(('RGBA', (32, 32)), (sprite.mode, sprite.size))
-            self.assertEqual((0, 255), sprite.getchannel('A').getextrema())
-        full = model(kit)
+    def test_complete_inventory_model_fits_the_slot(self):
+        key = 'cannon/e_web'
+        route = json.loads((ASSETS / 'items' / (key + '.json')).read_text())['model']
+        self.assertEqual({'type': 'minecraft:model', 'model': 'mandomc:item/cannon/e_web'}, route)
+        full = model(key, 'gui')
+        self.assertEqual('mandomc:item/cannon/e_web', full['textures']['0'])
         self.assertEqual(43, len(full['elements']))
-        for context in ('firstperson_righthand', 'firstperson_lefthand', 'thirdperson_righthand',
-                        'thirdperson_lefthand', 'ground', 'fixed'):
-            with self.subTest(context=context):
-                self.assertEqual(full, model(kit, context))
+
+        pose = full['display']['gui']
+        projected = []
+        for cube in full['elements']:
+            for corner in corners(cube):
+                v = [coord * 16 * scale for coord, scale in zip(corner, pose['scale'])]
+                # ItemTransform uses rotationXYZ, applying Z, then Y, then X to each vertex.
+                for axis in (2, 1, 0):
+                    angle = math.radians(pose['rotation'][axis])
+                    a, b = (axis + 1) % 3, (axis + 2) % 3
+                    v[a], v[b] = (v[a]*math.cos(angle) - v[b]*math.sin(angle),
+                                  v[a]*math.sin(angle) + v[b]*math.cos(angle))
+                x, y = (v[i] + pose['translation'][i] for i in (0, 1))
+                projected.append((8 + x, 8 - y))
+        for coords, minimum_fill in zip(zip(*projected), [13, 10]):
+            with self.subTest(minimum_fill=minimum_fill):
+                self.assertGreaterEqual(min(coords), 1)
+                self.assertLessEqual(max(coords), 15)
+                self.assertGreaterEqual(max(coords) - min(coords), minimum_fill)
+                self.assertAlmostEqual((min(coords) + max(coords)) / 2, 8, delta=0.15)
 
     def test_flight_display_uses_the_e11_red_bolt(self):
         key = 'projectiles/e_web_bolt'

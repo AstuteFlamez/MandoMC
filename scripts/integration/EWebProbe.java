@@ -29,7 +29,7 @@ public final class EWebProbe extends JavaPlugin {
     private Block floor, anchor;
     private ItemStack kit;
     private ItemDisplay base, head;
-    private Location basePose;
+    private Location basePose, observerStation;
     private Mob target;
     private static final String BOLT = "mandomc:projectiles/e_web_bolt";
     private int checks;
@@ -190,6 +190,8 @@ public final class EWebProbe extends JavaPlugin {
         check(oriented(head, -67, -21), "head follows first operator across repair tick; second cannot take over");
         placements.breakTrophy(observer, entry());
         check(entry() != null, "occupied cannon cannot be packed");
+        observerStation = observer.getLocation();
+        check(observer.teleport(observerStation.clone().add(9, 0, 0)), "observer moves clear of the live-fire targets");
         gunner.setRotation(0, 0);
         var connection = connection(gunner);
         var loaded = connection.getClass().getDeclaredMethod("markClientLoaded");
@@ -296,12 +298,13 @@ public final class EWebProbe extends JavaPlugin {
         target = null;
         checks += EWebCombatChecks.run(mando, gunner, floor.getLocation().add(12.5,3.5,12.5));
         Bukkit.getPluginManager().callEvent(new PlayerToggleSneakEvent(gunner, true));
+        check(observer.teleport(observerStation), "observer returns after live fire");
         aimAt(observer, anchor.getLocation().add(.5,.65,.5));
         useBlock(observer, anchor);
         observer.setRotation(44f, -12f);
         later(4, () -> {
             check(oriented(head, 44f, -12f), "second player controls cannon after release");
-            observer.teleport(observer.getLocation().add(6, 0, 0));
+            check(observer.teleport(observer.getLocation().add(6, 0, 0)), "observer teleports away to release the cannon");
             gunner.setRotation(-100, 0);
             aimAt(gunner, anchor.getLocation().add(.5,.65,.5));
             Block aimed = gunner.rayTraceBlocks(4.5).getHitBlock();

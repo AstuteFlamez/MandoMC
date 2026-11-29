@@ -1,19 +1,6 @@
 {
   "model": {
-    "type": "minecraft:select",
-    "property": "minecraft:display_context",
-    "cases": [
-      {
-        "when": "gui",
-        "model": {
-          "type": "minecraft:model",
-          "model": "mandomc:item/cannon/e_web_packed"
-        }
-      }
-    ],
-    "fallback": {
-      "type": "minecraft:model",
-      "model": "mandomc:item/cannon/e_web"
-    }
+    "type": "minecraft:model",
+    "model": "mandomc:item/cannon/e_web"
   }
 }
