@@ -20,7 +20,7 @@ public class LegacyRecipesTest {
     @Test public void allRecoveredRecipesResolveWithoutDuplicateItemIds() throws Exception {
         var ids = new HashSet<String>();
         for (String file : java.util.List.of("legacy", "vehicles", "robes", "materials", "sabers", "tusken",
-                "koth", "jabba", "jabba-loot", "dioxis", "massiff", "dewback", "vehicle-ammo", "fueling")) {
+                "koth", "jabba", "jabba-loot", "dioxis", "massiff", "dewback", "vehicle-ammo", "fueling", "e-web")) {
             var items = resource("items/definitions/" + file + ".yml").getConfigurationSection("items");
             for (String id : items.getKeys(false)) {
                 assertTrue("Duplicate " + id, ids.add(id));
@@ -52,7 +52,7 @@ public class LegacyRecipesTest {
         }
         assertFalse(config.contains("recipes.bantha_hide_from_rabbit_hide"));
         assertTrue(config.getStringList("replace-native").contains("minecraft:leather"));
-        assertEquals(128, config.getConfigurationSection("recipes").getKeys(false).size());
+        assertEquals(129, config.getConfigurationSection("recipes").getKeys(false).size());
         assertFalse(config.contains("recipes.rhydonium_canister"));
         assertEquals(14, config.getConfigurationSection("smelting").getKeys(false).size());
         var electrum = RecipeDefinition.parseSmelting("electrum_from_dust",

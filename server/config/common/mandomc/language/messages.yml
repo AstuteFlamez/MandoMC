@@ -1,4 +1,11 @@
 {
+  "e-web": {
+    "connected": "<gold>E-Web linked. <yellow>[<key:key.attack>] Fire   [<key:key.sneak>] Release",
+    "released": "<gray>E-Web controls released.",
+    "occupied": "<yellow>Another gunner is operating this E-Web.",
+    "empty-hands": "<yellow>Empty both hands to operate the E-Web.",
+    "unavailable": "<yellow>Stand beside the E-Web in an area where you can operate it."
+  },
   "tutorial": [
     "<gold><bold>Welcome to MandoMC \u2014 Black Spire Outpost</bold></gold>",
     "<gray>Batuu is the protected spawn hub.</gray>",

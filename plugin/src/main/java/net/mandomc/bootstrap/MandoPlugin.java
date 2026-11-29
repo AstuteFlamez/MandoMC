@@ -65,6 +65,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
     private net.mandomc.gameplay.vehicles.VehicleRepairs vehicleRepairs;
     public net.mandomc.gameplay.vehicles.VehicleCannons vehicleCannons() { return vehicleCannons; }
     public net.mandomc.gameplay.vehicles.VehicleRepairs vehicleRepairs() { return vehicleRepairs; }
+    private net.mandomc.gameplay.trophies.EWebCannons eWebCannons;
     private net.mandomc.gameplay.trophies.FuelStations fuelStations;
     public net.mandomc.gameplay.vehicles.VehicleService vehicles() { return vehicles; }
     public net.mandomc.gameplay.explosions.TemporaryExplosions explosions() { return explosions; }
@@ -170,7 +171,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             } catch (Exception error) {
                 getLogger().warning("Discord bridge could not start. Check its endpoint, role mapping and private secret; gameplay remains available.");
             }
-            for (var resource : new String[] {"items/catalog.yml", "items/definitions/fueling.yml", "items/definitions/spawners.yml", "items/definitions/koth.yml", "items/definitions/vehicles.yml", "items/definitions/crates-sign.yml", "items/definitions/building-signs.yml", "items/definitions/vehicle-ammo.yml", "items/definitions/legacy.yml", "items/definitions/robes.yml", "items/definitions/materials.yml", "items/definitions/sabers.yml", "items/definitions/tusken.yml", "items/definitions/jabba.yml", "items/definitions/jabba-loot.yml", "items/definitions/dioxis.yml", "items/definitions/thermal-detonator.yml", "items/definitions/boba-equipment.yml", "items/definitions/massiff.yml", "mobs/drops/massiff.yml", "items/definitions/dewback.yml", "mobs/drops/dewback.yml", "combat/sabers.yml"}) {
+            for (var resource : new String[] {"items/catalog.yml", "items/definitions/e-web.yml", "items/definitions/fueling.yml", "items/definitions/spawners.yml", "items/definitions/koth.yml", "items/definitions/vehicles.yml", "items/definitions/crates-sign.yml", "items/definitions/building-signs.yml", "items/definitions/vehicle-ammo.yml", "items/definitions/legacy.yml", "items/definitions/robes.yml", "items/definitions/materials.yml", "items/definitions/sabers.yml", "items/definitions/tusken.yml", "items/definitions/jabba.yml", "items/definitions/jabba-loot.yml", "items/definitions/dioxis.yml", "items/definitions/thermal-detonator.yml", "items/definitions/boba-equipment.yml", "items/definitions/massiff.yml", "mobs/drops/massiff.yml", "items/definitions/dewback.yml", "mobs/drops/dewback.yml", "combat/sabers.yml"}) {
                 if (!new File(getDataFolder(), resource).isFile()) saveResource(resource, false);
             }
             // Add only missing badges and vendor registrations; preserve local overrides.
@@ -206,7 +207,13 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             getLogger().info("Blaster controls ready: per-weapon heat and active cooling.");
             items = new net.mandomc.gameplay.items.ItemCatalog(getDataFolder().toPath(),
                     new net.mandomc.integrations.weapons.WeaponMechanicsItems()::generate);
-            items.categoryPresentation("weapons", (id, stack) -> blasterHands.suppressAttackSwing(stack));
+            var eWeb = new net.mandomc.gameplay.trophies.EWebWeapon(territories,
+                    () -> getServer().getServicesManager().load(net.mandomc.gameplay.clans.ClanService.class),
+                    loadFeature("combat/e-web.yml"));
+            items.categoryPresentation("weapons", (id, stack) -> {
+                if ("e_web_cannon".equals(id)) eWeb.describe(stack);
+                else blasterHands.suppressAttackSwing(stack);
+            });
             itemCommands = new net.mandomc.commands.ItemCommand(this, items, language, root);
             try {
                 items.reload();
@@ -219,7 +226,12 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             var recipeConfig = loadFeature("items/recipes.yml");
             try (var reader = new java.io.InputStreamReader(java.util.Objects.requireNonNull(getResource("items/recipes.yml")),
                     java.nio.charset.StandardCharsets.UTF_8)) {
-                recipeConfig.setDefaults(YamlConfiguration.loadConfiguration(reader));
+                var defaults = YamlConfiguration.loadConfiguration(reader);
+                // Recipe registration enumerates explicit children, including on an existing server.
+                if (!recipeConfig.contains("recipes.e_web_cannon")) {
+                    recipeConfig.set("recipes.e_web_cannon", defaults.get("recipes.e_web_cannon"));
+                }
+                recipeConfig.setDefaults(defaults);
             }
             craftingRecipes = new net.mandomc.gameplay.items.CraftingRecipes(this, items, recipeConfig);
             var saberConfig = new YamlConfiguration();
@@ -315,13 +327,15 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
                         new net.mandomc.gameplay.items.ItemTooltip(loadFeature("language/item-tooltips.yml"), jawas.sellPrices()),
                         sabers.settings(), vehicles.seatCounts());
             }
-            new net.mandomc.gameplay.trophies.RancorTrophies(this, items, (player, location) -> {
+            var trophies = new net.mandomc.gameplay.trophies.RancorTrophies(this, items, (player, location) -> {
                 var territory = net.mandomc.integrations.regions.NativeTerritoryAccess.current();
                 if (territory == null) return false;
                 if (player.getGameMode() == org.bukkit.GameMode.CREATIVE && player.hasPermission("mandomc.territory.edit")) return true;
                 var clans = getServer().getServicesManager().load(net.mandomc.gameplay.clans.ClanService.class);
                 return territory.edits(location) && net.mandomc.gameplay.clans.ClanProtection.mayPlace(clans, player, location);
             });
+            eWebCannons = new net.mandomc.gameplay.trophies.EWebCannons(this, trophies, eWeb,
+                    Objects.requireNonNull(language.getConfigurationSection("e-web")));
             fuelStations = new net.mandomc.gameplay.trophies.FuelStations(this, loadFeature("vehicles/fueling.yml"));
             getLogger().info("Rhydonium stations ready: claimed drills, live barrels and two spaceport pumps.");
             new net.mandomc.integrations.weapons.VehicleWeapons(this, vehicles, explosions);
@@ -389,6 +403,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         if (blasterGallery != null) blasterGallery.close();
+        if (eWebCannons != null) eWebCannons.close();
         if (fuelStations != null) fuelStations.close();
         if (blasterPackets != null) blasterPackets.close();
         if (inventoryBadges != null) inventoryBadges.close();

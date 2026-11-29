@@ -11,7 +11,7 @@ import org.bukkit.inventory.ItemStack;
 interface PreviewBlock {
     Map<String, PreviewBlock> TYPES = Map.of(RhydoniumBarrel.ITEM, new RhydoniumBarrel(),
             FuelStations.DRILL, StationPart.DRILL, FuelStations.PIPE, StationPart.PIPE, FuelStations.PUMP, StationPart.PUMP,
-            "neuranium_block", StationPart.METAL);
+            "neuranium_block", StationPart.METAL, CannonBlock.ITEM, CannonBlock.INSTANCE);
 
     static PreviewBlock forId(String id) {
         return id == null ? null : TYPES.get(id);

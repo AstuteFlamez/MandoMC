@@ -54,7 +54,7 @@ public class TrophyJournalTest {
     }
     @Test public void legacyFloorJournalKeepsYawAndMigratesWithoutChangingCustody()throws Exception {
         var file=Files.createTempDirectory("trophy").resolve("data.yml");var e=entry();var y=new org.bukkit.configuration.file.YamlConfiguration();y.set("schema-version",1);String p="entries."+e.id()+".";y.set(p+"owner",e.owner().toString());y.set(p+"world",e.cell().world());y.set(p+"x",e.cell().x());y.set(p+"y",e.cell().y());y.set(p+"z",e.cell().z());y.set(p+"yaw",e.yaw());y.set(p+"item",e.item());y.set(p+"phase","PLACED");Files.writeString(file,y.saveToString());
-        var journal=new TrophyJournal(file,20);var restored=journal.at(e.cell());assertEquals(Face.UP,restored.face());assertEquals(e.yaw(),restored.yaw());assertEquals(e.item(),restored.item());journal.replace(restored,restored.returning(e.owner()));assertEquals(Face.UP,new TrophyJournal(file,20).entries().get(e.id()).face());assertEquals(4,org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file.toFile()).getInt("schema-version"));
+        var journal=new TrophyJournal(file,20);var restored=journal.at(e.cell());assertEquals(Face.UP,restored.face());assertEquals(e.yaw(),restored.yaw());assertEquals(e.item(),restored.item());journal.replace(restored,restored.returning(e.owner()));assertEquals(Face.UP,new TrophyJournal(file,20).entries().get(e.id()).face());assertEquals(5,org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file.toFile()).getInt("schema-version"));
     }
     @Test public void allSixFacesPersistAndCannotChangeDuringCustodyTransfer()throws Exception {
         for(var face:Face.values()){
@@ -110,5 +110,39 @@ public class TrophyJournalTest {
         var yaml=org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file.toFile());
         yaml.set("schema-version",3);yaml.set("entries."+e.id()+".height",null);Files.writeString(file,yaml.saveToString());
         assertEquals(e,new TrophyJournal(file,20).at(e.cell()));
+    }
+    @Test public void cannonKeepsItsSweepAcrossChunkBoundariesAndRestart() throws Exception {
+        var path = Files.createTempDirectory("cannon").resolve("journal.yml");
+        var journal = new TrophyJournal(path, 20);
+        var anchor = new Cell("minecraft:devworld", 16, 80, 0);
+        var e = new Entry(UUID.randomUUID(), UUID.randomUUID(), anchor, 90, Face.UP, "YWJj", Phase.PREPARED, 2, 2, 2);
+        assertEquals(8, new HashSet<>(e.cells()).size());
+        assertEquals(4, e.cells().stream().filter(e::hasCarrier).count());
+        journal.reserve(e);
+        journal.replace(e, e.placed());
+        var restored = new TrophyJournal(path, 20);
+        var placed = restored.at(anchor);
+        for (var cell : e.cells()) {
+            assertEquals(placed, restored.at(cell));
+            assertEquals(cell.y() == anchor.y(), placed.hasCarrier(cell));
+            assertThrows(IllegalStateException.class, () -> restored.reserve(
+                    new Entry(UUID.randomUUID(), UUID.randomUUID(), cell, 0, "YWJj", Phase.PREPARED)));
+        }
+        restored.replace(placed, placed.returning(e.owner()));
+        for (var cell : e.cells()) assertNull(restored.at(cell));
+    }
+
+    @Test public void schemaFourBarrelsKeepTheirTwoCellColumn() throws Exception {
+        var path = Files.createTempDirectory("old-barrel").resolve("journal.yml");
+        var e = new Entry(UUID.randomUUID(), UUID.randomUUID(), new Cell("minecraft:devworld", 0, 5, 0),
+                0, Face.UP, "YWJj", Phase.PREPARED, 1, 2);
+        new TrophyJournal(path, 20).reserve(e);
+        var yaml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(path.toFile());
+        yaml.set("schema-version", 4);
+        yaml.set("entries." + e.id() + ".depth", null);
+        Files.writeString(path, yaml.saveToString());
+        var restored = new TrophyJournal(path, 20).at(e.cell());
+        assertEquals(e, restored);
+        assertEquals(2, restored.cells().stream().filter(restored::hasCarrier).count());
     }
 }
