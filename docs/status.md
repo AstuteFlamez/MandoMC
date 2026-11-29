@@ -1,5 +1,9 @@
 # Resume here
 
+## Thermal Detonator crafting (2026-11-29)
+
+Players can craft one Thermal Detonator from two Durasteel, one Tibanna Gas Vial and one Electrum Dust. Paper passed 15 crafting and wiki checks, including the exact output and rejected ingredient substitutions. Use `/wiki thermal_detonator` to see the grid and ingredient sources. [Crafting and throwing grenades](features/bossk.md#aiming-and-throwing-player-grenades)
+
 ## E-Web inventory fit and blaster fire (2026-11-29)
 
 The inventory shows the complete 3D E-Web with its original texture. The gunner can fire a traveling red E-11 bolt across the 2×2 pad and hit mobs on either side of the hinge. A direct hit deals 18 HP and exposed targets within five blocks take splash. Brown Jawas that survive a hit recognize the gunner and retaliate. [Controls, recipe and damage](features/e-web-cannon.md)

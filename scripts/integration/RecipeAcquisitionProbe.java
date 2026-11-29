@@ -26,7 +26,11 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
     private User packetViewer;
     @Override public void onEnable() {
         Bukkit.getScheduler().runTaskLater(this, () -> {
-            try { verify(); getLogger().info("RECIPE ACQUISITION PASSED: " + checks + " assertions"); }
+            try {
+                boolean thermalOnly = Boolean.getBoolean("mandomc.thermal-recipe.fixture");
+                verify(thermalOnly);
+                getLogger().info((thermalOnly ? "THERMAL RECIPE" : "RECIPE ACQUISITION") + " PASSED: " + checks + " assertions");
+            }
             catch (Throwable error) { getLogger().log(java.util.logging.Level.SEVERE, "RECIPE ACQUISITION FAILED", error); }
             finally {
                 if (Bukkit.getPluginManager().getPlugin("JawaBuyerProbe") == null) Bukkit.shutdown();
@@ -63,8 +67,13 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
             }
         }
     }
-    private void verify() throws Exception {
+    private void verify(boolean thermalOnly) throws Exception {
         var mando = (MandoPlugin) Bukkit.getPluginManager().getPlugin("MandoMC");
+        var world = Bukkit.getWorlds().getFirst();
+        var actor = nativeTestPlayer(world, world.getSpawnLocation());
+        actor.addAttachment(mando, "mandomc.recipes", true);
+        verifyThermalRecipe(mando, actor);
+        if (thermalOnly) return;
         kyberTitles(mando);
         var recipes = (CraftingRecipes) field(mando, "craftingRecipes");
         var guide = (RecipeGuide) field(mando, "recipeGuide");
@@ -101,8 +110,6 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 .collect(java.util.stream.Collectors.toSet()).equals(Set.of("speederbike", "uwing", "xwing", "tiefighter")),
                 "Vehicles contains the four rideable models");
         check(entries.get("jawa_ionization_blaster").equals("weapons"), "source-only blasters are browsable in Weapons");
-        var actor = nativeTestPlayer(Bukkit.getWorlds().getFirst(), Bukkit.getWorlds().getFirst().getSpawnLocation());
-        actor.addAttachment(mando, "mandomc.recipes", true);
         var completions = mando.getCommand("wiki").tabComplete(actor, "wiki", new String[]{""});
         check(Collections.disjoint(completions, hidden), "tab completion excludes every hidden result");
         check(completions.containsAll(List.of("deepslate_durasteel_ore", "minecraft:blue_dye", "electrum_dust")),
@@ -320,6 +327,41 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                     .anyMatch(line -> line.toLowerCase(Locale.ROOT).contains("scrap")),
                     id + " opens its retained metal recipe and explains current ore drops");
         }
+    }
+
+    private void verifyThermalRecipe(MandoPlugin mando, Player actor) {
+        var items = mando.items();
+        var world = actor.getWorld();
+        var grid = new ItemStack[9];
+        grid[1] = items.create("electrum_dust");
+        grid[3] = items.create("durasteel");
+        grid[4] = items.create("tibanna_gas_vial");
+        grid[5] = items.create("durasteel");
+        var expected = items.create("thermal_detonator");
+        var output = Bukkit.craftItemResult(grid, world, actor).getResult();
+        check(output.getAmount() == 1 && output.isSimilar(expected) && "thermal_detonator".equals(items.identify(output)),
+                "the native crafting table produces one catalog Thermal Detonator");
+        var standIns = Map.of(1, Material.REDSTONE, 3, Material.IRON_INGOT, 4, Material.GLASS_BOTTLE, 5, Material.ECHO_SHARD);
+        for (var substitute : standIns.entrySet()) {
+            var invalid = grid.clone();
+            invalid[substitute.getKey()] = new ItemStack(substitute.getValue());
+            check(Bukkit.craftItemResult(invalid, world, actor).getResult().isEmpty(),
+                    "a vanilla " + substitute.getValue() + " cannot replace the exact custom ingredient");
+        }
+        var swapped = grid.clone();
+        Collections.swap(Arrays.asList(swapped), 3, 4);
+        check(Bukkit.craftItemResult(swapped, world, actor).getResult().isEmpty(), "the detonator recipe is shaped");
+        check(mando.getCommand("wiki").tabComplete(actor, "wiki", new String[]{"thermal_det"}).contains("thermal_detonator"),
+                "players can find the detonator through wiki tab completion");
+        check(Bukkit.dispatchCommand(actor, "wiki thermal_detonator"), "the detonator wiki command opens");
+        var menu = actor.getOpenInventory().getTopInventory();
+        check(RecipeGuide.isMenu(menu) && expected.equals(menu.getItem(25)), "the wiki result is one catalog detonator");
+        check("electrum_dust".equals(items.identify(menu.getItem(11))) && "durasteel".equals(items.identify(menu.getItem(19)))
+                && "tibanna_gas_vial".equals(items.identify(menu.getItem(20))) && "durasteel".equals(items.identify(menu.getItem(21))),
+                "the wiki shows Electrum Dust above the gas vial, flanked by two Durasteel");
+        for (int slot : List.of(10, 12, 28, 29, 30))
+            check(menu.getItem(slot) == null, "unused recipe slot " + slot + " stays empty");
+        actor.closeInventory();
     }
 
     private void verifyEquipmentRecipes(MandoPlugin mando, Player actor, Map<String, String> entries) {
