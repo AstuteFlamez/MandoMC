@@ -1,5 +1,11 @@
 # Resume here
 
+## Item wiki cleanup and Hyperdrive (2026-11-28)
+
+Wiki previews show rarity and category. Hovering shows acquisition notes, and clicking a craftable item opens its recipe. The Vehicles tab lists the four rideable models. The ship menus and guides use Hyperdrive. Wilderness gathering notes now point to Tatooine. The guide hides 81 entries, including the 70 confirmed removals, and hides Black Kyber and the KOTH Crate Key while KOTH is disabled.
+
+Local dev restarted on build `16372b462476` and verified `/wiki` and M4-ND readiness. All 439 Java tests passed. Paper 26.3 passed 629 wiki checks and 14 vehicle checks. A separate crafting check confirmed one Electrum Dust makes one blue dye. Next, confirm the additional entries with missing acquisition routes after the wilderness and Jawa shop changes.
+
 ## Sell-only Jawas (2026-11-28)
 
 Right-click a gray or brown Jawa to open the private Sell Goods tray directly. Confirm the quote to receive credits or close the tray to recover the deposit. The Shops lesson uses the same tray with 16 practice string. The handbook, wiki and M4-ND describe the available acquisition routes.
