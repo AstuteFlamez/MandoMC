@@ -271,7 +271,7 @@ public final class EWebProbe extends JavaPlugin {
     }
 
     private void closeAttack() throws Exception {
-        target = world.spawn(anchor.getLocation().add(1.75, .05, -1.05), Husk.class);
+        target = world.spawn(anchor.getLocation().add(2.85, .05, -1.4), Husk.class);
         prepareTarget();
         aimAt(gunner, target.getBoundingBox().getCenter().toLocation(world));
         var packet = Class.forName("net.minecraft.network.protocol.game.ServerboundAttackPacket");
