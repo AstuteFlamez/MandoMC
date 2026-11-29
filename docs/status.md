@@ -2,7 +2,7 @@
 
 ## Thermal detonator and grenade aiming (2026-11-29)
 
-The Thermal Detonator uses the shared wilderness explosion and restoration rules. Both player grenades have a private blue trajectory preview. The pack uses the native 32×32 sprite for the item and projectile while the separate model is pending. See [grenade controls](features/bossk.md#aiming-and-throwing-player-grenades).
+The Thermal Detonator uses the shared wilderness explosion and restoration rules. Both player grenades have a private blue trajectory preview. The pack uses the native 32×32 sprite for the item and projectile while the separate model is pending. Paper 26.3 verified the private aiming packets, impact location, safe-zone boundary, and original block recovery after the 60-second delay. The in-client check is to hold each grenade in Wilderness and look up before throwing. See [grenade controls](features/bossk.md#aiming-and-throwing-player-grenades).
 
 ## Tatooine aquifers, starter string and item wiki (2026-11-28)
 

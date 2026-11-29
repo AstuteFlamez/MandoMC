@@ -23,6 +23,7 @@ import org.bukkit.util.Vector;
 public final class GrenadePreviewProbe extends JavaPlugin implements Listener {
     private NativeProbePlayers actors;
     private Player thrower, observer;
+    private org.bukkit.entity.Cow target;
     private World world;
     private MandoPlugin mando;
     private ClanService clans;
@@ -70,6 +71,10 @@ public final class GrenadePreviewProbe extends JavaPlugin implements Listener {
         thrower = actors.create(new Location(world,-145.5,296,-154.5));
         observer = actors.create(new Location(world,-143.5,296,-138.5));
         thrower.setGameMode(GameMode.SURVIVAL);
+        target=world.spawn(new Location(world,-147.5,296,-138.5), org.bukkit.entity.Cow.class, cow->{
+            cow.setAI(false);
+            cow.setGravity(false);
+        });
         var stack=mando.items().create("thermal_detonator");
         require("thermal_detonator".equals(mando.items().identify(stack)), "thermal item resolves in native catalog");
         stack.setAmount(2);
@@ -111,6 +116,8 @@ public final class GrenadePreviewProbe extends JavaPlugin implements Listener {
 
     private void impact() throws Exception {
         require(blast!=null && mando.bosskDioxis().activeFlights()==0, "thermal detonates on landing");
+        require(target.isDead() || target.getHealth()<target.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue(),
+                "an exposed wilderness mob takes explosion damage");
         require(predicted.getLast().distance(blast.toVector())<0.01, "last preview dot matches the actual impact");
         require(bluePackets(thrower).isEmpty(), "switching away ends the aiming packets");
         long holes=slab.stream().filter(b->b.getType().isAir()).count();
@@ -183,7 +190,10 @@ public final class GrenadePreviewProbe extends JavaPlugin implements Listener {
     }
     private void stop() {
         finished=true;
-        try { if (actors!=null) actors.close(); }
+        try {
+            if (target!=null) target.remove();
+            if (actors!=null) actors.close();
+        }
         finally { Bukkit.shutdown(); }
     }
 }
