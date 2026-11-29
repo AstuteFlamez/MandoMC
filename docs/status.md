@@ -1,5 +1,11 @@
 # Resume here
 
+## Sell-only Jawas (2026-11-28)
+
+Right-click a gray or brown Jawa to open the private Sell Goods tray directly. Confirm the quote to receive credits or close the tray to recover the deposit. The Shops lesson uses the same tray with 16 practice string. The handbook, wiki and M4-ND describe the available acquisition routes.
+
+All 439 Java tests passed. The tooling suite ran 115 tests with seven environment skips. Paper 26.3 passed 90 Jawa assertions, 13 tutorial assertions and 345 wiki assertions. Local dev loaded build `23913b32edf4`, initialized all seven gray Jawa models and restarted the previously running Beskar Breakout. Next, try a sale with a roaming brown Jawa during a normal wilderness encounter.
+
 ## Item wiki and Jawa buybacks (2026-11-28)
 
 `/wiki` browses all 289 MandoMC catalog items and the vanilla items used in its recipes and stores. Craftable entries link through the recipe graph. Terminal ingredients and loot-only items show their sources. Both kinds of Jawa offer Sell Goods, and the green Price section quotes whole credits per item. Unlisted items sell for one credit. Four gray Jawa retail prices rose to one credit per item so they cannot be bought and immediately resold for profit.
