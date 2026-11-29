@@ -91,7 +91,7 @@ def export():
         if name == 'e_web':
             model['display'] = {
                 # Center the rotated barrel, tripod and power supply in the 16-pixel slot.
-                'gui': {'rotation': [24, 137, 0], 'translation': [1, -0.17, 0], 'scale': [0.447] * 3},
+                'gui': {'rotation': [26, -125, 0], 'translation': [0.01, 0.62, 0], 'scale': [0.51] * 3},
                 'ground': {'translation': [0, 2, 0], 'scale': [0.25] * 3},
                 'fixed': {'scale': [0.4] * 3},
                 'thirdperson_righthand': {'rotation': [0, 90, 0], 'scale': [0.35] * 3},
