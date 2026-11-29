@@ -5,13 +5,18 @@ import math
 import unittest
 from pathlib import Path
 
+from PIL import Image
+
 
 PACK = Path(__file__).resolve().parents[2] / 'resource-pack'
 ASSETS = PACK / 'src/assets/mandomc'
 
 
-def model(key):
+def model(key, context='none'):
     route = json.loads((ASSETS / 'items' / (key + '.json')).read_text())['model']
+    if route['type'] == 'minecraft:select':
+        assert route['property'] == 'minecraft:display_context'
+        route = next((case['model'] for case in route['cases'] if case['when'] == context), route['fallback'])
     reference = route['model'].removeprefix('mandomc:')
     return json.loads((ASSETS / 'models' / (reference + '.json')).read_text())
 
@@ -31,6 +36,27 @@ def corners(cube):
 
 
 class EWebModelTest(unittest.TestCase):
+    def test_equipment_case_is_inventory_only(self):
+        kit = 'cannon/e_web'
+        packed = model(kit, 'gui')
+        self.assertEqual('minecraft:item/generated', packed['parent'])
+        texture = packed['textures']['layer0'].removeprefix('mandomc:')
+        with Image.open(ASSETS / 'textures' / (texture + '.png')) as sprite:
+            self.assertEqual(('RGBA', (32, 32)), (sprite.mode, sprite.size))
+            self.assertEqual((0, 255), sprite.getchannel('A').getextrema())
+        full = model(kit)
+        self.assertEqual(43, len(full['elements']))
+        for context in ('firstperson_righthand', 'firstperson_lefthand', 'thirdperson_righthand',
+                        'thirdperson_lefthand', 'ground', 'fixed'):
+            with self.subTest(context=context):
+                self.assertEqual(full, model(kit, context))
+
+    def test_flight_display_uses_the_e11_red_bolt(self):
+        key = 'projectiles/e_web_bolt'
+        route = json.loads((ASSETS / 'items' / (key + '.json')).read_text())['model']
+        self.assertEqual({'type': 'minecraft:model', 'model': 'mandomc:item/projectiles/redbolt'}, route)
+        self.assertEqual(model('projectiles/redlaser', 'head'), model(key, 'none'))
+
     def test_idle_head_and_base_reassemble_every_cube_of_the_preview(self):
         whole = model('cannon/e_web')['elements']
         base = model('cannon/e_web_base')['elements']

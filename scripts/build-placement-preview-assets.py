@@ -24,7 +24,14 @@ def write_json(path, value):
 
 def generate(item_key):
     route = json.loads(resource('items', item_key, '.json').read_text())['model']
-    if route['type'] != 'minecraft:model':
+    if route.get('property') == 'minecraft:display_context' and route['type'] == 'minecraft:select':
+        # PlacementPreviews renders in display context NONE, independently of the GUI sprite.
+        def matches_none(case):
+            when = case['when']
+            return 'none' in when if isinstance(when, list) else when == 'none'
+
+        route = next((case['model'] for case in route['cases'] if matches_none(case)), route.get('fallback'))
+    if not route or route['type'] != 'minecraft:model':
         raise ValueError(f'{item_key} must resolve to a placed model')
     parent = route['model']
     textures = json.loads(resource('models', parent, '.json').read_text())['textures']

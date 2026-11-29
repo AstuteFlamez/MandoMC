@@ -17,6 +17,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.BlockState;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.damage.DamageType;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -27,6 +28,7 @@ public final class EWebCombatChecks {
     private final List<Entity> fixtures = new ArrayList<>();
     private final List<BlockState> blocks = new ArrayList<>();
     private final Map<UUID, List<Double>> hits = new HashMap<>();
+    private final Map<UUID, DamageType> types = new HashMap<>();
     private int checks;
 
     public static int run(MandoPlugin mando, Player gunner, Location pivot) throws Exception {
@@ -54,7 +56,8 @@ public final class EWebCombatChecks {
         Bukkit.getPluginManager().registerEvent(EntityDamageByEntityEvent.class, listener, EventPriority.MONITOR, (l, e) -> {
             var event = (EntityDamageByEntityEvent)e;
             if (!gunner.equals(event.getDamageSource().getCausingEntity())) return;
-            check(event.getDamager() instanceof Marker, "blast has independent direct entity and player attribution");
+            check(event.getDamageSource().getDirectEntity() instanceof ItemDisplay, "red bolt is the direct entity");
+            types.put(event.getEntity().getUniqueId(), event.getDamageSource().getDamageType());
             hits.computeIfAbsent(event.getEntity().getUniqueId(), ignored -> new ArrayList<>()).add(event.getDamage());
         }, mando, true);
         try (var actors = new NativeProbePlayers("EWebTarget")) {
@@ -66,7 +69,12 @@ public final class EWebCombatChecks {
             var loaded = connection.getClass().getDeclaredMethod("markClientLoaded");
             loaded.setAccessible(true);
             loaded.invoke(connection);
-            var side = mob(at.clone().add(12, -.95, 3));
+            var side = world.spawn(at.clone().add(12, -.95, 3), IronGolem.class, golem -> {
+                golem.setAI(false);
+                golem.setGravity(false);
+            });
+            fixtures.add(side);
+            check(side.isValid() && side.getTarget() == null, "neutral golem has no attack target");
             var shielded = mob(at.clone().add(12, -.95, -3));
             var armor = world.spawn(at.clone().add(12, -.95, 1.5), ArmorStand.class);
             fixtures.add(armor);
@@ -78,18 +86,23 @@ public final class EWebCombatChecks {
             var blocked = at.clone().add(1, 0, 0);
             set(blocked, Material.STONE);
             check(weapon.fire(gunner, at, axis, muzzle, at.getBlock()::equals), "shot resolves a blocked barrel");
+            advance(weapon);
             check(hits.isEmpty() && direct.getHealth() == 20, "wall between swivel and muzzle stops shot and splash");
             check(blocked.getBlock().getType() == Material.STONE, "impact preserves terrain");
             blocked.getBlock().setType(Material.AIR, false);
 
             check(weapon.fire(gunner, at, axis, muzzle, at.getBlock()::equals), "own barrier carrier permits a shot");
+            check(hits.isEmpty() && direct.getHealth() == 20, "launch does not instantly hit distant players");
+            advance(weapon);
             var directHits = hits.getOrDefault(direct.getUniqueId(), List.of());
             check(directHits.size() == 1 && directHits.getFirst() == 18,
                     "native PvP direct hit deals one 18 HP event (observed " + directHits + ")");
+            check(types.get(direct.getUniqueId()) == DamageType.ARROW, "direct hit is attributed as a projectile");
             check(direct.getHealth() < 20 && mando.combat().tagged(direct), "PvP health and combat tag applied");
             var sideHits = hits.getOrDefault(side.getUniqueId(), List.of());
+            check(types.get(side.getUniqueId()) == DamageType.PLAYER_EXPLOSION, "secondary damage is attributed as splash");
             check(sideHits.size() == 1 && sideHits.getFirst() > 6 && sideHits.getFirst() < 18,
-                    "off-axis enemy receives one reduced splash hit (observed " + sideHits + ")");
+                    "off-axis neutral mob receives one reduced splash hit (observed " + sideHits + ")");
             check(!hits.containsKey(shielded.getUniqueId()), "solid wall shields the far-side enemy");
             check(!hits.containsKey(armor.getUniqueId()) && !hits.containsKey(gunner.getUniqueId()),
                     "armor stand and gunner are untouched");
@@ -104,6 +117,7 @@ public final class EWebCombatChecks {
                 direct.setNoDamageTicks(0);
                 set(at.clone().add(14, 0, 0), Material.STONE);
                 check(weapon.fire(gunner, at, axis, muzzle, at.getBlock()::equals), "shot resolves with clanmate in front");
+                advance(weapon);
                 check(!hits.containsKey(direct.getUniqueId()) && direct.getHealth() == 20,
                         "clanmate in the bolt and splash is unharmed");
             } finally {
@@ -127,14 +141,20 @@ public final class EWebCombatChecks {
                 double before = far.getHealth();
                 check(weapon.fire(boundaryGunner, near, axis, near.clone().add(1, 0, 0), block -> false),
                         "shot at the native safezone boundary");
+                advance(weapon);
                 check(far.getHealth() == before, "native safezone stops bolts crossing to combat-enabled land beyond");
             }
         } finally {
+            weapon.close();
             HandlerList.unregisterAll(listener);
             fixtures.forEach(Entity::remove);
             for (var state : blocks.reversed()) state.update(true, false);
         }
         return checks;
+    }
+
+    private static void advance(EWebWeapon weapon) {
+        for (int tick = 0; tick < 20; tick++) weapon.tick();
     }
 
     private Zombie mob(Location at) {

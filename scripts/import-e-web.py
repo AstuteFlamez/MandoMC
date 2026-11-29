@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export the E-Web inventory model, its articulated displays and both placement holograms."""
+"""Export the E-Web display models, route its packed inventory sprite and build both holograms."""
 import base64
 import json
 from pathlib import Path
@@ -99,8 +99,20 @@ def export():
                 'firstperson_lefthand': {'rotation': [0, 25, 0], 'scale': [0.33] * 3},
             }
         write_json(ASSETS / 'models' / (model_name + '.json'), model)
-        write_json(ASSETS / 'items/cannon' / (name + '.json'),
-                   {'model': {'type': 'minecraft:model', 'model': 'mandomc:' + model_name}})
+        route = {'type': 'minecraft:model', 'model': 'mandomc:' + model_name}
+        if name == 'e_web':
+            packed = 'item/cannon/e_web_packed'
+            write_json(ASSETS / 'models' / (packed + '.json'), {
+                'parent': 'minecraft:item/generated',
+                'textures': {'layer0': 'mandomc:' + packed},
+            })
+            route = {
+                'type': 'minecraft:select',
+                'property': 'minecraft:display_context',
+                'cases': [{'when': 'gui', 'model': {'type': 'minecraft:model', 'model': 'mandomc:' + packed}}],
+                'fallback': route,
+            }
+        write_json(ASSETS / 'items/cannon' / (name + '.json'), {'model': route})
     subprocess.run([sys.executable, ROOT / 'scripts/build-placement-preview-assets.py', 'mandomc:cannon/e_web'],
                    check=True)
 

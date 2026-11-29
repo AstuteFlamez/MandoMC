@@ -1,10 +1,10 @@
 package net.mandomc.verification;
 
-import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import net.mandomc.bootstrap.MandoPlugin;
+import net.mandomc.integrations.mobs.MythicMobAccess;
 import net.mandomc.gameplay.trophies.RancorTrophies;
 import net.mandomc.gameplay.trophies.TrophyJournal;
 import org.bukkit.*;
@@ -12,9 +12,7 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.*;
-import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockDamageEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -32,7 +30,8 @@ public final class EWebProbe extends JavaPlugin {
     private ItemStack kit;
     private ItemDisplay base, head;
     private Location basePose;
-    private Husk target;
+    private Mob target;
+    private static final String BOLT = "mandomc:projectiles/e_web_bolt";
     private int checks;
 
     @FunctionalInterface private interface Step { void run() throws Exception; }
@@ -45,10 +44,28 @@ public final class EWebProbe extends JavaPlugin {
         Bukkit.getScheduler().runTaskLater(this, () -> {
             try { step.run(); }
             catch (Throwable failure) {
-                getLogger().log(java.util.logging.Level.SEVERE, "EWEB PROBE FAILED", failure);
-                Bukkit.getPluginManager().disablePlugin(this);
+                cleanFailedRun(failure, 0);
             }
         }, ticks);
+    }
+
+    private void cleanFailedRun(Throwable failure, int attempts) {
+        var placed = gunner == null || placements == null ? null : entry();
+        if (placed == null || !placed.owner().equals(gunner.getUniqueId()) || attempts >= 40) {
+            if (placed != null && placed.owner().equals(gunner.getUniqueId())) {
+                getLogger().warning("Timed out recovering the rehearsal emplacement at " + anchor.getLocation());
+            }
+            getLogger().log(java.util.logging.Level.SEVERE, "EWEB PROBE FAILED", failure);
+            Bukkit.getPluginManager().disablePlugin(this);
+            return;
+        }
+        if (attempts == 0) {
+            for (var player : List.of(gunner, observer)) {
+                Bukkit.getPluginManager().callEvent(new PlayerToggleSneakEvent(player, true));
+            }
+        }
+        if (placed.phase() == TrophyJournal.Phase.PLACED) placements.breakTrophy(gunner, placed);
+        Bukkit.getScheduler().runTaskLater(this, () -> cleanFailedRun(failure, attempts + 1), 2);
     }
 
     private void check(boolean condition, String fact) {
@@ -174,13 +191,14 @@ public final class EWebProbe extends JavaPlugin {
         placements.breakTrophy(observer, entry());
         check(entry() != null, "occupied cannon cannot be packed");
         gunner.setRotation(0, 0);
-        target = world.spawn(anchor.getLocation().add(0,.05,7), Husk.class, mob -> {
-            mob.setAI(false); mob.setGravity(false); mob.setSilent(true); mob.setRemoveWhenFarAway(false);
-        });
-        target.getAttribute(Attribute.MAX_HEALTH).setBaseValue(200);
-        target.setHealth(200);
-        aimAt(gunner, target.getBoundingBox().getCenter().toLocation(world));
-        fire(0);
+        var connection = connection(gunner);
+        var loaded = connection.getClass().getDeclaredMethod("markClientLoaded");
+        loaded.setAccessible(true);
+        loaded.invoke(connection);
+        // The roaming brown Jawa uses ModelEngine's native pig hitbox and has no attack target.
+        target = (Mob) new MythicMobAccess().spawn("JawaBrown", anchor.getLocation().add(.25, 0, 22), 1);
+        prepareTarget();
+        later(2, this::rangedPunch);
     }
 
     private static boolean oriented(ItemDisplay display, float yaw, float pitch) {
@@ -188,25 +206,85 @@ public final class EWebProbe extends JavaPlugin {
         return Math.abs(difference) < .1 && Math.abs(display.getPitch() - pitch) < .1;
     }
 
-    private void fire(int mode) {
-        double health = target.getHealth();
-        if (mode == 2) {
-            var attack = new PrePlayerAttackEntityEvent(gunner, target, true);
-            Bukkit.getPluginManager().callEvent(attack);
-            check(attack.isCancelled(), "entity attack consumed");
-        } else {
-            boolean block = mode == 1;
-            var attack = new PlayerInteractEvent(gunner, block ? Action.LEFT_CLICK_BLOCK : Action.LEFT_CLICK_AIR, null,
-                    block ? anchor : null, block ? BlockFace.NORTH : BlockFace.SELF, EquipmentSlot.HAND);
-            Bukkit.getPluginManager().callEvent(attack);
-            check(attack.useItemInHand() == org.bukkit.event.Event.Result.DENY, "attack interaction consumed " + mode);
-        }
-        check(target.getHealth() < health, "mounted firing input damaged enemy " + mode);
-        double after = target.getHealth();
-        Bukkit.getPluginManager().callEvent(new PrePlayerAttackEntityEvent(gunner, target, true));
-        check(after == target.getHealth(), "duplicate input cannot fire twice " + mode);
-        if (mode < 2) later(24, () -> fire(mode + 1));
-        else later(24, this::release);
+    private void prepareTarget() {
+        target.setAI(false);
+        target.setGravity(false);
+        target.setTarget(null);
+        target.getAttribute(Attribute.MAX_HEALTH).setBaseValue(100);
+        target.setHealth(100);
+    }
+
+    private static Object connection(Player player) throws Exception {
+        var handle = player.getClass().getMethod("getHandle").invoke(player);
+        return handle.getClass().getField("connection").get(handle);
+    }
+
+    private void punch() throws Exception {
+        var packet = Class.forName("net.minecraft.network.protocol.game.ServerboundPunchPacket");
+        var listener = connection(gunner);
+        listener.getClass().getMethod("handlePunch", packet).invoke(listener, packet.getField("INSTANCE").get(null));
+    }
+
+    private List<ItemDisplay> bolts() {
+        return world.getNearbyEntities(anchor.getLocation(), 32, 16, 32).stream()
+                .filter(ItemDisplay.class::isInstance).map(ItemDisplay.class::cast)
+                .filter(d -> BOLT.equals(String.valueOf(d.getItemStack().getItemMeta().getItemModel()))).toList();
+    }
+
+    private void rangedPunch() throws Exception {
+        check(target instanceof Pig && target.getTarget() == null, "untargeted native brown Jawa hitbox");
+        aimAt(gunner, target.getBoundingBox().getCenter().toLocation(world));
+        punch();
+        var active = bolts();
+        check(active.size() == 1 && !active.getFirst().isPersistent(), "one visible red bolt for the native punch packet");
+        var laser = active.getFirst();
+        var start = laser.getLocation();
+        check(target.getHealth() == 100, "distant mob remains unharmed at the instant of firing");
+        punch();
+        check(bolts().size() == 1, "paired click and swing and repeated punch use one recharge");
+        later(2, () -> {
+            check(laser.isValid() && laser.getLocation().distance(start) > 5, "red bolt travels independently of the gunner");
+            check(target.getHealth() == 100, "shot still in flight at two ticks");
+            later(5, () -> {
+                check(!laser.isValid() && target.getHealth() > 0 && target.getHealth() < 100, "bolt hits a surviving brown Jawa beyond melee range");
+                check(gunner.equals(target.getTarget()), "brown Jawa recognizes the gunner as its attacker");
+                target.remove();
+                later(18, this::barrierPunch);
+            });
+        });
+    }
+
+    private void barrierPunch() throws Exception {
+        target = world.spawn(anchor.getLocation().add(.1, -.85, 6), Pig.class);
+        prepareTarget();
+        aimAt(gunner, target.getBoundingBox().getCenter().toLocation(world));
+        var hit = gunner.rayTraceBlocks(4.5);
+        check(hit != null && hit.getHitBlock().getType() == Material.BARRIER, "crosshair intersects the gun's pad");
+        // Survival's handlePunch skips LEFT_CLICK_AIR when the ray sees one of the gun's barriers.
+        punch();
+        check(bolts().size() == 1, "arm swing fires even over the emplacement's hitbox");
+        later(4, () -> {
+            check(target.getHealth() < 100, "laser crossed its own pad and hit a passive mob");
+            target.remove();
+            later(18, this::closeAttack);
+        });
+    }
+
+    private void closeAttack() throws Exception {
+        target = world.spawn(anchor.getLocation().add(1.75, .05, -1.05), Husk.class);
+        prepareTarget();
+        aimAt(gunner, target.getBoundingBox().getCenter().toLocation(world));
+        var packet = Class.forName("net.minecraft.network.protocol.game.ServerboundAttackPacket");
+        var listener = connection(gunner);
+        listener.getClass().getMethod("handleAttack", packet)
+                .invoke(listener, packet.getConstructor(int.class).newInstance(target.getEntityId()));
+        check(bolts().size() == 1 && target.getHealth() == 100, "close entity attack launches the gun and consumes bare-hand melee");
+        punch();
+        check(bolts().size() == 1, "the follow-up punch does not duplicate the close shot");
+        later(5, () -> {
+            check(target.getHealth() < 100, "close hostile takes the red bolt's hit");
+            release();
+        });
     }
 
     private void release() throws Exception {

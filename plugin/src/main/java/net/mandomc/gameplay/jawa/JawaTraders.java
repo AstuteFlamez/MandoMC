@@ -256,19 +256,26 @@ public final class JawaTraders implements Listener, AutoCloseable {
     public void damage(EntityDamageEvent event){if(gray(event.getEntity()))event.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void protect(EntityDamageByEntityEvent event) {
-        Entity source=event.getDamager();if(source instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter)source=shooter;
+        Entity source=attacker(event);
         if((brown(source)||brown(event.getEntity())) && (!plugin.territories().combat(source.getLocation()) || !plugin.territories().combat(event.getEntity().getLocation())))event.setCancelled(true);
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void retaliate(EntityDamageByEntityEvent event) {
         if(!brown(event.getEntity()) || event.getFinalDamage()<=0)return;
-        Entity source=event.getDamager();if(source instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter)source=shooter;
+        Entity source=attacker(event);
         if(!(source instanceof LivingEntity attacker) || brown(attacker) || gray(attacker))return;
         String id=event.getEntity().getPersistentDataContainer().get(group,PersistentDataType.STRING);
         var members=new ArrayList<LivingEntity>();members.add((LivingEntity)event.getEntity());
         if(id!=null)for(var entity:event.getEntity().getNearbyEntities(32,16,32))
             if(entity instanceof LivingEntity living && brown(entity) && id.equals(entity.getPersistentDataContainer().get(group,PersistentDataType.STRING)))members.add(living);
         for(var member:members){endConversation(member.getUniqueId());vendor.retaliate(member,attacker);if(member instanceof Mob mob)mob.setTarget(attacker);}
+    }
+
+    private static Entity attacker(EntityDamageByEntityEvent event) {
+        Entity source = event.getDamageSource().getCausingEntity();
+        if (source == null) source = event.getDamager();
+        if (source instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter) return shooter;
+        return source;
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void targeting(EntityTargetLivingEntityEvent event) {

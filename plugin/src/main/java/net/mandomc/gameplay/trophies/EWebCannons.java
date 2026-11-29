@@ -1,5 +1,6 @@
 package net.mandomc.gameplay.trophies;
 
+import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import java.util.HashMap;
 import java.util.Map;
@@ -131,6 +132,7 @@ public final class EWebCannons implements Listener, AutoCloseable {
 
     private void update() {
         tick++;
+        weapon.tick();
         nextShot.values().removeIf(ready -> tick >= ready);
         var it = gunners.entrySet().iterator();
         while (it.hasNext()) {
@@ -166,6 +168,15 @@ public final class EWebCannons implements Listener, AutoCloseable {
         if (weapon.fire(player, pivot, direction, muzzle, block -> trophies.cannonCarrier(entry, block))) {
             nextShot.put(entry.id(), tick + weapon.cooldownTicks());
         }
+    }
+
+    // Paper can send only the punch animation when the crosshair is over a nearby part of the emplacement.
+    // All attack inputs share the cannon's recharge, including the paired entity-attack and punch packets.
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void swing(PlayerArmSwingEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND) return;
+        var gun = gunners.get(event.getPlayer().getUniqueId());
+        if (gun != null) fire(event.getPlayer(), gun);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -207,6 +218,7 @@ public final class EWebCannons implements Listener, AutoCloseable {
     @Override public void close() {
         trophies.cannons(null);
         task.cancel();
+        weapon.close();
         HandlerList.unregisterAll(this);
         gunners.clear();
         occupants.clear();

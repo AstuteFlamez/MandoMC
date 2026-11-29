@@ -1,6 +1,8 @@
 package net.mandomc.gameplay.trophies;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -16,6 +18,8 @@ import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
@@ -24,21 +28,24 @@ import org.bukkit.block.Block;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
-import org.bukkit.entity.Enemy;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Marker;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
-/** Server-thread hitscan and attributed splash for a player-operated E-Web. */
+/** Server-thread red bolts with swept collision and one attributed hit per exposed victim. */
 public final class EWebWeapon {
     private static final double EPSILON = 1e-5;
     private static final String STAT_ROW = "mandomc:e-web-stat";
-    private static final Particle.DustOptions BOLT = new Particle.DustOptions(Color.fromRGB(255, 55, 35), 1.45f);
+    private static final NamespacedKey RED_BOLT = new NamespacedKey("mandomc", "projectiles/e_web_bolt");
+    private static final int MAX_BOLTS = 256;
+    private static final double BOLT_RADIUS = .06;
+    private final Deque<Bolt> bolts = new ArrayDeque<>();
     private final TerritoryService territories;
     private final Supplier<ClanService> clans;
     private final Balance balance;
@@ -85,17 +92,18 @@ public final class EWebWeapon {
         return trace.hit() == null ? null : trace.end();
     }
 
-    record Balance(double range, double radius, double center, double edge, int cooldown) {
+    record Balance(double range, double radius, double center, double edge, int cooldown, double speed) {
         Balance(ConfigurationSection config) {
             this(config.getDouble("range"), config.getDouble("radius"), config.getDouble("center-damage"),
-                    config.getDouble("edge-damage"), config.getInt("cooldown-ticks"));
+                    config.getDouble("edge-damage"), config.getInt("cooldown-ticks"),
+                    config.getDouble("bolt-speed-blocks-per-tick", 4.5));
             if (config.getInt("schema-version") != 1) throw new IllegalArgumentException("combat/e-web.yml: schema");
         }
 
         Balance {
             if (!(range >= 1 && range <= 128 && radius > 0 && radius <= 12 && edge > 0 && edge <= center
-                    && center <= 100 && cooldown >= 1 && cooldown <= 1200))
-                throw new IllegalArgumentException("combat/e-web.yml: invalid range, splash damage, radius or cooldown");
+                    && center <= 100 && cooldown >= 1 && cooldown <= 1200 && speed >= .25 && speed <= 16))
+                throw new IllegalArgumentException("combat/e-web.yml: invalid range, splash damage, radius, cooldown or speed");
         }
 
         double damage(double distance) {
@@ -103,33 +111,87 @@ public final class EWebWeapon {
         }
     }
 
-    /**
-     * Check the length of the barrel first. An obstruction between the swivel and the muzzle must stop a shot
-     * even when the muzzle itself has cleared the far side of a thin wall.
-     */
+    private record Bolt(Player shooter, ItemDisplay display, Vector direction, Predicate<Block> solids,
+                        double remaining) {}
+
+    /** Resolve anything inside the barrel before spawning a bolt at its muzzle. */
     public boolean fire(Player shooter, Location pivot, Vector direction, Location muzzle, Predicate<Block> cannonCarrier) {
         World world = shooter.getWorld();
         double magnitude = direction.length();
-        if (!shooter.isOnline() || shooter.isDead() || shooter.getGameMode() == GameMode.SPECTATOR
-                || !Double.isFinite(magnitude) || magnitude < EPSILON || pivot.getWorld() != world
-                || muzzle.getWorld() != world || !territories.combat(shooter.getLocation()) || !allowed(pivot)) return false;
+        if (bolts.size() >= MAX_BOLTS || !mayShoot(shooter) || !Double.isFinite(magnitude) || magnitude < EPSILON
+                || pivot.getWorld() != world || muzzle.getWorld() != world || !allowed(pivot)) return false;
 
-        Predicate<Entity> targets = targets(shooter);
+        Vector unit = direction.clone().multiply(1 / magnitude);
         Predicate<Block> solids = cannonCarrier.negate();
         Vector barrel = muzzle.toVector().subtract(pivot.toVector());
         double length = barrel.length();
         if (!Double.isFinite(length) || length > balance.range()) return false;
-        var trace = length > EPSILON ? trace(pivot, barrel.multiply(1 / length), length, targets, solids) : null;
-        Location origin = pivot;
-        if (trace == null || (trace.hit() == null && trace.complete())) {
-            if (!allowed(muzzle)) return false;
-            origin = muzzle;
-            trace = trace(muzzle, direction.clone().multiply(1 / magnitude), balance.range(), targets, solids);
+        var targets = targets(shooter);
+        var obstruction = length > EPSILON ? trace(pivot, barrel.multiply(1 / length), length, targets, solids) : null;
+        if (obstruction != null && !obstruction.complete() && obstruction.hit() == null) return false;
+        boolean blocked = obstruction != null && obstruction.hit() != null;
+        var start = (blocked ? pivot : muzzle).clone().setDirection(unit);
+        if (!allowed(start)) return false;
+        var display = world.spawn(start, ItemDisplay.class, entity -> {
+            var item = ItemStack.of(Material.ECHO_SHARD);
+            item.editMeta(meta -> meta.setItemModel(RED_BOLT));
+            entity.setItemStack(item);
+            entity.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+            entity.setBrightness(new Display.Brightness(15, 15));
+            entity.setTeleportDuration(1);
+            entity.setViewRange(2);
+            entity.setPersistent(false);
+            entity.setGravity(false);
+            entity.setInvulnerable(true);
+        });
+        var bolt = new Bolt(shooter, display, unit, solids, balance.range());
+        world.playSound(start, "mandomc:shoot.e-11", SoundCategory.PLAYERS, 1.4f, .9f);
+        if (blocked) {
+            try { impact(bolt, obstruction, targets); }
+            finally { display.remove(); }
+        } else {
+            bolts.addLast(bolt);
         }
-        world.playSound(origin, "mandomc:shoot.pulsecannon", SoundCategory.PLAYERS, 1.4f, .84f);
-        trail(origin, trace.end());
-        if (trace.hit() != null) impact(shooter, trace, targets, solids);
         return true;
+    }
+
+    /** Advance from the actual last position and test the whole segment before moving the display. */
+    public void tick() {
+        for (int count = bolts.size(); count > 0 && !bolts.isEmpty(); count--) {
+            var bolt = bolts.removeFirst();
+            var display = bolt.display();
+            var shooter = bolt.shooter();
+            var from = display.getLocation();
+            if (!display.isValid() || !mayShoot(shooter) || shooter.getWorld() != from.getWorld() || !allowed(from)) {
+                display.remove();
+                continue;
+            }
+            double step = Math.min(balance.speed(), bolt.remaining());
+            var targets = targets(shooter);
+            var segment = trace(from, bolt.direction(), step, targets, bolt.solids());
+            if (segment.hit() != null) {
+                try { impact(bolt, segment, targets); }
+                finally { display.remove(); }
+            } else if (!segment.complete() || step >= bolt.remaining()) {
+                display.remove();
+            } else {
+                if (display.teleport(segment.end())) {
+                    bolts.addLast(new Bolt(shooter, display, bolt.direction(), bolt.solids(), bolt.remaining() - step));
+                } else {
+                    display.remove();
+                }
+            }
+        }
+    }
+
+    private boolean mayShoot(Player shooter) {
+        return shooter.isOnline() && !shooter.isDead() && shooter.getGameMode() != GameMode.SPECTATOR
+                && territories.combat(shooter.getLocation());
+    }
+
+    public void close() {
+        for (var bolt : bolts) bolt.display().remove();
+        bolts.clear();
     }
 
     private boolean allowed(Location point) {
@@ -144,20 +206,21 @@ public final class EWebWeapon {
     }
 
     private boolean eligible(Player shooter, LivingEntity target, ClanService clanService) {
-        if (target == shooter || target.isDead() || !target.isValid() || target.isInvulnerable()
+        if (target.equals(shooter) || target.isDead() || !target.isValid() || target.isInvulnerable()
                 || !territories.combat(target.getLocation())) return false;
         if (target instanceof Player player)
             return player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR
                     && !StaffMode.active(player) && player.getWorld().getPVP()
                     && clanService != null && clanService.available() && !clanService.friendly(shooter, player);
-        return target instanceof Enemy || target instanceof Mob mob && shooter.equals(mob.getTarget());
+        // Several wild species and scripted opponents use pigs, horses or villagers as their base.
+        return target instanceof Mob;
     }
 
     private record Trace(Location end, RayTraceResult hit, boolean complete) {}
 
     private Trace trace(Location from, Vector unit, double distance, Predicate<Entity> targets, Predicate<Block> solids) {
         double safe = safeDistance(from, unit, distance, this::allowed);
-        var hit = safe > EPSILON ? from.getWorld().rayTrace(from, unit, safe, FluidCollisionMode.NEVER, true, 0,
+        var hit = safe > EPSILON ? from.getWorld().rayTrace(from, unit, safe, FluidCollisionMode.NEVER, true, BOLT_RADIUS,
                 targets, solids) : null;
         Location end = hit == null ? from.clone().add(unit.clone().multiply(safe)) : hit.getHitPosition().toLocation(from.getWorld());
         return new Trace(end, hit, safe == distance);
@@ -189,7 +252,7 @@ public final class EWebWeapon {
         return ((component > 0 ? block + 1.0 : block) - start) / component;
     }
 
-    private void impact(Player shooter, Trace trace, Predicate<Entity> targets, Predicate<Block> solids) {
+    private void impact(Bolt bolt, Trace trace, Predicate<Entity> targets) {
         Location blast = trace.end().clone();
         var face = trace.hit().getHitBlockFace();
         if (trace.hit().getHitBlock() != null && face != null) blast.add(face.getDirection().multiply(.002));
@@ -199,41 +262,29 @@ public final class EWebWeapon {
         world.spawnParticle(Particle.EXPLOSION, blast, 3, .3, .3, .3, 0);
         world.playSound(blast, Sound.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS, 1.3f, 1.15f);
 
-        // A separate direct source keeps saber/melee listeners from treating splash as a swing.
-        // The player remains the causing entity for kills, combat tags, territory and ally protection.
-        Marker marker = world.spawn(blast, Marker.class, entity -> entity.setPersistent(false));
-        try {
-            var source = DamageSource.builder(DamageType.PLAYER_EXPLOSION).withCausingEntity(shooter)
-                    .withDirectEntity(marker).withDamageLocation(blast).build();
-            var direct = trace.hit().getHitEntity();
-            if (direct instanceof LivingEntity living && targets.test(living)) living.damage(balance.center(), source);
-            for (var target : world.getNearbyLivingEntities(blast, balance.radius())) {
-                if (target == direct || !targets.test(target)) continue;
-                Vector offset = target.getBoundingBox().getCenter().subtract(blast.toVector());
-                double distance = offset.length();
-                double damage = balance.damage(distance);
-                if (damage <= 0) continue;
-                if (distance > EPSILON) {
-                    Vector unit = offset.multiply(1 / distance);
-                    if (safeDistance(blast, unit, distance, this::allowed) < distance
-                            || world.rayTraceBlocks(blast, unit, distance, FluidCollisionMode.NEVER, true, solids) != null) continue;
-                }
-                target.damage(damage, source);
+        // Keep the gunner responsible for combat tags and drops without invoking melee listeners.
+        var direct = trace.hit().getHitEntity();
+        if (direct instanceof LivingEntity living && targets.test(living)) {
+            living.damage(balance.center(), source(DamageType.ARROW, bolt, blast));
+        }
+        var splash = source(DamageType.PLAYER_EXPLOSION, bolt, blast);
+        for (var target : world.getNearbyLivingEntities(blast, balance.radius())) {
+            if (target.equals(direct) || !targets.test(target)) continue;
+            Vector offset = target.getBoundingBox().getCenter().subtract(blast.toVector());
+            double distance = offset.length();
+            double damage = balance.damage(distance);
+            if (damage <= 0) continue;
+            if (distance > EPSILON) {
+                Vector unit = offset.multiply(1 / distance);
+                if (safeDistance(blast, unit, distance, this::allowed) < distance
+                        || world.rayTraceBlocks(blast, unit, distance, FluidCollisionMode.NEVER, true, bolt.solids()) != null) continue;
             }
-        } finally {
-            marker.remove();
+            target.damage(damage, splash);
         }
     }
 
-    private static void trail(Location start, Location end) {
-        Vector line = end.toVector().subtract(start.toVector());
-        double distance = line.length();
-        if (distance < EPSILON) return;
-        Vector step = line.multiply(.7 / distance);
-        var point = start.clone();
-        for (double d = 0; d <= distance; d += .7) {
-            point.getWorld().spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, BOLT);
-            point.add(step);
-        }
+    private DamageSource source(DamageType type, Bolt bolt, Location blast) {
+        return DamageSource.builder(type).withCausingEntity(bolt.shooter()).withDirectEntity(bolt.display())
+                .withDamageLocation(blast).build();
     }
 }
