@@ -1,5 +1,11 @@
 # Resume here
 
+## E-Web inventory fit and blaster fire (2026-11-29)
+
+The inventory shows the complete 3D E-Web with its original texture. The gunner can fire a traveling red E-11 bolt across the 2×2 pad and hit mobs on either side of the hinge. A direct hit deals 18 HP and exposed targets within five blocks take splash. Brown Jawas that survive a hit recognize the gunner and retaliate. [Controls, recipe and damage](features/e-web-cannon.md)
+
+Local dev loaded build `fcaa05ab9178` and serves the matching resource pack. All 446 Java tests and 123 tooling tests passed. Paper 26.3 passed 88 checks, including a brown Jawa hit from 22 blocks, an idle pig behind the pad, a husk beside the gunner, cover, operator handoff and recovery. The model check leaves at least one pixel clear around the complete gun. For a client check, reconnect and inspect the E-Web at your usual GUI scale.
+
 ## Player vibroblade hand poses (2026-11-29)
 
 The first-person Vibroblade uses the diamond sword’s grip position, tip position and blade plane in either hand. In third person, it projects forward from the fist at a right angle to the forearm. The pose tests measure the grip against the 26.3 sword model and check both hands. All 449 Java tests passed, and the tooling suite ran 121 checks with seven environment skips. For an in-game comparison, switch between the Vibroblade and a vanilla sword in first person, then view the held blade from the side in third person.
