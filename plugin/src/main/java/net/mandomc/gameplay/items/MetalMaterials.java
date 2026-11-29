@@ -147,7 +147,7 @@ public final class MetalMaterials implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void open(InventoryOpenEvent event) {
-        normalize(event.getInventory());
+        if (!RecipeGuide.isMenu(event.getInventory())) normalize(event.getInventory());
         normalize(event.getPlayer().getInventory());
     }
 

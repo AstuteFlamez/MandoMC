@@ -72,7 +72,7 @@ public final class ItemPresentationRefresh implements Listener {
 
     @EventHandler public void join(PlayerJoinEvent event) { refresh(event.getPlayer().getInventory()); }
     @EventHandler public void open(InventoryOpenEvent event) {
-        refresh(event.getInventory());
+        if (!RecipeGuide.isMenu(event.getInventory())) refresh(event.getInventory());
         refresh(event.getPlayer().getInventory());
     }
     @EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST, ignoreCancelled = true)

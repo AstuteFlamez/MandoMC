@@ -32,5 +32,11 @@ class BuildingSignsTests(unittest.TestCase):
             for path in (ROOT / base).rglob('*.yml'):
                 if path.name == 'building-signs.yml':
                     continue
+                if path.name == 'recipes.yml':
+                    recipes = json.loads(path.read_text())
+                    for item in SIGNS:
+                        self.assertIn('placed by staff', recipes['sources'].pop(item))
+                        self.assertNotIn(item, json.dumps(recipes), str(path))
+                    continue
                 for item in SIGNS:
                     self.assertNotIn(item, path.read_text(), str(path))

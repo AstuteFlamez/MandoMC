@@ -34,4 +34,9 @@ class CratesSignTests(unittest.TestCase):
             for path in (ROOT / base).rglob('*.yml'):
                 if path.name == 'crates-sign.yml':
                     continue
+                if path.name == 'recipes.yml':
+                    recipes = json.loads(path.read_text())
+                    self.assertIn('placed by staff', recipes['sources'].pop('crates_sign'))
+                    self.assertNotIn('crates_sign', json.dumps(recipes), str(path))
+                    continue
                 self.assertNotIn('crates_sign', path.read_text(), str(path))
