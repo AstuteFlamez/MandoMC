@@ -121,10 +121,10 @@ public final class HandbookProbe extends JavaPlugin {
                 var robe = mando.items().create(name);
                 check(robe.isSimilar(inventory.getItem(robe.getType().getEquipmentSlot())), "Wearing " + name);
             }
-            for (String name : List.of("e11", "standard_plasma_cells")) {
-                check(Arrays.stream(inventory.getStorageContents()).filter(Objects::nonNull)
-                        .anyMatch(i -> i.isSimilar(mando.items().create(name))), "Original generated kit item " + name);
-            }
+            check(inventory.containsAtLeast(mando.items().create("e11"), 1), "First join gives the E-11");
+            var string = new ItemStack(Material.STRING);
+            check(inventory.containsAtLeast(string, 16) && !inventory.containsAtLeast(string, 17),
+                    "First join gives exactly 16 string");
             var before = copy(inventory.getContents());
             kit.join(new org.bukkit.event.player.PlayerJoinEvent(returning(), net.kyori.adventure.text.Component.empty()));
             later(() -> {

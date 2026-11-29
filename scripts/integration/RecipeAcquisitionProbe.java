@@ -116,7 +116,7 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 .anyMatch(line -> line.contains("stone and deepslate")), "Neuranium lore describes both ore variants");
         for (String id : List.of("money_note", "purple_xwing", "proton_torpedo", "cantina_sign",
                 "minecraft:soul_sand", "old_ion_chamber", "minecraft:paper", "rhydonium_pump",
-                "agrinium_flint_and_steel", "agrinium_soul_lantern")) {
+                "agrinium_flint_and_steel", "agrinium_soul_lantern", "rhydonium_canister", "minecraft:iron_pickaxe")) {
             Bukkit.dispatchCommand(actor, "wiki " + id);
             var empty = actor.getOpenInventory().getTopInventory();
             check(plain(empty.getItem(22).getItemMeta().displayName()).contains("No matching items"),
@@ -125,6 +125,15 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         Bukkit.dispatchCommand(actor, "wiki xwing");
         check(projectedLore(mando, actor, actor.getOpenInventory().getTopInventory().getItem(25)).stream()
                 .anyMatch(line -> line.contains("four wingtip cannons")), "real X-wing describes its weapons");
+        Bukkit.dispatchCommand(actor, "wiki rancor_skull");
+        var skull = projectedComponents(mando, actor, actor.getOpenInventory().getTopInventory().getItem(0));
+        check(skull.stream().anyMatch(line -> hasBinding(line, "key.use") && plain(line).contains("Place on a floor, wall or ceiling")),
+                "wiki skull placement explains all faces and retains the native Use binding");
+        check(skull.stream().anyMatch(line -> hasBinding(line, "key.attack") && plain(line).contains("Hold ")
+                        && plain(line).contains("Recover the skull")),
+                "wiki skull recovery explains holding the native Attack binding");
+        check(skull.stream().anyMatch(line -> plain(line).contains("Defeat the Rancor")),
+                "wiki skull lists its boss drop alongside the controls");
         Bukkit.dispatchCommand(actor, "wiki jawa_ionization_blaster");
         var listing = actor.getOpenInventory().getTopInventory();
         var blaster = projectedLore(mando, actor, listing.getItem(0));
@@ -230,18 +239,98 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         var hideUtilities = recipes.guideDefinitions().stream().filter(r -> r.id().startsWith("bantha_")).toList();
         check(hideUtilities.stream().filter(r -> r.result().endsWith("_harness")).count() == 16
                 && hideUtilities.stream().map(RecipeDefinition::result).toList()
-                        .containsAll(List.of("minecraft:book", "minecraft:bundle", "minecraft:item_frame")),
-                "hide utilities and all sixteen harness recipes remain available");
+                        .containsAll(List.of("minecraft:bundle", "minecraft:item_frame")),
+                "obtainable hide utilities and all sixteen harness recipes remain available");
+        check(definitions.stream().noneMatch(r -> r.id().equals("bantha_book"))
+                        && Bukkit.getRecipe(new NamespacedKey(mando, "craft_bantha_book")) instanceof ShapelessRecipe,
+                "the Bantha Hide book stays registered for crafting while the wiki shows the grindstone route");
+        verifyWoolAndRawMetal(mando, actor, entries);
+        verifyEquipmentRecipes(mando, actor, entries);
         tooltipPrices(mando);
         actor.closeInventory();
+        check(mando.starterKit().grant(actor), "a fresh player receives the starter kit");
+        var starterString = new ItemStack(Material.STRING);
+        check(actor.getInventory().containsAtLeast(starterString, 16) && !actor.getInventory().containsAtLeast(starterString, 17),
+                "the starter kit gives exactly 16 plain string");
+        actor.getInventory().remove(Material.STRING);
+        check(!mando.starterKit().grant(actor) && !actor.getInventory().contains(Material.STRING),
+                "using the starter string does not grant another kit");
+    }
+
+    private List<ItemStack> ingredients(Inventory preview) {
+        return List.of(10, 11, 12, 19, 20, 21, 28, 29, 30).stream()
+                .map(preview::getItem).filter(Objects::nonNull).toList();
+    }
+
+    private void verifyWoolAndRawMetal(MandoPlugin mando, Player actor, Map<String, String> entries) throws Exception {
+        Bukkit.dispatchCommand(actor, "wiki minecraft:white_wool");
+        var wool = actor.getOpenInventory().getTopInventory();
+        var primary = ingredients(wool).stream().map(ItemStack::getType).toList();
+        check(wool.getItem(25).getType() == Material.WHITE_WOOL && primary.size() == 2
+                        && primary.containsAll(List.of(Material.BROWN_WOOL, Material.WHITE_DYE)),
+                "white wool opens its Bantha wool and white dye recipe");
+        actions(wool).get(50).accept(actor);
+        var alternate = ingredients(actor.getOpenInventory().getTopInventory());
+        check(alternate.size() == 4 && alternate.stream().allMatch(input -> input.getType() == Material.STRING),
+                "the alternate white wool recipe shows four string");
+        var dyeGrid = new ItemStack[9];
+        dyeGrid[0] = new ItemStack(Material.BROWN_WOOL);
+        dyeGrid[1] = new ItemStack(Material.WHITE_DYE);
+        check(Bukkit.craftItemResult(dyeGrid, actor.getWorld(), actor).getResult().getType() == Material.WHITE_WOOL,
+                "Bantha brown wool and white dye craft vanilla white wool");
+        for (String id : List.of("raw_agrinium", "raw_agrinium_block")) {
+            check(entries.containsKey(id), id + " remains listed");
+            Bukkit.dispatchCommand(actor, "wiki " + id);
+            var result = actor.getOpenInventory().getTopInventory().getItem(25);
+            check(id.equals(mando.items().identify(result)) && lore(result).stream()
+                    .anyMatch(line -> line.toLowerCase(Locale.ROOT).contains("scrap")),
+                    id + " opens its retained metal recipe and explains current ore drops");
+        }
+    }
+
+    private void verifyEquipmentRecipes(MandoPlugin mando, Player actor, Map<String, String> entries) {
+        var world = actor.getWorld();
+        check(Bukkit.getRecipe(NamespacedKey.minecraft("iron_pickaxe")) == null && !entries.containsKey("minecraft:iron_pickaxe"),
+                "vanilla Iron Pickaxe has no registered recipe or wiki entry");
+        var grid = new ItemStack[9];
+        for (int i = 0; i < 3; i++) grid[i] = new ItemStack(Material.IRON_INGOT);
+        grid[4] = new ItemStack(Material.STICK);
+        grid[7] = new ItemStack(Material.STICK);
+        check(Bukkit.craftItemResult(grid, world, actor).getResult().isEmpty(), "plain iron ingots cannot craft a pickaxe");
+        for (int i = 0; i < 3; i++) grid[i] = mando.items().create("agrinium");
+        var pickaxe = Bukkit.craftItemResult(grid, world, actor).getResult();
+        check("agrinium_pickaxe".equals(mando.items().identify(pickaxe)), "three Agrinium ingots and two sticks craft an Agrinium Pickaxe");
+
+        Bukkit.dispatchCommand(actor, "wiki rhydonium_drill");
+        var drill = actor.getOpenInventory().getTopInventory();
+        check("rhydonium_drill".equals(mando.items().identify(drill.getItem(25)))
+                        && "agrinium_pickaxe".equals(mando.items().identify(drill.getItem(29))),
+                "the Rhydonium Drill preview uses the catalog Agrinium Pickaxe");
+        grid = new ItemStack[9];
+        for (int i : List.of(0, 1, 2, 3, 5)) grid[i] = mando.items().create("neuranium");
+        grid[4] = new ItemStack(Material.PISTON);
+        grid[7] = new ItemStack(Material.IRON_PICKAXE);
+        check(Bukkit.craftItemResult(grid, world, actor).getResult().isEmpty(), "plain Iron Pickaxe cannot pay for a Rhydonium Drill");
+        grid[7] = pickaxe;
+        check("rhydonium_drill".equals(mando.items().identify(Bukkit.craftItemResult(grid, world, actor).getResult())),
+                "the crafted Agrinium Pickaxe works in the drill recipe");
+
+        check(Bukkit.getRecipe(new NamespacedKey(mando, "craft_rhydonium_canister")) == null && !entries.containsKey("rhydonium_canister"),
+                "the Rhydonium Canister has no registered recipe or wiki entry");
+        grid = new ItemStack[9];
+        for (int i : List.of(0, 2, 3, 5, 6, 8)) grid[i] = mando.items().create("neuranium");
+        grid[4] = new ItemStack(Material.BUCKET);
+        check(Bukkit.craftItemResult(grid, world, actor).getResult().isEmpty(),
+                "the retired six-ingot and bucket canister recipe yields nothing");
     }
 
     private void verifyListedSources(Player actor, Inventory buttons, Set<String> entries,
             org.bukkit.configuration.ConfigurationSection config) throws Exception {
         var sources = Map.of("minecraft:dandelion", List.of("bone meal", "grass"),
                 "minecraft:poppy", List.of("bone meal", "grass"), "minecraft:vine", List.of("shear", "mangrove"),
-                "minecraft:wheat_seeds", List.of("grass"), "minecraft:brown_wool", List.of("bantha"));
-        check(entries.containsAll(sources.keySet()), "gatherable flowers, vines, wheat seeds and brown wool remain discoverable");
+                "minecraft:wheat_seeds", List.of("grass"), "minecraft:brown_wool", List.of("bantha"),
+                "minecraft:book", List.of("grindstone", "voting crate"), "minecraft:string", List.of("16 string", "kit", "fishing"));
+        check(entries.containsAll(sources.keySet()), "gatherable supplies, starter string and ordinary books remain discoverable");
         var ids = List.copyOf(entries);
         actions(buttons).get(10).accept(actor);
         for (int start = 0; start < ids.size(); start += 45) {
@@ -273,7 +362,16 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 || line.contains("Not currently obtainable");
     }
 
+    private static boolean hasBinding(Component line, String binding) {
+        return (line instanceof net.kyori.adventure.text.KeybindComponent key && key.keybind().equals(binding))
+                || line.children().stream().anyMatch(child -> hasBinding(child, binding));
+    }
+
     private List<String> projectedLore(MandoPlugin mando, Player viewer, ItemStack item) throws Exception {
+        return projectedComponents(mando, viewer, item).stream().map(this::plain).toList();
+    }
+
+    private List<Component> projectedComponents(MandoPlugin mando, Player viewer, ItemStack item) throws Exception {
         var badges = field(mando, "inventoryBadges");
         var menuSlots = (Map<?, ?>) field(badges, "menuSlots");
         var input = io.github.retrooper.packetevents.util.SpigotConversionUtil.fromBukkitItemStack(item);
@@ -282,7 +380,7 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         var shown = (com.github.retrooper.packetevents.protocol.item.ItemStack) tooltip.invoke(badges, input,
                 menuSlots.containsKey(viewer.getUniqueId()));
         return shown.getComponent(com.github.retrooper.packetevents.protocol.component.ComponentTypes.LORE)
-                .orElseThrow().getLines().stream().map(this::plain).toList();
+                .orElseThrow().getLines();
     }
 
     private void tooltipPrices(MandoPlugin mando) throws Exception {

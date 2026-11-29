@@ -32,6 +32,8 @@ public final class StarterKitProbe extends JavaPlugin {
             later(() -> {
                 check(inventory.containsAtLeast(new ItemStack(Material.DIRT), 64) && !inventory.containsAtLeast(new ItemStack(Material.DIRT), 65), "64 dirt");
                 check(inventory.containsAtLeast(new ItemStack(Material.GRASS_BLOCK), 16) && !inventory.containsAtLeast(new ItemStack(Material.GRASS_BLOCK), 17), "16 grass");
+                var string = new ItemStack(Material.STRING);
+                check(inventory.containsAtLeast(string, 16) && !inventory.containsAtLeast(string, 17), "exactly 16 string on first join");
                 var leg = mando.items().create("dewback_leg");
                 check(inventory.containsAtLeast(leg, 64) && !inventory.containsAtLeast(leg, 65), "64 catalog Dewback Legs");
                 check(!inventory.containsAtLeast(new ItemStack(Material.COOKED_BEEF), 1), "no plain steak");
@@ -51,7 +53,8 @@ public final class StarterKitProbe extends JavaPlugin {
                 verifyHotbar(player);
                 mando.enchantments().maintain(saber);
                 check(damageBonus(saber) == damageBonus(new ItemStack(Material.WOODEN_SWORD)), "wooden sword damage after item maintenance");
-                check(!mando.starterKit().grant(player), "once per player");
+                inventory.remove(Material.STRING);
+                check(!mando.starterKit().grant(player) && !inventory.contains(Material.STRING), "spent starter string is not refilled");
                 var ordinary = mando.items().create("blue_training_lightsaber");
                 mando.enchantments().maintain(ordinary);
                 check(damageBonus(ordinary) == 7, "regular saber damage");
@@ -78,7 +81,6 @@ public final class StarterKitProbe extends JavaPlugin {
         for (int i = 0; i < tools.size(); i++) {
             check(new ItemStack(tools.get(i)).equals(inventory.getItem(4 + i)), "stone tool in slot " + (5 + i));
         }
-        check(mando.items().create("standard_plasma_cells").asQuantity(64).equals(inventory.getItem(8)), "64 plasma cells in slot 9");
     }
 
     private void verifyRetry(Player player) {

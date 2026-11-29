@@ -6,6 +6,10 @@ Open `/wiki` to browse MandoMC items and the Minecraft ingredients and supplies 
 
 The stone pickaxe, axe, shovel and hoe appear in Tools. Supplies includes plants players can grow and harvest. The dye previews show how to mix obtainable colors, starting with Electrum Dust for blue dye. Brown wool comes from adult Banthas on Tatooine.
 
+Look for clay along the banks of underground water pools in the Tatooine wilderness. One clay block drops four clay balls without Silk Touch. Two clay balls, one sand and one coal make two Plastoid. The first starter kit includes 16 string for crafting a fishing rod. Raw Agrinium and its storage block remain listed for players with legacy stock.
+
+The Agrinium Pickaxe takes three Agrinium ingots and two sticks. It is also the pickaxe used in the Rhydonium Drill recipe. The standalone Rhydonium Canister has been retired from crafting and the wiki.
+
 Right-click a brown Jawa in the Tatooine wilderness or a gray Jawa on Batuu to open **Sell Goods** directly. Hover an item to see its price, deposit it and confirm the quoted total.
 
 ## Rules

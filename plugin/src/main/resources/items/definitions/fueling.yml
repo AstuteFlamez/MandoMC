@@ -10,7 +10,7 @@
       "category": "fuel",
       "lore": [
         "<gray>Place on natural ground in your claim. Right-click to inspect or upgrade.",
-        "<gray>Recover with an iron pickaxe or better."
+        "<gray>Recover with an Agrinium Pickaxe or better."
       ]
     },
     "rhydonium_pipe": {
@@ -45,7 +45,7 @@
       "category": "fuel",
       "lore": [
         "<gray>Right-click for the nozzle, then right-click your parked vehicle.",
-        "<gray>Recover with an iron pickaxe or better."
+        "<gray>Recover with an Agrinium Pickaxe or better."
       ]
     },
     "neuranium_block": {
@@ -57,7 +57,7 @@
       "category": "metals",
       "lore": [
         "<gray>Stores nine neuranium ingots.",
-        "<gray>Recover with an iron pickaxe or better."
+        "<gray>Recover with an Agrinium Pickaxe or better."
       ]
     },
     "neuranium_ore": {
@@ -68,7 +68,7 @@
       "rarity": "uncommon",
       "category": "metals",
       "lore": [
-        "<gray>Mine with an iron pickaxe or better."
+        "<gray>Mine with an Agrinium Pickaxe or better."
       ]
     },
     "deepslate_neuranium_ore": {
@@ -79,7 +79,7 @@
       "rarity": "uncommon",
       "category": "metals",
       "lore": [
-        "<gray>Mine with an iron pickaxe or better."
+        "<gray>Mine with an Agrinium Pickaxe or better."
       ]
     }
   }

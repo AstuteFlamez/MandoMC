@@ -2,6 +2,7 @@ package net.mandomc.gameplay.rules;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -9,6 +10,7 @@ import net.mandomc.gameplay.items.ItemCatalog;
 import net.mandomc.gameplay.admin.StaffMode;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Crafter;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
@@ -244,27 +246,25 @@ public final class SurvivalRules implements Listener {
             event.getInventory().setResult(null);
             return;
         }
-        if (!event.isRepair() || result == null) return;
-        ItemStack custom = null;
+        if (event.isRepair() && result != null) {
+            event.getInventory().setResult(repairResult(event.getInventory().getMatrix(), result));
+        }
+    }
+
+    private ItemStack repairResult(ItemStack[] inputs, ItemStack result) {
+        ItemStack first = null;
         String id = null;
-        for (ItemStack input : event.getInventory().getMatrix()) {
+        for (ItemStack input : inputs) {
             if (input == null || input.isEmpty()) continue;
-            String next = items.identify(input);
-            if (next != null) {
-                if (id != null && !id.equals(next)) { event.getInventory().setResult(null); return; }
-                id = next;
-                if (custom == null) custom = input;
+            if (first == null) {
+                first = input;
+                id = items.identify(input);
+            } else if (!Objects.equals(id, items.identify(input))) {
+                return null;
             }
         }
-        if (custom == null) return;
-        // Crafting repairs normally discard custom metadata. Only combine matching owned items.
-        for (ItemStack input : event.getInventory().getMatrix()) {
-            if (input != null && !input.isEmpty() && !id.equals(items.identify(input))) {
-                event.getInventory().setResult(null);
-                return;
-            }
-        }
-        var repaired = custom.clone();
+        if (id == null) return result;
+        var repaired = first.clone();
         repaired.setAmount(1);
         if (repaired.getItemMeta() instanceof Damageable meta && result.getItemMeta() instanceof Damageable wear) {
             meta.setDamage(wear.getDamage());
@@ -272,7 +272,7 @@ public final class SurvivalRules implements Listener {
         }
         // Native crafting repairs remove enchantments; preserve identity, not free enchantment retention.
         for (var enchantment : repaired.getEnchantments().keySet()) repaired.removeEnchantment(enchantment);
-        event.getInventory().setResult(repaired);
+        return repaired;
     }
 
     public boolean deniedArmorCraft(ItemStack result, boolean repair) {
@@ -296,7 +296,15 @@ public final class SurvivalRules implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void automaticCraft(org.bukkit.event.block.CrafterCraftEvent event) {
-        if (deniedArmorCraft(event.getResult(), repairRecipe(event.getRecipe()))) event.setCancelled(true);
+        var result = event.getResult();
+        boolean repair = repairRecipe(event.getRecipe());
+        if (deniedArmorCraft(result, repair)) {
+            event.setCancelled(true);
+        } else if (repair && event.getBlock().getState(false) instanceof Crafter crafter) {
+            var repaired = repairResult(crafter.getInventory().getStorageContents(), result);
+            if (repaired == null) event.setCancelled(true);
+            else event.setResult(repaired);
+        }
     }
 
     private boolean repairRecipe(org.bukkit.inventory.Recipe recipe) {

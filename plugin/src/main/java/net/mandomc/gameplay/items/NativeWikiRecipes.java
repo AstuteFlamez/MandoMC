@@ -82,7 +82,7 @@ final class NativeWikiRecipes {
     private static String input(RecipeChoice choice) {
         if (choice instanceof RecipeChoice.MaterialChoice materials) {
             var options = materials.getChoices();
-            for (var preferred : List.of(Material.OAK_PLANKS, Material.WHITE_WOOL, Material.COAL,
+            for (var preferred : List.of(Material.OAK_PLANKS, Material.WHITE_WOOL, Material.BROWN_WOOL, Material.COAL,
                     Material.SAND, Material.SOUL_SAND, Material.BONE_MEAL, Material.COBBLESTONE, Material.IRON_INGOT)) {
                 if (options.contains(preferred)) return itemId(preferred);
             }
