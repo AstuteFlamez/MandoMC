@@ -94,8 +94,11 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                         "every shown ingredient has an acquisition route: " + id);
             }
         }
-        check(recipes.guideDefinitions().stream().filter(r -> r.id().startsWith("bantha_")).count() == 20,
-                "hide utility entries retained");
+        var hideUtilities = recipes.guideDefinitions().stream().filter(r -> r.id().startsWith("bantha_")).toList();
+        check(hideUtilities.stream().filter(r -> r.result().endsWith("_harness")).count() == 16
+                && hideUtilities.stream().map(RecipeDefinition::result).toList()
+                        .containsAll(List.of("minecraft:book", "minecraft:bundle", "minecraft:item_frame")),
+                "hide utilities and all sixteen harness recipes remain available");
         tooltipPrices(mando);
         actor.closeInventory();
     }
