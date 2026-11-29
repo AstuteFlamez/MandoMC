@@ -1,5 +1,9 @@
 # Resume here
 
+## Player vibroblade hand poses (2026-11-29)
+
+The first-person Vibroblade uses the diamond sword’s grip position, tip position and blade plane in either hand. In third person, it projects forward from the fist at a right angle to the forearm. The pose tests measure the grip against the 26.3 sword model and check both hands. All 449 Java tests passed, and the tooling suite ran 121 checks with seven environment skips. For an in-game comparison, switch between the Vibroblade and a vanilla sword in first person, then view the held blade from the side in third person.
+
 ## Dioxis canister and thermal detonator stats (2026-11-29)
 
 Dioxis has a native 32×32 inventory sprite. Its held and thrown steel canister uses seven cuboids with the thermal model’s two texture pixels per model unit. Paper passed 21 checks covering the Dioxis model selection and thermal tooltip on both new and saved stacks. To see them, reconnect to local dev and use `/mmc give dioxis_grenade` or `/mmc give thermal_detonator`. [Grenade controls and blast stats](features/bossk.md#aiming-and-throwing-player-grenades)
