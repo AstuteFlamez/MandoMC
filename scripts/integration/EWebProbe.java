@@ -391,8 +391,10 @@ public final class EWebProbe extends JavaPlugin implements Listener {
             state.claim(owned, LandRestoration.chunk(anchor), 4, clans::wilderness);
             check(!integrity.hit(anchor, observer, 55) && integrity.health(entry()) == packedHealth,
                     "outsider cannot damage an emplacement protected by the owner's claim");
+            check(integrity.hit(anchor, gunner, 1) && integrity.health(entry()) == packedHealth - 1,
+                    "placer can damage their own cannon inside their clan's territory");
         } finally { state.remove(owned); }
-        check(integrity.hit(anchor, observer, packedHealth - 56), "damage reached 56 hull");
+        check(integrity.hit(anchor, observer, integrity.health(entry()) - 56), "damage reached 56 hull");
         check(visibleHull("56/100"), "nearby players see remaining hull on the emplacement");
         actors.drainPackets(observer);
         later(45, () -> {

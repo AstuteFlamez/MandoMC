@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.mandomc.gameplay.clans.ClanService;
+import net.mandomc.gameplay.clans.ClanState;
 import net.mandomc.gameplay.clans.LandRestoration;
 import net.mandomc.gameplay.explosions.TemporaryExplosions;
 import net.mandomc.gameplay.items.ItemTooltip;
@@ -160,7 +161,8 @@ public final class EWebIntegrity implements Listener, AutoCloseable {
             var part = trophies.loaded(cell);
             if (part == null) return false;
             var at = part.getLocation();
-            if (!territories.edits(at) || clan.owner(at) != null || clan.land().restoring(LandRestoration.chunk(at))) return false;
+            if (!territories.edits(at) || !claimAllows(entry.owner(), attacker.getUniqueId(), clan.owner(at))
+                    || clan.land().restoring(LandRestoration.chunk(at))) return false;
         }
         if (attacker instanceof Player player && !player.getUniqueId().equals(entry.owner())) {
             var teams = clan.chatSnapshot();
@@ -177,6 +179,10 @@ public final class EWebIntegrity implements Listener, AutoCloseable {
         var head = trophies.cannonHead(entry);
         if (head != null) show(entry, head, false);
         return true;
+    }
+
+    static boolean claimAllows(UUID placer, UUID attacker, ClanState.Clan claim) {
+        return claim == null || placer.equals(attacker) && claim.members.contains(placer);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
