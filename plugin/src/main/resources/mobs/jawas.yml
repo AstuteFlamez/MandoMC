@@ -534,18 +534,10 @@ shop:
     advanced-maximum: 3
 npcs: {}
 text:
-  brown-title: <gold>Jawa · Components
+  buyer-name: <gold>Sell Goods
   gray-title: <gray>Jawa · Sell Goods
-  buy-price: <gray>Buy <white><amount> <gray>for <gold>$<price>
-  sell-price: <gray>Sell <white><amount> <gray>for <gold>$<price>
-  buy-hint: <yellow>Left-click to buy one bundle.
-  gray-buy-hint: <yellow>Left-click buys 1 · Shift-left-click buys a stack.
-  sell-hint: <yellow>Left-click to sell one bundle.
-  balance: '<gray>Credits: <gold>$<balance>'
   too-far: <red>Move closer to the Jawa.
   angry: <red>Finish combat before trading.
-  missing-items: <red>You do not have that bundle to sell.
-  inventory-full: <red>Make room in your inventory first.
   placed: <gray>Jawa placement saved.
   usage: <gray>/mmc jawa gray <id> · /mmc jawa remove <id> · /mmc jawa brown · /mmc jawa status
   saving: <yellow>A Jawa placement is being saved. Try again in a moment.
@@ -572,16 +564,6 @@ text:
   buyer-returned: <gray>Unsold items were returned to your inventory.
   buyer-invalid: <yellow>This Jawa does not buy those items. They have been returned.
   buyer-limit: <red>That sale exceeds the credit limit. Remove some items and try again.
-  category-title: <gold>Fixed Encounter Stock
-  category-info: <gray>Basic parts + this Jawa’s lucky finds.
-  category-loading: <yellow>This Jawa is sorting its supplies. Try again in a moment.
-  category-unavailable: <yellow>This Jawa cannot open its supplies right now. Please contact staff.
-  gray-buy-title: <gold>Jawa · <category>
-  gray-name: <gold><category>
-  gray-sell: <green>Sell Goods
-  gray-stock-info: <gray>Browse this trader’s permanent supplies.
-  gray-back: <yellow>Buy Goods
-  gray-page: <yellow>Page <page>
 combat-timing:
   initial-min-ticks: 6
   initial-max-ticks: 36

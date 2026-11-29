@@ -18,7 +18,7 @@ public class HandbookDefinitionTest {
         assertEquals("Jawa Shops",book.pages().get(2).heading());
         assertEquals("Jawa Shops",book.pages().get(2).topic());
         assertTrue(book.pages().get(2).body().contains("Brown Jawas on Tatooine"));
-        assertTrue(book.pages().get(2).body().contains("selling salvage"));
+        assertTrue(book.pages().get(2).body().contains("confirm the price to sell"));
         assertFalse(book.pages().stream().anyMatch(page->page.id().equals("armor_repairs")));
         assertEquals(1,book.pages().stream().filter(page->page.id().equals("jawas")).count());
         assertEquals("Events",book.pages().get(8).heading());

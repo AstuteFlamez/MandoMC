@@ -15,7 +15,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import net.mandomc.gameplay.jawa.JawaSettings;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -40,7 +39,6 @@ public final class RecipeGuide implements Listener, AutoCloseable {
     private final ItemCatalog items;
     private final List<RecipeDefinition> definitions;
     private final Map<String, List<RecipeDefinition>> byResult;
-    private final Map<String, String> traderSources;
     private static final String PERMISSION = "mandomc.recipes";
     private static final int[] GRID = {10, 11, 12, 19, 20, 21, 28, 29, 30};
     private static final NamespacedKey MENU_CONTROL = new NamespacedKey("mandomc", "menu_control");
@@ -59,8 +57,7 @@ public final class RecipeGuide implements Listener, AutoCloseable {
         @Override public Inventory getInventory() { return inventory; }
     }
 
-    public RecipeGuide(JavaPlugin plugin, CraftingRecipes recipes, ItemCatalog items, ConfigurationSection config,
-                       JawaSettings jawas) {
+    public RecipeGuide(JavaPlugin plugin, CraftingRecipes recipes, ItemCatalog items, ConfigurationSection config) {
         this.plugin = plugin;
         this.recipes = recipes;
         this.items = items;
@@ -77,18 +74,6 @@ public final class RecipeGuide implements Listener, AutoCloseable {
                     .thenComparing(RecipeDefinition::stonecutting));
         });
         byResult = java.util.Collections.unmodifiableMap(grouped);
-        var traders = new LinkedHashMap<String, String>();
-        for (var category : jawas.categories()) {
-            for (var offer : category.offers()) {
-                traders.put(offer.item(), "<gray>Buy from the " + MiniMessage.miniMessage().escapeTags(category.name())
-                        + " gray Jawa on Batuu.");
-            }
-        }
-        for (var offer : jawas.basicComponents())
-            traders.put(offer.item(), "<gray>Buy from brown Jawas in the Tatooine wilderness.");
-        for (var offer : jawas.advancedComponents())
-            traders.put(offer.item(), "<gray>Check brown Jawas in the Tatooine wilderness. Stock varies by Jawa.");
-        traderSources = Map.copyOf(traders);
         Bukkit.getPluginManager().registerEvents(this, plugin);
         var command = Objects.requireNonNull(plugin.getCommand("wiki"));
         command.setExecutor((sender, ignored, label, args) -> {
@@ -120,7 +105,7 @@ public final class RecipeGuide implements Listener, AutoCloseable {
         for (String category : items.categories()) {
             for (String id : items.ids(category)) entries.putIfAbsent(id, category);
         }
-        var supplies = new LinkedHashSet<>(traderSources.keySet().stream().sorted().toList());
+        var supplies = new LinkedHashSet<>(config.getStringList("guide.supplies"));
         var sources = config.getConfigurationSection("sources");
         if (sources != null) supplies.addAll(sources.getKeys(false));
         definitions.forEach(recipe -> supplies.addAll(recipe.ingredients().values()));
@@ -325,7 +310,6 @@ public final class RecipeGuide implements Listener, AutoCloseable {
 
     private List<Component> source(String id) {
         String note = config.getString("sources." + id);
-        if (note == null || note.isBlank()) note = traderSources.get(id);
         if (note == null || note.isBlank()) return List.of(text("unavailable", ""));
         return note.lines().filter(line -> !line.isBlank()).map(this::render).toList();
     }

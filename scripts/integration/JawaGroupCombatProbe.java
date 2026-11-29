@@ -2,6 +2,7 @@ package net.mandomc.verification;
 
 import java.util.*;
 import net.mandomc.bootstrap.MandoPlugin;
+import net.mandomc.gameplay.jawa.JawaSellInventory;
 import net.mandomc.gameplay.jawa.JawaCategoryGroups;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -79,9 +80,10 @@ public final class JawaGroupCombatProbe extends JavaPlugin {
     private void verifyCategories(List<LivingEntity> values){var ids=new HashSet<String>();for(var e:values){var category=mando.jawas().category(e);check(category!=null,"group category ready");check(ids.add(category.id()),"group member category is unique");check(category.id().equals(e.getPersistentDataContainer().get(categoryKey,PersistentDataType.STRING)),"entity category matches reservation");}}
     private void menu()throws Exception{
         var first=group.getFirst();position(buyer,first.getLocation().clone().add(0,0,-2));mando.jawas().open(buyer,first);
-        var holder=buyer.getOpenInventory().getTopInventory().getHolder();check(holder!=null && holder.getClass().getName().contains("JawaTraders$Menu"),"native category shop opens");
-        var field=holder.getClass().getDeclaredField("offers");field.setAccessible(true);var offers=(Map<?,?>)field.get(holder);
-        check(new HashSet<>(offers.values()).equals(new HashSet<>(mando.jawas().category(first).offers())),"shop contains exactly its complete assigned category");buyer.closeInventory();
+        var tray=buyer.getOpenInventory().getTopInventory();
+        check(tray.getHolder() instanceof JawaSellInventory.Tray,"grouped Jawa opens the sell tray");
+        check(tray.getItem(0)==null,"the tray accepts deposits in place of stock previews");
+        buyer.closeInventory();
     }
     private void fire(){
         target=world.spawn(new Location(world,71,200,79),Cow.class,c->{c.setAI(false);c.setGravity(false);c.setInvulnerable(true);c.setPersistent(false);});entities.add(target);combatStart=Bukkit.getCurrentTick();

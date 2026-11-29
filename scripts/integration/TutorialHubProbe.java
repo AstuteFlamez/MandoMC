@@ -173,7 +173,7 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
         bodies.putAll(guides.bodies());
         var checks = new ArrayDeque<Work>();
         var config = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.File(mando.getDataFolder(), "tutorial/tutorial.yml"));
-        var starts = Map.of("vehicles","FUEL","blaster","COMBAT","saber","SABER","shops","BUY","survival","MINING","clans","MAP");
+        var starts = Map.of("vehicles","FUEL","blaster","COMBAT","saber","SABER","shops","SELL","survival","MINING","clans","MAP");
         for (var lesson : starts.entrySet()) {
             String id = lesson.getKey();
             var station = config.getConfigurationSection("stations." + id);
@@ -312,11 +312,10 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
         check(ticks<220,"Saber target hit and return completes");later(5,()->waitSaber(ticks+5));
     }
     private void shops() throws Exception {
-        choose("shops", () -> {stage("BUY");
-        var brown=player.getWorld().getLivingEntities().stream().filter(e->mobs.type(e).equals("JawaBrown")).findFirst().orElseThrow();
-        put(player,brown.getLocation().clone().add(-2,0,0));mando.jawas().open(player,brown);click(13);later(5,this::sell);});
+        choose("shops", this::sell);
     }
     private void sell() throws Exception {
+        stage("SELL");
         var gray=player.getWorld().getLivingEntities().stream().filter(e->mando.jawas().gray(e)).findFirst().orElseThrow();
         put(player,gray.getLocation().clone().add(0,0,2));mando.jawas().open(player,gray);
         check(player.getOpenInventory().getTopInventory().getHolder() instanceof net.mandomc.gameplay.jawa.JawaSellInventory.Tray,"Actual gray Jawa sell tray");

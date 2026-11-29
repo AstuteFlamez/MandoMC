@@ -108,10 +108,10 @@ knowledge:
       in eligible Wilderness. Mine Coal Ore on Tatooine with a pickaxe. New players get a blue Training Lightsaber.
       Check /wiki for equipment and /events for activities on Tatooine and Mandalore.
     answer: Start with /tutorial survival, traveler. Each lesson earns 500 credits on its first completion. Then use /c map
-      on Tatooine to find land for your first base. Mine coal or visit the brown Jawas in Mos Eisley for components.
+      on Tatooine to find land for your first base. Mine coal in the caves or sell spare items to brown Jawas in the wilderness.
   recipes:
     tags: recipe recipes craft crafting ingredient ingredients search equipment
-    facts: Use /wiki to browse equipment, drops, shop goods and crafting recipes. Search matches item names by default. Toggle
+    facts: Use /wiki to browse equipment, drops, supplies and crafting recipes. Search matches item names by default. Toggle
       Uses this ingredient to find recipes consuming an item. Click an ingredient to open its recipe or read its source. Back
       preserves search results.
     answer: Open /wiki, traveler. Search by the item’s name, or switch to Uses this ingredient. Clicking an ingredient
@@ -137,19 +137,16 @@ knowledge:
       automatically come back on respawn.
   jawas:
     tags: jawa jawas shops shop buy buying sell selling salvage parts components electronics electronic stock traders
-    facts: 'Brown Jawas roam Tatooine and sell basic electronic components plus one to three random advanced parts. Each spawned
-      Jawa keeps the same item selection for its lifetime, across menu opens, chunk unloads and restarts. Seven gray Jawas
-      at Batuu spawn sell ordinary supplies in seven titled categories: Plants & Dyes, Farming, Ocean Goods, Nether Goods,
-      End Goods, General Supplies and Spawners. Buy bamboo from Plants & Dyes and cactus or sugar cane from Farming.
-      General Supplies sells Electrum Dust for circuitry and enchanting. Both brown and gray Jawas buy items. Hover any item for its Price, then choose Sell Goods, place items in the tray and confirm the quote. Closing returns the unsold deposit. Normal left-click buys one item;
-      shift-left-click buys a full stack at a proportional price. Purchases keep the menu open. The Spawners shop sells Massiff,
-      Dewback, Bantha and Jawa spawners in that order. Spawners can be placed in unclaimed Wilderness and your own clan’s
+    facts: 'Brown Jawas in the Tatooine wilderness and gray Jawas on Batuu buy items for credits. Right-click either Jawa
+      to open a private sell tray. Hover over an item to see its price, deposit the stacks and click Sell to confirm the total.
+      Closing the tray returns unsold items. Wild Massiffs, wild adult Dewbacks and Banthas, and roaming brown Jawas on
+      Tatooine can drop their matching spawners. Spawners can be placed in unclaimed Wilderness and your own clan’s
       claims. Each placed spawner shows its creature model and a count label. Shift-right-click a placed spawner while holding
       matching spawners to combine the held stack, up to 64 per cage; excess stays in hand. Pickaxes return the full combined
       amount. Each spawn produces one creature. More combined spawners shorten the delay: 30 seconds for one, 15 seconds for
       two and 7.5 seconds for four, with the same shared nearby cap of six.'
-    answer: Brown Jawas on Tatooine sell components. Their advanced finds vary, but each Jawa keeps its stock. At Batuu, seven
-      titled gray Jawa shops sell ordinary supplies. Both kinds buy items through Sell Goods. Hover an item to see how much they pay.
+    answer: Right-click a brown Jawa in the Tatooine wilderness or a gray Jawa on Batuu to sell items. Put them in the
+      tray, review the credit total and click Sell.
   koth:
     tags: koth hill key keys black kyber crystal darksaber dark saber rewards reward loot
     facts: KOTH is on Hoth. Hold the hill continuously for three minutes. A clan retains progress while an eligible member
@@ -166,13 +163,12 @@ knowledge:
     facts: New players receive a blue Training Lightsaber in their starter kit. It deals four base melee damage. Craft stronger sabers at a Saber Workbench. The blue Obi-Wan saber needs one precision emitter coil,
       one blue kyber, one durasteel, one straight hilt and one plasma capacitor array. Blue kyber comes randomly from the
       Kyber Crate at Batuu; earn a key by completing Ilum (24-hour cooldown). The red Vader version uses red kyber instead.
-      Components have crafting recipes; brown Jawas on Tatooine also sell selected components with fixed stock per encounter.
+      Components have crafting recipes.
       Use /wiki to see each ingredient and its source. The Saber Workbench crafts sabers, changes styles and applies enchantment
       books.
     answer: Your first-join kit includes a blue Training Lightsaber, traveler. Craft stronger sabers at a Saber Workbench. For the blue Obi-Wan saber, use one each of precision emitter
       coil, blue kyber, durasteel, straight hilt and plasma capacitor array. Earn a Kyber Crate key by completing Ilum, then
-      open the crate at Batuu for a random crystal. Use /wiki for component recipes and sources; brown Jawas on Tatooine
-      sell selected components. Use the same workbench for styles and enchantment books.
+      open the crate at Batuu for a random crystal. Use /wiki for component recipes and sources. Use the same workbench for styles and enchantment books.
   forge:
     tags: workbench forge upgrade upgrades enchant enchanting sharpness endurance recovery saber sabers lightsaber lightsabers
     facts: Craft and place a Saber Workbench using /wiki. Use it outside combat to open crafting, saber styles or anvil-style
@@ -206,10 +202,10 @@ knowledge:
       are protected, and rival raids require a pairwise ten-kill lead before an approved breach.
   credits:
     tags: money credit credits balance pay auction auctionhouse earning earn currency
-    facts: Use /balance to view credits, /pay to send credits and /ah for player trading. Sell approved salvage to gray Jawas
-      at Batuu. Each optional tutorial section grants 500 credits only on its first completion. Genuinely new players begin
+    facts: Use /balance to view credits, /pay to send credits and /ah for player trading. Sell spare items to brown Jawas on Tatooine or gray Jawas
+      on Batuu. Each optional tutorial section grants 500 credits only on its first completion. Genuinely new players begin
       with 2500 credits once. Voting grants 500 credits and a Voting Crate key per configured accepted vote.
-    answer: Check /balance for your credits. Gray Jawas buy approved salvage, and /ah handles player trading. Each tutorial
+    answer: Check /balance for your credits. Jawas buy spare items, and /ah handles player trading. Each tutorial
       section pays 500 credits on its first completion.
   tutorial:
     tags: tutorial start starting beginner beginners learn learning guide help

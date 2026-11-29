@@ -48,6 +48,14 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         Bukkit.dispatchCommand(actor, "wiki jawa_ionization_blaster");
         check(lore(actor.getOpenInventory().getTopInventory().getItem(0)).stream().anyMatch(line ->
                 line.contains("Drops from brown Jawas in the Tatooine wilderness")), "noncraftable blaster shows its verified drop");
+        Bukkit.dispatchCommand(actor, "wiki massiff_spawner");
+        var spawnerLore = lore(actor.getOpenInventory().getTopInventory().getItem(0));
+        check(spawnerLore.stream().anyMatch(line -> line.toLowerCase(Locale.ROOT).contains("wild"))
+                && spawnerLore.stream().noneMatch(line -> line.toLowerCase(Locale.ROOT).contains("sold by")),
+                "spawner acquisition lists the wild drop without a Jawa retail offer");
+        Bukkit.dispatchCommand(actor, "wiki minecraft:soul_sand");
+        check(lore(actor.getOpenInventory().getTopInventory().getItem(0)).contains("No survival source is currently documented."),
+                "former Jawa supplies without a known source show the wiki fallback");
         Bukkit.dispatchCommand(actor, "wiki e11");
         var inventory = actor.getOpenInventory().getTopInventory();
         check(inventory.getItem(25).equals(mando.items().create("e11")), "craftable blaster opens its registered recipe");
@@ -90,8 +98,8 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 var notes = lore(inventory.getItem(slot));
                 boolean crafts = !((List<?>) lookup.invoke(guide, id)).isEmpty();
                 check(crafts == notes.contains("Click to view recipe."), "recipe prompt matches registered wiki route for " + id);
-                check(notes.stream().noneMatch(line -> line.contains("No survival source is currently documented")),
-                        "every shown ingredient has an acquisition route: " + id);
+                check(notes.stream().noneMatch(line -> line.contains("Buy from brown Jawas") || line.contains("gray Jawa on Batuu")),
+                        "ingredient acquisition omits removed Jawa purchase routes: " + id);
             }
         }
         var hideUtilities = recipes.guideDefinitions().stream().filter(r -> r.id().startsWith("bantha_")).toList();

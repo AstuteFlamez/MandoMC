@@ -54,7 +54,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         final Set<UUID> guards = new HashSet<>();
         final List<Entity> entities = new ArrayList<>();
         final BossBar bar;
-        UUID vehicle, brown, gray;
+        UUID vehicle, gray;
         TextDisplay hologram;
         String clan;
         int claimX, claimZ, eventPage, eventSeconds = -1;
@@ -69,14 +69,13 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         final Set<org.bukkit.block.Block> ores = new HashSet<>();
         org.bukkit.block.Block furnace, bench;
         int mined;
-        int wallet = 100;
         Session(Player player, TutorialWorlds.Lease lease, World world, Section section, Component title) {
             progress = new TutorialProgress(section);
             this.player = player; this.lease = lease; this.world = world;
             bar = BossBar.bossBar(title, 0, BossBar.Color.BLUE, BossBar.Overlay.PROGRESS);
         }
     }
-    private enum MenuKind { FUEL, WARP, BUY, SELL }
+    private enum MenuKind { FUEL, WARP }
     private static final class Menu implements InventoryHolder {
         final UUID owner;
         final MenuKind kind;
@@ -85,7 +84,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             this.owner = player.getUniqueId(); this.kind = kind;
             inventory = kind == MenuKind.WARP ? warps.createMenu(this) : Bukkit.createInventory(this, 36, title);
             MenuItems.fill(inventory);
-            if (kind == MenuKind.SELL) for (int i = 0; i < 27; i++) inventory.setItem(i, null);
         }
         @Override public Inventory getInventory() { return inventory; }
     }
@@ -102,7 +100,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             throw new IllegalArgumentException("tutorial/tutorial.yml: invalid lesson parameters");
         for (var step : Step.values()) if (step != Step.COMPLETE && !config.isString("steps." + step.name().toLowerCase(Locale.ROOT)))
             throw new IllegalArgumentException("Missing tutorial instruction " + step);
-        for (var id : List.of("blaster", "saber", "junk", "vehicle-ammo", "vehicle"))
+        for (var id : List.of("blaster", "saber", "vehicle-ammo", "vehicle"))
             if (!plugin.items().ids().contains(config.getString("items." + id))) throw new IllegalArgumentException("Unknown tutorial item " + id);
         var saberConfig = YamlConfiguration.loadConfiguration(new java.io.File(plugin.getDataFolder(), "combat/sabers.yml"));
         for (String path : List.of("main-pack-id", "id", "base-pack.id"))
@@ -291,15 +289,9 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
                 clearItems(session); give(player, "saber", 1, 0); player.getInventory().setHeldItemSlot(0);
                 spawnGuard(session, 0); session.saberHit = false;
             }
-            case BUY -> {
-                clearItems(session);
-                if (!teleport(player, at(session, 110.5, 65, -32.5, -90))) throw new IllegalStateException("Market teleport cancelled");
-                for (int i = 0; i < 3; i++) {
-                    var brown = mobs.spawn("JawaBrown", at(session, 120.5, 65, -35 + i * 3, 90), 1);
-                    prepareNpc(session, brown); if (i == 1) session.brown = brown.getUniqueId();
-                }
-            }
             case SELL -> {
+                clearItems(session);
+                player.getInventory().setItem(0, new ItemStack(Material.STRING, 16));
                 if (!teleport(player, at(session,110.5,65,-8.5,-90))) throw new IllegalStateException("Practice shop unavailable");
                 var gray = mobs.spawn("JawaGray", at(session,119.5,65,-8.5,90),1);
                 prepareNpc(session,gray); session.gray=gray.getUniqueId();
@@ -435,7 +427,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             case SABER, COMBAT -> at(session, 74.5, 68, .5, 0);
             case MINING, SMELTING, CRAFTING -> at(session, 44, 68, 27, 0);
             case CREATE, CLAIM, DISBAND -> at(session, 53, 68, .5, 0);
-            case BUY -> at(session, 116, 68, -32.5, 0);
             case SELL -> at(session, 116, 68, -8.5, 0);
             case FUEL, PLACE -> at(session, 50, 68, 50, 0);
             case WARP -> at(session, 14, 68, .5, 0);
@@ -593,7 +584,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         Location goal = switch (step) {
             case WILDERNESS -> at(session, 36, 65.25, .5, 0);
             case CLAIM -> at(session, 55, 65.25, .5, 0);
-            case BUY -> at(session, 119, 65.25, -32.5, 0);
             case SELL -> at(session, 119, 65.25, -8.5, 0);
             case FUEL, PLACE -> at(session, 50, 65.25, 50, 0);
             case BOARD -> plugin.vehicles().entity(session.vehicle).getLocation().add(0, .3, 0);
@@ -729,9 +719,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             }
         });
     }
-    private ItemStack icon(Material material, String key) {
-        var item = new ItemStack(material); item.editMeta(meta -> meta.displayName(text(key))); return item;
-    }
     private void warp(Player player) {
         var menu = new Menu(player, MenuKind.WARP, text("menus.warp"), plugin.warps());
         player.openInventory(menu.inventory);
@@ -757,13 +744,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
         if (selling(player) && entity.getUniqueId().equals(session.gray) && plugin.jawas().gray(entity)) {
             plugin.jawas().openTutorialBuyer(player, entity); return;
         }
-        if (session.progress.step() == Step.BUY && session.entities.contains(entity) && mobs.type(entity).equals("JawaBrown")) {
-            var menu = new Menu(player, MenuKind.BUY, text("menus.buy"), plugin.warps());
-            var item = plugin.items().create("wiring_coil");
-            item.editMeta(meta -> { meta.displayName(text("menus.saplings")); meta.lore(List.of(text("menus.buy-hint"))); });
-            menu.inventory.setItem(13, item); menu.inventory.setItem(31, icon(Material.GOLD_NUGGET, "menus.wallet"));
-            player.openInventory(menu.inventory);
-        } else denied(player);
+        denied(player);
     }
     @EventHandler(priority = EventPriority.LOWEST)
     public void command(PlayerCommandPreprocessEvent event) {
@@ -839,11 +820,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
                 else if (slot == 11 || slot == 15) hint(player, "fuel-retry");
             } else if (menu.kind == MenuKind.WARP && plugin.warps().isDestinationSlot(slot) && session.progress.step() == Step.WARP) {
                 later(session, Step.WARP, 1, () -> { player.closeInventory(); advance(session, Step.WARP); });
-            } else if (menu.kind == MenuKind.BUY && slot == 13 && session.progress.step() == Step.BUY && session.wallet >= 24) {
-                session.wallet -= 24; player.getInventory().setItem(0, plugin.items().create("wiring_coil"));
-                player.getInventory().addItem(new ItemStack(Material.STRING,16));
-                Bukkit.getScheduler().runTask(plugin, () -> { if (sessions.get(player.getUniqueId()) == session) { player.closeInventory(); advance(session, Step.BUY); } });
-            } else if (menu.kind == MenuKind.SELL && session.progress.step() == Step.SELL) sellClick(session, menu, event);
+            }
             return;
         }
         if (RecipeGuide.isMenu(event.getView().getTopInventory())) return;
@@ -858,33 +835,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
                 || event.getClick() == ClickType.DROP || event.getClick() == ClickType.CONTROL_DROP
                 || event.getClick() == ClickType.DOUBLE_CLICK || event.getClick() == ClickType.MIDDLE) event.setCancelled(true);
     }
-    private void sellClick(Session session, Menu menu, InventoryClickEvent event) {
-        var player = session.player; int raw = event.getRawSlot();
-        if (raw == 35) { Bukkit.getScheduler().runTask(plugin, () -> player.closeInventory()); return; }
-        if (raw == 31) {
-            int found = 0;
-            for (int i = 0; i < 27; i++) {
-                var item = menu.inventory.getItem(i);
-                if (config.getString("items.junk").equals(plugin.items().identify(item))) found += item.getAmount();
-            }
-            if (found < 8) { hint(player, "sell-junk"); return; }
-            for (int i = 0; i < 27; i++) menu.inventory.setItem(i, null);
-            session.wallet += 6;
-            Bukkit.getScheduler().runTask(plugin, () -> { if (sessions.get(player.getUniqueId()) == session) { player.closeInventory(); advance(session, Step.SELL); } });
-            return;
-        }
-        if (raw >= menu.inventory.getSize() && event.getClickedInventory() == player.getInventory()) {
-            var item = event.getCurrentItem();
-            if (!config.getString("items.junk").equals(plugin.items().identify(item))) { hint(player, "sell-junk"); return; }
-            if (menu.inventory.firstEmpty() < 0 || menu.inventory.firstEmpty() >= 27) return;
-            menu.inventory.setItem(menu.inventory.firstEmpty(), item.clone()); event.setCurrentItem(null);
-        } else if (raw >= 0 && raw < 27) {
-            var item = menu.inventory.getItem(raw);
-            if (item != null && !item.isEmpty() && player.getInventory().firstEmpty() >= 0) {
-                player.getInventory().addItem(item.clone()); menu.inventory.setItem(raw, null);
-            }
-        }
-    }
     @EventHandler(priority = EventPriority.HIGHEST)
     public void drag(InventoryDragEvent event) {
         if (event.getWhoClicked() instanceof Player player && TutorialInventory.active(player)) {
@@ -897,13 +847,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
     @EventHandler public void closed(InventoryCloseEvent event) {
         if (!(event.getPlayer() instanceof Player player)) return;
         var session = sessions.get(player.getUniqueId()); if (session == null) return;
-        if (event.getInventory().getHolder() instanceof Menu menu && menu.kind == MenuKind.SELL) {
-            for (int i = 0; i < 27; i++) {
-                var item = menu.inventory.getItem(i);
-                if (item != null && !item.isEmpty()) player.getInventory().addItem(item.clone());
-                menu.inventory.setItem(i, null);
-            }
-        }
         if (session.recipeSeen && session.progress.step() == Step.RECIPES) later(session, Step.RECIPES, 1, () -> {
             if (!RecipeGuide.isMenu(player.getOpenInventory().getTopInventory())) advance(session, Step.RECIPES);
         });
@@ -1035,7 +978,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             case WILDERNESS, CREATE, CLAIM, DISBAND -> to.getX() < 0 || to.getX() >= 64 || Math.abs(to.getZ()) > 10;
             case COMBAT, SABER -> to.getX() < 64 || to.getX() > 90 || Math.abs(to.getZ()) > 16;
             case FUEL, PLACE -> to.getX() < 34 || to.getX() > 66 || to.getZ() < 34 || to.getZ() > 66;
-            case BUY -> to.getX() < 100 || to.getX() > 132 || to.getZ() < -43 || to.getZ() > -21;
             case SELL -> to.getX() < 100 || to.getX() > 132 || to.getZ() < -20 || to.getZ() > 3;
             default -> to.getX() < 0 || to.getX() > 30 || Math.abs(to.getZ()) > 10;
         };

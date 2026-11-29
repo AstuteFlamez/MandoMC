@@ -8,7 +8,7 @@ Clickable ingredient previews in `/recipes` show brief acquisition lines as well
 ## Audited scope
 The deployed guide exposes 207 definitions with 106 distinct ingredient IDs. Every one receives a nonblank source note, including craftable inputs. Unused/hidden catalog items are outside this update. Recipes, shapes, quantities, categories, native replacements and preferred-recipe settings remain unchanged.
 
-The live stock and category definitions in `mobs/jawas.yml` distinguish brown sellers from gray salvage buyers. Notes name Tatooine and the actual category: Bantha Hide/string use Utility supplies; sugar cane uses Farming starters; poppies/dandelions use Greenery & dyes; lapis and native redstone/Electrum use Mineral supplies. Native redstone is the existing Electrum material identity. Gray purchase lists do not count as acquisition stock. Wool and paper notes describe their craft chain through stocked string/sugar cane instead of claiming these finished items are sold.
+Brown and gray Jawas buy items from players. The guide lists gathering, crafting and loot sources. For example, Banthas drop hides, wool can be crafted from string, and paper from sugar cane.
 
 Bantha spawning/drop configuration confirms Tatooine and 1–3 hides. Tatooine terrain verification in the Dune Sea feature confirms cave Agrinium, Durasteel, coal and clay. The Hoth cave feature confirms deeper-stone Electrum. Ore notes retain 1–5 scraps, tools, Silk Touch and Fortune rules. Mandalore's live Beskar event has 25 nodes; notes explicitly require an active Beskar Rush rather than promising permanently available ore or automatic scheduling (live event weight is zero).
 

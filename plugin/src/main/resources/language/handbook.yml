@@ -33,9 +33,9 @@ pages:
 - id: jawas
   topic: Jawa Shops
   heading: Jawa Shops
-  body: 'Brown Jawas on Tatooine sell components in the wilderness. Both brown and gray Jawas buy items through Sell Goods. Hover any item for its Price.
+  body: 'Brown Jawas on Tatooine and gray Jawas on Batuu buy your items. Right-click a Jawa, place items in the tray and confirm the price to sell.
 
-    Use /tutorial shops to practice selling salvage to a gray Jawa.'
+    Use /tutorial shops to practice.'
 - id: mining_materials
   topic: Mining & Materials
   heading: Mining & Materials
