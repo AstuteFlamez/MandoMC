@@ -797,7 +797,7 @@
     },
     {
       "path": "assets/modelengine/models/bantha/saddle.json",
-      "sha256": "63f5c344225da6c453f7c10c42b9b879ac521ce7f8334bc2c19c1f6bfb3e927e"
+      "sha256": "f5e8a2cdf7e08645c9d6689f1dd128e8d84dc0a98a752764fbf86def951d510e"
     },
     {
       "path": "assets/modelengine/models/bantha/tail.json",
@@ -1025,7 +1025,7 @@
     },
     {
       "path": "assets/modelengine/models/dewback/saddle.json",
-      "sha256": "4310df6661a9547b27e056b1a794798eb23dd6606f211bcaed10f16149b6f0c1"
+      "sha256": "f8e5324f6c27ccb335bdcb5aa76edacba6793be2ff342894974fc2822c0effff"
     },
     {
       "path": "assets/modelengine/models/dewback/top_jaw.json",
@@ -1572,6 +1572,10 @@
       "sha256": "408e6873ace2e126e39b7dfb382b807454538b37434e117319ce0b5e0768aba7"
     },
     {
+      "path": "assets/modelengine/textures/entity/models/bantha_saddle.png",
+      "sha256": "b5be40660773fd9c1d4ff4fb901cf138ebba82a759ebd6e95ee413a2e0fd8159"
+    },
+    {
       "path": "assets/modelengine/textures/entity/models/boba_fett.png",
       "sha256": "5f2a3508d0a4f62015b3aa5586168edac993ed9c149a235cb1255519a4f6e2ef"
     },
@@ -1584,16 +1588,16 @@
       "sha256": "d7338b073aa839987ba16c210421c9a918c238d7cbb017080c707363437ee8bd"
     },
     {
+      "path": "assets/modelengine/textures/entity/models/dewback_saddle.png",
+      "sha256": "fa489286787816df4c1b3f35a5ad9874a2828a437bfdda6a2dbf91539ada06ea"
+    },
+    {
       "path": "assets/modelengine/textures/entity/models/din_djarin.png",
       "sha256": "9058fad6671802bc658f3ad7d8c833abb83cf9e37ddb57f4f5c9e0af745932a4"
     },
     {
       "path": "assets/modelengine/textures/entity/models/gamorrean_guard.png",
       "sha256": "29c5545f0c7e420caac92b6a8a8441bd2873c54e52aa503b2dfc5e862fb8f231"
-    },
-    {
-      "path": "assets/modelengine/textures/entity/models/herd_saddle.png",
-      "sha256": "408e6873ace2e126e39b7dfb382b807454538b37434e117319ce0b5e0768aba7"
     },
     {
       "path": "assets/modelengine/textures/entity/models/jawa_black.png",

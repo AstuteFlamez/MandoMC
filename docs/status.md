@@ -1,5 +1,9 @@
 # Resume here
 
+## Equipped Bantha and Dewback saddle artwork (2026-11-29)
+
+Both equipped saddles now use nine solid cuboids and separate native-pixel leather/cloth atlases. Every face uses two texture pixels per model unit with proportional UVs. Regeneration replaces existing saddles deterministically; original animal geometry, animation and saddle/mount identities remain unchanged. Paper 26.3 passed eighteen native equipment/rider checks and recorded eighty-one advancing poses. Minecraft 26.3 baked all 346 animal/saddle quads from the built pack. Side/above, seated-player and native walk reviews showed attached saddles and clear moving straps. These are offline baked reviews; an authenticated client appearance check remains. All 449 Java tests passed; the tooling suite ran 123 checks with seven environment skips. The scoped pack preserves all 2,033 unrelated live entries byte for byte. Local rollout is pending. Next action: install the scoped artwork on local dev. [Artwork workflow](features/bantha-dewback-herds.md#equipped-saddle-artwork-2026-11-29)
+
 ## Player vibroblade hand poses (2026-11-29)
 
 The first-person Vibroblade uses the diamond sword’s grip position, tip position and blade plane in either hand. In third person, it projects forward from the fist at a right angle to the forearm. The pose tests measure the grip against the 26.3 sword model and check both hands. All 449 Java tests passed, and the tooling suite ran 121 checks with seven environment skips. For an in-game comparison, switch between the Vibroblade and a vanilla sword in first person, then view the held blade from the side in third person.

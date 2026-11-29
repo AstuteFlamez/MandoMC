@@ -2,6 +2,12 @@ import hashlib
 import json
 from pathlib import Path
 import unittest
+import base64
+from io import BytesIO
+import importlib.util
+import uuid
+import tempfile
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -40,8 +46,55 @@ class HerdAssetsTests(unittest.TestCase):
                             result.extend(children(node.get('children', [])))
                     return result
                 nodes = dict(children(data['outliner']))
-                self.assertEqual(6, len(nodes['saddle']))
+                all_groups = list(groups.values())
+                def collect(nodes):
+                    for node in nodes:
+                        if isinstance(node, dict):
+                            if 'name' in node: all_groups.append(node)
+                            collect(node.get('children', []))
+                collect(data['outliner'])
+                for bone in ['saddle', 'mount']:
+                    group = next(g for g in all_groups if g['name'] == bone)
+                    self.assertEqual(str(uuid.uuid5(uuid.NAMESPACE_URL, f'mandomc:herd:{name}:{bone}')), group['uuid'])
+                    self.assertEqual([-1,43,8] if name == 'bantha' else [0,37,-10], group['origin'])
+                self.assertEqual(9, len(nodes['saddle']))
                 self.assertEqual([], nodes['mount'])
-                self.assertEqual('herd_saddle.png', data['textures'][1]['name'])
+                self.assertEqual(name + '_saddle.png', data['textures'][1]['name'])
                 self.assertTrue(all(cube['faces']['north']['texture'] == 1 for cube in data['elements']
                                     if cube['name'].startswith('saddle_')))
+
+    def test_native_density_and_unique_proportional_uv_islands(self):
+        for name in ['bantha', 'dewback']:
+            data = json.loads((ROOT / f'server/config/common/modelengine/blueprints/{name}.bbmodel').read_text())
+            atlas = Image.open(BytesIO(base64.b64decode(data['textures'][1]['source'].split(',')[1])))
+            self.assertEqual((256, 256), atlas.size)
+            self.assertLessEqual(len(atlas.convert('RGB').getcolors(65536)), 15)
+            islands = []
+            for cube in data['elements']:
+                if not cube['name'].startswith('saddle_'):
+                    continue
+                x, y, z = [b-a for a, b in zip(cube['from'], cube['to'])]
+                sizes = {'north': (x,y), 'south': (x,y), 'west': (z,y), 'east': (z,y), 'up': (x,z), 'down': (x,z)}
+                for face, values in cube['faces'].items():
+                    u, v, U, V = values['uv']
+                    self.assertEqual((U-u, V-v), tuple(n*2 for n in sizes[face]))
+                    self.assertEqual((255,255), atlas.crop((u,v,U,V)).getchannel('A').getextrema())
+                    self.assertTrue(all(U <= a or u >= A or V <= b or v >= B for a,b,A,B in islands))
+                    islands.append((u,v,U,V))
+
+    def test_rerun_replaces_existing_saddles_and_reproduces_shipped_bytes(self):
+        spec = importlib.util.spec_from_file_location('saddles', ROOT/'scripts/add-herd-saddles.py')
+        module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ['bantha', 'dewback']:
+                source = ROOT / f'server/config/common/modelengine/blueprints/{name}.bbmodel'
+                target = root / source.relative_to(ROOT); target.parent.mkdir(parents=True, exist_ok=True)
+                data = json.loads(source.read_text())
+                next(c for c in data['elements'] if c['name'] == 'saddle_seat')['from'][0] -= 1
+                data['textures'][1]['source'] = 'obsolete artwork'
+                target.write_text(json.dumps(data))
+                module.rebuild(name, root)
+                self.assertEqual(source.read_bytes(), target.read_bytes())
+                atlas = Path(f'resource-pack/src/assets/modelengine/textures/entity/models/{name}_saddle.png')
+                self.assertEqual((ROOT/atlas).read_bytes(), (root/atlas).read_bytes())
