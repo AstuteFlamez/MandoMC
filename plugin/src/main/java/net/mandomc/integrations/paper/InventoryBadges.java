@@ -180,7 +180,8 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
         var player = event.getPlayer().getUniqueId();
         // Virtual menus display previews. Real storage, including ender chests, contains usable items.
         if (top.getType() == InventoryType.MERCHANT || (top.getLocation() == null
-                && top.getType() != InventoryType.ENDER_CHEST && top.getType() != InventoryType.CRAFTING)) {
+                && top.getType() != InventoryType.ENDER_CHEST && top.getType() != InventoryType.CRAFTING
+                && !(top.getHolder() instanceof net.mandomc.gameplay.jawa.JawaSellInventory.Tray))) {
             menuSlots.put(player, top.getSize());
         } else {
             menuSlots.remove(player);

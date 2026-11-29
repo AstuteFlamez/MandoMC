@@ -11,7 +11,7 @@ spawning:
   max-distance: 64
   lifetime-seconds: 1200
 shop:
-  default-sell-price: '0.01'
+  default-sell-price: '1'
   supplies:
     oak:
       item: minecraft:oak_sapling
@@ -168,11 +168,11 @@ shop:
     blackstone:
       item: minecraft:blackstone
       amount: 32
-      price: '24'
+      price: '32'
     basalt:
       item: minecraft:basalt
       amount: 32
-      price: '24'
+      price: '32'
     soul_sand:
       item: minecraft:soul_sand
       amount: 16
@@ -256,7 +256,7 @@ shop:
     dirt:
       item: minecraft:dirt
       amount: 32
-      price: '8'
+      price: '32'
     grass_block:
       item: minecraft:grass_block
       amount: 8
@@ -264,128 +264,128 @@ shop:
     mud:
       item: minecraft:mud
       amount: 16
-      price: '12'
+      price: '16'
   purchases:
     sand:
       item: minecraft:sand
-      amount: 64
-      price: '2.50'
+      amount: 1
+      price: '1'
     sandstone:
       item: minecraft:sandstone
-      amount: 64
-      price: '3.75'
+      amount: 1
+      price: '1'
     cobblestone:
       item: minecraft:cobblestone
-      amount: 64
-      price: '3.75'
+      amount: 1
+      price: '1'
     cobbled_deepslate:
       item: minecraft:cobbled_deepslate
-      amount: 64
-      price: '5.00'
+      amount: 1
+      price: '1'
     gravel:
       item: minecraft:gravel
-      amount: 64
-      price: '5.00'
+      amount: 1
+      price: '1'
     clay_ball:
       item: minecraft:clay_ball
-      amount: 32
-      price: '5.00'
+      amount: 1
+      price: '1'
     snow_block:
       item: minecraft:snow_block
-      amount: 32
-      price: '3.75'
+      amount: 1
+      price: '1'
     ice:
       item: minecraft:ice
-      amount: 32
-      price: '3.75'
+      amount: 1
+      price: '1'
     rotten_flesh:
       item: minecraft:rotten_flesh
-      amount: 16
-      price: '3.75'
+      amount: 1
+      price: '1'
     bone:
       item: minecraft:bone
-      amount: 16
-      price: '7.50'
+      amount: 1
+      price: '1'
     string:
       item: minecraft:string
-      amount: 16
-      price: '7.50'
+      amount: 1
+      price: '1'
     feather:
       item: minecraft:feather
-      amount: 16
-      price: '5.00'
+      amount: 1
+      price: '1'
     ink_sac:
       item: minecraft:ink_sac
-      amount: 8
-      price: '5.00'
+      amount: 1
+      price: '1'
     coal:
       item: minecraft:coal
-      amount: 16
-      price: '6.25'
+      amount: 1
+      price: '1'
     agrinium:
       item: agrinium
-      amount: 8
-      price: '15.00'
+      amount: 1
+      price: '2'
     durasteel:
       item: durasteel
       amount: 1
-      price: '15.00'
+      price: '15'
     bantha_hide:
       item: bantha_hide
-      amount: 8
-      price: '10.00'
+      amount: 1
+      price: '1'
     raw_agrinium:
       item: raw_agrinium
-      amount: 8
-      price: '7.50'
+      amount: 1
+      price: '1'
     agrinium_scrap:
       item: agrinium_scrap
-      amount: 8
-      price: '7.50'
+      amount: 1
+      price: '1'
     durasteel_scrap:
       item: durasteel_scrap
-      amount: 4
-      price: '10.00'
+      amount: 1
+      price: '3'
     electrum_dust:
       item: electrum_dust
-      amount: 8
-      price: '7.50'
+      amount: 1
+      price: '1'
     electrum:
       item: electrum
-      amount: 8
-      price: '15.00'
+      amount: 1
+      price: '2'
     wiring_coil:
       item: wiring_coil
       amount: 1
-      price: '5.00'
+      price: '5'
     basic_power_cell:
       item: basic_power_cell
       amount: 1
-      price: '5.00'
+      price: '5'
     rough_power_cell:
       item: rough_power_cell
       amount: 1
-      price: '5.00'
+      price: '5'
     basic_emitter_coil:
       item: basic_emitter_coil
       amount: 1
-      price: '5.00'
+      price: '5'
     makeshift_recoil_buffer:
       item: makeshift_recoil_buffer
       amount: 1
-      price: '5.00'
+      price: '5'
     bamboo:
       item: minecraft:bamboo
-      amount: 16
-      price: '20'
+      amount: 1
+      price: '1'
     cactus:
       item: minecraft:cactus
-      amount: 16
-      price: '28'
+      amount: 1
+      price: '2'
     sugar_cane:
       item: minecraft:sugar_cane
-      amount: 16
-      price: '24'
+      amount: 1
+      price: '2'
   categories:
     saplings:
       name: Plants & Dyes
@@ -557,7 +557,7 @@ text:
   - ''
   - <gray>The total updates as you add items.
   - <gray>Hover an item to see its buyback price.
-  - <gray>Bundle prices are prorated to the cent.
+  - <gray>Each item pays its listed price in whole credits.
   - ''
   - <gray>Closing this window cancels the sale
   - <gray>and returns everything still inside.

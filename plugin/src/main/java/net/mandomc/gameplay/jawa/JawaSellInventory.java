@@ -26,6 +26,7 @@ import org.bukkit.scheduler.BukkitTask;
 /** Player-owned sell trays. Each controlled edit saves inventory, cursor custody and tray journal together. */
 public final class JawaSellInventory implements Listener, AutoCloseable {
     private static final int INPUTS=27, SIZE=36;
+    private static final NamespacedKey MENU_CONTROL = new NamespacedKey("mandomc", "menu_control");
     private final MandoPlugin plugin;
     private final ConfigurationSection text;
     private final NamespacedKey custody;
@@ -66,9 +67,9 @@ public final class JawaSellInventory implements Listener, AutoCloseable {
         var tray=new Tray(player,jawa,label("gray-title"));
         tray.practice = plugin.tutorial() != null && plugin.tutorial().selling(player);
         var info=new ItemStack(Material.BOOK);var meta=info.getItemMeta();meta.displayName(label("buyer-info-title"));
-        meta.lore(text.getStringList("buyer-info-lines").stream().map(line->MiniMessage.miniMessage().deserialize(line).decoration(TextDecoration.ITALIC,false)).toList());info.setItemMeta(meta);tray.inventory.setItem(27,info);
-        var close=new ItemStack(Material.BARRIER);meta=close.getItemMeta();meta.displayName(label("buyer-close"));close.setItemMeta(meta);tray.inventory.setItem(35,close);
-        var back=new ItemStack(Material.CHEST);back.editMeta(m->m.displayName(label("gray-back")));tray.inventory.setItem(28,back);
+        meta.lore(text.getStringList("buyer-info-lines").stream().map(line->MiniMessage.miniMessage().deserialize(line).decoration(TextDecoration.ITALIC,false)).toList());info.setItemMeta(meta);markControl(info);tray.inventory.setItem(27,info);
+        var close=new ItemStack(Material.BARRIER);meta=close.getItemMeta();meta.displayName(label("buyer-close"));close.setItemMeta(meta);markControl(close);tray.inventory.setItem(35,close);
+        var back=new ItemStack(Material.CHEST);back.editMeta(m->m.displayName(label("gray-back")));markControl(back);tray.inventory.setItem(28,back);
         refresh(tray);player.openInventory(tray.inventory);
         if(player.getOpenInventory().getTopInventory().getHolder()==tray){sessions.put(player.getUniqueId(),tray);persist(player,tray);}
     }
@@ -108,24 +109,19 @@ public final class JawaSellInventory implements Listener, AutoCloseable {
     }
 
     private Quote quote(Tray tray) {
-        var byId = new LinkedHashMap<String, List<ItemStack>>();
-        for (var item : contents(tray)) {
-            byId.computeIfAbsent(priceId(item), ignored -> new ArrayList<>()).add(item);
-        }
         var accepted = new ArrayList<ItemStack>();
         var rejected = new ArrayList<ItemStack>();
         BigInteger total = BigInteger.ZERO;
         int count = 0;
-        for (var entry : byId.entrySet()) {
-            int units = entry.getValue().stream().mapToInt(ItemStack::getAmount).sum();
-            var value = prices.rate(entry.getKey()).payout(units);
-            if (value.signum() == 0 || tray.practice && !entry.getKey().equals("minecraft:string")) {
-                rejected.addAll(entry.getValue());
+        for (var item : contents(tray)) {
+            String id = priceId(item);
+            if (tray.practice && !id.equals("minecraft:string")) {
+                rejected.add(item);
                 continue;
             }
-            accepted.addAll(entry.getValue());
-            count += units;
-            total = total.add(value);
+            accepted.add(item);
+            count += item.getAmount();
+            total = total.add(BigInteger.valueOf(prices.centsPerItem(id)).multiply(BigInteger.valueOf(item.getAmount())));
         }
         return new Quote(List.copyOf(accepted), List.copyOf(rejected),
                 total.min(BigInteger.valueOf(CreditLedger.MAX + 1)).longValueExact(), count);
@@ -134,7 +130,10 @@ public final class JawaSellInventory implements Listener, AutoCloseable {
         var quote=quote(tray);var button=new ItemStack(Material.LIME_DYE);var meta=button.getItemMeta();
         meta.displayName(label("buyer-sell","price",CreditLedger.format(quote.cents())));
         meta.lore(List.of(label("buyer-quote","count",String.valueOf(quote.count()),"returned",String.valueOf(quote.rejected().stream().mapToInt(ItemStack::getAmount).sum()))));
-        button.setItemMeta(meta);tray.inventory.setItem(31,button);
+        button.setItemMeta(meta);markControl(button);tray.inventory.setItem(31,button);
+    }
+    private static void markControl(ItemStack item) {
+        item.editPersistentDataContainer(data -> data.set(MENU_CONTROL, PersistentDataType.STRING, "jawa-sell"));
     }
     private boolean active(Player player,Tray tray){return !tray.finished && sessions.get(player.getUniqueId())==tray && tray.owner.equals(player.getUniqueId()) && player.getOpenInventory().getTopInventory().getHolder()==tray;}
     private boolean mutable(int raw){return raw>=0 && raw<INPUTS || raw>=SIZE && raw<SIZE+36;}

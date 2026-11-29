@@ -87,7 +87,7 @@ public final class JawaTraders implements Listener, AutoCloseable {
         ionization=new JawaIonization(plugin,Objects.requireNonNull(config.getConfigurationSection("ionization")));
         ionizationHits=new net.mandomc.integrations.weapons.IonizationHits(plugin,ionization);
         sellPrices = new JawaSellPrices(settings.purchases(),
-                CreditLedger.amount(config.getString("shop.default-sell-price", "0.01")));
+                CreditLedger.amount(config.getString("shop.default-sell-price", "1")));
         buyer=new JawaSellInventory(plugin,config,sellPrices,this::canTrade);
         Bukkit.getPluginManager().registerEvents(this,plugin);
         for(var world:Bukkit.getWorlds()) removeOrphans(world.getEntities());

@@ -8,7 +8,7 @@ rarity-title-colors:
   mythic: "#ff0048"
 stat: "<#83cfeb>[<label>] <#d8f2fb><value>"
 control: "<#ffdc70>[<keys>] <#fff0b0><action>"
-price: "<#88dda8>[Price] <#c9f5d5>$<credits> <quantity>"
+price: "<#88dda8>[Price] <#c9f5d5>$<credits> each"
 price-location: "<#c9f5d5>Sell to Jawas in the Tatooine wilderness."
 description:
   E11: "<gray>Standard-issue Imperial blaster rifle."

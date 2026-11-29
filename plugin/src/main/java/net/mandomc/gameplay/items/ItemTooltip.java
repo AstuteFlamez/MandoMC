@@ -14,7 +14,6 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import net.mandomc.gameplay.credits.CreditLedger;
 import net.mandomc.gameplay.jawa.JawaSellPrices;
 import org.bukkit.configuration.ConfigurationSection;
 
@@ -32,7 +31,7 @@ public final class ItemTooltip {
     private final List<Component> defaultPrice;
 
     public ItemTooltip(ConfigurationSection language) {
-        this(language, new JawaSellPrices(List.of(), 1));
+        this(language, new JawaSellPrices(List.of(), 100));
     }
 
     public ItemTooltip(ConfigurationSection language, JawaSellPrices sellPrices) {
@@ -47,12 +46,11 @@ public final class ItemTooltip {
         return prices.getOrDefault(id, defaultPrice);
     }
 
-    private List<Component> priceRows(JawaSellPrices.Rate rate) {
-        String quantity = rate.amount() == 1 ? "each" : "per " + rate.amount();
+    private List<Component> priceRows(long cents) {
         return List.of(
-                mini.deserialize(language.getString("price", "<#88dda8>[Price] <#c9f5d5>$<credits> <quantity>"),
-                        Placeholder.unparsed("credits", CreditLedger.format(rate.cents())),
-                        Placeholder.unparsed("quantity", quantity)).decoration(TextDecoration.ITALIC, false),
+                mini.deserialize(language.getString("price", "<#88dda8>[Price] <#c9f5d5>$<credits> each"),
+                        Placeholder.unparsed("credits", String.format(java.util.Locale.US, "%,d", cents / 100)))
+                        .decoration(TextDecoration.ITALIC, false),
                 mini.deserialize(language.getString("price-location",
                         "<#c9f5d5>Sell to Jawas in the Tatooine wilderness.")).decoration(TextDecoration.ITALIC, false));
     }

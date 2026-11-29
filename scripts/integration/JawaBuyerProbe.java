@@ -84,7 +84,7 @@ public final class JawaBuyerProbe extends JavaPlugin {
         var drag=new InventoryDragEvent(buyer.getOpenInventory(),new ItemStack(Material.AIR),buyer.getItemOnCursor().clone(),false,Map.of(4,one(hide),5,one(hide)));Bukkit.getPluginManager().callEvent(drag);
         check(drag.isCancelled()&&buyer.getItemOnCursor().isEmpty()&&countTopCustom("bantha_hide")==3,"drag distributes exact custom stacks without duplication");
         var title=net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(top().getItem(31).getItemMeta().displayName());
-        check(title.contains("4.04"),"quote totals partial bundles across input slots");
+        check(title.contains("39.00"),"quote totals whole-credit unit prices across input slots");
         click(2,ClickType.LEFT);var held=buyer.getItemOnCursor().clone();
         var blocked=new InventoryDragEvent(buyer.getOpenInventory(),new ItemStack(Material.AIR),held,false,Map.of(27,held));Bukkit.getPluginManager().callEvent(blocked);
         check(blocked.isCancelled()&&buyer.getItemOnCursor().isSimilar(held)&&top().getItem(27).getType()==Material.BOOK,"drag cannot overwrite the info item or consume cursor items");click(2,ClickType.LEFT);
@@ -92,16 +92,16 @@ public final class JawaBuyerProbe extends JavaPlugin {
         later(35,this::mixedDone);
     }
     private void mixedDone(){
-        balance=404;check(mando.credits().ledger().balance(buyer.getUniqueId())==balance,"mixed tray pays exactly once for accepted quantities");
+        balance=3900;check(mando.credits().ledger().balance(buyer.getUniqueId())==balance,"mixed tray pays exactly once for accepted quantities");
         check(count(Material.SAND)==0&&countCustom("bantha_hide")==0,"only accepted stacks leave player custody");
-        check(count(Material.DIAMOND)==0,"formerly unpriced items sell at one cent each");
+        check(count(Material.DIAMOND)==0,"formerly unpriced items sell at one credit each");
         check(!buyer.getPersistentDataContainer().has(journal),"finished mixed tray clears custody receipt");
         check(mando.credits().ledger().auctions().claims().values().stream().noneMatch(c->c.owner().equals(buyer.getUniqueId())),"sale creates no dangling item claims");
         partial();
     }
     private void partial(){
         buyer.getInventory().setItem(0,new ItemStack(Material.SAND,1));open();shift(0);click(31,ClickType.LEFT);
-        later(30,()->{balance+=3;check(mando.credits().ledger().balance(buyer.getUniqueId())==balance,"one item can sell at the proportional rate with integer-cent rounding");cancel();});
+        later(30,()->{balance+=100;check(mando.credits().ledger().balance(buyer.getUniqueId())==balance,"one item sells for a whole credit");cancel();});
     }
     private void cancel(){
         buyer.getInventory().clear();var hide=mando.items().create("bantha_hide");hide.setAmount(5);buyer.getInventory().setItem(0,hide);buyer.getInventory().setItem(1,treasure.clone());

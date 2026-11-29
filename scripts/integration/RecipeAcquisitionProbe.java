@@ -17,7 +17,9 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         Bukkit.getScheduler().runTaskLater(this, () -> {
             try { verify(); getLogger().info("RECIPE ACQUISITION PASSED: " + checks + " assertions"); }
             catch (Throwable error) { getLogger().log(java.util.logging.Level.SEVERE, "RECIPE ACQUISITION FAILED", error); }
-            finally { Bukkit.shutdown(); }
+            finally {
+                if (Bukkit.getPluginManager().getPlugin("JawaBuyerProbe") == null) Bukkit.shutdown();
+            }
         }, 100);
     }
     private void check(boolean value, String reason) {
@@ -94,7 +96,27 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         }
         check(recipes.guideDefinitions().stream().filter(r -> r.id().startsWith("bantha_")).count() == 20,
                 "hide utility entries retained");
+        tooltipPrices(mando);
         actor.closeInventory();
+    }
+
+    private void tooltipPrices(MandoPlugin mando) throws Exception {
+        var badges = field(mando, "inventoryBadges");
+        var packetStack = com.github.retrooper.packetevents.protocol.item.ItemStack.class;
+        var tooltip = badges.getClass().getDeclaredMethod("tooltip", packetStack, boolean.class);
+        tooltip.setAccessible(true);
+        Map<ItemStack, String> examples = Map.of(new ItemStack(Material.SAND), "$1 each",
+                mando.items().create("durasteel_scrap"), "$3 each", mando.items().create("e11"), "$1 each");
+        for (var entry : examples.entrySet()) {
+            var input = io.github.retrooper.packetevents.util.SpigotConversionUtil.fromBukkitItemStack(entry.getKey());
+            var shown = packetStack.cast(tooltip.invoke(badges, input, false));
+            var component = com.github.retrooper.packetevents.protocol.component.ComponentTypes.LORE;
+            var lines = shown.getComponent(component).orElseThrow().getLines().stream().map(this::plain).toList();
+            check(lines.contains("[Price] " + entry.getValue()), "outgoing item view shows whole-credit price");
+            check(lines.contains("Sell to Jawas in the Tatooine wilderness."), "outgoing item view names the selling location");
+            check(input.getComponent(component).stream().flatMap(lore -> lore.getLines().stream())
+                    .map(this::plain).noneMatch(row -> row.startsWith("[Price]")), "price projection leaves the real item unchanged");
+        }
     }
 
     private List<String> lore(ItemStack item) {

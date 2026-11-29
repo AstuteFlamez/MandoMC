@@ -10,7 +10,7 @@ Both brown and gray Jawas have **Sell Goods**. The Price section on an item show
 
 The wiki cannot transfer item previews. Empty recipe cells stay empty. `/recipes` and `/recipe` alias `/wiki` and use the same permission. Native recipes use their registered ingredient choices. Metal storage recipes remain available as alternate layouts when a refining recipe is preferred.
 
-Both Jawa types use the same buyback rates and transaction ledger. Configured bundle rates are prorated by item count and rounded down to cents per item type. Every other item pays the default rate. Closing without confirming returns the deposit and cursor. Tutorial sales use practice items and pay no real credits.
+Both Jawa types use the same buyback rates and transaction ledger. Jawa buyback prices are whole credits per item. Older bundle rates are converted to the nearest whole credit per item with a minimum of one credit. Closing without confirming returns the deposit and cursor. Tutorial sales use practice items and pay no real credits.
 
 ## Smallest playable version
 
@@ -18,7 +18,7 @@ Open the E-11 recipe, click Durasteel, and hover its scrap to see where to mine 
 
 ## Ownership and configuration
 
-The item catalog supplies identities and categories. The wiki uses the recipe registry and `items/recipes.yml`. `mobs/jawas.yml` defines configured bundle rates in `shop.purchases` and the default in `shop.default-sell-price`. The default is $0.01 per item. Restart to apply config changes. The sell tray retains the existing credit ledger and saved item custody.
+The item catalog supplies identities and categories. The wiki uses the recipe registry and `items/recipes.yml`. `mobs/jawas.yml` defines item-specific rates in `shop.purchases` and the default in `shop.default-sell-price`. The default is $1 per item. Restart to apply config changes. The sell tray retains the existing credit ledger and saved item custody.
 
 ## Verification
 

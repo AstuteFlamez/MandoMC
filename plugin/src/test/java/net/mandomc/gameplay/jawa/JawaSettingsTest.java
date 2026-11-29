@@ -45,16 +45,23 @@ public class JawaSettingsTest {
     }
     @Test public void allThreeCashCropsHaveStockAndBuybackRates() {
         var settings = JawaSettings.read(config());
-        var payouts = Map.of("minecraft:bamboo", 2000L, "minecraft:cactus", 2800L, "minecraft:sugar_cane", 2400L);
+        var payouts = Map.of("minecraft:bamboo", 100L, "minecraft:cactus", 200L, "minecraft:sugar_cane", 200L);
         for (var entry : payouts.entrySet()) {
             assertTrue(settings.supplies().stream().anyMatch(offer -> offer.item().equals(entry.getKey())));
             assertTrue(settings.purchases().stream().anyMatch(offer -> offer.item().equals(entry.getKey())
-                    && offer.amount() == 16 && offer.price() == entry.getValue()));
+                    && offer.amount() == 1 && offer.price() == entry.getValue()));
         }
     }
-    @Test public void grayBuybackCannotProfitFromTheSameBrownBundle(){
-        var settings=JawaSettings.read(config());
-        for(var sell:java.util.stream.Stream.of(settings.supplies(),settings.basicComponents(),settings.advancedComponents()).flatMap(List::stream).toList())for(var buy:settings.purchases())if(sell.item().equals(buy.item()))
-            assertTrue(sell.id(),sell.price()*buy.amount()>buy.price()*sell.amount());
+    @Test public void wholeCreditBuybackCannotProfitFromBuyingTheSameItem() {
+        var settings = JawaSettings.read(config());
+        var prices = new JawaSellPrices(settings.purchases(), 100);
+        for (var offer : settings.supplies()) {
+            assertTrue(offer.id(), JawaPurchase.unitPrice(offer) >= prices.centsPerItem(offer.item()));
+        }
+        for (var offers : List.of(settings.basicComponents(), settings.advancedComponents())) {
+            for (var offer : offers) {
+                assertTrue(offer.id(), offer.price() >= offer.amount() * prices.centsPerItem(offer.item()));
+            }
+        }
     }
 }
