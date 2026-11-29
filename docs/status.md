@@ -2,7 +2,9 @@
 
 ## E-Web Heavy Repeating Blaster (2026-11-29)
 
-The craftable E-Web uses a 2×2 foundation and a private placement hologram. One nearby gunner controls the rotating head and can deal up to 18 HP of splash damage. Model tests check every cube across the full aiming range. The next check is the two-player Paper rehearsal for placement, gunner handoff, crafting, damage and recovery. [Cannon controls and recipe](features/e-web-cannon.md)
+The E-Web is active on local dev. Craft one from two Barrel Liners, two Circuit Boards, two Durasteel, a Fusion Coil Stabilizer and a Plasma Capacitor Array. Aim at the southeast tile of a flat 2×2 pad to see the private placement hologram. Empty both hands, use the base, and aim and fire with Attack. The head turns independently of the tripod and generator. A hit deals up to 18 HP, with splash falling to 6 HP at five blocks. [Cannon controls and recipe](features/e-web-cannon.md)
+
+Build `4e7feaa63f01` passed 445 Java tests and 121 tooling tests. Paper 26.3 passed 76 crafting, placement and combat checks, plus 75 checks across two JVMs with the cannon installed across four chunks. The same two displays and head pose survived the restart. Another player could operate it and recover exactly one item. Local dev loaded the rehearsed JAR and pack, the matching M4-ND knowledge, and the item and wiki commands. For the next player check, fire from each side of the pad and judge the crosshair alignment at close range.
 
 ## Protected clan claims (2026-11-29)
 
