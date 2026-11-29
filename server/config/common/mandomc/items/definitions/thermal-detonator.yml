@@ -1,0 +1,14 @@
+schema-version: 1
+items:
+  thermal_detonator:
+    material: ECHO_SHARD
+    name: '<gold>Thermal Detonator'
+    custom-model-data: 31
+    item-model: mandomc:grenades/thermal_detonator
+    rarity: rare
+    category: weapons
+    lore:
+      - '<gray>Explodes on impact in unclaimed Wilderness.'
+      - '<gray>Blasted terrain regenerates.'
+      - ''
+      - '<yellow>[Right Click] Throw'

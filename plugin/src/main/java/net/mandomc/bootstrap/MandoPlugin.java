@@ -170,7 +170,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             } catch (Exception error) {
                 getLogger().warning("Discord bridge could not start. Check its endpoint, role mapping and private secret; gameplay remains available.");
             }
-            for (var resource : new String[] {"items/catalog.yml", "items/definitions/fueling.yml", "items/definitions/spawners.yml", "items/definitions/koth.yml", "items/definitions/vehicles.yml", "items/definitions/crates-sign.yml", "items/definitions/building-signs.yml", "items/definitions/vehicle-ammo.yml", "items/definitions/legacy.yml", "items/definitions/robes.yml", "items/definitions/materials.yml", "items/definitions/sabers.yml", "items/definitions/tusken.yml", "items/definitions/jabba.yml", "items/definitions/jabba-loot.yml", "items/definitions/dioxis.yml", "items/definitions/boba-equipment.yml", "items/definitions/massiff.yml", "mobs/drops/massiff.yml", "items/definitions/dewback.yml", "mobs/drops/dewback.yml", "combat/sabers.yml"}) {
+            for (var resource : new String[] {"items/catalog.yml", "items/definitions/fueling.yml", "items/definitions/spawners.yml", "items/definitions/koth.yml", "items/definitions/vehicles.yml", "items/definitions/crates-sign.yml", "items/definitions/building-signs.yml", "items/definitions/vehicle-ammo.yml", "items/definitions/legacy.yml", "items/definitions/robes.yml", "items/definitions/materials.yml", "items/definitions/sabers.yml", "items/definitions/tusken.yml", "items/definitions/jabba.yml", "items/definitions/jabba-loot.yml", "items/definitions/dioxis.yml", "items/definitions/thermal-detonator.yml", "items/definitions/boba-equipment.yml", "items/definitions/massiff.yml", "mobs/drops/massiff.yml", "items/definitions/dewback.yml", "mobs/drops/dewback.yml", "combat/sabers.yml"}) {
                 if (!new File(getDataFolder(), resource).isFile()) saveResource(resource, false);
             }
             // Add only missing badges and vendor registrations; preserve local overrides.
@@ -253,17 +253,27 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
                         net.mandomc.gameplay.mobs.RancorSlamSettings.read(rancorConfig.getConfigurationSection("slam")),
                         rancorMobs::type,boundaryProtection::allowed,root);
             }
+            var vehicleProtection = new net.mandomc.integrations.regions.VehicleProtection();
+            explosions = new net.mandomc.gameplay.explosions.TemporaryExplosions(this,
+                    net.mandomc.gameplay.explosions.BlastSettings.read(loadFeature("worlds/explosions.yml")), vehicleProtection::blocks);
+            var thermal = new net.mandomc.gameplay.explosions.ThermalDetonations(this, explosions, vehicleProtection::blocks);
             var bosskConfig=loadFeature("mobs/bossk.yml");
+            var grenadeSettings = bosskConfig.getConfigurationSection("dioxis");
+            if (grenadeSettings == null && !bosskConfig.getBoolean("enabled")) {
+                try (var defaults = new java.io.InputStreamReader(Objects.requireNonNull(getResource("mobs/bossk.yml")), java.nio.charset.StandardCharsets.UTF_8)) {
+                    grenadeSettings = YamlConfiguration.loadConfiguration(defaults).getConfigurationSection("dioxis");
+                }
+            }
+            bosskDioxis = new net.mandomc.gameplay.mobs.BosskDioxis(this,
+                    net.mandomc.gameplay.mobs.DioxisSettings.read(grenadeSettings),
+                    boundaryProtection::allowed, combat::tag, items, thermal);
             if(bosskConfig.getBoolean("enabled",false)) {
                 var bosskMobs=new net.mandomc.integrations.mobs.MythicMobAccess();
                 new net.mandomc.integrations.weapons.BosskShotDamage(this,bosskMobs::type,boundaryProtection::allowed,
                         net.mandomc.gameplay.mobs.BosskShotSettings.read(bosskConfig.getConfigurationSection("shooting")));
                 var bosskPose=new net.mandomc.integrations.models.BosskMuzzle();
                 bosskAim=new net.mandomc.integrations.weapons.BosskAim(this,root,bosskMobs::type,boundaryProtection::allowed,bosskPose);
-                bosskDioxis=new net.mandomc.gameplay.mobs.BosskDioxis(this,
-                        net.mandomc.gameplay.mobs.DioxisSettings.read(bosskConfig.getConfigurationSection("dioxis")),
-                        bosskMobs::type,boundaryProtection::allowed,combat::tag,root,
-                        bosskPose::position,items);
+                bosskDioxis.enableBossk(root, bosskMobs::type, bosskPose::position);
                 new net.mandomc.integrations.mobs.BosskCombat(this,items,bosskMobs::type,boundaryProtection::allowed);
             }
             bobaEquipment = new net.mandomc.gameplay.boba.BobaEquipment(this, items,
@@ -297,9 +307,6 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
                 mobs = new net.mandomc.gameplay.mobs.SandySpawns(this, settings, mythic, jawas);
                 getLogger().info("Sandy mobs ready: wildlife and Jawa traders use shared population limits.");
             }
-            var vehicleProtection = new net.mandomc.integrations.regions.VehicleProtection();
-            explosions = new net.mandomc.gameplay.explosions.TemporaryExplosions(this,
-                    net.mandomc.gameplay.explosions.BlastSettings.read(loadFeature("worlds/explosions.yml")), vehicleProtection::blocks);
             vehicles = new net.mandomc.gameplay.vehicles.VehicleService(this, items, combat,
                     new net.mandomc.integrations.models.ModelEngineVehicles(this), vehicleProtection, explosions,
                     language.getConfigurationSection("vehicles"));

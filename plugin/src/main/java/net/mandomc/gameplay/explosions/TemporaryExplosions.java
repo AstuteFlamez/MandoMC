@@ -227,22 +227,21 @@ public final class TemporaryExplosions implements Listener, AutoCloseable {
      * carrier.
      */
     public void explode(Location center, Entity attacker) {
-        explode(center, attacker, false);
+        explode(center, attacker, null);
     }
 
     public void explodeVehicle(Location center, Entity attacker) {
-        explode(center, attacker, true);
+        explode(center, attacker, new NamespacedKey("mandomc", "vehicle_blast"));
     }
 
-    private void explode(Location center, Entity attacker, boolean vehicle) {
+    void explode(Location center, Entity attacker, NamespacedKey marker) {
         var carrier =
                 center.getWorld()
                         .spawn(
                                 center,
                                 org.bukkit.entity.TNTPrimed.class,
                                 tnt -> {
-                                    if (vehicle) tnt.getPersistentDataContainer().set(
-                                            new org.bukkit.NamespacedKey("mandomc", "vehicle_blast"),
+                                    if (marker != null) tnt.getPersistentDataContainer().set(marker,
                                             org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
                                     tnt.setFuseTicks(Integer.MAX_VALUE);
                                     tnt.setGravity(false);

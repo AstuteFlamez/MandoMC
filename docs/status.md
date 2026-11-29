@@ -1,5 +1,9 @@
 # Resume here
 
+## Thermal detonator and grenade aiming (2026-11-29)
+
+The Thermal Detonator uses the shared wilderness explosion and restoration rules. Both player grenades have a private blue trajectory preview. The pack uses the native 32×32 sprite for the item and projectile while the separate model is pending. See [grenade controls](features/bossk.md#aiming-and-throwing-player-grenades).
+
 ## Tatooine aquifers, starter string and item wiki (2026-11-28)
 
 Local dev has 74 underground water aquifers on Tatooine, up from 37. Each bank has 36 clay blocks. Two clay balls, sand and coal craft two Plastoid. The starter kit grants 16 string once. Both legacy Raw Agrinium forms remain in the wiki. The four stone tools appear in Tools, and Supplies shows verified acquisition notes for flowers, vines, seeds and clay. The dye and wool previews use obtainable ingredients.

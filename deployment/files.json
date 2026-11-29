@@ -234,6 +234,10 @@
       "target": "plugins/MandoMC/items/definitions/spawners.yml"
     },
     {
+      "source": "server/config/common/mandomc/items/definitions/thermal-detonator.yml",
+      "target": "plugins/MandoMC/items/definitions/thermal-detonator.yml"
+    },
+    {
       "source": "server/config/common/mandomc/items/definitions/tusken.yml",
       "target": "plugins/MandoMC/items/definitions/tusken.yml"
     },

@@ -71,3 +71,9 @@ Bossk-only projectile damage profiles now deliver six health points (three heart
 The two-block dioxis cloud mixes native CAMPFIRE_COSY_SMOKE with green dust. No client-pack change is required. Fixed the reflective swipe event executor to ignore parent EntityDamageEvent notifications, avoiding ClassCastException on real poison ticks.
 
 Verification: 86 Java tests pass. Focused live shooting checks confirm six/eight actual health loss without resetting immunity between burst hits, correct projectile profiles and exact one/three shot counts. A broader staged movement probe previously had intermittent navigation/lunge fixture failures; this pass does not claim a new full AI regression result.
+
+## Aiming and throwing player grenades
+
+Hold a Dioxis Grenade or Thermal Detonator in your main hand to see a dotted blue throw path. The brighter last dot marks the predicted impact against the current terrain. Only the holder sees the path. Aim higher for a higher lob in open space, or aim directly at a surface for a short throw. Right-click to release. Both grenades use the same one-second cooldown.
+
+A Thermal Detonator bursts on impact in unclaimed Wilderness. Eligible terrain within four blocks can form a crater of up to 64 blocks. The shared blast journal starts rebuilding it after 60 seconds. Claims, warzones, and safezones are protected from thermal blasts, including splash from the other side of a border. Staff can supply a detonator for playtesting with `/mmc give thermal_detonator`. Bossk still drops Dioxis Grenades, which release a poison cloud.
