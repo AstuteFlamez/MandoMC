@@ -1,5 +1,9 @@
 # Resume here
 
+## Thermal Detonator crafting (2026-11-29)
+
+Players can craft one Thermal Detonator from two Durasteel, one Tibanna Gas Vial and one Redstone Dust. Open Weapons in `/wiki` for the pattern and ingredient sources. [Crafting and throwing grenades](features/bossk.md#aiming-and-throwing-player-grenades)
+
 ## Player vibroblade hand poses (2026-11-29)
 
 The first-person Vibroblade uses the diamond sword’s grip position, tip position and blade plane in either hand. In third person, it projects forward from the fist at a right angle to the forearm. The pose tests measure the grip against the 26.3 sword model and check both hands. All 449 Java tests passed, and the tooling suite ran 121 checks with seven environment skips. For an in-game comparison, switch between the Vibroblade and a vanilla sword in first person, then view the held blade from the side in third person.
