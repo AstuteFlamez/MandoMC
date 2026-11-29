@@ -6,6 +6,7 @@ import java.util.concurrent.*;
 import java.util.function.*;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.mandomc.gameplay.items.ItemCatalog;
+import net.mandomc.integrations.regions.NativeTerritoryAccess;
 import org.bukkit.*;
 import org.bukkit.block.*;
 import org.bukkit.block.data.type.Slab;
@@ -184,8 +185,14 @@ public final class RancorTrophies implements Listener,AutoCloseable {
                     || (saved != null && !saved.id().equals(ownReservation))) return "busy";
             var block = loaded(cell);
             if (block == null || !clear(block) || plan.depth() > 1 && !block.isEmpty()) return "space";
-            if (plan.depth() > 1 && cell.y() == plan.anchor().y() && !supported(block)) return "support";
-            if (!zoneEdits.test(player, block.getLocation())) return "denied";
+            if (plan.depth() > 1) {
+                if (!NativeTerritoryAccess.mayPlace(player, block.getLocation(), false)) return "territory";
+                if (cell.y() == plan.anchor().y()) {
+                    if (!supported(block)) return "support";
+                    if (!NativeTerritoryAccess.mayPlace(player, block.getRelative(BlockFace.DOWN).getLocation(), false))
+                        return "territory";
+                }
+            } else if (!editableAt(player, block)) return "denied";
         }
         return null;
     }
@@ -214,7 +221,9 @@ public final class RancorTrophies implements Listener,AutoCloseable {
     }
     private void tell(Player p,String key,ItemStack item){
         if (p == null || !p.isOnline() || key.equals("busy")) return;
-        p.sendActionBar(MiniMessage.miniMessage().deserialize(config.getString(kind(item)+key,config.getString("text."+key)),
+        var message = config.getString(kind(item) + key);
+        if (message == null) message = config.getString("text." + key);
+        p.sendActionBar(MiniMessage.miniMessage().deserialize(message,
                 net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.component("item",java.util.Objects.requireNonNull(item.getItemMeta().displayName()))));
     }
     private <T> void io(UUID id,Callable<T> job,BiConsumer<T,Throwable> done){
@@ -437,10 +446,12 @@ public final class RancorTrophies implements Listener,AutoCloseable {
             head.teleport(pivot);
         }
         heads.put(entry.id(), head.getUniqueId());
+        if (cannons != null) cannons.integrity().show(entry, head, true);
         return head;
     }
     boolean mayBreak(Player player, Entry entry, Block clicked) {
-        return ready(entry) && (cannons == null || !cannons.connected(player) && !cannons.occupied(entry.id()))
+        return ready(entry) && (!entry.cannon() || player.getInventory().getItemInMainHand().isEmpty())
+                && (cannons == null || !cannons.connected(player) && !cannons.occupied(entry.id()))
                 && nearby(player, clicked) && ownsCarrier(clicked, entry) && editable(player, entry)
                 && (stations == null || stations.mayRecover(player, entry));
     }
@@ -487,8 +498,16 @@ public final class RancorTrophies implements Listener,AutoCloseable {
         returning(entry, recipient, () -> {});
     }
     private void returning(Entry entry, UUID recipient, Runnable onBreak) {
-        if(operations.contains(entry.id()))return;operations.add(entry.id());var next=entry.returning(recipient);
-        io(entry.id(),()->{journal.replace(entry,next);return null;},(v,error)->{
+        if (operations.contains(entry.id())) return;
+        String packed = cannons != null && entry.cannon() && entry.phase() == Phase.PLACED
+                ? cannons.integrity().packed(entry) : null;
+        operations.add(entry.id());
+        io(entry.id(),()->{
+            if (packed != null) return journal.returnCannon(entry, recipient, packed);
+            var next = entry.returning(recipient);
+            journal.replace(entry,next);
+            return next;
+        },(next,error)->{
             release(entry);
             if (error == null) {
                 removeWorld(next);
@@ -496,6 +515,25 @@ public final class RancorTrophies implements Listener,AutoCloseable {
                 deliver(next);
             } else tell(Bukkit.getPlayer(recipient),"save-failed",decode(entry));
         });
+    }
+    /** Persist a final loss before touching the world. A replay clears this placement without awarding an item. */
+    boolean destroyCannon(Entry entry, Runnable burst) {
+        if (!entry.cannon() || !ready(entry) || !entry.equals(journal.entries().get(entry.id()))) return false;
+        operations.add(entry.id());
+        var lost = entry.destroyed();
+        io(entry.id(), () -> { journal.replace(entry, lost); return null; }, (ignored, error) -> {
+            release(entry);
+            if (error == null) {
+                removeWorld(lost);
+                try { burst.run(); }
+                finally { retireDestroyed(lost); }
+            }
+        });
+        return true;
+    }
+    private void retireDestroyed(Entry entry) {
+        operations.add(entry.id());
+        io(entry.id(), () -> { journal.remove(entry); return null; }, (ignored, error) -> release(entry));
     }
     private void clearCarrier(Block b, Entry entry) {
         Material material = b.getType();
@@ -512,6 +550,7 @@ public final class RancorTrophies implements Listener,AutoCloseable {
             if(owned(b,entry)){clearCarrier(b,entry);b.getChunk().getPersistentDataContainer().remove(marker(cell));}
         }
         var b=loaded(entry.cell());if(b==null)return;
+        if (entry.cannon()) EWebIntegrity.clear(entry, b.getChunk());
         if (stations != null) stations.refreshAdjacentPipes(b);
         displays(entry, b).forEach(Entity::remove);
         if (entry.cannon()) displays(entry, b, HEAD_DISPLAY).forEach(Entity::remove);
@@ -551,6 +590,7 @@ public final class RancorTrophies implements Listener,AutoCloseable {
     private void tick(){
         if(closed)return;
         for(var e:List.copyOf(journal.entries().values()))if(!operations.contains(e.id())){
+            if (e.phase() == Phase.DESTROYED) { removeWorld(e); retireDestroyed(e); continue; }
             if(e.phase()==Phase.RETURNING){removeWorld(e);deliver(e);continue;}
             var b=loaded(e.cell());if(b==null)continue;
             if(e.phase()==Phase.PLACED){
@@ -601,6 +641,7 @@ public final class RancorTrophies implements Listener,AutoCloseable {
     }
     private void cleanChunk(Chunk chunk){
         var pdc=chunk.getPersistentDataContainer();
+        EWebIntegrity.clean(chunk, journal);
         for(var key:List.copyOf(pdc.getKeys()))if(key.getNamespace().equals("mandomc")&&key.getKey().startsWith("trophy_")){
             String raw=pdc.get(key,PersistentDataType.STRING);if(raw==null)continue;Entry e;try{e=journal.entries().get(UUID.fromString(raw));}catch(IllegalArgumentException invalid){continue;}
             String[] part=key.getKey().split("_");if(part.length!=4)continue;
@@ -627,8 +668,15 @@ public final class RancorTrophies implements Listener,AutoCloseable {
             finishMining(event.getPlayer(), entry, block, event);
         }
     }
-    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true) public void entityExplosion(EntityExplodeEvent e){e.blockList().removeIf(this::protectedBlock);}
-    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true) public void blockExplosion(BlockExplodeEvent e){e.blockList().removeIf(this::protectedBlock);}
+    private boolean blastProtected(Block block) {
+        if (protectedBlock(block)) return true;
+        if (block.getY() + 1 >= block.getWorld().getMaxHeight()) return false;
+        var above = journal.at(cell(block.getRelative(BlockFace.UP)));
+        return above != null && above.phase() == Phase.PLACED && above.cannon()
+                && above.cell().y() == block.getY() + 1;
+    }
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true) public void entityExplosion(EntityExplodeEvent e){e.blockList().removeIf(this::blastProtected);}
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true) public void blockExplosion(BlockExplodeEvent e){e.blockList().removeIf(this::blastProtected);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true) public void piston(BlockPistonExtendEvent e){if(e.getBlocks().stream().anyMatch(b->protectedBlock(b)||protectedBlock(b.getRelative(e.getDirection()))))e.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true) public void piston(BlockPistonRetractEvent e){if(e.getBlocks().stream().anyMatch(b->protectedBlock(b)||protectedBlock(b.getRelative(e.getDirection()))))e.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true) public void burn(BlockBurnEvent e){if(protectedBlock(e.getBlock()))e.setCancelled(true);}

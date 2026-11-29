@@ -12,8 +12,13 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /** Separate handheld base damage where NPC scripts fire the same vendor title without an item stack. */
 public final class PlayerBlasterDamage implements Listener {
+    private final HashMap<String, Double> values = new HashMap<>();
+
+    public double baseDamage(String title, double configured) {
+        return values.getOrDefault(title, configured);
+    }
+
     public PlayerBlasterDamage(JavaPlugin plugin, ConfigurationSection config) throws ReflectiveOperationException {
-        var values = new HashMap<String, Double>();
         for (var title : config.getKeys(false)) {
             double damage = config.getDouble(title);
             if (!Double.isFinite(damage) || damage <= 0) {

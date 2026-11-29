@@ -1,7 +1,13 @@
 schema-version: 1
+hull-health: 100
+destruction-radius: 6
+destruction-damage: 24
 range: 80
 bolt-speed-blocks-per-tick: 4.5
 radius: 5
 center-damage: 18
 edge-damage: 6
 cooldown-ticks: 20
+shots-to-overheat: 8
+passive-cooling-delay-ticks: 30
+overheat-lockout-ticks: 40

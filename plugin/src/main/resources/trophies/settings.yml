@@ -30,6 +30,7 @@ station-text:
   denied: '<red>You cannot install this component here.'
 
 cannon-text:
+  territory: "<red>The entire E-Web pad and its floor must be in buildable Wilderness or your clan's territory."
   support: '<red>Place the tripod on a flat, solid 2×2 floor. Aim at the top of the southeast block.'
   space: '<red>The E-Web needs a clear 2×2 area, two blocks high. Step outside the hologram.'
   denied: '<red>You cannot place or recover the E-Web here.'

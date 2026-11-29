@@ -7,7 +7,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 /** Serialized IO owner. Decisions are durable before their corresponding inventory/world mutation. */
 public final class TrophyJournal {
-    public enum Phase { PREPARED, PLACED, RETURNING }
+    public enum Phase { PREPARED, PLACED, RETURNING, DESTROYED }
     public enum Face { UP, DOWN, NORTH, SOUTH, EAST, WEST }
     public record Cell(String world,int x,int y,int z) {
         public Cell { if(world==null || !world.matches("[a-z0-9_.-]+:[a-z0-9_./-]+"))throw new IllegalArgumentException("Invalid trophy world"); }
@@ -20,6 +20,7 @@ public final class TrophyJournal {
             if(yaw<0 || yaw>=360 || yaw%90!=0 || item==null || item.isBlank() || item.length()>1_400_000)
                 throw new IllegalArgumentException("Invalid trophy entry");
             if(Base64.getDecoder().decode(item).length==0)throw new IllegalArgumentException("Empty trophy item");
+            if (phase == Phase.DESTROYED && depth != 2) throw new IllegalArgumentException("Only cannons can be destroyed");
         }
         public Entry(UUID id,UUID owner,Cell cell,int yaw,Face face,String item,Phase phase,int width,int height) {
             this(id,owner,cell,yaw,face,item,phase,width,height,1);
@@ -33,6 +34,7 @@ public final class TrophyJournal {
         boolean hasCarrier(Cell at) { return !cannon() || cell.y() == at.y(); }
         public Entry placed(){return new Entry(id,owner,cell,yaw,face,item,Phase.PLACED,width,height,depth);}
         public Entry returning(UUID recipient){return new Entry(id,recipient,cell,yaw,face,item,Phase.RETURNING,width,height,depth);}
+        Entry destroyed(){return new Entry(id,owner,cell,yaw,face,item,Phase.DESTROYED,width,height,depth);}
         public String placeReceipt(){return "place:"+id;}
         public String returnReceipt(){return "return:"+id;}
     }
@@ -44,7 +46,7 @@ public final class TrophyJournal {
         this.file=file;this.limit=limit;if(limit<1 || limit>100000)throw new IllegalArgumentException("Invalid trophy limit");
         if(!Files.exists(file))return;
         var yaml=new YamlConfiguration();yaml.load(file.toFile());
-        if(yaml.getInt("schema-version") < 1 || yaml.getInt("schema-version") > 5)throw new IllegalArgumentException("trophies.yml: unsupported journal schema");
+        if(yaml.getInt("schema-version") < 1 || yaml.getInt("schema-version") > 6)throw new IllegalArgumentException("trophies.yml: unsupported journal schema");
         var rows=yaml.getConfigurationSection("entries");var loaded=new HashMap<UUID,Entry>();
         if(rows!=null)for(String key:rows.getKeys(false)) {
             String p=key+".";var row=rows;
@@ -60,7 +62,7 @@ public final class TrophyJournal {
     private Snapshot index(Map<UUID,Entry> values) {
         if(values.size()>limit)throw new IllegalStateException("Trophy journal limit reached");
         var occupied=new HashMap<Cell,Entry>();
-        for(var e:values.values())if(e.phase()!=Phase.RETURNING)for(var cell:e.cells())
+        for(var e:values.values())if(e.phase()==Phase.PREPARED || e.phase()==Phase.PLACED)for(var cell:e.cells())
             if(occupied.put(cell,e)!=null)throw new IllegalStateException("Overlapping trophy reservations");
         return new Snapshot(Map.copyOf(values),Map.copyOf(occupied));
     }
@@ -71,9 +73,21 @@ public final class TrophyJournal {
     public synchronized void replace(Entry expected,Entry next)throws Exception {
         if(!Objects.equals(entries().get(expected.id()),expected) || !expected.id().equals(next.id()) || !expected.cell().equals(next.cell())
                 || !expected.item().equals(next.item()) || expected.yaw()!=next.yaw() || expected.face()!=next.face() || expected.width()!=next.width() || expected.height()!=next.height() || expected.depth()!=next.depth()
-                || next.phase()==Phase.PREPARED || expected.phase()==Phase.RETURNING
+                || next.phase()==Phase.PREPARED || expected.phase()==Phase.RETURNING || expected.phase()==Phase.DESTROYED
+                || next.phase()==Phase.DESTROYED && (expected.phase()!=Phase.PLACED || !expected.owner().equals(next.owner()))
                 || next.phase()==Phase.PLACED && !expected.owner().equals(next.owner()))throw new IllegalStateException("Stale or invalid trophy transfer");
         var updated=new HashMap<>(entries());updated.put(next.id(),next);save(updated);
+    }
+    /** Transfer the packed hull's surviving health in the same durable decision as assigning its recipient. */
+    synchronized Entry returnCannon(Entry expected, UUID recipient, String item) throws Exception {
+        if (!expected.cannon() || expected.phase() != Phase.PLACED || !expected.equals(entries().get(expected.id())))
+            throw new IllegalStateException("Stale cannon return");
+        var next = new Entry(expected.id(), recipient, expected.cell(), expected.yaw(), expected.face(), item,
+                Phase.RETURNING, expected.width(), expected.height(), expected.depth());
+        var updated = new HashMap<>(entries());
+        updated.put(next.id(), next);
+        save(updated);
+        return next;
     }
     synchronized Entry updateItem(Entry expected, String item) throws Exception {
         if (expected.phase() != Phase.PLACED || !expected.equals(entries().get(expected.id())))
@@ -90,7 +104,7 @@ public final class TrophyJournal {
         var updated=new HashMap<>(entries());updated.remove(expected.id());save(updated);
     }
     private void save(Map<UUID,Entry> updated)throws Exception {
-        var next=index(updated);var yaml=new YamlConfiguration();yaml.set("schema-version",5);yaml.createSection("entries");
+        var next=index(updated);var yaml=new YamlConfiguration();yaml.set("schema-version",6);yaml.createSection("entries");
         for(var e:updated.values()) {
             String p="entries."+e.id()+".";yaml.set(p+"owner",e.owner().toString());yaml.set(p+"world",e.cell().world());
             yaml.set(p+"x",e.cell().x());yaml.set(p+"y",e.cell().y());yaml.set(p+"z",e.cell().z());yaml.set(p+"yaw",e.yaw());

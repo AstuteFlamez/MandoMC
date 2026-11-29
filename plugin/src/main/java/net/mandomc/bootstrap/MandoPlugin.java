@@ -193,7 +193,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             presentation.save(presentationFile);
             var blasterHands = new net.mandomc.integrations.weapons.BlasterHands(this,
                     Objects.requireNonNull(presentation.getConfigurationSection("external-items")));
-            new net.mandomc.integrations.weapons.PlayerBlasterDamage(this,
+            var playerBlasterDamage = new net.mandomc.integrations.weapons.PlayerBlasterDamage(this,
                     Objects.requireNonNull(loadFeature("combat/player-blasters.yml").getConfigurationSection("base-damage")));
             new net.mandomc.integrations.weapons.RelbySplash(this);
             var heatGauge = new net.mandomc.gameplay.blasters.HeatGauge(
@@ -327,15 +327,11 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
                         new net.mandomc.gameplay.items.ItemTooltip(loadFeature("language/item-tooltips.yml"), jawas.sellPrices()),
                         sabers.settings(), explosions.settings(), vehicles.seatCounts());
             }
-            var trophies = new net.mandomc.gameplay.trophies.RancorTrophies(this, items, (player, location) -> {
-                var territory = net.mandomc.integrations.regions.NativeTerritoryAccess.current();
-                if (territory == null) return false;
-                if (player.getGameMode() == org.bukkit.GameMode.CREATIVE && player.hasPermission("mandomc.territory.edit")) return true;
-                var clans = getServer().getServicesManager().load(net.mandomc.gameplay.clans.ClanService.class);
-                return territory.edits(location) && net.mandomc.gameplay.clans.ClanProtection.mayPlace(clans, player, location);
-            });
+            var trophies = new net.mandomc.gameplay.trophies.RancorTrophies(this, items, (player, location) ->
+                    net.mandomc.integrations.regions.NativeTerritoryAccess.mayPlace(player, location, true));
             eWebCannons = new net.mandomc.gameplay.trophies.EWebCannons(this, trophies, eWeb,
-                    Objects.requireNonNull(language.getConfigurationSection("e-web")));
+                    Objects.requireNonNull(language.getConfigurationSection("e-web")), heatGauge, explosions);
+            new net.mandomc.integrations.weapons.EWebBlasterHits(this, eWebCannons.integrity(), playerBlasterDamage);
             fuelStations = new net.mandomc.gameplay.trophies.FuelStations(this, loadFeature("vehicles/fueling.yml"));
             getLogger().info("Rhydonium stations ready: claimed drills, live barrels and two spaceport pumps.");
             new net.mandomc.integrations.weapons.VehicleWeapons(this, vehicles, explosions);

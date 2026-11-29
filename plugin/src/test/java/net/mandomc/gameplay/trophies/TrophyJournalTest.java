@@ -54,7 +54,7 @@ public class TrophyJournalTest {
     }
     @Test public void legacyFloorJournalKeepsYawAndMigratesWithoutChangingCustody()throws Exception {
         var file=Files.createTempDirectory("trophy").resolve("data.yml");var e=entry();var y=new org.bukkit.configuration.file.YamlConfiguration();y.set("schema-version",1);String p="entries."+e.id()+".";y.set(p+"owner",e.owner().toString());y.set(p+"world",e.cell().world());y.set(p+"x",e.cell().x());y.set(p+"y",e.cell().y());y.set(p+"z",e.cell().z());y.set(p+"yaw",e.yaw());y.set(p+"item",e.item());y.set(p+"phase","PLACED");Files.writeString(file,y.saveToString());
-        var journal=new TrophyJournal(file,20);var restored=journal.at(e.cell());assertEquals(Face.UP,restored.face());assertEquals(e.yaw(),restored.yaw());assertEquals(e.item(),restored.item());journal.replace(restored,restored.returning(e.owner()));assertEquals(Face.UP,new TrophyJournal(file,20).entries().get(e.id()).face());assertEquals(5,org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file.toFile()).getInt("schema-version"));
+        var journal=new TrophyJournal(file,20);var restored=journal.at(e.cell());assertEquals(Face.UP,restored.face());assertEquals(e.yaw(),restored.yaw());assertEquals(e.item(),restored.item());journal.replace(restored,restored.returning(e.owner()));assertEquals(Face.UP,new TrophyJournal(file,20).entries().get(e.id()).face());assertEquals(6,org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file.toFile()).getInt("schema-version"));
     }
     @Test public void allSixFacesPersistAndCannotChangeDuringCustodyTransfer()throws Exception {
         for(var face:Face.values()){
@@ -144,5 +144,52 @@ public class TrophyJournalTest {
         var restored = new TrophyJournal(path, 20).at(e.cell());
         assertEquals(e, restored);
         assertEquals(2, restored.cells().stream().filter(restored::hasCarrier).count());
+    }
+
+    @Test public void destroyedCannonCannotBeRefundedOrRemoveItsReplacementAfterRestart() throws Exception {
+        var path = Files.createTempDirectory("cannon-loss").resolve("journal.yml");
+        var journal = new TrophyJournal(path, 20);
+        var point = new Cell("minecraft:devworld", 16, 80, 0);
+        var old = new Entry(UUID.randomUUID(), UUID.randomUUID(), point, 90, Face.UP, "YWJj", Phase.PREPARED, 2, 2, 2);
+        journal.reserve(old);
+        var placed = old.placed();
+        journal.replace(old, placed);
+        journal.replace(placed, placed.destroyed());
+
+        var restored = new TrophyJournal(path, 20);
+        var destroyed = restored.entries().get(old.id());
+        assertEquals(Phase.DESTROYED, destroyed.phase());
+        assertEquals(4, destroyed.cells().stream().filter(destroyed::hasCarrier)
+                .map(c -> List.of(c.x() >> 4, c.z() >> 4)).distinct().count());
+        for (var cell : destroyed.cells()) assertNull(restored.at(cell));
+        assertThrows(IllegalStateException.class, () -> restored.replace(destroyed, destroyed.returning(old.owner())));
+        assertThrows(IllegalStateException.class, () -> restored.returnCannon(placed, old.owner(), old.item()));
+        var replacement = new Entry(UUID.randomUUID(), UUID.randomUUID(), point, 0, Face.UP, "YWJj", Phase.PREPARED, 2, 2, 2);
+        restored.reserve(replacement);
+        restored.remove(destroyed);
+        var cleaned = new TrophyJournal(path, 20);
+        for (var cell : replacement.cells()) assertEquals(replacement, cleaned.at(cell));
+    }
+
+    @Test public void packingDamagedCannonAtomicallyRetainsRecipientAndNewItemBytes() throws Exception {
+        var path = Files.createTempDirectory("cannon-packing").resolve("journal.yml");
+        var journal = new TrophyJournal(path, 20);
+        var cannon = new Entry(UUID.randomUUID(), UUID.randomUUID(), new Cell("minecraft:devworld", 0, 70, 0),
+                0, Face.UP, "YWJj", Phase.PREPARED, 2, 2, 2);
+        journal.reserve(cannon);
+        var placed = cannon.placed();
+        journal.replace(cannon, placed);
+        var recipient = UUID.randomUUID();
+        var damagedItem = Base64.getEncoder().encodeToString(new byte[]{4, 2});
+        journal.returnCannon(placed, recipient, damagedItem);
+        var restored = new TrophyJournal(path, 20);
+        var pending = restored.entries().get(placed.id());
+        assertEquals(Phase.RETURNING, pending.phase());
+        assertEquals(recipient, pending.owner());
+        assertEquals(damagedItem, pending.item());
+        assertThrows(IllegalStateException.class, () -> restored.returnCannon(placed, recipient, cannon.item()));
+        assertThrows(IllegalStateException.class, () -> restored.replace(placed, placed.destroyed()));
+        restored.remove(pending);
+        assertTrue(new TrophyJournal(path, 20).entries().isEmpty());
     }
 }
