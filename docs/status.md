@@ -1,5 +1,13 @@
 # Resume here
 
+## Tatooine aquifers, starter string and item wiki (2026-11-28)
+
+Local dev has 74 underground water aquifers on Tatooine, up from 37. Each bank has 36 clay blocks. Two clay balls, sand and coal craft two Plastoid. The starter kit grants 16 string once. Both legacy Raw Agrinium forms remain in the wiki. The four stone tools appear in Tools, and Supplies shows verified acquisition notes for flowers, vines, seeds and clay. The dye and wool previews use obtainable ingredients.
+
+The plain Iron Pickaxe and Rhydonium Canister are out of the wiki and crafting registry. The Rhydonium Drill now takes an Agrinium Pickaxe. Manual and powered repairs preserve its identity and durability. Rancor Skull lore shows separate Use and Hold Attack controls for placement and recovery.
+
+Build `cb715dbb9cfc` passed 439 Java tests, 1,223 Paper wiki and crafting checks, and a powered Crafter rehearsal. Paper loaded all 74 water and clay pairs and checked each twice, 60 ticks apart. After the local dev restart, all 74 sites and the 98,901-entry clan restoration journal verified. The server answered `/wiki`, loaded its matching M4-ND knowledge and resumed Jabba’s Palace. For a survival playtest, enter the cave at `204, 68, -39` and dig the clay at `183, 16, 95`. [Item wiki](features/item-wiki.md) and [Tatooine aquifers](features/tatooine-access.md).
+
 ## Approved wiki removals and Neuranium Ore (2026-11-28)
 
 Local dev now hides the 52 reviewed item listings and all eight dependent recipes. One Neuranium Ore entry explains where to find the stone and deepslate variants and how Silk Touch affects the drop. Recipes that require an unavailable ingredient still show the ingredient in its original slot.
