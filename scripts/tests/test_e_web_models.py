@@ -55,11 +55,11 @@ class EWebModelTest(unittest.TestCase):
                                   v[a]*math.sin(angle) + v[b]*math.cos(angle))
                 x, y = (v[i] + pose['translation'][i] for i in (0, 1))
                 projected.append((8 + x, 8 - y))
-        for coords, minimum_fill in zip(zip(*projected), [13, 10]):
-            with self.subTest(minimum_fill=minimum_fill):
+        for axis, coords in zip(('x', 'y'), zip(*projected)):
+            with self.subTest(axis=axis):
                 self.assertGreaterEqual(min(coords), 1)
                 self.assertLessEqual(max(coords), 15)
-                self.assertGreaterEqual(max(coords) - min(coords), minimum_fill)
+                self.assertGreaterEqual(max(coords) - min(coords), 13)
                 self.assertAlmostEqual((min(coords) + max(coords)) / 2, 8, delta=0.15)
 
     def test_flight_display_uses_the_e11_red_bolt(self):
