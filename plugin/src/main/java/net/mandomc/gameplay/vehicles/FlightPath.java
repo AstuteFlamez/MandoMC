@@ -4,8 +4,8 @@ package net.mandomc.gameplay.vehicles;
 final class FlightPath {
     static final int LIFT = 24, TAKEOFF = 96, STRETCH_START = TAKEOFF - 8, STRETCH = 24, FULL_SPEED = 12;
     static final int TRANSFER = STRETCH_START + STRETCH + FULL_SPEED;
-    static final int CRUISE = 12, BRAKE = 24, APPROACH = 82;
-    static final int PLANET_PASS = 64, WIPE_TRAVEL = 6, WIPE_START = PLANET_PASS - WIPE_TRAVEL;
+    static final int CRUISE = 12, BRAKE = 24, APPROACH = 90;
+    static final int PLANET_PASS = 70, WIPE_TRAVEL = 12, WIPE_START = PLANET_PASS - WIPE_TRAVEL;
     static final int TERRAIN_CUT = PLANET_PASS + 2, WIPE_REVEAL = TERRAIN_CUT + 1;
     static final int WIPE_END = WIPE_REVEAL + WIPE_TRAVEL;
     static final int PLANET_FADE_IN = 16, PLANET = CRUISE + BRAKE - PLANET_FADE_IN;
@@ -28,8 +28,9 @@ final class FlightPath {
         boolean revealing = tick >= WIPE_REVEAL;
         int start = revealing ? WIPE_REVEAL : WIPE_START;
         double t = 2 * Math.clamp((tick - start) / (double)WIPE_TRAVEL, 0, 1) - 1;
-        // Move faster outside the central field of view to keep the visible edge on screen longer.
-        return (revealing ? 0 : -2) + t * (.25 + .75 * t * t);
+        // Keep a steady sweep through the center. Speed up only toward the overscan for wider views.
+        double overscan = Math.max(0, (Math.abs(t) - .65) / .35);
+        return (revealing ? 0 : -2) + .30 * t + Math.copySign(.70 * overscan * overscan, t);
     }
 
     static double takeoffHeight(double tick, double rise) {

@@ -47,5 +47,10 @@ public class FlightPathTest {
         for (int tick = WIPE_START; tick < WIPE_END; tick++) {
             assertTrue(wipeLeft(tick) <= wipeLeft(tick + 1));
         }
+        int center = WIPE_START + WIPE_TRAVEL / 2;
+        double step = wipeLeft(center + 1) - wipeLeft(center);
+        assertEquals(step, wipeLeft(center + 2) - wipeLeft(center + 1), 1e-9);
+        center = WIPE_REVEAL + WIPE_TRAVEL / 2;
+        assertEquals(step, wipeLeft(center + 1) - wipeLeft(center), 1e-9);
     }
 }
