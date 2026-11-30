@@ -56,15 +56,6 @@ def preserve_width(im):
     im.putpixel((im.width-1, 0), (0, 0, 0, 1))
     return im
 
-for name in ('tatooine','mandalore'):
-    im = Image.open(ROOT/f'artwork/planets/{name}-generated.png').convert('RGBA')
-    clean = im.getchannel('A').point(lambda a: 255 if a > 48 else 0).getbbox()
-    im = im.crop(clean)
-    im.thumbnail((250,250), Image.Resampling.LANCZOS)
-    disc = Image.new('RGBA',(256,256))
-    disc.paste(im, ((256-im.width)//2,(256-im.height)//2))
-    preserve_width(disc).save(DEST/(name+'.png'))
-
 for layer in range(3):
     w, h = 512, 256
     im = Image.new('RGBA',(w,h))
@@ -84,9 +75,10 @@ for layer in range(3):
 font = ASSETS / 'mandomc/font/flight.json'
 font.parent.mkdir(parents=True,exist_ok=True)
 providers = []
-entries = [(0xe002,'tatooine'),(0xe003,'mandalore')]
-entries += [(0xe004+i,f'streak_{i}') for i in range(3)]
+entries = [(0xe004+i,f'streak_{i}') for i in range(3)]
 entries += [(0xe020+i,f'sky_{i}') for i in range(6)]
+entries += [(code+i, f'{name}_{face}') for code, name in ((0xe030, 'tatooine'), (0xe033, 'mandalore'))
+            for i, face in enumerate(('front', 'right', 'top'))]
 for code, name in entries:
     chars = chr(code)
     if name.startswith('streak'):

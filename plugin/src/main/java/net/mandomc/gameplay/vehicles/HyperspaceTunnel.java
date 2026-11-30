@@ -20,10 +20,13 @@ final class HyperspaceTunnel implements AutoCloseable {
     private static final Display.Brightness FULL_BRIGHT = new Display.Brightness(15, 15);
     private static final int LAYERS = 3, STEP = 4, PERIOD = 48;
     private static final int PLANET_KEYFRAME_TICKS = 16;
+    private static final float FACE_WIDTH = 128 * .025f;
+    private static final int[] PLANET_GLYPHS = {0, 1, 0, 1, 2, 2};
+    private static final int[] PLANET_LIGHT = {234, 176, 157, 199, 255, 132};
     private final List<Display> entities = new ArrayList<>();
     private final List<BlockDisplay> backing = new ArrayList<>();
     private final TextDisplay[] sky = new TextDisplay[6];
-    private final TextDisplay planet;
+    private final TextDisplay[] planet = new TextDisplay[6];
     private final TextDisplay[] trails = new TextDisplay[LAYERS];
     private final Location anchor;
     private int skyShade = -1;
@@ -43,7 +46,17 @@ final class HyperspaceTunnel implements AutoCloseable {
                 place(sky[i], arriving && i == 5 ? 38 : 44, 0, 27.9, 0);
             }
             for (int i = 0; i < trails.length; i++) trails[i] = panel(plugin, viewers, anchor.clone().add(0,2,0), wide(0xe004+i));
-            planet = arriving ? panel(plugin, viewers, anchor.clone().add(0,2,0), planetId.equals("tatooine") ? "\ue002" : "\ue003") : null;
+            if (arriving) {
+                int glyph = planetId.equals("tatooine") ? 0xe030 : 0xe033;
+                var centerPlanet = anchor.clone().add(0, 2, 0);
+                for (int i = 0; i < planet.length; i++) {
+                    int light = PLANET_LIGHT[i];
+                    var face = String.valueOf((char)(glyph + PLANET_GLYPHS[i]));
+                    planet[i] = panel(plugin, viewers, centerPlanet, face);
+                    planet[i].text(Component.text(face).font(FONT)
+                            .color(net.kyori.adventure.text.format.TextColor.color(light, light, light)));
+                }
+            }
             frame(clock, skyOpacity, warp, 0, 0, true);
         } catch (RuntimeException failure) {
             close();
@@ -116,8 +129,26 @@ final class HyperspaceTunnel implements AutoCloseable {
         if (e.getTextOpacity() != value) e.setTextOpacity(value);
     }
 
+    private void placePlanet(double z, double y, double scale, int duration) {
+        // Scale the box before orienting the panels, so adjacent faces share the same edges.
+        float size = (float)scale * .78f;
+        var box = new Matrix4f().translate(0, (float)y, (float)-z - size * FACE_WIDTH * .26f)
+                .rotateY((float)Math.toRadians(-27)).rotateX((float)Math.toRadians(17))
+                .scale(size, size * .90f, size * .70f);
+        for (int i = 0; i < planet.length; i++) {
+            var face = new Matrix4f(box);
+            if (i < 4) face.rotateY(i * (float)(Math.PI / 2));
+            else face.rotateX(i == 4 ? -(float)(Math.PI / 2) : (float)(Math.PI / 2));
+            // Center the full-width bitmap glyph in the panel's local text coordinates.
+            face.translate(-.0125f, -.05f, FACE_WIDTH / 2);
+            planet[i].setInterpolationDuration(duration);
+            planet[i].setInterpolationDelay(0);
+            planet[i].setTransformationMatrix(face);
+        }
+    }
+
     void frame(int clock, double skyOpacity, double warp, int approachTick, double planetAlpha, boolean initial) {
-        // The scene moves toward a fixed destination disc. The three perspective layers wrap at zero opacity.
+        // The three perspective layers wrap at zero opacity.
         int shade = (int)Math.round(12*warp);
         for (int i = 0; i < sky.length; i++) {
             opacity(sky[i], skyOpacity);
@@ -146,21 +177,21 @@ final class HyperspaceTunnel implements AutoCloseable {
             }
         }
         if (!arriving) return;
-        opacity(planet, planetAlpha);
+        for (var face : planet) opacity(face, planetAlpha);
         int start = FlightPath.PLANET_FADE_IN;
         int end = FlightPath.APPROACH - FlightPath.REVEAL;
         // Opacity and matrix share a client interpolation clock. Keep a fixed pose during
-        // each fade. The moving camera still closes on the full-sized disc during the pass.
+        // each fade. The moving camera still closes on the full-sized cuboid during the pass.
         if (initial) {
-            place(planet, 32, 1, 1.8, 0);
+            placePlanet(32, 1, 1.8, 0);
         } else if (approachTick == end) {
-            planet.setInterpolationDuration(0);
+            for (var face : planet) face.setInterpolationDuration(0);
         } else if (approachTick >= start && approachTick < end && (approachTick - start) % PLANET_KEYFRAME_TICKS == 0) {
             // Sample the authored curve at the next endpoint. Let the client finish each
             // blend one tick before retargeting so it cannot rewind an unfinished blend.
             int span = Math.min(PLANET_KEYFRAME_TICKS, end - approachTick);
             double progress = FlightPath.ramp(approachTick + span, 0, FlightPath.APPROACH);
-            place(planet, 32 - 4 * progress, 1 - 32 * progress, 1.8 + 24 * progress * progress,
+            placePlanet(32 - 4 * progress, 1 - 32 * progress, 1.8 + 24 * progress * progress,
                     Math.max(1, span - 1));
         }
     }

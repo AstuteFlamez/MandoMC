@@ -92,18 +92,24 @@ public final class HyperspaceProbe extends JavaPlugin {
         if (pilot.getWorld() == pad.getWorld()) {
             var ship = game.vehicles().entity(id).getLocation();
             var panels = spacePanels(ship);
-            String glyph = pad.getWorld().getKey().getKey().equals("tatooine_review") ? "\ue002" : "\ue003";
-            var planet = panels.stream().filter(e -> ((net.kyori.adventure.text.TextComponent)e.text()).content().equals(glyph)).findFirst();
-            if (planet.isPresent()) {
+            int firstGlyph = pad.getWorld().getKey().getKey().equals("tatooine_review") ? 0xe030 : 0xe033;
+            var planet = panels.stream().filter(e -> {
+                int glyph = flightGlyph(e);
+                return glyph >= firstGlyph && glyph < firstGlyph + 3;
+            }).toList();
+            if (!planet.isEmpty()) {
+                check(planet.size() == 6, "The destination cuboid has six textured faces");
+                var panel = planet.getFirst();
                 var backs = pilot.getWorld().getEntitiesByClass(org.bukkit.entity.BlockDisplay.class).stream()
-                        .filter(e -> e.getLocation().distanceSquared(planet.get().getLocation()) < 420
+                        .filter(e -> e.getLocation().distanceSquared(panel.getLocation()) < 420
                                 && e.getBlock().getMaterial() == Material.BLACK_CONCRETE).toList();
-                var sky = panels.stream().filter(e -> ((net.kyori.adventure.text.TextComponent)e.text()).content().charAt(0) >= 0xe020).toList();
+                var sky = panels.stream().filter(e -> flightGlyph(e) >= 0xe020 && flightGlyph(e) <= 0xe025).toList();
                 check(sky.size() == 6, "All six sky faces participate in the pass");
-                var panel = planet.get();
                 int opacity = Byte.toUnsignedInt(panel.getTextOpacity());
                 float scale = panel.getTransformation().getScale().x();
                 int blendTicks = panel.getInterpolationDuration();
+                check(planet.stream().allMatch(e -> e.getTextOpacity() == panel.getTextOpacity()
+                        && e.getInterpolationDuration() == blendTicks), "The six faces animate together");
                 if (previousBlendTicks > 0 && blendTicks == 0)
                     check(previousPlanetScale == scale, "Ending the zoom preserves its last target size");
                 if (opacity > 0 && opacity < 255 && previousPlanetScale > 0)
@@ -112,20 +118,19 @@ public final class HyperspaceProbe extends JavaPlugin {
                 previousBlendTicks = blendTicks;
                 if (opacity > 0 && opacity < 255)
                     check(panel.getInterpolationDuration() == 0, "Planet opacity fades without signed-byte interpolation");
-                var depth = ship.toVector().subtract(panel.getLocation().toVector()).dot(pad.getDirection());
-                if (depth <= -panel.getTransformation().getTranslation().z) {
-                    check(backs.size() == 6 && backs.stream().allMatch(e -> !e.isVisibleByDefault() && pilot.canSee(e)),
-                            "Solid scenery masks terrain until the ship crosses the icon");
+                if (!backs.isEmpty()) {
+                    check(!sawPlanetFade && backs.size() == 6
+                                    && backs.stream().allMatch(e -> !e.isVisibleByDefault() && pilot.canSee(e)),
+                            "Solid scenery stays private and masks terrain until the reveal");
                     check(sky.stream().allMatch(e -> Byte.toUnsignedInt(e.getTextOpacity()) == 255),
                             "Stars stay opaque before the crossing");
                 } else if (opacity < 240) {
                     sawPlanetFade = true;
-                    check(backs.isEmpty(), "The fading planet reveals the real world underneath");
                     long localTime = pilot.getPlayerTimeOffset();
                     if (localTime != 18000 && localTime != 1800) sawLightBlend = true;
                     if (sky.stream().allMatch(e -> e.getTextOpacity() == 0) && opacity >= 100) {
                         check(pilot.getPlayerTimeOffset() == 1800 && !pilot.isPlayerTimeRelative(),
-                                "Destination light returns while the icon is still visible");
+                                "Destination light returns while the planet is still visible");
                         sawTerrainUnderIcon = true;
                     }
                 }
@@ -464,18 +469,22 @@ public final class HyperspaceProbe extends JavaPlugin {
                         "Destination camera attached after delivery");
                 check(renderedSeats("uwing").isEmpty(), "Arrival model also hides the ship seat stands");
                 var scenery = spacePanels(held);
-                check(scenery.size() == 10 && scenery.stream().allMatch(e -> !e.isVisibleByDefault()
+                check(scenery.size() == 15 && scenery.stream().allMatch(e -> !e.isVisibleByDefault()
                         && !newcomer.canSee(e)), "The orbital sky and planet are private to the flight");
             });
             later(73, () -> {
                 check(game.vehicles().entity(id).getLocation().distanceSquared(held) > 4, "Ship flies into the planet");
-                check(spacePanels(held).stream().anyMatch(e -> ((net.kyori.adventure.text.TextComponent)e.text())
-                        .content().equals("\ue003") && Byte.toUnsignedInt(e.getTextOpacity()) > 128), "Mandalore is visible");
+                check(spacePanels(held).stream().filter(e -> flightGlyph(e) >= 0xe033 && flightGlyph(e) <= 0xe035
+                        && Byte.toUnsignedInt(e.getTextOpacity()) > 128).count() == 6, "Mandalore's six faces are visible");
             });
             later(175, () -> check(spacePanels(held).isEmpty(), "Orbital scenery removed before touchdown"));
             later(279,this::finished);
         });
     }
+    private static char flightGlyph(org.bukkit.entity.TextDisplay panel) {
+        return ((net.kyori.adventure.text.TextComponent) panel.text()).content().charAt(0);
+    }
+
     List<org.bukkit.entity.TextDisplay> spacePanels(Location at) {
         return at.getWorld().getEntitiesByClass(org.bukkit.entity.TextDisplay.class).stream()
                 .filter(e -> e.getLocation().distanceSquared(at) < 6400 && e.text() != null
