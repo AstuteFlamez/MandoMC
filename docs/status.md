@@ -1,5 +1,11 @@
 # Resume here
 
+## Slower hyperspace wipe (2026-11-29)
+
+The black edge moves at a steady pace across the visible frame. Both Minecraft Java 26.3 recordings show about 1.08 seconds from first coverage to the last visible edge. The earlier Mandalore recording measured 0.53 seconds. Terrain and daylight switch while the view is fully covered.
+
+All 460 Java tests passed. The client rehearsals passed 680 checks at Mandalore and 684 at Tatooine. Local dev loaded the rehearsed flight classes, verified its resource pack, and resumed Beskar Breakout. The next player check is to fly either route and judge the new pacing. [Hyperspace sequence](features/vehicle-hyperspace.md)
+
 ## Hyperspace black wipe (2026-11-29)
 
 At the planet crossing, a left-to-right black wipe covers the crew's view. The terrain and destination lighting switch in at full coverage. The moving edge then reveals the original landing approach.
