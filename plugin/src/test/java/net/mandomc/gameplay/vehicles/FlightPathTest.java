@@ -36,4 +36,16 @@ public class FlightPathTest {
         assertEquals(.5,ease(.5),0);
         assertTrue(ease(.01)<.00002 && 1-ease(.99)<.00002);
     }
+
+    @Test public void wipeMovesRightAndStaysClosedAcrossTheTerrainCut() {
+        assertEquals(-3, wipeLeft(WIPE_START), 0);
+        assertEquals(1, wipeLeft(WIPE_END), 0);
+        assertTrue(PLANET_PASS < TERRAIN_CUT && TERRAIN_CUT < WIPE_REVEAL && WIPE_END < APPROACH);
+        for (int tick = PLANET_PASS; tick <= WIPE_REVEAL; tick++) {
+            assertEquals(-1, wipeLeft(tick), 0);
+        }
+        for (int tick = WIPE_START; tick < WIPE_END; tick++) {
+            assertTrue(wipeLeft(tick) <= wipeLeft(tick + 1));
+        }
+    }
 }

@@ -84,9 +84,8 @@ public final class HyperspaceProbe extends JavaPlugin {
         });
     }
 
-    private boolean sawPlanetFade, sawTerrainReveal, sawTerrainUnderIcon, sawLightBlend;
-    private float previousPlanetScale;
-    private int previousBlendTicks;
+    private boolean sawCover, sawTerrainCut, sawUncover, sawTerrainReveal;
+    private float previousWipeLeft = Float.NEGATIVE_INFINITY;
     void observePlanetPass(Player pilot) {
         if (pilot.getGameMode() != GameMode.SPECTATOR) return;
         if (pilot.getWorld() == pad.getWorld()) {
@@ -97,50 +96,49 @@ public final class HyperspaceProbe extends JavaPlugin {
                 int glyph = flightGlyph(e);
                 return glyph >= firstGlyph && glyph < firstGlyph + 3;
             }).toList();
+            var darkDisplays = pilot.getWorld().getEntitiesByClass(org.bukkit.entity.BlockDisplay.class).stream()
+                    .filter(e -> e.getLocation().distanceSquared(ship) < 6400
+                            && e.getBlock().getMaterial() == Material.BLACK_CONCRETE).toList();
+            var wipes = darkDisplays.stream().filter(e -> e.getTransformation().getScale().z() < .02f).toList();
+            check(wipes.size() <= 1, "The crew shares one screen wipe");
+            if (!wipes.isEmpty()) {
+                var wipe = wipes.getFirst();
+                var transform = wipe.getTransformation();
+                float left = transform.getTranslation().x(), halfWidth = transform.getScale().x() / 2;
+                check(!wipe.isVisibleByDefault() && pilot.canSee(wipe) && !wipe.isPersistent(),
+                        "The moving wipe is private and temporary");
+                check(left >= previousWipeLeft, "The wipe travels from left to right throughout the cut");
+                previousWipeLeft = left;
+                boolean covered = Math.abs(left + halfWidth) < .001;
+                if (!planet.isEmpty()) {
+                    sawCover |= covered;
+                    check(!sawTerrainCut && darkDisplays.size() == 7, "The space scenery stays up as the wipe closes");
+                    check(planet.stream().allMatch(e -> Byte.toUnsignedInt(e.getTextOpacity()) == 255),
+                            "All planet faces stay opaque during the wipe");
+                } else {
+                    if (!sawTerrainCut) {
+                        check(sawCover && covered, "Terrain switches in under complete coverage");
+                        check(pilot.getPlayerTimeOffset() == 1800 && !pilot.isPlayerTimeRelative(),
+                                "Destination light returns under the wipe");
+                        sawTerrainCut = true;
+                    }
+                    check(darkDisplays.size() == 1 && panels.isEmpty(), "The wipe opens onto terrain and daylight");
+                    sawUncover |= left >= halfWidth - .001;
+                }
+            } else if (sawTerrainCut) {
+                check(sawUncover && panels.isEmpty() && darkDisplays.isEmpty(), "Both scenes and the wipe clean up");
+                sawTerrainReveal = true;
+                return;
+            }
             if (!planet.isEmpty()) {
                 check(planet.size() == 6, "The destination cuboid has six textured faces");
                 var panel = planet.getFirst();
-                var backs = pilot.getWorld().getEntitiesByClass(org.bukkit.entity.BlockDisplay.class).stream()
-                        .filter(e -> e.getLocation().distanceSquared(panel.getLocation()) < 420
-                                && e.getBlock().getMaterial() == Material.BLACK_CONCRETE).toList();
                 var sky = panels.stream().filter(e -> flightGlyph(e) >= 0xe020 && flightGlyph(e) <= 0xe025).toList();
-                check(sky.size() == 6, "All six sky faces participate in the pass");
-                int opacity = Byte.toUnsignedInt(panel.getTextOpacity());
-                float scale = panel.getTransformation().getScale().x();
+                check(sky.size() == 6 && sky.stream().allMatch(e -> Byte.toUnsignedInt(e.getTextOpacity()) == 255),
+                        "All six starfield faces stay opaque until the cut");
                 int blendTicks = panel.getInterpolationDuration();
                 check(planet.stream().allMatch(e -> e.getTextOpacity() == panel.getTextOpacity()
                         && e.getInterpolationDuration() == blendTicks), "The six faces animate together");
-                if (previousBlendTicks > 0 && blendTicks == 0)
-                    check(previousPlanetScale == scale, "Ending the zoom preserves its last target size");
-                if (opacity > 0 && opacity < 255 && previousPlanetScale > 0)
-                    check(previousPlanetScale == scale, "Opacity updates keep the planet at the same physical size");
-                previousPlanetScale = scale;
-                previousBlendTicks = blendTicks;
-                if (opacity > 0 && opacity < 255)
-                    check(panel.getInterpolationDuration() == 0, "Planet opacity fades without signed-byte interpolation");
-                if (!backs.isEmpty()) {
-                    check(!sawPlanetFade && backs.size() == 6
-                                    && backs.stream().allMatch(e -> !e.isVisibleByDefault() && pilot.canSee(e)),
-                            "Solid scenery stays private and masks terrain until the reveal");
-                    check(sky.stream().allMatch(e -> Byte.toUnsignedInt(e.getTextOpacity()) == 255),
-                            "Stars stay opaque before the crossing");
-                } else if (opacity < 240) {
-                    sawPlanetFade = true;
-                    long localTime = pilot.getPlayerTimeOffset();
-                    if (localTime != 18000 && localTime != 1800) sawLightBlend = true;
-                    if (sky.stream().allMatch(e -> e.getTextOpacity() == 0) && opacity >= 100) {
-                        check(pilot.getPlayerTimeOffset() == 1800 && !pilot.isPlayerTimeRelative(),
-                                "Destination light returns while the planet is still visible");
-                        sawTerrainUnderIcon = true;
-                    }
-                }
-            } else if (sawPlanetFade) {
-                var entry = pad.clone().subtract(pad.getDirection().multiply(36)).add(0,22,0);
-                check(ship.distanceSquared(entry) < .02, "Terrain reveal joins the original landing path");
-                check(sawTerrainUnderIcon, "Terrain replaces the stars before the planet finishes fading");
-                check(sawLightBlend, "The ship passes through intermediate light levels during the reveal");
-                sawTerrainReveal = true;
-                return;
             }
         }
         later(1, () -> observePlanetPass(pilot));
@@ -154,7 +152,7 @@ public final class HyperspaceProbe extends JavaPlugin {
                 checkParked(clientShip(), pilot, pad);
                 check(renderedSeats(clientShip()).size()==(clientShip().equals("uwing") ? 8 : 1), "Live model mounts restored");
                 check(pilot.getPlayerTimeOffset() == 1800 && !pilot.isPlayerTimeRelative(), "Restored pilot clock");
-                check(sawTerrainReveal, "Recorded terrain reveal after the ship passed the original icon");
+                check(sawTerrainReveal, "Recorded a covered cut followed by the terrain wipe");
                 getLogger().info("VANILLA FLIGHT LANDED " + checks + " checks");
                 if (clientShip().equals("xwing")) weaponHud(pilot);
                 else Bukkit.shutdown();

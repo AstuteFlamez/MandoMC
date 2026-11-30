@@ -281,18 +281,6 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 }
             }
 
-            void blendSky(int ticksLeft) {
-                if (ticksLeft == 1) {
-                    restoreSky();
-                    return;
-                }
-                // Move by the shortest arc from orbital night to this rider's destination light.
-                long now = Math.floorMod(rider.getPlayerTime(), 24000);
-                long target = Math.floorMod(savedTime, 24000) + (relativeTime ? rider.getWorld().getTime() : 0);
-                long arc = Math.floorMod(target - now + 12000, 24000) - 12000;
-                rider.setPlayerTime(Math.floorMod(now + Math.round((double) arc / ticksLeft), 24000), false);
-            }
-
             RiderCamera(Player rider) {
                 this.rider = rider;
                 initial = rider.getEyeLocation();
@@ -483,16 +471,14 @@ public final class Hyperspace implements Listener, AutoCloseable {
             ++cruiseTicks;
             int approachTick = cruiseTicks - PLANET;
             double advance = ramp(approachTick,0,APPROACH);
-            int pass = APPROACH - REVEAL;
-            int lightTicks = REVEAL / 2;
-            if (approachTick == pass) tunnel.uncoverTerrain();
-            if (approachTick >= pass && approachTick < pass + lightTicks)
-                for (var lens : cameras.values()) lens.blendSky(pass + lightTicks - approachTick);
-            double veil = ramp(approachTick,pass,REVEAL);
-            double planetAlpha = ramp(approachTick, 0, PLANET_FADE_IN) * (1 - veil);
-            // Clear the stars underneath the still-visible disc, so its fade resolves onto real terrain.
-            double stars = 1 - ramp(approachTick, pass, lightTicks);
-            tunnel.frame(age + wait + cruiseTicks, stars, 1-ramp(cruiseTicks,CRUISE,BRAKE), approachTick, planetAlpha, false);
+            if (approachTick < TERRAIN_CUT) {
+                double planetAlpha = ramp(approachTick, 0, PLANET_FADE_IN);
+                tunnel.frame(age + wait + cruiseTicks, 1, 1-ramp(cruiseTicks,CRUISE,BRAKE),
+                        approachTick, planetAlpha, false);
+            } else if (approachTick == TERRAIN_CUT) {
+                tunnel.uncoverTerrain();
+                cameras.values().forEach(RiderCamera::restoreSky);
+            }
             if (approachTick <= 0) return;
             var at = blend(orbit, entry, advance);
             vehicles.moveScene(ship, at);
@@ -505,6 +491,9 @@ public final class Hyperspace implements Listener, AutoCloseable {
                 shot.add(0, 52 * peel * Math.pow(1-peel, 2), 0);
                 lens.move(shot);
             }
+            if (approachTick >= WIPE_START && approachTick <= WIPE_END)
+                tunnel.wipeFrame(chase, approachTick);
+            else if (approachTick == WIPE_END + 2) tunnel.endWipe();
             if (approachTick >= APPROACH) {
                 closeTunnel();
                 landing = true;

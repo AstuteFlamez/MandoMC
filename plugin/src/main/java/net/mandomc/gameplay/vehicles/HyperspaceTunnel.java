@@ -21,6 +21,7 @@ final class HyperspaceTunnel implements AutoCloseable {
     private static final int LAYERS = 3, STEP = 4, PERIOD = 48;
     private static final int PLANET_KEYFRAME_TICKS = 16;
     private static final float FACE_WIDTH = 128 * .025f;
+    private static final float WIPE_HALF_WIDTH = 12f;
     private static final int[] PLANET_GLYPHS = {0, 1, 0, 1, 2, 2};
     private static final int[] PLANET_LIGHT = {234, 176, 157, 199, 255, 132};
     private final List<Display> entities = new ArrayList<>();
@@ -28,12 +29,17 @@ final class HyperspaceTunnel implements AutoCloseable {
     private final TextDisplay[] sky = new TextDisplay[6];
     private final TextDisplay[] planet = new TextDisplay[6];
     private final TextDisplay[] trails = new TextDisplay[LAYERS];
+    private final Plugin plugin;
+    private final List<Player> viewers;
     private final Location anchor;
+    private BlockDisplay wipe;
     private int skyShade = -1;
     private final boolean arriving;
 
     HyperspaceTunnel(Plugin plugin, Location anchor, List<Player> viewers, String planetId, boolean arriving,
                      int clock, double skyOpacity, double warp) {
+        this.plugin = plugin;
+        this.viewers = viewers;
         this.anchor = anchor.clone();
         this.arriving = arriving;
 
@@ -179,9 +185,9 @@ final class HyperspaceTunnel implements AutoCloseable {
         if (!arriving) return;
         for (var face : planet) opacity(face, planetAlpha);
         int start = FlightPath.PLANET_FADE_IN;
-        int end = FlightPath.APPROACH - FlightPath.REVEAL;
+        int end = FlightPath.PLANET_PASS;
         // Opacity and matrix share a client interpolation clock. Keep a fixed pose during
-        // each fade. The moving camera still closes on the full-sized cuboid during the pass.
+        // the fade-in, then let the camera close on the full-sized cuboid during the pass.
         if (initial) {
             placePlanet(32, 1, 1.8, 0);
         } else if (approachTick == end) {
@@ -198,14 +204,48 @@ final class HyperspaceTunnel implements AutoCloseable {
 
     boolean trackedBy(Player viewer) { return sky[0].isTrackedBy(viewer); }
 
+    void wipeFrame(Location camera, int tick) {
+        // By the crossing, every seat shares the aft camera. Align the pane with that view.
+        var pose = camera.clone();
+        pose.setYaw(camera.getYaw() + 180);
+        pose.setPitch(-camera.getPitch());
+        var transform = new Matrix4f().translate((float)FlightPath.wipeLeft(tick) * WIPE_HALF_WIDTH, -6, -2)
+                .scale(2 * WIPE_HALF_WIDTH, 12, .01f);
+        if (wipe == null) {
+            wipe = pose.getWorld().spawn(pose, BlockDisplay.class, display -> {
+                display.setBlock(Material.BLACK_CONCRETE.createBlockData());
+                display.setPersistent(false);
+                display.setVisibleByDefault(false);
+                display.setGravity(false);
+                display.setBrightness(new Display.Brightness(0, 0));
+                display.setViewRange(2);
+                display.setTeleportDuration(FlightPath.CAMERA_BLEND);
+                display.setInterpolationDuration(1);
+                display.setTransformationMatrix(transform);
+            });
+            for (var viewer : viewers) viewer.showEntity(plugin, wipe);
+            return;
+        }
+        if (!wipe.teleport(pose)) throw new IllegalStateException("Hyperspace wipe movement cancelled");
+        wipe.setInterpolationDelay(0);
+        wipe.setTransformationMatrix(transform);
+    }
+
+    void endWipe() {
+        if (wipe == null) return;
+        wipe.remove();
+        wipe = null;
+    }
+
     void uncoverTerrain() {
         backing.forEach(Display::remove);
         backing.clear();
+        entities.forEach(Display::remove);
+        entities.clear();
     }
 
     @Override public void close() {
         uncoverTerrain();
-        entities.forEach(Display::remove);
-        entities.clear();
+        endWipe();
     }
 }
