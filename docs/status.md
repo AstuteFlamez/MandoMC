@@ -1,5 +1,11 @@
 # Resume here
 
+## Cuboid hyperspace planets (2026-11-29)
+
+Tatooine and Mandalore have six-sided cuboid models in the arrival cinematic. Hand-drawn 32×32 textures give Tatooine dunes and Mandalore fractured slate with teal seams. The faces grow together and fade into the destination terrain.
+
+All 459 Java tests and 125 tooling tests passed. Minecraft Java and Paper 26.3 completed both directions with 748 checks on arrival at Mandalore and 743 on arrival at Tatooine. Local dev loaded the rehearsed plugin and served pack `a1b017ce141ff`. Paper needed one startup retry with a longer watchdog window to load the existing 98,901-chunk clan journal. The saved timeout was restored and Beskar Breakout resumed. The next player check is to take either route on local dev. [Flight artwork](features/vehicle-hyperspace.md#flight-artwork)
+
 ## Custom block ground drops (2026-11-29)
 
 Successfully breaking a placed custom block drops one item at the part that was broken. Players pick it up with Minecraft's normal pickup delay and inventory-space rules. The item keeps its saved metadata, including barrel fuel, drill upgrades and packed E-Web hull damage. Failed breaks produce no drop, and the world’s block-drop setting applies.
