@@ -1,5 +1,11 @@
 # Resume here
 
+## Hyperspace black wipe (2026-11-29)
+
+At the planet crossing, a left-to-right black wipe covers the crew's view. The terrain and destination lighting switch in at full coverage. The moving edge then reveals the original landing approach.
+
+All 460 Java tests passed. The Minecraft Java 26.3 rehearsal passed 616 checks at Mandalore and 612 at Tatooine. Captured frames show the left edge covering the planet, a fully covered cut, and the left-to-right reveal on both routes. Local dev restarted with the rehearsed flight classes and serves pack `a1b017ce141ff`. The clan journal loaded, the saved watchdog timeout was restored, and Beskar Breakout resumed. The next player check is to fly either route on local dev. [Hyperspace sequence](features/vehicle-hyperspace.md)
+
 ## Cuboid hyperspace planets (2026-11-29)
 
 Tatooine and Mandalore have six-sided cuboid models in the arrival cinematic. Hand-drawn 32×32 textures give Tatooine dunes and Mandalore fractured slate with teal seams. The faces grow together and fade into the destination terrain.
