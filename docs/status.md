@@ -1,5 +1,11 @@
 # Resume here
 
+## Vehicle fuel tooltip (2026-11-30)
+
+The Rhydonium tank in the Vehicle and Hyperdrive menus shows fuel and ship stats. The portable canister in player inventory displays its Jawa value.
+
+All 460 Java tests passed. The Paper 26.3 menu rehearsal passed 43 checks, including tooltip projection for both fuel meters and the portable canister. Local dev loaded the rehearsed plugin and resumed Jabba's Palace. The next player check is to hover over the tank from a vehicle seat.
+
 ## Slower hyperspace wipe (2026-11-29)
 
 The black edge moves at a steady pace across the visible frame. Both Minecraft Java 26.3 recordings show about 1.08 seconds from first coverage to the last visible edge. The earlier Mandalore recording measured 0.53 seconds. Terrain and daylight switch while the view is fully covered.
