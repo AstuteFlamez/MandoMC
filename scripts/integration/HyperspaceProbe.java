@@ -419,7 +419,27 @@ public final class HyperspaceProbe extends JavaPlugin {
         var e=new InventoryClickEvent(p.getOpenInventory(),InventoryType.SlotType.CONTAINER,slot,ClickType.LEFT,InventoryAction.PICKUP_ALL);
         Bukkit.getPluginManager().callEvent(e);
     }
-    void jump() {
+    private void tankTooltip(org.bukkit.inventory.ItemStack tank) throws ReflectiveOperationException {
+        var field = MandoPlugin.class.getDeclaredField("inventoryBadges");
+        field.setAccessible(true);
+        var badges = field.get(game);
+        var tooltip = badges.getClass().getDeclaredMethod("tooltip",
+                com.github.retrooper.packetevents.protocol.item.ItemStack.class, boolean.class);
+        tooltip.setAccessible(true);
+        var lore = com.github.retrooper.packetevents.protocol.component.ComponentTypes.LORE;
+        var tankPacket = io.github.retrooper.packetevents.util.SpigotConversionUtil.fromBukkitItemStack(tank);
+        var tankView = (com.github.retrooper.packetevents.protocol.item.ItemStack) tooltip.invoke(badges, tankPacket, true);
+        check(tankView.getComponent(lore).equals(tankPacket.getComponent(lore)),
+                "The fuel meter keeps its fuel and stats without gaining selling lore");
+        var canister = io.github.retrooper.packetevents.util.SpigotConversionUtil.fromBukkitItemStack(
+                game.items().create("rhydonium_canister"));
+        var itemView = (com.github.retrooper.packetevents.protocol.item.ItemStack) tooltip.invoke(badges, canister, false);
+        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        check(itemView.getComponent(lore).orElseThrow().getLines().stream().map(plain::serialize)
+                .anyMatch(line -> line.startsWith("[Price]")), "A real canister still shows its Jawa sell price");
+    }
+
+    void jump() throws ReflectiveOperationException {
         Bukkit.getPluginCommand("vehicle").execute(crew.getFirst(),"vehicle",new String[]{"menu"});
         var seats = crew.getFirst().getOpenInventory().getTopInventory();
         borders(seats);
@@ -438,6 +458,7 @@ public final class HyperspaceProbe extends JavaPlugin {
                     && seats.getItem(32).getType() == Material.COMPASS, "U-wing aisle and lower controls");
         }
         int navigationSlot = seats.getSize() == 45 ? 32 : 23;
+        tankTooltip(seats.getItem(navigationSlot - 2));
         var text = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
         check(text.serialize(seats.getItem(navigationSlot).getItemMeta().displayName()).equals("Hyperdrive"),
                 "Pilots choose Hyperdrive");
@@ -448,6 +469,7 @@ public final class HyperspaceProbe extends JavaPlugin {
         check(map.getSize() == 54 && map.getItem(22).getType() == Material.ECHO_SHARD
                 && map.getItem(32).getType() == Material.STICK && map.getItem(43).getType() == Material.STICK,
                 "Galaxy chart layout and central tank");
+        tankTooltip(map.getItem(22));
         click(crew.getFirst().getWorld().getKey().getKey().equals("mandalore_review") ? 43 : 32);
     }
     void arrivedWorld() throws Exception {

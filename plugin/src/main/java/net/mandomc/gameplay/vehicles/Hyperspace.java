@@ -29,6 +29,7 @@ import java.util.*;
 /** A jump holds its origin checkpoint until the destination, with its fuel charge, is durably committed. */
 public final class Hyperspace implements Listener, AutoCloseable {
     private static final int LOAD_TIMEOUT = 900;
+    private static final NamespacedKey MENU_CONTROL = new NamespacedKey("mandomc", "menu_control");
     private static final TextColor BLUE = TextColor.color(0x66bbff);
     private final JavaPlugin plugin;
     private final VehicleService vehicles;
@@ -114,7 +115,10 @@ public final class Hyperspace implements Listener, AutoCloseable {
         details.add("");
         details.addAll(vehicles.stats(r.type));
         var item = button(Material.ECHO_SHARD, "Rhydonium tank", details.toArray(String[]::new));
-        item.editMeta(meta -> meta.setItemModel(NamespacedKey.fromString("mandomc:legacy/rhydonium_canister")));
+        item.editMeta(meta -> {
+            meta.setItemModel(NamespacedKey.fromString("mandomc:legacy/rhydonium_canister"));
+            meta.getPersistentDataContainer().set(MENU_CONTROL, PersistentDataType.STRING, "rhydonium-tank");
+        });
         return item;
     }
 
