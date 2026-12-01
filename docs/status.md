@@ -1,5 +1,9 @@
 # Resume here
 
+## Neuranium Ore hidden from the Databank (2026-12-01)
+
+The Databank hides stone and deepslate Neuranium Ore. All 467 Java tests passed. On Paper 26.3, direct lookup returned no matches for either ore ID and tab completion omitted both. The tested configuration is staged on local dev for its next restart.
+
 ## Plain Saber Workbench during the stonecutter design (2026-12-01)
 
 The textured screens are retired. The plain menus provide assembly, restyling and upgrades while the stonecutter layout is evaluated. Paper passed 60 checks on the staged build. Local dev restarted on `92d06e4c1be7` and served pack `b90a61224b60`. Next action is to decide how the stonecutter receives its hilt and kyber.
