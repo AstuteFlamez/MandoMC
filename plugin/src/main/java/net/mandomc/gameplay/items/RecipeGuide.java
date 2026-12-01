@@ -31,7 +31,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.persistence.PersistentDataType;
 
-/** Read-only item wiki, acquisition notes and navigable recipe previews. */
+/** Read-only item databank, acquisition notes and navigable recipe previews. */
 public final class RecipeGuide implements Listener, AutoCloseable {
     private final JavaPlugin plugin;
     private final CraftingRecipes recipes;
@@ -77,7 +77,7 @@ public final class RecipeGuide implements Listener, AutoCloseable {
         });
         byResult = java.util.Collections.unmodifiableMap(grouped);
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        var command = Objects.requireNonNull(plugin.getCommand("wiki"));
+        var command = Objects.requireNonNull(plugin.getCommand("databank"));
         command.setExecutor((sender, ignored, label, args) -> {
             if (!(sender instanceof Player player)) sender.sendMessage(text("player-only", ""));
             else if (args.length == 0) categories(player);

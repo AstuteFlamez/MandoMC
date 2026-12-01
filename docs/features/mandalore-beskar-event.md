@@ -6,7 +6,7 @@ Fly to Mandalore during Beskar Breakout and enter the central mine. Din Djarin g
 
 Din draws his vibroblade when a miner is within three blocks, including after his grappling line reels them in. The slash lands about a second after he starts the swing. Step back or get behind rock before it connects.
 
-You can also craft one Vibroblade at a crafting table. Place a Beskar ingot, a Circuit Board and a Bantha Hide down one column, in that order. The recipe is listed in `/wiki vibroblade`.
+You can also craft one Vibroblade at a crafting table. Place a Beskar ingot, a Circuit Board and a Bantha Hide down one column, in that order. The recipe is listed in `/databank vibroblade`.
 
 Five Mandalorian Gunslingers and five Mandalorian Sentries defend the ten exposed seams. Gunslingers carry WESTAR-35 pistols and sentries carry GALAAR-15 carbines. Both guard weapons are Rare. They fire yellow bolts and can drop their gun. Din’s blasters and guard weapon drops use heat. Left-click fires, right-click aims and Q vents. The main-hand blaster takes priority.
 

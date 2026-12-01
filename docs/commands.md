@@ -40,6 +40,7 @@ Operator nodes use `mandomc.admin.<command>` (`gamemode` for all mode aliases); 
 | --- | --- | --- | --- |
 | `/event` | `mandomc.event` | Current/next event and selection chances; alias `/events` | Implemented |
 | `/event start koth`, `stop`, `forceend`, `next koth`, `reroll`, `status`, `list`, `reload`, `enable koth`, `disable koth` | `mandomc.event.admin` (op) | Manage shared event lifecycle; reload/enable/disable only while idle | Implemented |
+| `/databank [item]` | `mandomc.recipes` | Browse item sources and recipes. Use `/db` as a shortcut. `/wiki`, `/recipes` and `/recipe` also work. | Implemented |
 | `/tutorial <type>` | `mandomc.arrival` | Start survival, clans, blaster, saber, shops or vehicles. The bare command lists clickable lessons. | Implemented |
 | `/tutorial leave` | `mandomc.arrival` | Cancel entry or leave practice and restore your inventory and location. | Implemented |
 | `/mandomc give [player] [item]` | `mandomc.items.give` (op) | Give custom items or open recipient browser | Implemented |

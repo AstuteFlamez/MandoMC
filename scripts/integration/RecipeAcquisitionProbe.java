@@ -73,6 +73,15 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         var actor = nativeTestPlayer(world, world.getSpawnLocation());
         actor.addAttachment(mando, "mandomc.recipes", true);
         verifyThermalRecipe(mando, actor);
+        var command = Objects.requireNonNull(mando.getCommand("databank"));
+        check(command.getName().equals("databank") && command.getUsage().equals("/databank [item]"),
+                "Databank is the primary command and usage");
+        for (String label : List.of("databank", "db", "wiki", "recipes", "recipe")) {
+            actor.closeInventory();
+            check(Bukkit.getPluginCommand(label) == command && Bukkit.dispatchCommand(actor, label)
+                    && RecipeGuide.isMenu(actor.getOpenInventory().getTopInventory()), "/" + label + " opens the Databank");
+            check(plain(actor.getOpenInventory().title()).equals("Item Databank"), "/" + label + " uses the Databank title");
+        }
         if (thermalOnly) return;
         kyberTitles(mando);
         var recipes = (CraftingRecipes) field(mando, "craftingRecipes");
@@ -102,7 +111,7 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         try {
             eventEntries.set(mando.events(), alternate);
             var changed = (Map<?, ?>) entriesMethod.invoke(guide);
-            for (var id : kothRewards) check(changed.containsKey(id) == enabled, "wiki follows KOTH enablement for " + id);
+            for (var id : kothRewards) check(changed.containsKey(id) == enabled, "databank follows KOTH enablement for " + id);
         } finally {
             eventEntries.set(mando.events(), originalEvents);
         }
@@ -110,12 +119,10 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 .collect(java.util.stream.Collectors.toSet()).equals(Set.of("speederbike", "uwing", "xwing", "tiefighter")),
                 "Vehicles contains the four rideable models");
         check(entries.get("jawa_ionization_blaster").equals("weapons"), "source-only blasters are browsable in Weapons");
-        var completions = mando.getCommand("wiki").tabComplete(actor, "wiki", new String[]{""});
+        var completions = mando.getCommand("databank").tabComplete(actor, "databank", new String[]{""});
         check(Collections.disjoint(completions, hidden), "tab completion excludes every hidden result");
         check(completions.containsAll(List.of("deepslate_durasteel_ore", "minecraft:blue_dye", "electrum_dust")),
                 "deepslate Durasteel, blue dye and Electrum Dust remain discoverable");
-        check(Bukkit.dispatchCommand(actor, "wiki") && RecipeGuide.isMenu(actor.getOpenInventory().getTopInventory()), "wiki opens");
-        check(Bukkit.dispatchCommand(actor, "recipes") && RecipeGuide.isMenu(actor.getOpenInventory().getTopInventory()), "recipe alias opens the wiki");
         var buttons = actor.getOpenInventory().getTopInventory();
         check(projectedLore(mando, actor, buttons.getItem(11)).equals(lore(buttons.getItem(11))),
                 "category buttons keep their item count without a badge");
@@ -126,13 +133,13 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         try {
             for (String undocumented : Arrays.asList(null, config.getString("guide.unavailable"))) {
                 config.set(sourcePath, undocumented);
-                check(!mando.getCommand("wiki").tabComplete(actor, "wiki", new String[]{"minecraft:dandelion"})
+                check(!mando.getCommand("databank").tabComplete(actor, "databank", new String[]{"minecraft:dandelion"})
                         .contains("minecraft:dandelion"), "undocumented dandelions are absent from tab completion");
-                Bukkit.dispatchCommand(actor, "wiki minecraft:dandelion");
+                Bukkit.dispatchCommand(actor, "databank minecraft:dandelion");
                 var result = actor.getOpenInventory().getTopInventory().getItem(22);
                 check(plain(result.getItemMeta().displayName()).contains("No matching items"),
                         "undocumented dandelions are absent from search");
-                Bukkit.dispatchCommand(actor, "wiki minecraft:yellow_dye");
+                Bukkit.dispatchCommand(actor, "databank minecraft:yellow_dye");
                 var dye = actor.getOpenInventory().getTopInventory();
                 var flower = dye.getItem(10);
                 check(flower.getType() == Material.DANDELION && !actions(dye).containsKey(10) && lore(flower).isEmpty(),
@@ -144,58 +151,58 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         for (var material : List.of(Material.STONE_PICKAXE, Material.STONE_AXE, Material.STONE_SHOVEL, Material.STONE_HOE)) {
             String id = material.getKey().toString();
             check("tools".equals(entries.get(id)), id + " is listed in Tools");
-            Bukkit.dispatchCommand(actor, "wiki " + id);
+            Bukkit.dispatchCommand(actor, "databank " + id);
             var recipe = actor.getOpenInventory().getTopInventory();
             check(recipe.getItem(23).getType() == Material.CRAFTING_TABLE && recipe.getItem(25).getType() == material,
                     id + " opens its crafting recipe");
             check(projectedLore(mando, actor, recipe.getItem(25)).getFirst().equals(plain(mando.items().badges("common", "tools"))),
                     id + " shows a Tools badge");
         }
-        Bukkit.dispatchCommand(actor, "wiki neuranium_ore");
+        Bukkit.dispatchCommand(actor, "databank neuranium_ore");
         check(lore(actor.getOpenInventory().getTopInventory().getItem(0)).stream()
                 .anyMatch(line -> line.contains("stone and deepslate")), "Neuranium lore describes both ore variants");
         for (String id : List.of("money_note", "purple_xwing", "proton_torpedo", "cantina_sign",
                 "minecraft:soul_sand", "old_ion_chamber", "minecraft:paper", "rhydonium_pump",
                 "agrinium_flint_and_steel", "agrinium_soul_lantern", "rhydonium_canister", "minecraft:iron_pickaxe")) {
-            Bukkit.dispatchCommand(actor, "wiki " + id);
+            Bukkit.dispatchCommand(actor, "databank " + id);
             var empty = actor.getOpenInventory().getTopInventory();
             check(plain(empty.getItem(22).getItemMeta().displayName()).contains("No matching items"),
                     "direct lookup excludes " + id);
         }
-        Bukkit.dispatchCommand(actor, "wiki xwing");
+        Bukkit.dispatchCommand(actor, "databank xwing");
         check(projectedLore(mando, actor, actor.getOpenInventory().getTopInventory().getItem(25)).stream()
                 .anyMatch(line -> line.contains("four wingtip cannons")), "real X-wing describes its weapons");
-        Bukkit.dispatchCommand(actor, "wiki rancor_skull");
+        Bukkit.dispatchCommand(actor, "databank rancor_skull");
         var skull = projectedComponents(mando, actor, actor.getOpenInventory().getTopInventory().getItem(0));
         check(skull.stream().anyMatch(line -> hasBinding(line, "key.use") && plain(line).contains("Place on a floor, wall or ceiling")),
-                "wiki skull placement explains all faces and retains the native Use binding");
+                "databank skull placement explains all faces and retains the native Use binding");
         check(skull.stream().anyMatch(line -> hasBinding(line, "key.attack") && plain(line).contains("Hold ")
                         && plain(line).contains("Recover the skull")),
-                "wiki skull recovery explains holding the native Attack binding");
+                "databank skull recovery explains holding the native Attack binding");
         check(skull.stream().anyMatch(line -> plain(line).contains("Defeat the Rancor")),
-                "wiki skull lists its boss drop alongside the controls");
-        Bukkit.dispatchCommand(actor, "wiki jawa_ionization_blaster");
+                "databank skull lists its boss drop alongside the controls");
+        Bukkit.dispatchCommand(actor, "databank jawa_ionization_blaster");
         var listing = actor.getOpenInventory().getTopInventory();
         var blaster = projectedLore(mando, actor, listing.getItem(0));
         check(blaster.getFirst().equals(plain(mando.items().tooltipCatalog().badges().get("jawa_ionization_blaster"))),
-                "wiki results start with their rarity and category");
+                "databank results start with their rarity and category");
         check(!actions(listing).containsKey(0), "source-only item has no click action");
         check(blaster.stream().anyMatch(line ->
                 line.contains("Drops from brown Jawas in the Tatooine wilderness")), "noncraftable blaster shows its verified drop");
-        Bukkit.dispatchCommand(actor, "wiki massiff_spawner");
+        Bukkit.dispatchCommand(actor, "databank massiff_spawner");
         var spawnerLore = lore(actor.getOpenInventory().getTopInventory().getItem(0));
         check(spawnerLore.stream().anyMatch(line -> line.toLowerCase(Locale.ROOT).contains("wild"))
                 && spawnerLore.stream().noneMatch(line -> line.toLowerCase(Locale.ROOT).contains("sold by")),
                 "spawner acquisition lists the wild drop without a Jawa retail offer");
         check("supplies".equals(entries.get("minecraft:clay_ball")) && completions.contains("minecraft:clay_ball"),
                 "clay balls are discoverable in Supplies and command completion");
-        Bukkit.dispatchCommand(actor, "wiki minecraft:clay_ball");
+        Bukkit.dispatchCommand(actor, "databank minecraft:clay_ball");
         var clayListing = actor.getOpenInventory().getTopInventory();
         var clay = clayListing.getItem(0);
         var claySource = lore(clay).stream().filter(line -> line.contains("Tatooine")).findFirst().orElse("");
         check(clay.getType() == Material.CLAY_BALL && (claySource.contains("underground water") || claySource.contains("aquifer"))
                 && !actions(clayListing).containsKey(0), "clay balls list Tatooine aquifers as their gathering source");
-        Bukkit.dispatchCommand(actor, "wiki plastoid");
+        Bukkit.dispatchCommand(actor, "databank plastoid");
         var plastoid = actor.getOpenInventory().getTopInventory();
         int claySlots = 0;
         for (int slot : List.of(10, 11, 12, 19, 20, 21, 28, 29, 30)) {
@@ -213,7 +220,7 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 new ItemStack(Material.SAND), new ItemStack(Material.COAL), null, null, null, null, null};
         check(Bukkit.craftItemResult(grid, actor.getWorld(), actor).getResult().equals(output),
                 "two clay balls, sand and coal craft the displayed Plastoid output");
-        Bukkit.dispatchCommand(actor, "wiki e11");
+        Bukkit.dispatchCommand(actor, "databank e11");
         var inventory = actor.getOpenInventory().getTopInventory();
         check(inventory.getItem(25).equals(mando.items().create("e11")), "craftable blaster opens its registered recipe");
         check(lore(inventory.getItem(10)).contains("Click to view recipe."), "craftable Durasteel shows the recipe prompt");
@@ -227,7 +234,7 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         check(!lore(smelting.getItem(10)).contains("Click to view recipe."), "terminal scrap has no recipe prompt");
         actions(smelting).get(45).accept(actor);
         check(actor.getOpenInventory().getTopInventory().getItem(25).equals(mando.items().create("e11")), "back returns to the parent recipe");
-        Bukkit.dispatchCommand(actor, "wiki minecraft:glass_bottle");
+        Bukkit.dispatchCommand(actor, "databank minecraft:glass_bottle");
         inventory = actor.getOpenInventory().getTopInventory();
         check(inventory.getItem(25).getType() == Material.GLASS_BOTTLE && inventory.getItem(25).getAmount() == 3,
                 "preview uses the registered native bottle recipe");
@@ -304,7 +311,7 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
     }
 
     private void verifyWoolAndRawMetal(MandoPlugin mando, Player actor, Map<String, String> entries) throws Exception {
-        Bukkit.dispatchCommand(actor, "wiki minecraft:white_wool");
+        Bukkit.dispatchCommand(actor, "databank minecraft:white_wool");
         var wool = actor.getOpenInventory().getTopInventory();
         var primary = ingredients(wool).stream().map(ItemStack::getType).toList();
         check(wool.getItem(25).getType() == Material.WHITE_WOOL && primary.size() == 2
@@ -321,7 +328,7 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                 "Bantha brown wool and white dye craft vanilla white wool");
         for (String id : List.of("raw_agrinium", "raw_agrinium_block")) {
             check(entries.containsKey(id), id + " remains listed");
-            Bukkit.dispatchCommand(actor, "wiki " + id);
+            Bukkit.dispatchCommand(actor, "databank " + id);
             var result = actor.getOpenInventory().getTopInventory().getItem(25);
             check(id.equals(mando.items().identify(result)) && lore(result).stream()
                     .anyMatch(line -> line.toLowerCase(Locale.ROOT).contains("scrap")),
@@ -351,9 +358,9 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         var swapped = grid.clone();
         Collections.swap(Arrays.asList(swapped), 3, 4);
         check(Bukkit.craftItemResult(swapped, world, actor).getResult().isEmpty(), "the detonator recipe is shaped");
-        check(mando.getCommand("wiki").tabComplete(actor, "wiki", new String[]{"thermal_det"}).contains("thermal_detonator"),
+        check(mando.getCommand("databank").tabComplete(actor, "databank", new String[]{"thermal_det"}).contains("thermal_detonator"),
                 "players can find the detonator through wiki tab completion");
-        check(Bukkit.dispatchCommand(actor, "wiki thermal_detonator"), "the detonator wiki command opens");
+        check(Bukkit.dispatchCommand(actor, "db thermal_detonator"), "the Databank shortcut accepts an item");
         var menu = actor.getOpenInventory().getTopInventory();
         check(RecipeGuide.isMenu(menu) && expected.equals(menu.getItem(25)), "the wiki result is one catalog detonator");
         check("electrum_dust".equals(items.identify(menu.getItem(11))) && "durasteel".equals(items.identify(menu.getItem(19)))
@@ -388,7 +395,7 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         var pickaxe = Bukkit.craftItemResult(grid, world, actor).getResult();
         check("agrinium_pickaxe".equals(mando.items().identify(pickaxe)), "three Agrinium ingots and two sticks craft an Agrinium Pickaxe");
 
-        Bukkit.dispatchCommand(actor, "wiki rhydonium_drill");
+        Bukkit.dispatchCommand(actor, "databank rhydonium_drill");
         var drill = actor.getOpenInventory().getTopInventory();
         check("rhydonium_drill".equals(mando.items().identify(drill.getItem(25)))
                         && "agrinium_pickaxe".equals(mando.items().identify(drill.getItem(29))),

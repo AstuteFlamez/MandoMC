@@ -78,6 +78,6 @@ Hold a Dioxis Grenade or Thermal Detonator in your main hand to see a dotted blu
 
 The Dioxis Grenade appears as a ribbed steel canister with red gas windows. Its hand model also spins through the air when a player or Bossk throws it.
 
-Craft one Thermal Detonator at a crafting table. Place a Tibanna Gas Vial between two pieces of Durasteel and put one Electrum Dust directly above the vial. Leave the other slots empty. The recipe is listed under Weapons in `/wiki`.
+Craft one Thermal Detonator at a crafting table. Place a Tibanna Gas Vial between two pieces of Durasteel and put one Electrum Dust directly above the vial. Leave the other slots empty. The recipe is listed under Weapons in `/databank`.
 
 A Thermal Detonator bursts on impact in unclaimed Wilderness. Its tooltip lists the horizontal throw reach, peak base damage, damage radius and crater limits. With the default settings, the throw reaches up to 16 blocks horizontally and targets within eight blocks of impact can take damage. Peak damage on Normal difficulty is 57 HP (28.5 hearts) before armor. Distance and cover reduce the damage taken. Eligible terrain within four blocks can form a crater of up to 64 blocks. The shared blast journal starts rebuilding it after 60 seconds. Claims, warzones, and safezones are protected from thermal blasts, including splash from the other side of a border. Bossk still drops Dioxis Grenades, which release a poison cloud.

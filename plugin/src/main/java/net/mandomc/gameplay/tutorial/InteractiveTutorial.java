@@ -784,9 +784,12 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
                 session.clan = null; plugin.territories().announce(player); advance(session, Step.DISBAND); return;
             }
         }
-        if (Set.of("wiki", "recipes", "recipe").contains(root) && parts.length == 1
-                && Set.of(Step.RECIPES, Step.MINING, Step.SMELTING, Step.CRAFTING).contains(step)) {
-            Objects.requireNonNull(plugin.getCommand("wiki")).execute(player, "wiki", new String[0]); return;
+        if (parts.length == 1 && Set.of(Step.RECIPES, Step.MINING, Step.SMELTING, Step.CRAFTING).contains(step)) {
+            var databank = Objects.requireNonNull(plugin.getCommand("databank"));
+            if (databank.getName().equals(root) || databank.getAliases().contains(root)) {
+                databank.execute(player, root, new String[0]);
+                return;
+            }
         }
         denied(player);
     }

@@ -45,11 +45,11 @@ pages:
     Use ingots to craft equipment.
 
 
-    /wiki shows sources and the right furnace or workstation.'
+    /databank shows sources and the right furnace or workstation.'
 - id: crafting
-  topic: Crafting & /wiki
+  topic: Crafting & /databank
   heading: Crafting
-  body: 'Use /wiki to search items or ingredient uses.
+  body: 'Use /databank to search items or ingredient uses.
 
 
     Saber Workbench: craft, style and enchant sabers.

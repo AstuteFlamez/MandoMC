@@ -50,7 +50,7 @@ messages:
   fuel-retry: <yellow>Look for a rhydonium canister.
   shop-route: 'Follow the particles to the practice gray Jawa.'
   sell-inside: '<yellow>Gray Jawa: sell your 16 String.'
-  open-recipes: <yellow>Open /wiki before crafting.
+  open-recipes: <yellow>Open /databank before crafting.
 steps:
   warp: <yellow>/vehicle menu <gray>| Ship navigation
   map: <yellow>/c map <gray>| View the zone map
@@ -61,7 +61,7 @@ steps:
   combat: '<gold>Defeat guards: <yellow><kills>/3'
   saber: '<yellow>Sneak + attack: throw your saber'
   sell: '<yellow>Gray Jawa: sell 16 String'
-  recipes: '<yellow>/wiki <gray>→ Lightsabers'
+  recipes: '<yellow>/databank <gray>→ Lightsabers'
   place: <gold>Hold X-wing; right-click pad.
   flight: '<yellow>Fly <seconds>/<total>s | Mouse: steer'
   right: '<yellow>Hold D: tilt right'
@@ -75,7 +75,7 @@ steps:
   fuel: <yellow>/vehicle menu <gray>· Identify fuel
   mining: <yellow>Mine the three Agrinium ores.
   smelting: '<yellow>Furnace: smelt all three scraps.'
-  crafting: <yellow>/wiki <gray>→ Tools → Craft pickaxe
+  crafting: <yellow>/databank <gray>→ Tools → Craft pickaxe
 menus:
   warp: <gold>Galaxy Map
   fuel: <gold>Which item carries rhydonium?
@@ -93,7 +93,7 @@ holograms:
   saber: '<gold>Lightsaber throw practice<newline><yellow>Sneak + attack: hit the Gamorrean.<newline><white>Missed?
     Catch your saber and retry after one second.<newline><gray>Ilum awards keys for the Kyber crystal crate.'
   sell: <gold>Practice sale<newline><white>Put your 16 String in the tray.<newline><yellow>Click Sell to confirm the quote.
-  recipes: <gold>Find recipes<newline><yellow>/wiki → Search<newline><white>Search output names or toggle ingredient
+  recipes: <gold>Find recipes<newline><yellow>/databank → Search<newline><white>Search output names or toggle ingredient
     uses.<newline><gray>Hover for sources. Click to open recipes.
   place: <gold>X-wing deployment<newline><white>Your X-wing is in your hotbar.<newline><yellow>Hold it and right-click
     the training pad.<newline><gray>Place it first, then board and fly.
@@ -103,10 +103,10 @@ holograms:
   target: '<gold>Gunnery target<newline><white>Aim your X-wing at the bullseye.<newline><yellow>Attack / left-click:
     fire cannons<newline><gray>Destroy the blocks with a direct cannon hit.'
   mining: <gold>Mine Agrinium<newline><white>Mine the three marked ores with your stone pickaxe.<newline><gray>Each
-    ore drops one scrap.<newline><yellow>/wiki explains ingredients and workstations.
+    ore drops one scrap.<newline><yellow>/databank explains ingredients and workstations.
   smelting: <gold>Scrap → Ingot<newline><white>Put three scraps and your coal in the furnace.<newline><gray>One
     scrap smelts into one ingot.<newline><yellow>Collect all three ingots.
-  crafting: <gold>Craft your first pickaxe<newline><yellow>/wiki → Tools → Agrinium Pickaxe<newline><white>Use
+  crafting: <gold>Craft your first pickaxe<newline><yellow>/databank → Tools → Agrinium Pickaxe<newline><white>Use
     three ingots and your two sticks.<newline><gray>Craft it at the nearby crafting table.
 events:
   0:

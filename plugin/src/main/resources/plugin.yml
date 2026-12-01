@@ -102,10 +102,10 @@ commands:
     usage: /event [gui|start koth|stop|next koth|reroll|status|list|reload|enable koth|disable koth]
     aliases: [events]
     permission: mandomc.event
-  wiki:
+  databank:
     description: Browse MandoMC items, acquisition sources and recipes
-    usage: /wiki [item]
-    aliases: [recipes, recipe]
+    usage: /databank [item]
+    aliases: [db, wiki, recipes, recipe]
     permission: mandomc.recipes
   mandomc:
     description: MandoMC administration and custom items
@@ -252,7 +252,7 @@ permissions:
   mandomc.event.admin:
     default: op
   mandomc.recipes:
-    description: Browse the item wiki
+    description: Browse the Item Databank
     default: true
   mandomc.items.give:
     description: Give custom items and use the item browser

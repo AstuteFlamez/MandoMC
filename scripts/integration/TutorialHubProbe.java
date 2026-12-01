@@ -232,7 +232,9 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
     private void smelt() throws Exception {
         stage("SMELTING");check(player.getInventory().containsAtLeast(mando.items().create("agrinium_scrap"),3),"Three ores yield three scraps");
         check(!player.getInventory().containsAtLeast(mando.items().create("agrinium_scrap"),4),"No extra scrap");
-        command("/recipes");check(RecipeGuide.isMenu(player.getOpenInventory().getTopInventory()),"Recipes browsable");player.closeInventory();
+        command("/db");
+        check(RecipeGuide.isMenu(player.getOpenInventory().getTopInventory()), "Databank shortcut works during smelting");
+        player.closeInventory();
         var block=(org.bukkit.block.Block)field(session(),"furnace");put(player,block.getLocation().add(2,0,0));
         var furnace=(Furnace)block.getState();player.openInventory(furnace.getInventory());check(player.getOpenInventory().getTopInventory().getType()==InventoryType.FURNACE,"Actual furnace opens");
         var insertFuel = new InventoryClickEvent(player.getOpenInventory(), InventoryType.SlotType.FUEL, 1,
@@ -291,7 +293,7 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
     }
     private void waitSaber(int ticks) throws Exception {
         if (progress().step() == TutorialProgress.Step.RECIPES) {
-            command("/recipes");
+            command("/databank");
             var menu = player.getOpenInventory().getTopInventory();
             for (int slot = 0; slot < menu.getSize(); slot++) {
                 var item = menu.getItem(slot);

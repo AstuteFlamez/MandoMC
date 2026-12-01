@@ -2087,7 +2087,7 @@
     "minecraft:mud": "<gray>Use a water bottle on dirt to make mud."
   },
   "guide": {
-    "title": "<gold>Item Wiki",
+    "title": "<gold>Item Databank",
     "detail-title": "<gold>Recipe",
     "previous": "<yellow>Previous page",
     "next": "<yellow>Next page",
@@ -2386,7 +2386,7 @@
     },
     "stonecutting": "<yellow>Make at a stonecutter",
     "stonecutter-denied": "<red>This style requires the original, undamaged <item>.",
-    "search": "<yellow>Search Wiki",
+    "search": "<yellow>Search Databank",
     "search-hint": "<gradient:#ffdc70:#fff0b0>[Left Click] Open search menu</gradient>",
     "search-label": "<gray>Item name or part of a name",
     "search-submit": "<yellow>Search",
