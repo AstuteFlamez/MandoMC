@@ -29,7 +29,7 @@ public class RecipeGuideOrderTest {
         var definitions = definitions();
         var order = new RecipeGuideOrder(definitions);
         var sabers = definitions.stream().filter(r -> r.category().equals("lightsabers")).toList();
-        assertEquals(102, sabers.size());
+        assertEquals(78, sabers.size());
         for (var saber : sabers) assertTrue(saber.id(), List.of("blue", "green", "red", "purple", "yellow", "orange", "white", "black").contains(order.color(saber)));
         assertTrue(definitions.stream().anyMatch(r -> r.result().equals("e11") && r.category().equals("weapons")));
     }

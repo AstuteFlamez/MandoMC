@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "mandomc:item/sabers/crossguard_hilt"
+    "model": "mandomc:item/materials/crossguard_hilt"
   }
 }

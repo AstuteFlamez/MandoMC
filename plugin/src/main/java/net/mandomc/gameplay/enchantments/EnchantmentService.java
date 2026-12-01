@@ -28,15 +28,17 @@ public final class EnchantmentService implements Listener, AutoCloseable {
     public static final NamespacedKey ENDURANCE = new NamespacedKey("mandomc", "endurance");
     public static final NamespacedKey RECOVERY = new NamespacedKey("mandomc", "recovery");
     private static final NamespacedKey STARTER_SABER = new NamespacedKey("mandomc", "starter_saber");
+    private static final NamespacedKey ORIGINAL_KYBER = new NamespacedKey("mandomc", "retired_saber_kyber");
     private static final String ROW = "mandomc:enchantment-book";
     private final MandoPlugin plugin;
     private final ItemCatalog items;
     private final YamlConfiguration config;
+    private final SaberDesigns designs;
     private final Set<NamespacedKey> allowed;
     private final Set<NamespacedKey> removed;
     private final org.bukkit.scheduler.BukkitTask task;
-    public EnchantmentService(MandoPlugin plugin, ItemCatalog items, YamlConfiguration config) {
-        this.plugin = plugin; this.items = items; this.config = config;
+    public EnchantmentService(MandoPlugin plugin, ItemCatalog items, YamlConfiguration config, SaberDesigns designs) {
+        this.plugin = plugin; this.items = items; this.config = config; this.designs = designs;
         if (config.getInt("schema-version") != 1) throw new IllegalArgumentException("enchantments.yml: schema-version 1 required");
         allowed = keys(config.getStringList("table-pool")); removed = keys(config.getStringList("removed"));
         for (var key : allowed) if (Registry.ENCHANTMENT.get(key) == null)
@@ -121,6 +123,23 @@ public final class EnchantmentService implements Listener, AutoCloseable {
         if (item == null || item.isEmpty()) return false;
         var before = item.clone(); var meta = item.getItemMeta();
         String savedId = meta.getPersistentDataContainer().get(ItemCatalog.ITEM_ID, PersistentDataType.STRING);
+        if (SaberDesigns.retired(savedId) && item.getType() == Material.SHIELD) {
+            var target = designs.replacement(savedId);
+            String defaultName = SaberDesigns.retiredName(savedId);
+            boolean defaultDisplay = meta.displayName() != null && defaultName.equals(
+                    net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(meta.displayName()));
+            updateSaberStyle(meta, target.id(), defaultDisplay);
+            String originalCrystal = SaberDesigns.retiredCrystal(savedId);
+            if (!target.crystal().equals(originalCrystal)) {
+                meta.getPersistentDataContainer().set(ORIGINAL_KYBER, PersistentDataType.STRING, originalCrystal);
+            }
+            item.setItemMeta(meta);
+            meta = item.getItemMeta();
+            savedId = target.id();
+        }
+        if (savedId != null && SaberDesigns.HILTS.contains(savedId) && item.getType() == Material.ECHO_SHARD) {
+            meta.setItemModel(items.create(savedId).getItemMeta().getItemModel());
+        }
         if (savedId != null && SaberDesigns.LEGACY_HILTS.contains(savedId) && item.getType() == Material.ECHO_SHARD) {
             item.setItemMeta(items.create("single_hilt").getItemMeta());
             return true;
@@ -194,21 +213,30 @@ public final class EnchantmentService implements Listener, AutoCloseable {
         }
     }
 
+    public static String fittedKyber(ItemStack saber, String defaultCrystal) {
+        return saber.getPersistentDataContainer().getOrDefault(ORIGINAL_KYBER, PersistentDataType.STRING, defaultCrystal);
+    }
+
     public ItemStack restyleSaber(ItemStack input, String sourceId, String targetId) {
         var oldStyle = items.create(sourceId).getItemMeta();
-        var style = items.create(targetId).getItemMeta();
         var result = input.clone();
         migrateSaber(result);
         var meta = result.getItemMeta();
-        meta.getPersistentDataContainer().set(ItemCatalog.ITEM_ID, PersistentDataType.STRING, targetId);
-        meta.setItemModel(style.getItemModel());
-        meta.setCustomModelDataComponent(style.getCustomModelDataComponent());
-        if (Objects.equals(meta.displayName(), oldStyle.displayName())) meta.displayName(style.displayName());
-        meta.lore(style.lore());
-        restoreSaberAttributes(meta, style);
+        updateSaberStyle(meta, targetId, Objects.equals(meta.displayName(), oldStyle.displayName()));
+        meta.getPersistentDataContainer().remove(ORIGINAL_KYBER);
         result.setItemMeta(meta);
         decorate(result);
         return result;
+    }
+
+    private void updateSaberStyle(org.bukkit.inventory.meta.ItemMeta meta, String targetId, boolean defaultName) {
+        var style = items.create(targetId).getItemMeta();
+        meta.getPersistentDataContainer().set(ItemCatalog.ITEM_ID, PersistentDataType.STRING, targetId);
+        meta.setItemModel(style.getItemModel());
+        meta.setCustomModelDataComponent(style.getCustomModelDataComponent());
+        if (defaultName) meta.displayName(style.displayName());
+        meta.lore(style.lore());
+        restoreSaberAttributes(meta, style);
     }
 
     private void migrateSaber(ItemStack item) {

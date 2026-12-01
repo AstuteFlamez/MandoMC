@@ -31,21 +31,29 @@ class SaberCatalogTests(unittest.TestCase):
         labels = {p['file'].rsplit('/', 1)[-1][:-4] for p in font['providers'] if 'file' in p}
         self.assertTrue({s['rarity'] for s in manifest} <= labels)
 
-    def test_standard_designs_cover_every_color_with_distinct_hilt_models(self):
+    def test_hilts_use_flat_legacy_style_sprites_and_sabers_use_the_original_catalog(self):
         assets = ROOT / 'resource-pack/src/assets/mandomc'
         item_dir = assets / 'items/sabers'
-        model_dir = assets / 'models/item/sabers'
-        colors = {'blue', 'green', 'yellow', 'purple', 'orange', 'red', 'white', 'black'}
-        for kind in ('single', 'double', 'crossguard'):
-            items = list(item_dir.glob(f'standard_{kind}_*_lightsaber.json'))
-            self.assertEqual(colors, {item.stem.split('_')[2] for item in items})
-            reference = f'mandomc:item/sabers/standard_{kind}'
-            for item in items:
-                model = json.loads(item.read_text())['model']
-                self.assertEqual(reference, model['model'])
-                self.assertEqual(2, len(model['tints']))
-            model = json.loads((model_dir / f'standard_{kind}.json').read_text())
-            self.assertTrue(all(0 < scale <= 4 for scale in model['display']['fixed']['scale']))
-            hilt = json.loads((item_dir / f'{kind}_hilt.json').read_text())['model']['model']
-            self.assertEqual(f'mandomc:item/sabers/{kind}_hilt', hilt)
-            self.assertTrue((model_dir / f'{kind}_hilt.json').exists())
+        self.assertFalse(list(item_dir.glob('standard_*_lightsaber.json')))
+        for material in ('straight', 'double', 'crossguard'):
+            file = assets / f'models/item/materials/{material}_hilt.json'
+            model = json.loads(file.read_text())
+            self.assertIn(model['parent'], ('item/generated', 'minecraft:item/generated'))
+            sprite = model['textures']['layer0'].removeprefix('mandomc:')
+            self.assertTrue((assets / f'textures/{sprite}.png').is_file())
+            identifier = 'single' if material == 'straight' else material
+            self.assertEqual(f'mandomc:item/materials/{material}_hilt',
+                             json.loads((item_dir / f'{identifier}_hilt.json').read_text())['model']['model'])
+
+    def test_console_glyphs_fit_the_six_row_chest_canvas(self):
+        from PIL import Image
+        assets = ROOT / 'resource-pack/src/assets/mandomc'
+        providers = json.loads((assets / 'font/gui/saber_workbench.json').read_text())['providers']
+        self.assertEqual(-8, providers[0]['advances']['\ue000'])
+        for row in providers[1:]:
+            self.assertEqual((222, 13), (row['height'], row['ascent']))
+            ref = row['file'].removeprefix('mandomc:')
+            with Image.open(assets / 'textures' / ref) as image:
+                self.assertEqual((176, 222), image.size)
+                self.assertEqual(0, image.getpixel((0, 0))[3])
+                self.assertEqual(255, image.getpixel((10, 10))[3])

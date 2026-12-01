@@ -60,7 +60,8 @@ public final class ItemCatalog {
                 var section = config.getConfigurationSection("items");
                 if (section == null) throw new IllegalArgumentException(file.getFileName() + ": missing items section");
                 for (String id : section.getKeys(false)) {
-                    if (net.mandomc.gameplay.saber.SaberDesigns.LEGACY_HILTS.contains(id)) continue;
+                    if (net.mandomc.gameplay.saber.SaberDesigns.LEGACY_HILTS.contains(id)
+                            || net.mandomc.gameplay.saber.SaberDesigns.retired(id)) continue;
                     var definition = ItemDefinition.parse(id, section.getConfigurationSection(id), file.getFileName().toString());
                     if (definitions.putIfAbsent(id, definition) != null) {
                         throw new IllegalArgumentException(file.getFileName() + ": duplicate item ID " + id);

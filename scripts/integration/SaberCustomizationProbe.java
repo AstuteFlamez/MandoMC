@@ -25,6 +25,15 @@ public final class SaberCustomizationProbe extends JavaPlugin {
     private MandoPlugin mando;
     private Player player;
     private NativeProbePlayers players;
+    private org.bukkit.block.Block station;
+
+    @FunctionalInterface private interface Step { void run() throws Exception; }
+
+    private void next(Step step) {
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            try { step.run(); } catch (Throwable failure) { finish(failure); }
+        }, 2);
+    }
     private int checks;
 
     @Override public void onEnable() {
@@ -65,7 +74,7 @@ public final class SaberCustomizationProbe extends JavaPlugin {
         connection.getClass().getMethod("handleContainerClick", packetType).invoke(connection, packet);
     }
 
-    private void hotbar(int slot) throws Exception { click(63 + slot, "QUICK_MOVE"); }
+    private void hotbar(int slot) throws Exception { click(81 + slot, "QUICK_MOVE"); }
 
     private void stats(String id, double damage, double speed) {
         var meta = stack(id, 1).getItemMeta();
@@ -81,7 +90,7 @@ public final class SaberCustomizationProbe extends JavaPlugin {
             mando = (MandoPlugin) Bukkit.getPluginManager().getPlugin("MandoMC");
             check(mando.forge() != null, "workbench bootstrap");
             var world = Bukkit.getWorlds().getFirst();
-            var station = world.getBlockAt(-200, 200, -200);
+            station = world.getBlockAt(-200, 200, -200);
             station.getChunk().load();
             station.setType(Material.SMITHING_TABLE);
             station.getChunk().getPersistentDataContainer().set(new NamespacedKey("mandomc", "forge_-200_200_-200"),
@@ -89,12 +98,26 @@ public final class SaberCustomizationProbe extends JavaPlugin {
             player = players.create(station.getLocation().add(.5, 1, .5));
             player.setGameMode(GameMode.SURVIVAL);
 
+            mando.forge().open(player, station);
+            check(player.getOpenInventory().title().toString().contains("Saber Workbench"), "plain fallback title");
+            player.closeInventory();
+            var pack = Bukkit.getServer().getServerResourcePack();
+            check(pack != null, "rehearsal publishes the main pack");
+            var loaded = new org.bukkit.event.player.PlayerResourcePackStatusEvent(player, pack.getId(),
+                    org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED);
+            mando.forge().pack(loaded);
+
             // Exercise the original placed block's interact route and real inventory click packets.
             var rightClick = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, null, station,
                     org.bukkit.block.BlockFace.UP, EquipmentSlot.HAND, new Vector(.5, 1, .5));
             rightClick.setUseInteractedBlock(Event.Result.ALLOW);
             rightClick.callEvent();
-            check(player.getOpenInventory().getTopInventory().getSize() == 36, "placed station opens new picker");
+            check(player.getOpenInventory().getTopInventory().getSize() == 54, "placed station opens six-row bench");
+            check(PlainTextComponentSerializer.plainText().serialize(player.getOpenInventory().title()).equals("\ue000\ue001"),
+                    "bench uses its custom texture glyph");
+            check(new NamespacedKey("mandomc", "workbench/empty").equals(
+                    player.getOpenInventory().getTopInventory().getItem(0).getItemMeta().getItemModel()),
+                    "textured filler is invisible");
 
             var inv = player.getInventory();
             inv.setItem(0, stack("double_hilt", 2));
@@ -103,23 +126,45 @@ public final class SaberCustomizationProbe extends JavaPlugin {
             hotbar(1);
             check(count("double_hilt") == 1 && count("blue_kyber") == 1, "one actual item moved from each stack");
             check(player.getPersistentDataContainer().has(HELD, PersistentDataType.BYTE_ARRAY), "escrow persisted");
-            check("standard_double_blue_lightsaber".equals(preview()), "standard blue double as the first design");
+            check("cal_kestis_merged_split_lightsaber".equals(preview()), "authored blue double is fitted first");
             var lore = player.getOpenInventory().getTopInventory().getItem(22).lore().stream()
                     .map(PlainTextComponentSerializer.plainText()::serialize).toList();
             check(lore.contains("Base damage 7.0 HP") && lore.contains("Attack speed 2.0"), "picker shows double stats");
-            click(23, "PICKUP");
-            String named = preview();
-            check(named != null && !named.startsWith("standard_"), "next design is a compatible named saber");
+            click(49, "PICKUP");
+            next(this::verifyLibrary);
+        } catch (Throwable failure) {
+            finish(failure);
+        }
+    }
+
+    private void verifyLibrary() throws Exception {
+        check(PlainTextComponentSerializer.plainText().serialize(player.getOpenInventory().title()).equals("\ue000\ue002"),
+                "separate library uses its custom texture glyph");
+        var library = player.getOpenInventory().getTopInventory();
+        check("cal_kestis_rebuild_lightsaber".equals(mando.items().identify(library.getItem(21))),
+                "library shows selectable blue doubles");
+        check(player.getPersistentDataContainer().has(HELD) && count("double_hilt") == 1,
+                "opening the library preserves input escrow");
+        click(21, "QUICK_MOVE");
+        check(count("cal_kestis_rebuild_lightsaber") == 0, "library tile cannot be taken");
+        click(21, "PICKUP");
+        next(this::verifyBenchSelection);
+    }
+
+    private void verifyBenchSelection() throws Exception {
+            var inv = player.getInventory();
+            String named = "cal_kestis_rebuild_lightsaber";
+            check(named.equals(preview()), "choosing a model returns to the bench and fits it");
             click(22, "QUICK_MOVE");
             check(count(named) == 0, "preview cannot be taken");
-            click(31, "PICKUP");
+            click(51, "PICKUP");
             check(count(named) == 0 && count("double_hilt") == 1, "missing parts preserves inputs");
             for (int i = 0; i < PARTS.length; i++) inv.setItem(i + 2, stack(PARTS[i], 2));
-            click(31, "PICKUP");
+            click(51, "PICKUP");
             check(count(named) == 1, "selected named design assembled");
             for (String part : PARTS) check(count(part) == 1, "exactly one part consumed " + part);
             check(!player.getPersistentDataContainer().has(HELD), "confirmation closes escrow");
-            click(31, "PICKUP");
+            click(51, "PICKUP");
             check(count(named) == 1, "repeat confirm has no remaining inputs");
 
             inv.clear();
@@ -136,16 +181,23 @@ public final class SaberCustomizationProbe extends JavaPlugin {
             hotbar(0);
             check(named.equals(preview()), "existing saber preselects current design");
             hotbar(1);
-            String purple = "standard_double_purple_lightsaber";
-            check(purple.equals(preview()), "replacement crystal filters within existing type");
+            check(preview() == null, "unsupported double crystal has no fabricated design");
+            click(51, "PICKUP");
+            check(player.getPersistentDataContainer().has(HELD), "incompatible color preserves both inputs");
+            click(27, "QUICK_MOVE");
+            check(count("purple_kyber") == 1, "incompatible crystal remains removable");
+            inv.setItem(1, stack("green_kyber", 1));
+            hotbar(1);
+            String green = "pong_krell_green_lightsaber";
+            check(green.equals(preview()), "replacement crystal filters within existing type");
             for (int i = 0; i < 36; i++) inv.setItem(i, new ItemStack(Material.COBBLESTONE, 64));
-            click(31, "PICKUP");
-            check(count(purple) == 0 && purple.equals(preview()), "full inventory does not consume swap");
+            click(51, "PICKUP");
+            check(count(green) == 0 && green.equals(preview()), "full inventory does not consume swap");
             inv.setItem(3, null);
             inv.setItem(4, null);
-            click(31, "PICKUP");
-            check(count(purple) == 1 && count("blue_kyber") == 1, "crystal swap returns original color once");
-            var edited = Arrays.stream(inv.getStorageContents()).filter(item -> purple.equals(mando.items().identify(item)))
+            click(51, "PICKUP");
+            check(count(green) == 1 && count("blue_kyber") == 1, "crystal swap returns original color once");
+            var edited = Arrays.stream(inv.getStorageContents()).filter(item -> green.equals(mando.items().identify(item)))
                     .findFirst().orElseThrow();
             check(edited.getEnchantmentLevel(Enchantment.SHARPNESS) == 3, "enchantment carried");
             var meta = edited.getItemMeta();
@@ -157,22 +209,48 @@ public final class SaberCustomizationProbe extends JavaPlugin {
 
             inv.clear();
             inv.setItem(0, stack("crossguard_hilt", 1));
-            player.setItemOnCursor(stack("white_kyber", 2));
+            player.setItemOnCursor(stack("red_kyber", 2));
             hotbar(0);
-            click(11, "PICKUP");
-            check("standard_crossguard_white_lightsaber".equals(preview())
+            click(27, "PICKUP");
+            check("kylo_ren_lightsaber".equals(preview())
                     && player.getItemOnCursor().getAmount() == 1, "cursor deposit takes one crystal");
-            click(11, "PICKUP");
+            click(27, "PICKUP");
             check(player.getItemOnCursor().getAmount() == 1, "occupied cursor protects both inputs");
             player.setItemOnCursor(null);
             player.closeInventory();
-            check(count("crossguard_hilt") == 1 && count("white_kyber") == 1 && !player.getPersistentDataContainer().has(HELD),
+            check(count("crossguard_hilt") == 1 && count("red_kyber") == 1 && !player.getPersistentDataContainer().has(HELD),
                     "closing returns deposits");
 
             stats("obiwan", 8, 1.6);
             stats(named, 7, 2);
             stats("kylo_ren_lightsaber", 10, 1.2);
-            stats("standard_crossguard_white_lightsaber", 10, 1.2);
+            var oldFallback = stack("cal_kestis_merged_split_lightsaber", 1);
+            oldFallback.editMeta(legacyMeta -> {
+                legacyMeta.getPersistentDataContainer().set(net.mandomc.gameplay.items.ItemCatalog.ITEM_ID, PersistentDataType.STRING,
+                        "standard_double_purple_lightsaber");
+                legacyMeta.displayName(net.kyori.adventure.text.Component.text("Retained name"));
+                legacyMeta.setItemModel(new NamespacedKey("mandomc", "sabers/standard_double_purple_lightsaber"));
+                ((org.bukkit.inventory.meta.Damageable) legacyMeta).setDamage(47);
+            });
+            var endurance = Registry.ENCHANTMENT.get(EnchantmentService.ENDURANCE);
+            oldFallback.addUnsafeEnchantment(endurance, 2);
+            check(mando.enchantments().maintain(oldFallback)
+                    && "cal_kestis_merged_split_lightsaber".equals(mando.items().identify(oldFallback)),
+                    "retired geometry migrates to an authored saber of the same type");
+            check("purple_kyber".equals(EnchantmentService.fittedKyber(oldFallback, "blue_kyber"))
+                    && oldFallback.getEnchantmentLevel(endurance) == 2
+                    && ((org.bukkit.inventory.meta.Damageable) oldFallback.getItemMeta()).getDamage() == 47,
+                    "migration keeps the original crystal, upgrades and wear");
+            inv.clear();
+            mando.forge().open(player, station);
+            inv.setItem(0, oldFallback);
+            inv.setItem(1, stack("blue_kyber", 1));
+            hotbar(0);
+            hotbar(1);
+            click(51, "PICKUP");
+            check(count("purple_kyber") == 1 && count("cal_kestis_merged_split_lightsaber") == 1,
+                    "fitting a supported kyber returns the retired original once");
+            player.closeInventory();
             var starter = stack("blue_training_lightsaber", 1);
             EnchantmentService.markStarterSaber(starter);
             mando.enchantments().maintain(starter);
@@ -193,20 +271,17 @@ public final class SaberCustomizationProbe extends JavaPlugin {
             inv.clear();
             player.setLevel(30);
             mando.forge().open(player, station);
-            inv.setItem(0, stack("standard_double_blue_lightsaber", 1));
+            inv.setItem(0, stack("cal_kestis_merged_split_lightsaber", 1));
             hotbar(0);
-            click(34, "PICKUP");
-            Bukkit.getScheduler().runTaskLater(this, this::verifyUpgradesAndIlum, 2);
-        } catch (Throwable failure) {
-            finish(failure);
-        }
+            click(47, "PICKUP");
+            next(this::verifyUpgradesAndIlum);
     }
 
     private void verifyUpgradesAndIlum() {
         try {
             check(player.getOpenInventory() instanceof AnvilView, "upgrades opens the native anvil");
             var view = (AnvilView) player.getOpenInventory();
-            check("standard_double_blue_lightsaber".equals(mando.items().identify(view.getTopInventory().getFirstItem())),
+            check("cal_kestis_merged_split_lightsaber".equals(mando.items().identify(view.getTopInventory().getFirstItem())),
                     "upgrade view receives inserted saber");
             var book = new ItemStack(Material.ENCHANTED_BOOK);
             book.editMeta(EnchantmentStorageMeta.class, meta -> meta.addStoredEnchant(Enchantment.SHARPNESS, 1, false));

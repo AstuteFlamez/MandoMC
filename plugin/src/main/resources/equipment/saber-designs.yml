@@ -6,7 +6,6 @@ assembly-parts:
 designs:
   single:
     blue_kyber:
-      - standard_single_blue_lightsaber
       - ahsoka_tano_blue_lightsaber
       - ahsoka_tano_blue_shoto_lightsaber
       - anakin_skywalker_jedi_knight_lightsaber
@@ -34,7 +33,6 @@ designs:
       - tak_rennod_discovered_lightsaber
       - wim_discovered_lightsaber
     green_kyber:
-      - standard_single_green_lightsaber
       - ahsoka_tano_green_lightsaber
       - ahsoka_tano_green_shoto_lightsaber
       - cere_junda_jedi_knight_lightsaber
@@ -48,19 +46,15 @@ designs:
       - sabine_wren_lightsaber
       - yoda_lightsaber
     yellow_kyber:
-      - standard_single_yellow_lightsaber
       - ventress_yellow
       - torbin_lightsaber
     purple_kyber:
-      - standard_single_purple_lightsaber
       - windu
       - revan_redeemed_lightsaber
       - vernestra_rwoh_lightsaber
     orange_kyber:
-      - standard_single_orange_lightsaber
       - baylan_skoll_lightsaber
     red_kyber:
-      - standard_single_red_lightsaber
       - anakin_skywalker_red_lightsaber
       - asajj_ventress_assassin_lightsaber
       - asajj_ventress_assassin_shoto_lightsaber
@@ -78,31 +72,23 @@ designs:
       - taron_malicos_lightsaber
       - taron_malicos_shoto_lightsaber
     white_kyber:
-      - standard_single_white_lightsaber
       - ahsoka_tano_white_lightsaber
       - ahsoka_tano_white_shoto_lightsaber
     black_kyber:
-      - standard_single_black_lightsaber
       - dark_saber
   double:
     blue_kyber:
-      - standard_double_blue_lightsaber
       - cal_kestis_merged_split_lightsaber
       - cal_kestis_rebuild_lightsaber
       - cal_kestis_survivor_split_lightsaber
       - jaro_tapal_lightsaber
       - pong_krell_blue_lightsaber
     green_kyber:
-      - standard_double_green_lightsaber
       - pong_krell_green_lightsaber
-    yellow_kyber:
-      - standard_double_yellow_lightsaber
-    purple_kyber:
-      - standard_double_purple_lightsaber
-    orange_kyber:
-      - standard_double_orange_lightsaber
+    yellow_kyber: []
+    purple_kyber: []
+    orange_kyber: []
     red_kyber:
-      - standard_double_red_lightsaber
       - asajj_ventress_double_blade_lightsaber
       - cal_kestis_inquisitor_lightsaber
       - darth_maul_apprentice_lightsaber
@@ -110,26 +96,16 @@ designs:
       - grand_inquisitor_full_ring_lightsaber
       - savage_opress_lightsaber
       - second_sister_full_ring_lightsaber
-    white_kyber:
-      - standard_double_white_lightsaber
-    black_kyber:
-      - standard_double_black_lightsaber
+    white_kyber: []
+    black_kyber: []
   crossguard:
     blue_kyber:
-      - standard_crossguard_blue_lightsaber
       - cal_survivor_crossguard
-    green_kyber:
-      - standard_crossguard_green_lightsaber
-    yellow_kyber:
-      - standard_crossguard_yellow_lightsaber
-    purple_kyber:
-      - standard_crossguard_purple_lightsaber
-    orange_kyber:
-      - standard_crossguard_orange_lightsaber
+    green_kyber: []
+    yellow_kyber: []
+    purple_kyber: []
+    orange_kyber: []
     red_kyber:
-      - standard_crossguard_red_lightsaber
       - kylo_ren_lightsaber
-    white_kyber:
-      - standard_crossguard_white_lightsaber
-    black_kyber:
-      - standard_crossguard_black_lightsaber
+    white_kyber: []
+    black_kyber: []

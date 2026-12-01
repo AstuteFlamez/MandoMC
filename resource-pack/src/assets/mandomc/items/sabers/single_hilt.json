@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "mandomc:item/sabers/single_hilt"
+    "model": "mandomc:item/materials/straight_hilt"
   }
 }

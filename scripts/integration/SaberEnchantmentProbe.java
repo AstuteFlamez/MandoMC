@@ -96,7 +96,7 @@ public final class SaberEnchantmentProbe extends JavaPlugin implements org.bukki
 
     private void continueWorkbench() throws Exception {
         mando.forge().open(player,station); var top = player.getOpenInventory().getTopInventory();
-        check(top.getSize() == 36 && top.getItem(34).getType() == Material.ENCHANTED_BOOK, "Saber picker includes upgrades");
+        check(top.getSize() == 54 && top.getItem(47).getType() == Material.ENCHANTED_BOOK, "Saber picker includes upgrades");
         checkTitle("Saber Workbench");
         workbenchRecipe();
     }
@@ -164,7 +164,7 @@ public final class SaberEnchantmentProbe extends JavaPlugin implements org.bukki
     }
     private void openUpgrades(Work next) throws Exception {
         mando.forge().open(player, station);
-        click(34, "PICKUP");
+        click(47, "PICKUP");
         later(2, next);
     }
     private void checkTitle(String expected) {

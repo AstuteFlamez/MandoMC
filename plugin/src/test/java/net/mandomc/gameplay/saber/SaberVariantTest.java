@@ -21,7 +21,7 @@ public class SaberVariantTest {
         var items = YamlConfiguration.loadConfiguration(new InputStreamReader(
                 getClass().getResourceAsStream("/items/definitions/sabers.yml"), StandardCharsets.UTF_8));
         assertEquals(78, items.getConfigurationSection("items").getKeys(false).size());
-        assertEquals(102, settings.variants().size());
+        assertEquals(78, settings.variants().size());
         for (String id : items.getConfigurationSection("items").getKeys(false)) {
             assertEquals(items.getString("items." + id + ".item-model"), settings.variants().get(id).model());
             assertTrue(items.getString("items." + id + ".name").contains("<bold:false>"));

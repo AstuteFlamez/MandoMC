@@ -261,7 +261,8 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             sabers = new net.mandomc.gameplay.saber.SaberService(this, items,
                     saberSettings, language.getConfigurationSection("sabers"));
             saberProjectiles = new net.mandomc.integrations.weapons.SaberProjectiles(this, sabers);
-            enchantments = new net.mandomc.gameplay.enchantments.EnchantmentService(this, items, loadFeature("equipment/enchantments.yml"));
+            enchantments = new net.mandomc.gameplay.enchantments.EnchantmentService(
+                    this, items, loadFeature("equipment/enchantments.yml"), saberDesigns);
             getLogger().info("Enchantments ready: approved table pool, Endurance, Recovery and book descriptions.");
             new net.mandomc.integrations.packs.SaberPack(this, saberConfig.getConfigurationSection("upstream-pack"));
             getLogger().info("Vader saber enabled: native melee, guard, reflection and bounded throws.");

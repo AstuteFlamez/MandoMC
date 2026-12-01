@@ -1,5 +1,11 @@
 # Resume here
 
+## Textured Saber Workbench (2026-12-01)
+
+The bench has a dedicated fitting screen and a paged design library. The three hilt inputs use the old flat sprite style, and every selectable saber comes from the existing catalog. The bench shows the colors that fit when a combination has no authored design. Standard sabers already in circulation keep their metadata and original crystals through migration. [Saber customization](features/saber-customization.md)
+
+The Java build, pack build and 61 focused Paper checks passed. Next action is to open the fitting screen from a connected client and try a double-blade build.
+
 ## Saber Workbench picker (2026-12-01)
 
 The replacement workbench picker assembles and restyles compatible single, double and crossguard designs. It supports crystal swaps and opens the existing enchantment-book flow. Ilum awards crystals directly, including rare Black Kyber. [Saber customization](features/saber-customization.md)

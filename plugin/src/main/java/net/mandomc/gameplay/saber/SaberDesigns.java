@@ -16,6 +16,9 @@ public final class SaberDesigns {
 
     public record Design(String id, String hilt, String crystal) { }
 
+    private static final java.util.regex.Pattern RETIRED = java.util.regex.Pattern.compile(
+            "standard_(single|double|crossguard)_(blue|green|yellow|purple|orange|red|white|black)_lightsaber");
+
     private record Inputs(String hilt, String crystal) { }
 
     private final Map<Inputs, List<Design>> choices = new LinkedHashMap<>();
@@ -48,9 +51,10 @@ public final class SaberDesigns {
                     if (designs.putIfAbsent(id, design) != null) throw invalid("duplicate saber " + id);
                     list.add(design);
                 }
-                if (list.isEmpty()) throw invalid("no designs for " + hilt + " and " + crystal);
+                if (!group.isList(crystal)) throw invalid("expected a design list for " + hilt + " and " + crystal);
                 choices.put(new Inputs(hilt, crystal), List.copyOf(list));
             }
+            if (supportedCrystals(hilt).isEmpty()) throw invalid("no authored designs for " + hilt);
         }
     }
 
@@ -76,6 +80,38 @@ public final class SaberDesigns {
     public List<String> parts() { return parts; }
     public List<Design> choices(String hilt, String crystal) {
         return choices.getOrDefault(new Inputs(hilt, crystal), List.of());
+    }
+
+    public List<String> supportedCrystals(String hilt) {
+        return choices.entrySet().stream().filter(pair -> pair.getKey().hilt().equals(hilt) && !pair.getValue().isEmpty())
+                .map(pair -> pair.getKey().crystal()).toList();
+    }
+
+    public static boolean retired(String id) { return id != null && RETIRED.matcher(id).matches(); }
+
+    public Design replacement(String id) {
+        var match = RETIRED.matcher(id);
+        if (!match.matches()) throw new IllegalArgumentException("Unexpected retired saber " + id);
+        String hilt = match.group(1) + "_hilt";
+        String crystal = retiredCrystal(id);
+        var existing = choices(hilt, crystal);
+        return existing.isEmpty() ? choices(hilt, supportedCrystals(hilt).getFirst()).getFirst() : existing.getFirst();
+    }
+
+    public static String retiredCrystal(String id) {
+        var match = RETIRED.matcher(id);
+        if (!match.matches()) throw new IllegalArgumentException("Unexpected retired saber " + id);
+        return match.group(2) + "_kyber";
+    }
+
+    public static String retiredName(String id) {
+        var match = RETIRED.matcher(id);
+        if (!match.matches()) throw new IllegalArgumentException("Unexpected retired saber " + id);
+        String type = match.group(1);
+        String shade = match.group(2);
+        return "Standard " + Character.toUpperCase(type.charAt(0)) + type.substring(1)
+                + (type.equals("crossguard") ? "" : "-Blade") + " Lightsaber ("
+                + Character.toUpperCase(shade.charAt(0)) + shade.substring(1) + ")";
     }
 
     public List<RecipeDefinition> recipes() {
