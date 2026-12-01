@@ -4,6 +4,8 @@
 
 Right-click a deployed vehicle to open Vehicle controls. The bottom-right vehicle item shows hull health, rhydonium, top speed, seat count, hyperdrive capability, and the equipped skin. Owners with skin access can click that item to open the picker. A seated pilot can also open the controls with `/vehicle menu` and use the bottom-left **Hyperdrive** compass on supported ships. Each skin choice previews the vehicle and marks the equipped paint. Select **Factory** to return to the original paint.
 
+Packed vehicles show their selected paint in inventory and in both held views. The item tooltip lists **[Selected Skin]** next to the vehicle's stats. Previously packed vehicles pick up the new display when a player logs in, opens their container, or collects the item from the ground.
+
 ## Rules
 
 The `mandomc.vehicles.skins` permission is opt-in. The owner and permission are checked again when a player clicks a choice. The menu works within the standard Vehicle controls range. The selection is free and applies to the current vehicle. That vehicle keeps its paint when packed, transferred, redeployed, or restored after a restart. Older vehicles start in Factory paint.
@@ -17,6 +19,8 @@ The `mandomc.vehicles.skins` permission is opt-in. The owner and permission are 
 ## Ownership and integration
 
 The vehicle lifecycle journal stores the skin ID alongside the vehicle identity. Factory paint uses the original ModelEngine models. The other paints reuse the existing geometry and UV maps with separate native pixel textures. ModelEngine swaps the item models on the existing render bones, including animated wings and landing gear.
+
+The packed stack stores its visual model and tooltip. The lifecycle journal remains authoritative for the deployed skin, and the packed vehicle ID and token tie the two together.
 
 Regenerate the Partisan textures and model routes with `python3 scripts/build-partisan-skins.py` in an environment with Pillow.
 

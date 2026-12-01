@@ -25,6 +25,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -155,9 +157,49 @@ public final class VehicleSkinProbe extends JavaPlugin {
             click(owner, FACTORY, ClickType.LEFT);
             check("scout_white".equals(record(bike).getString("skin")), "Stale selector cannot edit a packed vehicle");
             var packed = findPacked(owner, "speederbike");
+            verifyPackedSkin(packed, "scout_white", "Scout White");
+            packed = pickUpLegacyBike(packed);
             check(bike.equals(game.vehicles().deploy(owner, packed, pad)), "Redeploy preserves the vehicle identity");
             later(10, this::paintXwing);
         });
+    }
+
+    private ItemStack pickUpLegacyBike(ItemStack painted) throws Exception {
+        owner.closeInventory();
+        var token = painted.getItemMeta().getPersistentDataContainer().serializeToBytes();
+        var legacy = painted.clone();
+        legacy.editMeta(meta -> {
+            meta.setItemModel(NamespacedKey.fromString("mandomc:vehicles/speederbike"));
+            meta.lore(meta.lore().stream().filter(line -> !"mandomc:vehicle-selected-skin".equals(line.insertion())).toList());
+        });
+        owner.getInventory().removeItem(painted);
+        var dropped = owner.getWorld().dropItem(owner.getLocation(), legacy);
+        dropped.setPickupDelay(0);
+        NativeProbePlayers.pickup(owner, dropped);
+        var result = findPacked(owner, "speederbike");
+        check(Arrays.equals(token, result.getItemMeta().getPersistentDataContainer().serializeToBytes()),
+                "Native pickup restores existing packed item paint without changing its vehicle token");
+        verifyPackedSkin(result, "scout_white", "Scout White");
+        int slot = owner.getInventory().first(result);
+        check(slot >= 0 && slot < 9, "Packed bike lands in a hotbar slot");
+        owner.getInventory().setHeldItemSlot(slot);
+        check(result.getItemMeta().getItemModel().equals(owner.getInventory().getItemInMainHand().getItemMeta().getItemModel()),
+                "Selecting the packed bike equips the painted item model");
+        return result;
+    }
+
+    private void verifyPackedSkin(ItemStack packed, String id, String name) throws ReflectiveOperationException {
+        String model = "mandomc:vehicles/skins/" + id;
+        check(model.equals(packed.getItemMeta().getItemModel().toString()), "Packed item stores the selected model");
+        var raw = packed.getItemMeta().lore().stream().map(PlainTextComponentSerializer.plainText()::serialize).toList();
+        check(raw.stream().filter(line -> line.startsWith("Selected Skin: ")).toList().equals(List.of("Selected Skin: " + name))
+                        && raw.contains("118/250 ⛽") && raw.contains("Health: 37 / 50"),
+                "Packed item stores its selected skin alongside fuel and health");
+        var inventory = project(packed, false);
+        check(model.equals(inventory.getComponent(ComponentTypes.ITEM_MODEL).orElseThrow().getModelLocation().toString())
+                        && inventory.getComponent(ComponentTypes.LORE).orElseThrow().getLines().stream()
+                                .map(PlainTextComponentSerializer.plainText()::serialize).anyMatch(("[Selected Skin] " + name)::equals),
+                "Client inventory sees the selected model and bracketed skin stat");
     }
 
     private void paintXwing() throws Exception {
@@ -227,6 +269,9 @@ public final class VehicleSkinProbe extends JavaPlugin {
             later(10, () -> {
                 render(uwing, "mandomc:vehicle_skins/partisan_uwing/", UWING_PARTS);
                 var data = new YamlConfiguration();
+                check(game.vehicles().pack(owner, bike), "Painted bike can stay packed through a full restart");
+                var packed = findPacked(owner, "speederbike");
+                data.set("packed-bike", Base64.getEncoder().encodeToString(packed.serializeAsBytes()));
                 data.set("bike", bike.toString());
                 data.set("xwing", xwing.toString());
                 data.set("uwing", uwing.toString());
@@ -244,19 +289,25 @@ public final class VehicleSkinProbe extends JavaPlugin {
         bike = UUID.fromString(data.getString("bike"));
         xwing = UUID.fromString(data.getString("xwing"));
         uwing = UUID.fromString(data.getString("uwing"));
-        actors.createTracked(pad.clone().add(0, 0, 5));
+        Player newOwner = actors.createTracked(pad.clone().add(0, 0, 5));
         actors.createTracked(pad.clone().add(0, 0, 15));
         actors.createTracked(pad.clone().add(0, 2, -8));
         later(20, () -> {
             check("scout_white".equals(record(bike).getString("skin")), "Bike journal retains Scout White across JVM restart");
             check("partisan_xwing".equals(record(xwing).getString("skin")), "X-wing journal retains Partisan across JVM restart");
             check("partisan_uwing".equals(record(uwing).getString("skin")), "U-wing journal retains Partisan across JVM restart");
-            render(bike, "mandomc:vehicle_skins/scout_white/", BIKE_PARTS);
             render(xwing, "mandomc:vehicle_skins/partisan_xwing/", XWING_PARTS);
             render(uwing, "mandomc:vehicle_skins/partisan_uwing/", UWING_PARTS);
-            Files.delete(checkpoint().toPath());
-            getLogger().info("VEHICLE SKINS PASSED " + checks + " checks");
-            shutdown();
+            var packed = ItemStack.deserializeBytes(Base64.getDecoder().decode(data.getString("packed-bike")));
+            verifyPackedSkin(packed, "scout_white", "Scout White");
+            check(bike.equals(game.vehicles().deploy(newOwner, packed, pad)),
+                    "Transferred packed item keeps its identity and deploys for its new owner after restart");
+            later(12, () -> {
+                render(bike, "mandomc:vehicle_skins/scout_white/", BIKE_PARTS);
+                Files.delete(checkpoint().toPath());
+                getLogger().info("VEHICLE SKINS PASSED " + checks + " checks");
+                shutdown();
+            });
         });
     }
 

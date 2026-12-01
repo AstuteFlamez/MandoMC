@@ -5,6 +5,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mandomc.gameplay.messaging.ChatMessages;
 import net.mandomc.config.AtomicData;
 import net.mandomc.gameplay.combat.CombatService;
@@ -23,6 +24,7 @@ import org.bukkit.event.entity.*;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.*;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -37,6 +39,9 @@ import java.util.*;
 public final class VehicleService implements Listener, AutoCloseable {
     public static final NamespacedKey ID = new NamespacedKey("mandomc", "vehicle_id");
     private static final NamespacedKey TOKEN = new NamespacedKey("mandomc", "vehicle_token");
+    private static final String SELECTED_SKIN_LORE = "mandomc:vehicle-selected-skin";
+    private static final String PACKED_HEALTH_LORE = "mandomc:vehicle-packed-health";
+    private static final PlainTextComponentSerializer PLAIN_TEXT = PlainTextComponentSerializer.plainText();
     private static final String SKINS_PERMISSION = "mandomc.vehicles.skins";
     private static final double MENU_RANGE_SQUARED = 400;
 
@@ -961,62 +966,99 @@ public final class VehicleService implements Listener, AutoCloseable {
         if (definition == null) return false;
         var meta = item.getItemMeta();
         var old = meta.lore();
-        var lore = new ArrayList<>(old == null ? List.<net.kyori.adventure.text.Component>of() : old);
+        var lore = new ArrayList<>(Objects.requireNonNullElse(old, List.<Component>of()));
         // Keep the catalog badges, description, controls and packed vehicle readouts around this block.
-        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
-        lore.removeIf(line -> plain.serialize(line).matches("^(Hyperdrive|Hyperspace|Max Health|Max Fuel|Max BPS): .*"));
+        lore.removeIf(line -> PLAIN_TEXT.serialize(line).matches("^(Hyperdrive|Hyperspace|Max Health|Max Fuel|Max BPS): .*"));
         int index = Math.min(3, lore.size());
         for (String stat : stats(type)) lore.add(index++, net.kyori.adventure.text.Component.text(stat,
                 net.kyori.adventure.text.format.NamedTextColor.GRAY)
                 .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+        if (!meta.getPersistentDataContainer().has(ID, PersistentDataType.STRING)) {
+            lore.removeIf(line -> SELECTED_SKIN_LORE.equals(line.insertion()));
+            lore.add(selectedSkin(VehicleSkin.FACTORY));
+        }
         if (lore.equals(old)) return false;
         meta.lore(lore); item.setItemMeta(meta);
         return true;
     }
 
     public boolean refreshPackedHealth(ItemStack item) {
-        if (!definitions.containsKey(items.identify(item))) return false;
+        String type = items.identify(item);
+        if (!definitions.containsKey(type)) return false;
         var meta = item.getItemMeta();
         var tags = meta.getPersistentDataContainer();
+        String raw = tags.get(ID, PersistentDataType.STRING);
+        if (raw == null) return false;
         Record record;
-        try { record = records.get(UUID.fromString(tags.get(ID, PersistentDataType.STRING))); }
-        catch (IllegalArgumentException | NullPointerException ignored) { return false; }
-        if (record == null || record.state != State.PACKED
+        try { record = records.get(UUID.fromString(raw)); }
+        catch (IllegalArgumentException ignored) { return false; }
+        if (record == null || record.state != State.PACKED || !type.equals(record.type)
                 || !record.token.toString().equals(tags.get(TOKEN, PersistentDataType.STRING))) return false;
-        var lore = meta.lore();
-        if (lore == null || lore.isEmpty()) return false;
-        var line = MiniMessage.miniMessage().deserialize(messages.getString("packed-health"),
+        if (!presentPacked(meta, record)) return false;
+        return item.setItemMeta(meta);
+    }
+
+    private Component selectedSkin(VehicleSkin skin) {
+        return menuText("packed-skin", Placeholder.component("skin", skinText(skin.id())))
+                .insertion(SELECTED_SKIN_LORE);
+    }
+
+    private boolean presentPacked(ItemMeta meta, Record record) {
+        var before = meta.lore();
+        var lore = new ArrayList<>(Objects.requireNonNullElse(before, List.<Component>of()));
+        // The old packed format ended with fuel and health, including server-specific health labels.
+        if (lore.size() >= 2 && PLAIN_TEXT.serialize(lore.get(lore.size() - 2)).endsWith(" ⛽")) {
+            lore.removeLast();
+            lore.removeLast();
+        }
+        lore.removeIf(line -> {
+            var text = PLAIN_TEXT.serialize(line);
+            return SELECTED_SKIN_LORE.equals(line.insertion()) || PACKED_HEALTH_LORE.equals(line.insertion())
+                    || text.startsWith("Health: ") || text.endsWith(" ⛽");
+        });
+        lore.add(selectedSkin(record.skin));
+        lore.add(navigation.fuelLine(record.fuel.units(), capacity(record)));
+        lore.add(menuText("packed-health",
                 Placeholder.unparsed("health", Integer.toString((int) Math.ceil(record.health))),
-                Placeholder.unparsed("max", Integer.toString((int) definitions.get(record.type).health())));
-        var fuel = navigation.fuelLine(record.fuel.units(), capacity(record));
-        var updated = new ArrayList<>(lore);
-        int index = updated.size() - 2;
-        boolean hasFuel = index >= 0 && net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
-                .plainText().serialize(updated.get(index)).endsWith(" ⛽");
-        if (line.equals(lore.getLast()) && hasFuel && fuel.equals(updated.get(index))) return false;
-        updated.set(updated.size() - 1, line);
-        if (hasFuel) updated.set(index, fuel); else updated.add(updated.size() - 1, fuel);
-        meta.lore(updated); item.setItemMeta(meta); return true;
+                Placeholder.unparsed("max", Integer.toString((int) definitions.get(record.type).health())))
+                .insertion(PACKED_HEALTH_LORE));
+        NamespacedKey model = record.skin == VehicleSkin.FACTORY
+                ? items.create(record.type).getItemMeta().getItemModel() : previewModel(record.type, record.skin);
+        if (lore.equals(before) && Objects.equals(model, meta.getItemModel())) return false;
+        meta.lore(lore);
+        meta.setItemModel(model);
+        return true;
+    }
+
+    private boolean refreshVehicleItem(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) return false;
+        String type = item.getItemMeta().getPersistentDataContainer().get(ItemCatalog.ITEM_ID, PersistentDataType.STRING);
+        if (type == null || !definitions.containsKey(type)) return false;
+        boolean changed = refreshStats(type, item);
+        return refreshPackedHealth(item) || changed;
     }
 
     private void refreshPackedInventory(org.bukkit.inventory.Inventory inventory) {
         for (int slot = 0; slot < inventory.getSize(); slot++) {
             var item = inventory.getItem(slot);
-            if (item == null || !item.hasItemMeta()) continue;
-            String type = item.getItemMeta().getPersistentDataContainer().get(ItemCatalog.ITEM_ID, PersistentDataType.STRING);
-            if (type == null || !definitions.containsKey(type)) continue;
-            boolean changed = refreshStats(type, item);
-            if (refreshPackedHealth(item) || changed) inventory.setItem(slot, item);
+            if (refreshVehicleItem(item)) inventory.setItem(slot, item);
         }
     }
 
-    @EventHandler public void joinPackedHealth(PlayerJoinEvent event) {
+    @EventHandler public void joinPackedInventory(PlayerJoinEvent event) {
         refreshPackedInventory(event.getPlayer().getInventory());
     }
 
-    @EventHandler public void openPackedHealth(InventoryOpenEvent event) {
+    @EventHandler public void openPackedInventory(InventoryOpenEvent event) {
         refreshPackedInventory(event.getInventory());
         refreshPackedInventory(event.getPlayer().getInventory());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void pickupPackedVehicle(EntityPickupItemEvent event) {
+        if (!(event.getEntity() instanceof Player)) return;
+        var stack = event.getItem().getItemStack();
+        if (refreshVehicleItem(stack)) event.getItem().setItemStack(stack);
     }
 
     private ItemStack packed(Record r) {
@@ -1024,18 +1066,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         var meta = item.getItemMeta();
         meta.getPersistentDataContainer().set(ID, PersistentDataType.STRING, r.id.toString());
         meta.getPersistentDataContainer().set(TOKEN, PersistentDataType.STRING, r.token.toString());
-        var lore = new ArrayList<>(Objects.requireNonNullElse(meta.lore(), List.of()));
-        lore.add(
-                MiniMessage.miniMessage()
-                        .deserialize(
-                                messages.getString("packed-health"),
-                                Placeholder.unparsed(
-                                        "health", Integer.toString((int) Math.ceil(r.health))),
-                                Placeholder.unparsed(
-                                        "max",
-                                        Integer.toString((int) definitions.get(r.type).health()))));
-        lore.add(lore.size() - 1, navigation.fuelLine(r.fuel.units(), capacity(r)));
-        meta.lore(lore);
+        presentPacked(meta, r);
         item.setItemMeta(meta);
         return item;
     }
