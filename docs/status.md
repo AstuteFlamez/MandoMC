@@ -1,5 +1,13 @@
 # Resume here
 
+## Sabine Wren TIE Fighter (2026-12-01)
+
+The TIE Fighter’s skin picker includes Sabine Wren’s livery from *Rebels*. The inner wing panels are orange and yellow, the pylons have checkerboards, and a gold starbird sits under the cockpit. The painted TIE keeps its skin as a packed item and shows `[Selected Skin] Sabine Wren`. [Vehicle skins](features/vehicle-skins.md)
+
+Paper 26.3 passed 114 checks across two boots, including changing the TIE’s skin in Vehicle controls, packing it, redeploying it and restoring it after restart. Minecraft 26.3 baked 1,198 stock and painted faces for review and resolved 30 display contexts across all six alternate skins. All 467 Java tests passed, and the tooling suite ran 129 checks with seven environment skips.
+
+Local dev restarted and serves verified pack `e7041348ae9a`. Beskar Breakout is active with Jabba’s Palace queued. Next action is to equip Sabine Wren in Vehicle controls and inspect the painted wing panels in flight.
+
 ## Saber Workbench hologram spacing and refunds (2026-12-01)
 
 The holograms face the front in spaced rows with transparent backgrounds and shadowed text. Staff Mode returns parts directly to its temporary inventory. Parts waiting for Survival storage stay with that inventory.
