@@ -1,5 +1,11 @@
 # Resume here
 
+## Mining Guild wing finish (2026-12-01)
+
+The deployed TIE and menu preview now use one surface for the rails and solar panels, with no overlapping faces on either wing. Both Guild crests align with the horizontal ribs. Compact octagonal gunmetal plates replace the tall stock hubs. [Vehicle skins](features/vehicle-skins.md)
+
+The Minecraft 26.3 client model baker processed 2,768 faces, and reversing the face draw order gave pixel-identical renders from both sides. The asset suite passed seven checks, the tooling suite ran 129 with seven environment skips, and the combined dev build passed all 465 Java tests. Local dev restarted and served pack `b66e2ceb5b1c`, with Beskar Breakout active and Jabba's Palace queued. Next action is to reconnect and inspect both sides of the wings in flight.
+
 ## Tactical Guide biomes and mob drops on local dev (2026-12-01)
 
 Mob and biome tooltip badges lead the lore. Discovered mobs show drop ranges and odds. The guide’s virtual cards skip item sale pricing. Tatooine has separate wilderness patrols for Gamorreans in Jundland Canyons, Twi’leks in Mesa Outliers and Quarren in Red Sand Basin. Gray Jawa wanderers share the brown Jawa’s trade, loot and retaliation on Mandalore. Beskar Caves and Mandalore Wastelands appear in the guide and travel menus. [Tactical Guide](features/tactical-guide.md)
