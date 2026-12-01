@@ -18,7 +18,7 @@ All 467 Java tests and 76 checks on the staged Paper build passed. Local dev loa
 
 Rapidly picking up and placing an item could leave a fake stack on the cursor when the pickup packet arrived after the client had predicted placement. After processing clicks and drags, MandoMC now sends the settled server cursor once per tick for each player who interacted.
 
-The regression reproduced on the previous Paper 26.3 development JAR. The patched JAR passed the same delayed-packet scenario in the player inventory with stone and across a chest view with Bantha Hide. Both moves preserved the count and item metadata. All 467 Java tests passed. Next action is to activate the verified JAR on local dev.
+The regression reproduced on the previous Paper 26.3 development JAR. The patched JAR passed the same delayed-packet scenario in the player inventory with stone and across a chest view with Bantha Hide. Both moves preserved the count and item metadata. All 467 Java tests passed. Local dev restarted on the verified patched JAR. Next action is to reconnect and try moving a stack between slots.
 
 ## U-wing component textures on local dev (2026-12-01)
 
