@@ -42,7 +42,10 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class TacticalGuide implements Listener, AutoCloseable {
+    private static final int GRID_WIDTH = 7;
+    private static final int GRID_START = 10;
     private static final int PAGE_SIZE = 28;
+    private static final int BIOMES_GRID_INDEX = GRID_WIDTH * 2;
     private final JavaPlugin plugin;
     private final TacticalCatalog catalog;
     private final ConfigurationSection language;
@@ -170,7 +173,9 @@ public final class TacticalGuide implements Listener, AutoCloseable {
         List<TacticalCatalog.Entry> entries = catalog.entries(view.planet(), view.group());
         if (view.biome() != null) entries = entries.stream().filter(entry -> entry.biomes().contains(view.biome())).toList();
         List<Card> cards = cards(view, entries, known);
-        int pages = Math.max(1, (cards.size() + PAGE_SIZE - 1) / PAGE_SIZE);
+        boolean showBiomes = view.screen() == Screen.GROUPS && !biomeNames(view.planet().id()).isEmpty();
+        int pageSize = showBiomes ? PAGE_SIZE - 1 : PAGE_SIZE;
+        int pages = Math.max(1, (cards.size() + pageSize - 1) / pageSize);
         var menu = new Menu(switch (view.screen()) {
             case PLANETS -> text("title");
             case GROUPS -> text("planet-title", unparsed("planet", view.planet().name()));
@@ -178,13 +183,18 @@ public final class TacticalGuide implements Listener, AutoCloseable {
             case MOBS -> view.biome() != null ? Component.text(view.biome().name())
                     : view.group() == null ? text("all-title") : text("group-title", unparsed("group", view.group().name()));
         });
-        int start = view.page() * PAGE_SIZE;
-        for (int i = start; i < Math.min(start + PAGE_SIZE, cards.size()); i++) {
+        int start = view.page() * pageSize;
+        for (int i = start; i < Math.min(start + pageSize, cards.size()); i++) {
             var card = cards.get(i);
             int index = i - start;
-            int slot = 10 + index / 7 * 9 + index % 7;
+            if (showBiomes && index >= BIOMES_GRID_INDEX) index++;
+            int slot = gridSlot(index);
             if (card.destination() == null) menu.inventory.setItem(slot, card.item());
             else menu.button(slot, card.item(), () -> open(player, card.destination()));
+        }
+        if (showBiomes) {
+            menu.button(gridSlot(BIOMES_GRID_INDEX), item(Material.COMPASS, text("biomes")),
+                    () -> open(player, view.child(Screen.BIOMES, view.planet(), null)));
         }
         if (view.parent() != null) {
             menu.button(45, item(Material.ARROW, text("back")), () -> open(player, view.parent()));
@@ -205,6 +215,10 @@ public final class TacticalGuide implements Listener, AutoCloseable {
         player.openInventory(menu.inventory);
     }
 
+    private static int gridSlot(int index) {
+        return GRID_START + index / GRID_WIDTH * 9 + index % GRID_WIDTH;
+    }
+
     private List<Card> cards(View view, List<TacticalCatalog.Entry> entries, List<String> known) {
         var cards = new ArrayList<Card>();
         switch (view.screen()) {
@@ -220,10 +234,6 @@ public final class TacticalGuide implements Listener, AutoCloseable {
                 }
             }
             case GROUPS -> {
-                if (!biomeNames(view.planet().id()).isEmpty()) {
-                    cards.add(new Card(item(Material.COMPASS, text("biomes")),
-                            view.child(Screen.BIOMES, view.planet(), null)));
-                }
                 for (var group : catalog.groups()) {
                     var matches = catalog.entries(view.planet(), group);
                     if (!matches.isEmpty()) {
@@ -259,17 +269,27 @@ public final class TacticalGuide implements Listener, AutoCloseable {
             lore.add(Component.empty());
             lore.add(text("drops-title"));
             for (var row : rows) {
-                ItemStack stack = row.item().startsWith("minecraft:")
-                        ? new ItemStack(Objects.requireNonNull(Material.matchMaterial(row.item()))) : items.create(row.item());
-                var name = stack == null ? Component.text(row.item().replace('_', ' '))
-                        : stack.getItemMeta().hasDisplayName() ? stack.getItemMeta().displayName() : Component.translatable(stack.getType().translationKey());
                 String amount = row.min() == row.max() ? String.valueOf(row.min()) : row.min() + "–" + row.max();
-                var line = text("drop", net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.component("item", name),
+                var line = text("drop", net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.component("item", dropName(row.item())),
                         unparsed("amount", amount), unparsed("chance", ItemTooltip.number(row.chance() * 100)));
                 lore.add(row.condition().isEmpty() ? line : line.append(text("drop-conditions." + row.condition())));
             }
         }
         return icon(entry.portrait(), text("entry", unparsed("name", entry.name())), lore.toArray(Component[]::new));
+    }
+
+    private Component dropName(String id) {
+        String guideName = language.getString("drop-names." + id);
+        if (guideName != null && !guideName.isBlank()) return Component.text(guideName);
+        if (id.startsWith("minecraft:")) {
+            return Component.translatable(Objects.requireNonNull(Material.matchMaterial(id)).translationKey());
+        }
+        var stack = items.create(id);
+        if (stack == null) return Component.text(id.replace('_', ' '));
+        var meta = stack.getItemMeta();
+        if (meta.hasDisplayName()) return meta.displayName();
+        if (meta.hasItemName()) return meta.itemName();
+        return Component.translatable(stack.getType().translationKey());
     }
 
     private Component badge(TacticalCatalog.Rarity rarity, String type) {

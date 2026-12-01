@@ -18,6 +18,8 @@ biomes: '<aqua>Biomes'
 biomes-title: '<planet> · Biomes'
 drops-title: '<#77BDFF>Drops'
 drop: '<gray><item> <#C7DFFF>(<amount>) <dark_gray>· <#C7DFFF><chance>%'
+drop-names:
+  gaffi_stick: Gaderffii Stick
 drop-conditions:
   adult: ' <gray>(adult)'
   wild: ' <gray>(wild)'
