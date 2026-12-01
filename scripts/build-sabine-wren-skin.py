@@ -2,7 +2,6 @@
 """Put Sabine Wren's paint on the existing TIE fighter surfaces."""
 
 import json
-from math import floor
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -24,10 +23,12 @@ def shaded(pixel, base, midpoint):
     return tuple(max(0, min(255, channel + relief)) for channel in base) + (pixel[3],)
 
 
-def paint_region(art, box, design, midpoint=156, maximum=None):
+def paint_region(art, box, design, midpoint=156, maximum=None, orientation=None):
     region = art.crop(box)
     color = Image.new('RGB', region.size)
     design(ImageDraw.Draw(color), color.size)
+    if orientation is not None:
+        color = color.transpose(orientation)
     source = region.load()
     overlay = color.load()
     for y in range(region.height):
@@ -49,72 +50,72 @@ def inside_panel(draw, _):
         draw.rectangle(band, fill=GOLD)
 
 
-def hull_trim(x, y, z):
-    phase = (2 * (25 - y) + 1.15 * abs(x - 4.5) + 0.75 * abs(z - 10) + 0.3 * (z - 10)) % 17
-    if phase < 3.5:
-        return RED
-    if phase < 5.5 or 12 <= phase < 13.25:
-        return GOLD
-    return ORANGE
+def hull_trim(draw, size):
+    width, height = size
+    draw.rectangle((0, 0, width - 1, height - 1), fill=RED)
+    draw.polygon([(0, 0), (width - 1, 0), (width - 1, 6), (12, 6), (6, 13), (0, 13)], fill=ORANGE)
+    draw.line([(0, 7), (5, 7), (11, 2), (width - 1, 2)], fill=GOLD, width=2)
+    draw.polygon([(0, 19), (11, 19), (17, 12), (width - 1, 12), (width - 1, 18),
+                  (19, 18), (13, 25), (0, 25)], fill=ORANGE)
+    draw.line([(0, 24), (11, 24), (18, 16), (width - 1, 16)], fill=GOLD, width=2)
+    draw.polygon([(0, height - 5), (18, height - 5), (23, height - 10), (width - 1, height - 10),
+                  (width - 1, height - 1), (0, height - 1)], fill=ORANGE)
 
 
-def paint_surface(art, part, direction, pattern, emblem=None):
-    left, bottom, front = part['from']
-    right, top, back = part['to']
-    # The unrotated face corners correspond to the model's first U and V.
-    origin, across, down = {
-        'north': ((right, top, front), (left, top, front), (right, bottom, front)),
-        'south': ((left, top, back), (right, top, back), (left, bottom, back)),
-        'east': ((right, top, back), (right, top, front), (right, bottom, back)),
-        'west': ((left, top, front), (left, top, back), (left, bottom, front)),
-        'up': ((left, top, front), (right, top, front), (left, top, back)),
-        'down': ((left, bottom, back), (right, bottom, back), (left, bottom, front)),
-    }[direction]
-    u0, v0, u1, v1 = (round(value * 32) for value in part['faces'][direction]['uv'])
-    bounds = (min(u0, u1), min(v0, v1), max(u0, u1), max(v0, v1))
-
-    def design(draw, size):
-        width, height = size
-        for row in range(height):
-            v = (row if v0 < v1 else height - 1 - row) / max(1, height - 1)
-            for column in range(width):
-                u = (column if u0 < u1 else width - 1 - column) / max(1, width - 1)
-                point = (round(a + (b - a) * u + (c - a) * v, 6) for a, b, c in zip(origin, across, down))
-                draw.point((column, row), fill=pattern(*point))
-        if emblem is not None:
-            emblem(draw)
-
-    art.paste(paint_region(art, bounds, design), bounds[:2])
+def hull_cover(draw, size):
+    hull_trim(draw, size)
+    # The vertical faces already finish with an orange top and bottom row.
+    draw.rectangle((0, 0, size[0] - 1, size[1] - 1), outline=ORANGE)
 
 
-def crown(draw):
-    draw.rectangle((1, 1, 22, 22), fill=RED)
+def crown(draw, _):
+    draw.rectangle((0, 0, 23, 23), fill=RED)
     draw.rounded_rectangle((4, 1, 19, 22), radius=4, fill=GOLD, outline=ORANGE, width=2)
     for x in (7, 11, 15):
         draw.rectangle((x, 9, x + 1, 18), fill=BLACK)
     draw.rectangle((10, 4, 13, 7), fill=LIGHT)
 
 
-def starbird(draw):
-    draw.rectangle((1, 1, 22, 22), fill=RED)
+def starbird(draw, _):
+    draw.rectangle((0, 0, 23, 23), fill=RED)
+    draw.line([(0, 2), (4, 2), (7, 0), (17, 0), (20, 2), (23, 2)], fill=ORANGE, width=2)
     draw.polygon([(5, 4), (2, 8), (2, 14), (4, 18), (8, 21), (11, 22), (15, 21), (19, 18),
                   (21, 14), (21, 8), (18, 4), (18, 10), (16, 12), (14, 12), (14, 9), (11, 4),
                   (8, 9), (8, 12), (6, 12), (5, 10)], fill=GOLD)
 
 
-def engine_ring(draw):
-    draw.rectangle((1, 1, 22, 22), fill=RED)
+def paint_plate_rim(art, emblem, boxes, seam_row):
+    motif = Image.new('RGB', (24, 24))
+    emblem(ImageDraw.Draw(motif), motif.size)
+    # The four sides sample the existing emblem colors in their UV direction.
+    edges = ([(x, 23) for x in range(24)], [(0, y) for y in range(24)],
+             [(x, 0) for x in reversed(range(24))], [(23, y) for y in reversed(range(24))])
+    for box, points in zip(boxes, edges):
+        def rim(draw, size):
+            draw.rectangle((0, 0, size[0] - 1, size[1] - 1), fill=ORANGE)
+            draw.line((0, 1, size[0] - 1, 1), fill=GOLD)
+            for x, point in enumerate(points):
+                draw.point((x, seam_row), fill=motif.getpixel(point))
+
+        art.paste(paint_region(art, box, rim), box[:2])
+
+
+def engine_ring(draw, size):
+    width, height = size
+    draw.rectangle((0, 0, width - 1, height - 1), fill=RED)
     draw.polygon([(6, 1), (17, 1), (22, 6), (22, 17), (17, 22), (6, 22), (1, 17), (1, 6)], fill=GOLD)
     draw.polygon([(8, 5), (15, 5), (18, 8), (18, 15), (15, 18), (8, 18), (5, 15), (5, 8)], fill=(0, 0, 0))
 
 
-def cockpit_window(draw):
-    draw.rectangle((2, 2, 21, 21), fill=(0, 0, 0))
+def engine_frame_edge(draw, size):
+    draw.rectangle((0, 0, size[0] - 1, size[1] - 1), fill=RED)
 
 
-def checks(x, y, z):
-    cell = sum(floor((value + 0.13) / 0.8) for value in (x, y, z))
-    return LIGHT if cell % 2 else BLACK
+def checks(draw, size):
+    width, height = size
+    for y in range(0, height, 3):
+        for x in range(0, width, 3):
+            draw.rectangle((x, y, x + 2, y + 2), fill=LIGHT if (x // 3 + y // 3) % 2 else BLACK)
 
 
 def stripes(draw, size):
@@ -141,26 +142,31 @@ def paint_atlas():
     inward = paint_region(art, STOCK_PANEL, inside_panel, midpoint=40, maximum=90)
     art.paste(inward, PAINTED_PANEL)
 
-    models = ENGINE / 'models/tiefighter'
-    cockpit = read_json(models / 'cockpit.json')['elements']
-    for index, face in ((3, 'down'), (13, 'east'), (16, 'up'), (22, 'south'), (26, 'west'), (27, 'north')):
-        paint_surface(art, cockpit[index], face, hull_trim)
-
-    for index, marked_face, design in ((1, 'down', starbird), (9, 'south', engine_ring),
-                                       (20, 'up', crown), (25, 'north', cockpit_window)):
-        panel = cockpit[index]
-        for face in panel['faces']:
-            paint_surface(art, panel, face, hull_trim, design if face == marked_face else None)
-
-    # The left and right pylon models use the same reflected UV slots.
-    left_wing = read_json(models / 'left_wing.json')['elements']
-    for index in (1, 18):
-        cuff = left_wing[index]
-        for face in cuff['faces']:
-            paint_surface(art, cuff, face, checks)
-
-    for box in ((220, 0, 240, 6), (218, 183, 238, 189)):
-        art.paste(paint_region(art, box, stripes), box[:2])
+    surfaces = (
+        ((0, 126, 34, 160), hull_trim), ((68, 160, 102, 194), hull_trim),
+        ((0, 160, 34, 194), hull_trim), ((170, 126, 204, 160), hull_trim),
+        ((68, 126, 102, 160), hull_cover), ((136, 160, 170, 194), hull_cover),
+        ((182, 84, 206, 108), crown), ((96, 194, 120, 218), starbird),
+        ((144, 194, 168, 218), engine_ring),
+        ((70, 227, 74, 251), engine_frame_edge), ((74, 227, 78, 251), engine_frame_edge),
+        ((225, 169, 249, 173), engine_frame_edge), ((225, 173, 249, 177), engine_frame_edge),
+        ((206, 0, 220, 24), checks), ((204, 156, 218, 180), checks),
+        ((228, 148, 242, 154), checks), ((230, 224, 244, 230), checks),
+        ((182, 108, 196, 122), checks), ((204, 180, 218, 194), checks),
+        ((220, 0, 240, 6), stripes), ((218, 183, 238, 189), stripes),
+    )
+    orientations = {
+        (0, 126, 34, 160): Image.Transpose.FLIP_LEFT_RIGHT,
+        (68, 160, 102, 194): Image.Transpose.FLIP_LEFT_RIGHT,
+        (206, 0, 220, 24): Image.Transpose.ROTATE_180,
+        (228, 148, 242, 154): Image.Transpose.FLIP_TOP_BOTTOM,
+    }
+    for box, design in surfaces:
+        art.paste(paint_region(art, box, design, orientation=orientations.get(box)), box[:2])
+    paint_plate_rim(art, crown, ((220, 62, 244, 66), (222, 209, 246, 213),
+                                (222, 213, 246, 217), (224, 66, 248, 70)), seam_row=0)
+    paint_plate_rim(art, starbird, ((224, 70, 248, 74), (224, 74, 248, 78),
+                                   (224, 78, 248, 82), (225, 165, 249, 169)), seam_row=3)
     soften_inner_hub_edges(art)
     art.save(MANDO / f'textures/{TEXTURE}.png', optimize=True)
 

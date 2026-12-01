@@ -137,7 +137,7 @@ class VehicleAssetsTests(unittest.TestCase):
                 colors = painted.crop(inner_face).getcolors()
                 self.assertTrue(all(max(red, green, blue) >= 55 for _, (red, green, blue, alpha) in colors if alpha))
 
-    def test_sabine_band_colors_match_along_all_cockpit_edges(self):
+    def test_sabine_paint_matches_at_cockpit_and_pylon_seams(self):
         from PIL import Image
 
         assets = PACK / 'assets'
@@ -172,6 +172,14 @@ class VehicleAssetsTests(unittest.TestCase):
                                                  ('south', 'top', True), ('north', 'bottom', False)):
                     expected = edge(cover, boundary)
                     self.assertEqual(edge(wall, side), expected[::-1] if reverse else expected, (wall, cover))
+
+            def pylon_row(x, y):
+                return [sum(painted.getpixel((u, y))[:3]) > 300 for u in range(x, x + 14)]
+
+            self.assertEqual(pylon_row(204, 156), pylon_row(228, 153))
+            self.assertEqual(pylon_row(204, 179), pylon_row(230, 229))
+            self.assertEqual(pylon_row(206, 0)[::-1], pylon_row(228, 148))
+            self.assertEqual(pylon_row(206, 23)[::-1], pylon_row(230, 224))
 
     def test_uwing_cabin_seats_use_existing_mount_convention(self):
         blueprint = ROOT / 'server/config/common/modelengine/blueprints/uwing.bbmodel'
