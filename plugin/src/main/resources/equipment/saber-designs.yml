@@ -1,8 +1,4 @@
 schema-version: 1
-assembly-parts:
-  - precision_emitter_coil
-  - durasteel
-  - plasma_capacitor_array
 designs:
   single:
     blue_kyber:

@@ -158,10 +158,10 @@ knowledge:
     facts: The blue Training Lightsaber in the starter kit deals 4 base melee damage. Ilum completion awards a random kyber color on a
       rolling 24-hour cooldown, including rare Black Kyber. Existing Kyber Crate keys work on Batuu. Kyber color is cosmetic.
       Click the placed Saber Workbench with a hilt, then with kyber. The hologram displays up to three compatible models per page.
-      Bring one Precision Emitter Coil, Durasteel Ingot and Plasma Capacitor Array. Singles deal 8 damage at 1.6 attack speed, doubles
+      Assembly uses the fitted hilt and kyber. Singles deal 8 damage at 1.6 attack speed, doubles
       deal 7 at 2.0 with a wider throw, and crossguards deal 10 at 1.2. Double hilts fit blue, green or red kyber. Crossguards fit blue or red. Black Kyber with a Single Hilt offers the Darksaber.
     answer: Collect kyber on Ilum. Click the bench or its prompt with a hilt, then with kyber. Select a saber from the
-      hologram and click Assemble. Bring a Precision Emitter Coil, Durasteel Ingot and Plasma Capacitor Array.
+      hologram and click Assemble.
   forge:
     tags: workbench forge upgrade upgrades enchant enchanting sharpness endurance recovery saber sabers lightsaber lightsabers
     facts: Fit a finished saber to the bench to browse matching appearances. Fit a new crystal to change its blade color,

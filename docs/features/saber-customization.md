@@ -8,7 +8,7 @@ Completing Ilum awards a random kyber crystal once per rolling 24 hours. Existin
 
 Craft a Single, Double or Crossguard Hilt. Hold it and click either half of the workbench or its Fit Hilt hologram. Left- and right-click both fit parts from the main hand. The hilt sits across the workbench, with an empty recess until you click with compatible kyber.
 
-Browse three existing designs at a time with Previous and Next. Design names, navigation and part controls each have their own row, with transparent backgrounds and text shadows. Click a design to select it, then Assemble. Assembly uses one Precision Emitter Coil, Durasteel Ingot and Plasma Capacitor Array from your inventory. A finished saber can be fitted and restyled. Its name, wear, repair history and upgrades carry over, and applying a crystal change returns the old crystal. Apply enchantment books at an ordinary anvil.
+Browse three existing designs at a time with Previous and Next. Design names, navigation and part controls each have their own row, with transparent backgrounds and text shadows. Click a design to select it, then Assemble. Assembly uses one fitted hilt and its compatible kyber crystal. A finished saber can be fitted and restyled. Its name, wear, repair history and upgrades carry over, and applying a crystal change returns the old crystal. Apply enchantment books at an ordinary anvil.
 
 ## Rules
 

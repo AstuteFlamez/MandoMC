@@ -31,7 +31,6 @@ import org.bukkit.util.Vector;
 public final class SaberCustomizationProbe extends JavaPlugin {
     private static final String TAG = "mandomc_workbench_";
     private static final String ESCROW_TAG = "mandomc_saber_workbench";
-    private static final String[] PARTS = {"precision_emitter_coil", "durasteel", "plasma_capacitor_array"};
     private static final NamespacedKey HELD = new NamespacedKey("mandomc", "workbench_inputs");
     private static final NamespacedKey STAFF_HELD = new NamespacedKey("mandomc", "workbench_staff_inputs");
     private MandoPlugin mando;
@@ -105,6 +104,18 @@ public final class SaberCustomizationProbe extends JavaPlugin {
         check(heights.size() == 3, "components, navigation and designs occupy three distinct rows");
         check(labels.stream().filter(label -> label.getLocation().getY() == heights.get(2)).count() == 3,
                 "all three design labels share one line");
+        var modelCenter = bench.getLocation().add(1, 2.73, .5);
+        var previews = modelCenter.getWorld().getNearbyEntities(modelCenter, 3, .7, 1,
+                        e -> e instanceof ItemDisplay && e.getScoreboardTags().contains(ESCROW_TAG))
+                .stream().map(ItemDisplay.class::cast).toList();
+        check(previews.size() == 3, "all three saber models share their own row");
+        check(previews.stream().allMatch(preview -> {
+            var at = preview.getLocation();
+            return preview.getBillboard() == Display.Billboard.FIXED && at.getYaw() == 0 && at.getZ() == depth
+                    && heights.get(2) - at.getY() > .8
+                    && labels.stream().anyMatch(label -> label.getLocation().getY() == heights.get(2)
+                            && label.getLocation().getX() == at.getX());
+        }), "fixed previews share the label plane with a clear vertical gap");
         var rowCounts = heights.stream()
                 .map(height -> labels.stream().filter(label -> label.getLocation().getY() == height).count()).toList();
         check(rowCounts.equals(List.of(3L, 2L, 3L)), "part, navigation and design controls align in their own rows");
@@ -223,14 +234,11 @@ public final class SaberCustomizationProbe extends JavaPlugin {
         check(count("cal_kestis_rebuild_lightsaber") == 0 && targets("confirm").size() == 1,
                 "selecting previews and offers a separate confirmation");
         hand(null, 0);
-        click(owner, "confirm", 0, true);
-        check(count("cal_kestis_rebuild_lightsaber") == 0 && owner.getPersistentDataContainer().has(HELD),
-                "missing parts do not consume inputs");
-        for (String part : PARTS) owner.getInventory().addItem(stack(part, 2));
+        check(Arrays.stream(owner.getInventory().getStorageContents()).allMatch(item -> item == null || item.isEmpty()),
+                "no extra materials are in the player's inventory before assembly");
         click(owner, "confirm", 0, true);
         check(count("cal_kestis_rebuild_lightsaber") == 1 && !owner.getPersistentDataContainer().has(HELD),
-                "confirmation crafts one named saber and releases the bench");
-        for (String part : PARTS) check(count(part) == 1, "exactly one spent " + part);
+                "confirmation crafts one named saber using only the fitted hilt and kyber");
 
         restyle();
     }

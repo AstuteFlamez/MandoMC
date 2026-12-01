@@ -41,6 +41,12 @@ public class RecipeGuideOrderTest {
         var colors = sorted.stream().map(order::color).distinct().toList();
         assertEquals(List.of("blue", "green", "red", "purple", "yellow", "orange", "white", "black"), colors);
         assertTrue(sorted.stream().allMatch(RecipeDefinition::workbench));
+        for (var recipe : sorted) {
+            assertEquals(recipe.id(), List.of("HK"), recipe.shape());
+            assertEquals(recipe.id(), 2, recipe.ingredients().size());
+            assertTrue(recipe.id(), recipe.ingredients().get('H').endsWith("_hilt"));
+            assertTrue(recipe.id(), recipe.ingredients().get('K').endsWith("_kyber"));
+        }
         assertEquals("blue", order.color(sorted.stream().filter(recipe -> recipe.result().equals("obiwan")).findFirst().orElseThrow()));
         assertEquals("black", order.color(sorted.getLast()));
     }

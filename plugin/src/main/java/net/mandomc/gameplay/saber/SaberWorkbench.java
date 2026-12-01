@@ -67,7 +67,6 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         ItemStack saber;
         String selected;
         int page;
-        List<String> missing = List.of();
 
         Draft(Player player, Bench bench, NamespacedKey inventoryKey) {
             this.player = player;
@@ -330,12 +329,6 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         var storage = inventory.getStorageContents();
         ItemStack target;
         if (draft.saber == null) {
-            if (!missing(draft).isEmpty()) {
-                notice(draft.player, "missing-parts", "parts", String.join(", ", missing(draft)));
-                draw(draft.bench);
-                return;
-            }
-            for (String part : designs.parts()) consume(storage, part);
             target = plugin.items().create(design.id());
         } else {
             String sourceId = id(draft.saber);
@@ -384,15 +377,6 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         return item.getAmount() <= 1 ? null : item.asQuantity(item.getAmount() - 1);
     }
 
-    private void consume(ItemStack[] storage, String id) {
-        for (int slot = 0; slot < storage.length; slot++) {
-            if (!id.equals(id(storage[slot]))) continue;
-            storage[slot] = remaining(storage[slot]);
-            return;
-        }
-        throw new IllegalStateException("Validated saber part disappeared");
-    }
-
     private static boolean store(ItemStack[] storage, ItemStack item) {
         return store(storage, item, -1);
     }
@@ -414,13 +398,6 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         if (avoid < 0 || storage[avoid] != null && !storage[avoid].isEmpty()) return false;
         storage[avoid] = item;
         return true;
-    }
-
-    private List<String> missing(Draft draft) {
-        if (draft.saber != null) return List.of();
-        var storage = draft.player.getInventory().getStorageContents();
-        return designs.parts().stream().filter(part -> Arrays.stream(storage).noneMatch(stack -> part.equals(id(stack))))
-                .map(part -> plain(plugin.items().create(part).effectiveName())).toList();
     }
 
     private static String plain(Component component) {
@@ -485,9 +462,7 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
             var chosen = options.stream().filter(option -> option.id().equals(draft.selected)).findFirst().orElse(null);
             if (chosen == null) display.prompt(player, text("choose"));
             else if (sameFit(draft, chosen)) display.prompt(player, text("already-fitted"));
-            else {
-                actualConfirm(display, draft);
-            }
+            else display.action(player, Action.CONFIRM, text(draft.saber == null ? "assemble" : "apply"));
         }
         display.action(player, Action.REMOVE_HILT,
                 text(draft.saber == null ? "remove-hilt" : "remove-saber"));
@@ -495,15 +470,6 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
             display.action(player, Action.REMOVE_CRYSTAL, text("remove-kyber"));
         }
         display.action(player, Action.RETURN_ALL, text("return-all"));
-    }
-
-    private void actualConfirm(SaberWorkbenchDisplay display, Draft draft) {
-        draft.missing = missing(draft);
-        if (!draft.missing.isEmpty()) {
-            display.assemblyHint(draft.player, text("missing-parts", "parts", String.join(", ", draft.missing)));
-        }
-        display.action(draft.player, Action.CONFIRM,
-                text(draft.saber == null ? "assemble" : "apply"));
     }
 
     private void hide(Block anchor) {
@@ -517,7 +483,7 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
             if (!draft.inventoryKey.equals(inventoryKey) || !draft.bench.equals(blocks.resolve(draft.bench.anchor()))
                     || !allowed(draft.player, draft.bench, inventoryKey)) {
                 release(draft);
-            } else if (draft.selected != null && !draft.missing.equals(missing(draft))) draw(draft.bench);
+            }
         }
         for (var anchor : List.copyOf(displays.keySet())) {
             if (!blocks.anchors().contains(anchor) || blocks.resolve(anchor) == null) hide(anchor);

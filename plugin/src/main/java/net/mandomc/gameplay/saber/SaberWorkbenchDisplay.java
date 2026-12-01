@@ -51,10 +51,6 @@ final class SaberWorkbenchDisplay implements AutoCloseable {
         label(owner, bench.at(0, 1.58, DISPLAY_DEPTH), message, .62f, 220);
     }
 
-    void assemblyHint(Player owner, Component message) {
-        label(owner, bench.at(0, 3.79, DISPLAY_DEPTH), message, .62f, 204);
-    }
-
     void hilt(ItemStack item) {
         // Lay the 2D hilt on the two-block axis. The final block model can use the same center.
         float yaw = (float) Math.atan2(-bench.right().getModZ(), bench.right().getModX());
@@ -71,13 +67,13 @@ final class SaberWorkbenchDisplay implements AutoCloseable {
 
     void option(Player owner, int index, int pageSize, ItemStack item, SaberVariant variant, Component title, String id) {
         double x = (index - (pageSize - 1) * .5) * OPTION_SPACING;
-        float scale = (float) (.62 / (2 * variant.halfLength()));
-        var rotation = new Quaternionf().rotationZ(-.39f);
+        float scale = (float) (.52 / (2 * variant.halfLength()));
+        var rotation = new Quaternionf().rotationZ(-.85f);
         var offset = rotation.transform(variant.center().mul(-scale));
         var transform = new Transformation(offset, rotation, new Vector3f(scale), new Quaternionf());
-        item(owner, bench.at(x, 2.61, DISPLAY_DEPTH), item, ItemDisplay.ItemDisplayTransform.FIXED, transform);
-        label(owner, bench.at(x, 3.02, DISPLAY_DEPTH), title, .64f, 80);
-        hit(owner, bench.at(x, 2.29, DISPLAY_DEPTH), 1.36f, 1.47f, Action.DESIGN, id);
+        item(owner, front(bench.at(x, 2.73, DISPLAY_DEPTH)), item, ItemDisplay.ItemDisplayTransform.FIXED, transform);
+        label(owner, bench.at(x, 3.55, DISPLAY_DEPTH), title, .60f, 80);
+        hit(owner, bench.at(x, 2.29, DISPLAY_DEPTH), 1.36f, 1.93f, Action.DESIGN, id);
     }
 
     void action(Player owner, Action action, Component title) {
@@ -99,11 +95,13 @@ final class SaberWorkbenchDisplay implements AutoCloseable {
         hit(owner, at.clone().add(0, -.09, 0), hitWidth, .29f, action, null);
     }
 
+    private Location front(Location at) {
+        at.setYaw((float) Math.toDegrees(Math.atan2(bench.right().getModZ(), bench.right().getModX())));
+        return at;
+    }
+
     private void label(Player owner, Location at, Component title, float scale, int lineWidth) {
-        // Keep every label on the same plane, facing the front of the bench.
-        float yaw = (float) Math.toDegrees(Math.atan2(bench.right().getModZ(), bench.right().getModX()));
-        at.setYaw(yaw);
-        var display = at.getWorld().spawn(at, TextDisplay.class, entity -> {
+        var display = at.getWorld().spawn(front(at), TextDisplay.class, entity -> {
             setup(entity, owner);
             entity.setBillboard(Display.Billboard.FIXED);
             entity.setLineWidth(lineWidth);
@@ -121,7 +119,7 @@ final class SaberWorkbenchDisplay implements AutoCloseable {
                       Transformation transform) {
         var display = at.getWorld().spawn(at, ItemDisplay.class, entity -> {
             setup(entity, owner);
-            entity.setBillboard(owner == null ? Display.Billboard.FIXED : Display.Billboard.VERTICAL);
+            entity.setBillboard(Display.Billboard.FIXED);
             entity.setItemDisplayTransform(context);
             entity.setTransformation(transform);
             entity.setItemStack(item);
