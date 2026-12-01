@@ -2,7 +2,7 @@
 
 ## Plain Saber Workbench during the stonecutter design (2026-12-01)
 
-The textured screens are retired. The plain menus provide assembly, restyling and upgrades while the stonecutter layout is evaluated. Next action is to decide how the stonecutter receives its hilt and kyber.
+The textured screens are retired. The plain menus provide assembly, restyling and upgrades while the stonecutter layout is evaluated. Paper passed 60 checks on the staged build. Local dev restarted on `92d06e4c1be7` and served pack `b90a61224b60`. Next action is to decide how the stonecutter receives its hilt and kyber.
 
 ## Textured Saber Workbench (2026-12-01)
 
