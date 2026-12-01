@@ -166,6 +166,8 @@ public final class SaberCustomizationProbe extends JavaPlugin {
         bench = world.getBlockAt(-200, 200, -200);
         second = bench.getRelative(BlockFace.EAST);
         bench.getChunk().load();
+        // The disposable fixture keeps its world between runs, including drops from earlier probes.
+        workbenchDrops().forEach(Item::remove);
         owner = players.create(bench.getLocation().add(1, 0, 2.6));
         visitor = players.create(bench.getLocation().add(1.4, 0, 2.7));
         for (var player : List.of(owner, visitor)) player.setGameMode(GameMode.SURVIVAL);
@@ -371,13 +373,17 @@ public final class SaberCustomizationProbe extends JavaPlugin {
             later(12, () -> {
                 check(bench.getType().isAir() && second.getType().isAir(), "breaking the second half removes both cells");
                 check(targets("fit").isEmpty(), "breaking clears holograms");
-                var drops = bench.getWorld().getNearbyEntities(bench.getLocation(), 3, 3, 3, Item.class::isInstance)
-                        .stream().map(Item.class::cast)
-                        .filter(drop -> "saber_workbench".equals(mando.items().identify(drop.getItemStack()))).toList();
+                var drops = workbenchDrops();
                 check(drops.size() == 1 && drops.getFirst().getItemStack().getAmount() == 1, "two cells yield a single workbench item");
                 finish(null);
             });
         });
+    }
+
+    private List<Item> workbenchDrops() {
+        return bench.getWorld().getNearbyEntities(bench.getLocation(), 3, 3, 3, Item.class::isInstance)
+                .stream().map(Item.class::cast)
+                .filter(drop -> "saber_workbench".equals(mando.items().identify(drop.getItemStack()))).toList();
     }
 
     private void finish(Throwable failure) {

@@ -85,9 +85,9 @@ final class SaberWorkbenchDisplay implements AutoCloseable {
             case PREVIOUS -> control(owner, -OPTION_SPACING, BROWSE_ROW, title, .68f, 62, 1, action);
             case NEXT -> control(owner, OPTION_SPACING, BROWSE_ROW, title, .68f, 62, 1, action);
             case CONFIRM -> control(owner, 0, BROWSE_ROW, title, .82f, 86, 1.22f, action);
-            case REMOVE_HILT -> control(owner, -1.17, PARTS_ROW, title, .66f, 66, 1.04f, action);
-            case REMOVE_CRYSTAL -> control(owner, 0, PARTS_ROW, title, .66f, 66, 1.04f, action);
-            case RETURN_ALL -> control(owner, 1.17, PARTS_ROW, title, .66f, 66, 1.04f, action);
+            case REMOVE_HILT -> control(owner, -1.25, PARTS_ROW, title, .60f, 78, 1.12f, action);
+            case REMOVE_CRYSTAL -> control(owner, 0, PARTS_ROW, title, .60f, 78, 1.12f, action);
+            case RETURN_ALL -> control(owner, 1.25, PARTS_ROW, title, .60f, 78, 1.12f, action);
             default -> throw new IllegalArgumentException("No control position for " + action);
         }
     }
