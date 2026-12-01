@@ -1,5 +1,9 @@
 # Resume here
 
+## Plain Saber Workbench during the stonecutter design (2026-12-01)
+
+The textured screens are retired. The plain menus provide assembly, restyling and upgrades while the stonecutter layout is evaluated. Next action is to decide how the stonecutter receives its hilt and kyber.
+
 ## Textured Saber Workbench (2026-12-01)
 
 The bench has a dedicated fitting screen and a paged design library. The three hilt inputs use the old flat sprite style, and every selectable saber comes from the existing catalog. The bench shows the colors that fit when a combination has no authored design. Standard sabers already in circulation keep their metadata and original crystals through migration. [Saber customization](features/saber-customization.md)

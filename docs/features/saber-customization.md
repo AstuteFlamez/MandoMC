@@ -1,6 +1,6 @@
 # Saber customization
 Status: verified in a disposable Paper 26.3 server
-Branch: bilal/saber-workbench-ui
+Branch: bilal/saber-workbench-plain
 
 ## Player experience
 
@@ -23,7 +23,7 @@ Fit a finished saber to browse appearances for its type. Insert another crystal 
 
 ## Ownership and integrations
 
-The workbench owns assembly, style selection and input escrow. The recipe guide displays assembly from the same design definitions. Paper owns enchantment combinations and costs. The crate service rolls and stages Ilum rewards. The named saber models retain their upstream references. The two six-row menus use the pack’s namespaced bitmap font over the native slot grid. Players get the plain inventory interface until the pack loads. The Single Hilt uses the legacy Straight Hilt sprite. The Double and Crossguard icons use that sprite’s edge, grip and metal palette.
+The workbench owns assembly, style selection and input escrow. The recipe guide displays assembly from the same design definitions. Paper owns enchantment combinations and costs. The crate service rolls and stages Ilum rewards. The named saber models retain their upstream references. The workbench uses the plain inventory interface while the stonecutter design is evaluated. The Single Hilt uses the legacy Straight Hilt sprite. The Double and Crossguard icons use that sprite’s edge, grip and metal palette.
 
 ## Verification
 

@@ -39,7 +39,6 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
     private final YamlConfiguration config;
     private final SaberDesigns designs;
     private final Map<UUID, Menu> menus = new HashMap<>();
-    private final Set<UUID> loadedPack = new HashSet<>();
     private final Map<UUID, AnvilSession> anvils = new HashMap<>();
 
     private record AnvilSession(Block station, Inventory inventory) { }
@@ -47,7 +46,6 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
     private static final class Menu implements InventoryHolder {
         final Player owner;
         final Block station;
-        final boolean textured;
         final Map<Integer, ItemStack> inputs = new HashMap<>();
         Inventory inventory;
         String selected;
@@ -55,10 +53,9 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         boolean library;
         boolean switching;
 
-        Menu(Player owner, Block station, boolean textured) {
+        Menu(Player owner, Block station) {
             this.owner = owner;
             this.station = station;
-            this.textured = textured;
         }
 
         @Override public Inventory getInventory() { return inventory; }
@@ -160,54 +157,23 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
             player.sendMessage(text("unsafe"));
             return;
         }
-        var menu = new Menu(player, block, loadedPack.contains(player.getUniqueId()));
+        var menu = new Menu(player, block);
         menu.inventory = Bukkit.createInventory(menu, SIZE, title(menu));
         render(menu);
         if (player.openInventory(menu.inventory) != null) menus.put(player.getUniqueId(), menu);
     }
 
     private Component title(Menu menu) {
-        if (!menu.textured) return text(menu.library ? "library-title" : "title");
-        return Component.text(menu.library ? "\ue000\ue002" : "\ue000\ue001")
-                .font(net.kyori.adventure.key.Key.key("mandomc:gui/saber_workbench"))
-                .color(net.kyori.adventure.text.format.NamedTextColor.WHITE);
+        return text(menu.library ? "library-title" : "title");
     }
 
-    @EventHandler
-    public void pack(org.bukkit.event.player.PlayerResourcePackStatusEvent event) {
-        var serverPack = Bukkit.getServer().getServerResourcePack();
-        if (serverPack == null || !serverPack.getId().equals(event.getID())) return;
-        if (event.getStatus() == org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED) {
-            loadedPack.add(event.getPlayer().getUniqueId());
-        } else {
-            switch (event.getStatus()) {
-                case DECLINED, FAILED_DOWNLOAD, FAILED_RELOAD, DISCARDED, INVALID_URL ->
-                        loadedPack.remove(event.getPlayer().getUniqueId());
-                default -> { }
-            }
-        }
-    }
-
-    @EventHandler
-    public void quit(org.bukkit.event.player.PlayerQuitEvent event) {
-        loadedPack.remove(event.getPlayer().getUniqueId());
-    }
-
-    private void button(Menu menu, int slot, Material material, String model, String key, Component... lore) {
+    private void button(Menu menu, int slot, Material material, String key, Component... lore) {
         var icon = new ItemStack(material);
         icon.editMeta(meta -> {
             meta.displayName(text(key));
-            if (menu.textured) meta.setItemModel(new NamespacedKey("mandomc", "workbench/" + model));
             if (lore.length > 0) meta.lore(List.of(lore));
         });
         menu.inventory.setItem(slot, MenuItems.control(icon, "saber-workbench"));
-    }
-
-    private void rail(Menu menu, int first, int last, Material material, String key, Component... lore) {
-        for (int slot = first; slot <= last; slot++) {
-            button(menu, slot, material, "empty", key, lore);
-            if (!menu.textured) break;
-        }
     }
 
     private String id(ItemStack item) { return plugin.items().identify(item); }
@@ -271,11 +237,6 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
     private void render(Menu menu) {
         menu.inventory.clear();
         MenuItems.fill(menu.inventory);
-        if (menu.textured) {
-            var blank = menu.inventory.getItem(0);
-            blank.editMeta(meta -> meta.setItemModel(new NamespacedKey("mandomc", "workbench/empty")));
-            for (int slot = 0; slot < SIZE; slot++) menu.inventory.setItem(slot, blank);
-        }
         if (menu.library) renderLibrary(menu);
         else renderBench(menu);
     }
@@ -287,10 +248,9 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
             if (input != null) {
                 menu.inventory.setItem(slot, MenuItems.control(input.clone(), "saber-input"));
             } else {
-                String model = slot == HILT ? "hilt" : slot == CRYSTAL ? "kyber" : "saber";
                 List<Component> hints = slot == CRYSTAL && fittedHilt(menu) != null
                         ? List.of(colorHint(menu)) : List.of(text("shift-hint"));
-                button(menu, slot, Material.LIGHT_GRAY_STAINED_GLASS_PANE, model, entry.getValue(),
+                button(menu, slot, Material.LIGHT_GRAY_STAINED_GLASS_PANE, entry.getValue(),
                         hints.toArray(Component[]::new));
             }
         }
@@ -302,8 +262,7 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
                 : fittedHilt(menu) == null ? "waiting-hilt" : fittedCrystal(menu) == null ? "waiting-crystal" : "no-designs";
         if (selected == null) {
             var hints = fittedHilt(menu) == null ? List.<Component>of() : List.of(colorHint(menu));
-            button(menu, PREVIEW, Material.PAPER, unavailable.equals("no-designs") ? "blocked" : "waiting",
-                    unavailable, hints.toArray(Component[]::new));
+            button(menu, PREVIEW, Material.PAPER, unavailable, hints.toArray(Component[]::new));
         } else {
             var lore = List.of(text("inspect"), text("design-count", "count", Integer.toString(options.size())));
             showDesign(menu, PREVIEW, selected, lore);
@@ -311,29 +270,28 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
 
         boolean fitted = restyling && selected != null && sameFit(menu.inputs.get(SABER), selected);
         boolean ready = selected != null && missing.isEmpty() && !fitted;
-        button(menu, STATUS, ready ? Material.LIME_DYE : Material.GRAY_DYE, ready ? "ready" : "waiting",
-                ready ? "ready" : "finish", text(selected == null ? unavailable : fitted ? "fitted"
+        button(menu, STATUS, ready ? Material.LIME_DYE : Material.GRAY_DYE, ready ? "ready" : "finish", text(selected == null ? unavailable : fitted ? "fitted"
                         : missing.isEmpty() ? restyling ? "preserve" : "uses-parts" : "check-supply"));
-        rail(menu, CLOSE, CLOSE + 1, Material.BARRIER, "close");
-        rail(menu, ENCHANT, ENCHANT + 1, Material.ENCHANTED_BOOK, "enchant", text("enchant-description"));
-        rail(menu, LIBRARY, LIBRARY + 1, Material.COMPASS, "library", selected == null
+        button(menu, CLOSE, Material.BARRIER, "close");
+        button(menu, ENCHANT, Material.ENCHANTED_BOOK, "enchant", text("enchant-description"));
+        button(menu, LIBRARY, Material.COMPASS, "library", selected == null
                 ? text(unavailable) : text("design-count", "count", Integer.toString(options.size())));
         if (selected == null) {
-            rail(menu, CONFIRM, 53, Material.GRAY_DYE, "finish", text(unavailable));
+            button(menu, CONFIRM, Material.GRAY_DYE, "finish", text(unavailable));
         } else if (!missing.isEmpty()) {
-            rail(menu, CONFIRM, 53, Material.GRAY_DYE, "finish",
+            button(menu, CONFIRM, Material.GRAY_DYE, "finish",
                     text("needs", "parts", String.join(", ", missing)));
         } else if (fitted) {
-            rail(menu, CONFIRM, 53, Material.GRAY_DYE, "finish", text("fitted"));
+            button(menu, CONFIRM, Material.GRAY_DYE, "finish", text("fitted"));
         } else {
             String action = restyling ? "apply" : "assemble";
-            rail(menu, CONFIRM, 53, Material.LIME_DYE, action, text(restyling ? "preserve" : "uses-parts"));
+            button(menu, CONFIRM, Material.LIME_DYE, action, text(restyling ? "preserve" : "uses-parts"));
         }
     }
 
     private List<String> showParts(Menu menu, boolean restyling) {
         if (restyling) {
-            for (int slot : PART_SLOTS) button(menu, slot, Material.GRAY_DYE, "waiting", "restyle-parts");
+            for (int slot : PART_SLOTS) button(menu, slot, Material.GRAY_DYE, "restyle-parts");
             return List.of();
         }
         List<String> missing = new ArrayList<>();
@@ -343,10 +301,7 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
             var icon = plugin.items().create(part);
             boolean found = Arrays.stream(storage).anyMatch(stack -> part.equals(id(stack)));
             if (!found) missing.add(plain(icon.effectiveName()));
-            icon.editMeta(meta -> {
-                meta.lore(List.of(text(found ? "part-ready" : "part-missing")));
-                if (menu.textured && !found) meta.setItemModel(new NamespacedKey("mandomc", "workbench/blocked"));
-            });
+            icon.editMeta(meta -> meta.lore(List.of(text(found ? "part-ready" : "part-missing"))));
             menu.inventory.setItem(PART_SLOTS[index], MenuItems.control(icon, "saber-material"));
         }
         return missing;
@@ -378,9 +333,9 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
             var design = options.get(offset);
             showDesign(menu, TILES[index], design, List.of(text(design.id().equals(menu.selected) ? "selected" : "fit")));
         }
-        rail(menu, 45, 46, Material.ARROW, "previous", text("page", "index", (menu.page + 1) + " / " + pages));
-        rail(menu, 47, 51, Material.BARRIER, "back");
-        rail(menu, 52, 53, Material.ARROW, "next", text("page", "index", (menu.page + 1) + " / " + pages));
+        button(menu, 45, Material.ARROW, "previous", text("page", "index", (menu.page + 1) + " / " + pages));
+        button(menu, 47, Material.BARRIER, "back");
+        button(menu, 52, Material.ARROW, "next", text("page", "index", (menu.page + 1) + " / " + pages));
     }
 
     private void showDesign(Menu menu, int slot, SaberDesigns.Design design, List<Component> guidance) {
@@ -460,14 +415,14 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
                 return;
             }
             if (event.getClick() != ClickType.LEFT) return;
-            if (slot == PREVIEW || slot >= LIBRARY && slot < CONFIRM) {
+            if (slot == PREVIEW || slot == LIBRARY) {
                 if (!choices(menu).isEmpty()) later(menu, () -> {
                     menu.owner.playSound(menu.owner, Sound.BLOCK_AMETHYST_BLOCK_CHIME, .35f, 1.5f);
                     switchView(menu, true);
                 });
-            } else if (slot >= CONFIRM) confirm(menu);
-            else if (slot >= ENCHANT) later(menu, () -> openAnvil(menu));
-            else if (slot >= CLOSE) later(menu, player::closeInventory);
+            } else if (slot == CONFIRM) confirm(menu);
+            else if (slot == ENCHANT) later(menu, () -> openAnvil(menu));
+            else if (slot == CLOSE) later(menu, player::closeInventory);
             return;
         }
         var session = anvil(event.getView());
@@ -492,13 +447,13 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
             });
             return;
         }
-        if (slot >= 45 && slot <= 46 && menu.page > 0) {
+        if (slot == 45 && menu.page > 0) {
             menu.page--;
             render(menu);
-        } else if (slot >= 52 && (menu.page + 1) * TILES.length < options.size()) {
+        } else if (slot == 52 && (menu.page + 1) * TILES.length < options.size()) {
             menu.page++;
             render(menu);
-        } else if (slot >= 47 && slot <= 51) later(menu, () -> switchView(menu, false));
+        } else if (slot == 47) later(menu, () -> switchView(menu, false));
     }
 
     private void later(Menu menu, Runnable action) {

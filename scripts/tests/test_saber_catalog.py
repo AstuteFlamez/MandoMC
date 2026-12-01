@@ -44,16 +44,3 @@ class SaberCatalogTests(unittest.TestCase):
             identifier = 'single' if material == 'straight' else material
             self.assertEqual(f'mandomc:item/materials/{material}_hilt',
                              json.loads((item_dir / f'{identifier}_hilt.json').read_text())['model']['model'])
-
-    def test_console_glyphs_fit_the_six_row_chest_canvas(self):
-        from PIL import Image
-        assets = ROOT / 'resource-pack/src/assets/mandomc'
-        providers = json.loads((assets / 'font/gui/saber_workbench.json').read_text())['providers']
-        self.assertEqual(-8, providers[0]['advances']['\ue000'])
-        for row in providers[1:]:
-            self.assertEqual((222, 13), (row['height'], row['ascent']))
-            ref = row['file'].removeprefix('mandomc:')
-            with Image.open(assets / 'textures' / ref) as image:
-                self.assertEqual((176, 222), image.size)
-                self.assertEqual(0, image.getpixel((0, 0))[3])
-                self.assertEqual(255, image.getpixel((10, 10))[3])

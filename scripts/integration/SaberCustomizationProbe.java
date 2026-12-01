@@ -101,24 +101,16 @@ public final class SaberCustomizationProbe extends JavaPlugin {
             mando.forge().open(player, station);
             check(player.getOpenInventory().title().toString().contains("Saber Workbench"), "plain fallback title");
             player.closeInventory();
-            var pack = Bukkit.getServer().getServerResourcePack();
-            check(pack != null, "rehearsal publishes the main pack");
-            var loaded = new org.bukkit.event.player.PlayerResourcePackStatusEvent(player, pack.getId(),
-                    org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED);
-            mando.forge().pack(loaded);
-
             // Exercise the original placed block's interact route and real inventory click packets.
             var rightClick = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, null, station,
                     org.bukkit.block.BlockFace.UP, EquipmentSlot.HAND, new Vector(.5, 1, .5));
             rightClick.setUseInteractedBlock(Event.Result.ALLOW);
             rightClick.callEvent();
             check(player.getOpenInventory().getTopInventory().getSize() == 54, "placed station opens six-row bench");
-            check(PlainTextComponentSerializer.plainText().serialize(player.getOpenInventory().title()).equals("\ue000\ue001"),
-                    "bench uses its custom texture glyph");
-            check(new NamespacedKey("mandomc", "workbench/empty").equals(
-                    player.getOpenInventory().getTopInventory().getItem(0).getItemMeta().getItemModel()),
-                    "textured filler is invisible");
-
+            check(PlainTextComponentSerializer.plainText().serialize(player.getOpenInventory().title()).equals("Saber Workbench"),
+                    "bench opens with a normal inventory title");
+            check(player.getOpenInventory().getTopInventory().getItem(0).getType() == Material.GRAY_STAINED_GLASS_PANE,
+                    "bench uses the standard filler");
             var inv = player.getInventory();
             inv.setItem(0, stack("double_hilt", 2));
             inv.setItem(1, stack("blue_kyber", 2));
@@ -138,8 +130,8 @@ public final class SaberCustomizationProbe extends JavaPlugin {
     }
 
     private void verifyLibrary() throws Exception {
-        check(PlainTextComponentSerializer.plainText().serialize(player.getOpenInventory().title()).equals("\ue000\ue002"),
-                "separate library uses its custom texture glyph");
+        check(PlainTextComponentSerializer.plainText().serialize(player.getOpenInventory().title()).equals("Saber Design Library"),
+                "library opens with a normal inventory title");
         var library = player.getOpenInventory().getTopInventory();
         check("cal_kestis_rebuild_lightsaber".equals(mando.items().identify(library.getItem(21))),
                 "library shows selectable blue doubles");
