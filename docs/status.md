@@ -1,5 +1,11 @@
 # Resume here
 
+## Item Databank live on local dev (2026-12-01)
+
+Use `/databank` or `/db` to browse item sources and recipes. `/wiki`, `/recipes` and `/recipe` also open the Databank. The menu, handbook, cantina lessons and M4-ND point to the new command. [Item Databank](features/item-wiki.md)
+
+Build `368da4360e62` passed all 466 Java tests and the packaged knowledge check. Paper 26.3 passed 26 item and command assertions and 22 focused tutorial assertions. The broader fixtures stopped on a missing explicit Thermal Detonator buyback price and an older Electrum smelting expectation. Local dev loaded the staged JAR, recognized all five command names and resumed Beskar Breakout with Jabba’s Palace queued. Next action is to open `/db` from a connected client.
+
 ## Mining Guild TIE retired (2026-12-01)
 
 The skin picker and resource pack have retired the Mining Guild TIE. Previously saved Mining Guild TIEs load in Factory paint with their existing vehicle records. The active alternate skins are Scout White for the 74-Z and Blue Squadron for the X-wing. [Vehicle skins](features/vehicle-skins.md)
