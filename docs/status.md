@@ -1,5 +1,13 @@
 # Resume here
 
+## Packed vehicle paint (2026-12-01)
+
+The packed item carries its selected skin model in inventory and both held perspectives. The tooltip shows `[Selected Skin]` alongside the vehicle stats. The lifecycle journal supplies the saved paint when older packed items are refreshed on login, container open or pickup. [Vehicle skins](features/vehicle-skins.md)
+
+Paper 26.3 passed 92 checks across two runs, including picking up an older packed bike, preserving its token, selecting it in the hotbar, and redeploying the serialized item after a full restart. Minecraft 26.3 resolved 20 model contexts spanning the inventory and both hands in first and third person. All 467 Java tests passed, and the tooling suite ran 127 checks with seven environment skips.
+
+Local dev loaded the tested JAR and served pack `5f4c814835bb`. Beskar Breakout resumed with Jabba's Palace queued. Next action is to equip a Partisan skin, pack the ship, and inspect it in both camera views.
+
 ## Partisan vehicle skins (2026-12-01)
 
 Owners with skin access can equip Partisan on the X-wing or U-wing from the bottom-right vehicle item in Vehicle controls. The X-wing picker includes Factory, Partisan and Blue Squadron. Both charcoal-and-white liveries use the original ship meshes and textures repainted after Saw Gerrera's fighters. [Vehicle skins](features/vehicle-skins.md)
