@@ -1,5 +1,13 @@
 # Resume here
 
+## Vehicle skins (2026-12-01)
+
+Owners with `mandomc.vehicles.skins` can preview and equip Scout White on the 74-Z or Blue Squadron on the X-wing from Vehicle controls. Factory paint is also selectable. Paint is saved with the vehicle and survives packing, redeployment and restart.
+
+Paper 26.3 passed 44 checks across two server runs, including ownership, revoked access, seat retention and ModelEngine rendering after restart. All 460 Java tests passed. The tooling suite ran 126 checks with seven environment skips. Minecraft 26.3 baked 3,212 faces for the vehicle models and menu previews.
+
+Local dev runs the rehearsed plugin and serves pack `a5da9c38321a` after the warned restart. The development pack carried forward its 2,043 prior entries byte for byte, and Jabba's Palace resumed. Next action is to reconnect and preview both new paints from Vehicle controls. [Vehicle skins](features/vehicle-skins.md)
+
 ## Vehicle fuel tooltip (2026-11-30)
 
 The Rhydonium tank in the Vehicle and Hyperdrive menus shows fuel and ship stats. The portable canister in player inventory displays its Jawa value.
