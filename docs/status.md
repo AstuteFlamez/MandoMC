@@ -4,7 +4,7 @@
 
 The replacement workbench picker assembles and restyles compatible single, double and crossguard designs. It supports crystal swaps and opens the existing enchantment-book flow. Ilum awards crystals directly, including rare Black Kyber. [Saber customization](features/saber-customization.md)
 
-The build passed 466 Java tests and the packaged M4-ND knowledge check. The resource pack built and the tooling suite ran 128 checks with seven environment skips. The isolated Paper 26.3 fixture passed 49 checks for the picker, assembly, item preservation, upgrades and Ilum completion. The shared development server is awaiting a combined release. Next action is to connect the commissioned model to the placed workbench and verify it in the client.
+The combined build passed 467 Java tests and the packaged M4-ND knowledge check. The resource pack built and the tooling suite ran 128 checks with seven environment skips. Paper 26.3 passed all 49 checks on the exact staged JAR and merged dev configuration. Local dev restarted on build `fa71aafcb10d` and served verified pack `e788f48fe0a2`. Beskar Breakout resumed with Jabba’s Palace queued. Next action is to reconnect and assemble a saber at a placed workbench.
 
 ## Packed vehicle paint (2026-12-01)
 
