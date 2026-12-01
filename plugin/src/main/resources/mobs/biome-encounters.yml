@@ -1,0 +1,46 @@
+schema-version: 1
+additional-ground:
+  - DEEPSLATE
+  - COBBLED_DEEPSLATE
+  - TUFF
+  - BLACKSTONE
+  - BASALT
+  - STONE
+  - GRAVEL
+  - DIRT
+  - COARSE_DIRT
+  - GRASS_BLOCK
+  - SMOOTH_BASALT
+encounters:
+  jundland_gamorreans:
+    world: minecraft:tatooine_review
+    biome: tatooine:jundland_canyons
+    mob: GamorreanGuard
+    minimum: 2
+    maximum: 4
+    chance: 0.03
+    interval-seconds: 30
+  mesa_twileks:
+    world: minecraft:tatooine_review
+    biome: tatooine:mesa_outliers
+    mob: TwilekGuard
+    minimum: 2
+    maximum: 3
+    chance: 0.08
+    interval-seconds: 30
+  basin_quarren:
+    world: minecraft:tatooine_review
+    biome: tatooine:red_sand_basin
+    mob: QuarrenGuard
+    minimum: 2
+    maximum: 3
+    chance: 0.08
+    interval-seconds: 30
+  wastelands_jawas:
+    world: minecraft:mandalore_review
+    biome: mandalore:wastelands
+    mob: JawaGrayWanderer
+    minimum: 2
+    maximum: 4
+    chance: 1.0
+    interval-seconds: 45

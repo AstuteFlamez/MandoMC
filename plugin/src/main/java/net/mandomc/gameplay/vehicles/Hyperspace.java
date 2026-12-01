@@ -146,7 +146,19 @@ public final class Hyperspace implements Listener, AutoCloseable {
                     local ? "Current planet" : "Ship tank: " + fare + " rhydonium per jump",
                     local ? "Fly locally to this landing zone." : remaining < 0 ? "Need " + (-remaining) + " more rhydonium."
                             : "On arrival: " + remaining + " ⛽  •  Click to jump");
-            if (!id.equals("clan")) item.editMeta(meta -> meta.setItemModel(NamespacedKey.fromString("mandomc:planets/" + id)));
+            if (!id.equals("clan")) item.editMeta(meta -> {
+                meta.setItemModel(NamespacedKey.fromString("mandomc:planets/" + id));
+                if (plugin instanceof net.mandomc.bootstrap.MandoPlugin mando) {
+                    var biomes = mando.guideBiomes(id);
+                    if (!biomes.isEmpty()) {
+                        var lore = new ArrayList<>(Objects.requireNonNull(meta.lore()));
+                        lore.add(Component.empty());
+                        biomes.forEach(biome -> lore.add(Component.text(biome, NamedTextColor.GRAY)
+                                .decoration(TextDecoration.ITALIC, false)));
+                        meta.lore(lore);
+                    }
+                }
+            });
             inv.setItem(slot, item);
             if (!local) menu.routes.put(slot, id);
         }

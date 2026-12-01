@@ -26,6 +26,11 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
     private net.mandomc.integrations.permissions.WorldEditRanks worldEditRanks;
     private net.mandomc.gameplay.mobs.MobExperience mobExperience;
     private net.mandomc.gameplay.tactical.TacticalGuide tacticalGuide;
+    private net.mandomc.gameplay.worlds.MandaloreBiomes mandaloreBiomes;
+
+    public java.util.List<String> guideBiomes(String planet) {
+        return tacticalGuide == null ? java.util.List.of() : tacticalGuide.biomeNames(planet);
+    }
     private net.mandomc.gameplay.spawners.MobSpawners spawners;
     private net.mandomc.gameplay.jawa.JawaTraders jawas;
     public net.mandomc.gameplay.jawa.JawaTraders jawas() { return jawas; }
@@ -132,6 +137,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
                     loadFeature("territory/maps.yml"), loadFeature("language/territory.yml"));
             new net.mandomc.integrations.weapons.TerritoryWeapons(this, territories);
             worlds = new net.mandomc.gameplay.worlds.WorldService(this, loadFeature("worlds/worlds.yml"));
+            mandaloreBiomes = new net.mandomc.gameplay.worlds.MandaloreBiomes(this);
             var root = new net.mandomc.commands.RootCommand(this, sender -> {
                 try {
                     if (failed) {
@@ -297,21 +303,27 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             bobaEquipmentMenu.register(root);
             getLogger().info("Boba equipment ready: Jetpack enchantment and flamethrower.");
             var jabbaConfig = loadFeature("mobs/drops/jabba.yml");
-            if (jabbaConfig.getBoolean("enabled", false)) {
-                new net.mandomc.integrations.mobs.JabbaDrops(this, items,
-                        net.mandomc.gameplay.mobs.JabbaDropsSettings.read(jabbaConfig));
+            var jabbaDrops = jabbaConfig.getBoolean("enabled", false)
+                    ? net.mandomc.gameplay.mobs.JabbaDropsSettings.read(jabbaConfig) : null;
+            if (jabbaDrops != null) {
+                new net.mandomc.integrations.mobs.JabbaDrops(this, items, jabbaDrops);
                 getLogger().info("Jabba generic guard drops ready; dungeon spawning is not enabled.");
             }
             var guideMobs = new net.mandomc.integrations.mobs.MythicMobAccess();
+            var mobConfig = loadFeature("mobs/spawning.yml");
+            var spawnerConfig = loadFeature("mobs/spawners.yml");
+            var guideDrops = new net.mandomc.gameplay.tactical.TacticalDrops(mobConfig,
+                    hideConfig.getConfigurationSection("drops"), loadFeature("mobs/drops/dewback.yml"),
+                    loadFeature("mobs/drops/massiff.yml"), spawnerConfig, jabbaDrops,
+                    guideMobs.dropDefinitions("Bossk"), bosskConfig.getBoolean("enabled", false));
             tacticalGuide = new net.mandomc.gameplay.tactical.TacticalGuide(this, loadFeature("mobs/tactical-guide.yml"),
-                    loadFeature("language/tactical-guide.yml"), guideMobs::type);
+                    loadFeature("language/tactical-guide.yml"), guideMobs::type, items, guideDrops);
             new net.mandomc.integrations.models.TacticalModelClicks(this, tacticalGuide::encounter);
             mobExperience = new net.mandomc.gameplay.mobs.MobExperience(this, loadFeature("mobs/experience.yml"),
                     tacticalGuide::combat);
-            spawners = new net.mandomc.gameplay.spawners.MobSpawners(this, loadFeature("mobs/spawners.yml"));
+            spawners = new net.mandomc.gameplay.spawners.MobSpawners(this, spawnerConfig);
             jawas = new net.mandomc.gameplay.jawa.JawaTraders(this, loadFeature("mobs/jawas.yml"), root);
             recipeGuide = new net.mandomc.gameplay.items.RecipeGuide(this, craftingRecipes, items, recipeConfig);
-            var mobConfig = loadFeature("mobs/spawning.yml");
             if (mobConfig.getBoolean("enabled", false)) {
                 var settings = net.mandomc.gameplay.mobs.SandySettings.read(mobConfig);
                 var mythic = new net.mandomc.integrations.mobs.MythicMobAccess();
@@ -322,7 +334,8 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
                 new net.mandomc.integrations.mobs.TuskenDrops(this, items,
                         mobConfig.getDouble("weapon-drops.chance", 0.10));
                 new net.mandomc.integrations.mobs.BanthaDrops(this, items, hideConfig.getConfigurationSection("drops"));
-                mobs = new net.mandomc.gameplay.mobs.SandySpawns(this, settings, mythic, jawas);
+                mobs = new net.mandomc.gameplay.mobs.SandySpawns(this, settings, mythic, jawas,
+                        loadFeature("mobs/biome-encounters.yml"));
                 getLogger().info("Sandy mobs ready: wildlife and Jawa traders use shared population limits.");
             }
             vehicles = new net.mandomc.gameplay.vehicles.VehicleService(this, items, combat,
@@ -421,6 +434,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
         if (tacticalGuide != null) tacticalGuide.close();
         if (spawners != null) spawners.close();
         if (mobs != null) mobs.close();
+        if (mandaloreBiomes != null) mandaloreBiomes.close();
         if (jawas != null) jawas.close();
         if (credits != null) credits.close();
         if (worldEditRanks != null) worldEditRanks.close();

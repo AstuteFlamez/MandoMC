@@ -34,6 +34,18 @@
       "target": "dev_world/datapacks/mandomc-jetpack/pack.mcmeta"
     },
     {
+      "source": "server/datapacks/mandomc-mandalore/data/mandalore/worldgen/biome/beskar_caves.json",
+      "target": "dev_world/datapacks/mandomc-mandalore/data/mandalore/worldgen/biome/beskar_caves.json"
+    },
+    {
+      "source": "server/datapacks/mandomc-mandalore/data/mandalore/worldgen/biome/wastelands.json",
+      "target": "dev_world/datapacks/mandomc-mandalore/data/mandalore/worldgen/biome/wastelands.json"
+    },
+    {
+      "source": "server/datapacks/mandomc-mandalore/pack.mcmeta",
+      "target": "dev_world/datapacks/mandomc-mandalore/pack.mcmeta"
+    },
+    {
       "source": "server/config/common/coreprotect.yml",
       "target": "plugins/CoreProtect/config.yml"
     },
@@ -304,6 +316,10 @@
     {
       "source": "server/config/common/mandomc/leaderboards/world.yml",
       "target": "plugins/MandoMC/leaderboards/world.yml"
+    },
+    {
+      "source": "plugin/src/main/resources/mobs/biome-encounters.yml",
+      "target": "plugins/MandoMC/mobs/biome-encounters.yml"
     },
     {
       "source": "server/config/common/mandomc/mobs/bossk.yml",

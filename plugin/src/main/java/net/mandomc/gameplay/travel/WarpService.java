@@ -75,6 +75,14 @@ public final class WarpService {
             if(!model.isEmpty()) meta.setItemModel(org.bukkit.NamespacedKey.fromString(model));
             var lore = new java.util.ArrayList<Component>(); lore.add(badges(id)); lore.add(Component.empty());
             for (String line : config.getString(path+"description", "").split("\\R")) lore.add(MiniMessage.miniMessage().deserialize(line));
+            if (plugin instanceof net.mandomc.bootstrap.MandoPlugin mando) {
+                var biomes = mando.guideBiomes(id);
+                if (!biomes.isEmpty()) {
+                    lore.add(Component.empty());
+                    biomes.forEach(biome -> lore.add(Component.text(biome, net.kyori.adventure.text.format.NamedTextColor.GRAY)
+                            .decoration(TextDecoration.ITALIC, false)));
+                }
+            }
             lore.add(Component.empty()); lore.add(Component.text("Choose a destination from your ship.")); meta.lore(lore); item.setItemMeta(meta);
             inventory.setItem(slot,item);
         });

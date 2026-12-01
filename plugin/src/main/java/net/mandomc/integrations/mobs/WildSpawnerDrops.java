@@ -25,7 +25,7 @@ public final class WildSpawnerDrops {
 
     private WildSpawnerDrops() { }
 
-    static double chance(ConfigurationSection config) {
+    public static double chance(ConfigurationSection config) {
         Object value = config.get("wild-drop-chance", 0.01);
         if (!(value instanceof Number number) || !Double.isFinite(number.doubleValue())
                 || number.doubleValue() < 0 || number.doubleValue() > 1) {
@@ -53,7 +53,7 @@ public final class WildSpawnerDrops {
                 if (!SandySpawns.isWildEncounter(entity) || (!entity.isDead() && entity.getHealth() > 0)
                         || (entity instanceof Tameable animal && animal.isTamed())) return;
                 String mob = (String) getName.invoke(getMobType.invoke(event));
-                String item = itemsByMob.get(mob);
+                String item = itemsByMob.get(JawaMobs.lootType(mob));
                 var data = entity.getPersistentDataContainer();
                 if (item == null || (HerdAge.herd(mob) && HerdAge.baby(entity)) || data.has(ROLLED)) return;
                 data.set(ROLLED, PersistentDataType.BYTE, (byte) 1);

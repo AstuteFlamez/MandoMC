@@ -27,12 +27,17 @@ public class TacticalCatalogTest {
         var catalog = TacticalCatalog.read(defaults());
         var tatooine = catalog.planets().getFirst();
         var mandalore = catalog.planets().getLast();
-        assertEquals(15, catalog.entries().size());
+        assertEquals(16, catalog.entries().size());
         assertEquals(catalog.entries().stream().map(TacticalCatalog.Entry::rarity).sorted().toList(),
                 catalog.entries().stream().map(TacticalCatalog.Entry::rarity).toList());
         assertEquals(List.of("Bantha", "Massiff", "Dewback", "Rancor"), mobs(catalog, tatooine, "Creatures"));
         assertEquals(List.of("JawaBrown"), mobs(catalog, tatooine, "Wanderers"));
         assertFalse(catalog.byMob().containsKey("JawaGray"));
+        assertEquals(List.of("JawaGrayWanderer"), mobs(catalog, mandalore, "Wanderers"));
+        assertEquals("mandalore:wastelands", catalog.byMob().get("JawaGrayWanderer").biomes().getFirst().key().toString());
+        assertEquals("tatooine:jundland_canyons", catalog.byMob().get("GamorreanGuard").biomes().getFirst().key().toString());
+        assertEquals("tatooine:mesa_outliers", catalog.byMob().get("TwilekGuard").biomes().getFirst().key().toString());
+        assertEquals("tatooine:red_sand_basin", catalog.byMob().get("QuarrenGuard").biomes().getFirst().key().toString());
         assertEquals(List.of("GamorreanGuard", "QuarrenGuard", "TwilekGuard"),
                 mobs(catalog, tatooine, "Hutt Clan"));
         assertEquals(List.of("BobaFett", "Bossk"), mobs(catalog, tatooine, "Bounty Hunters"));

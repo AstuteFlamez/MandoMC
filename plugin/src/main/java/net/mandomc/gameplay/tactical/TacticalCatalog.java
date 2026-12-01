@@ -8,7 +8,7 @@ import java.util.Map;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 
-record TacticalCatalog(List<Planet> planets, List<Group> groups, List<Entry> entries, Map<String, Entry> byMob) {
+record TacticalCatalog(List<Planet> planets, List<Group> groups, List<Biome> biomes, List<Entry> entries, Map<String, Entry> byMob) {
     private static final String FILE = "mobs/tactical-guide.yml";
 
     enum Rarity { COMMON, UNCOMMON, RARE, BOSS }
@@ -17,8 +17,10 @@ record TacticalCatalog(List<Planet> planets, List<Group> groups, List<Entry> ent
 
     record Group(String id, String name, NamespacedKey icon) {}
 
+    record Biome(String id, String name, Planet planet, NamespacedKey key, NamespacedKey icon, Rarity rarity) {}
+
     record Entry(String id, String mob, String name, Planet planet, Group group, String location, Rarity rarity,
-                 NamespacedKey portrait, String description) {}
+                 NamespacedKey portrait, String description, List<Biome> biomes) {}
 
     static TacticalCatalog read(ConfigurationSection config) {
         if (config.getInt("schema-version") != 1) throw invalid("schema-version");
@@ -32,6 +34,15 @@ record TacticalCatalog(List<Planet> planets, List<Group> groups, List<Entry> ent
             String path = "groups." + id;
             groups.put(id, new Group(id, text(config, path + ".name"), key(config, path + ".icon")));
         }
+        var biomes = new LinkedHashMap<String, Biome>();
+        var biomeSection = config.getConfigurationSection("biomes");
+        if (biomeSection != null) for (var id : biomeSection.getKeys(false)) {
+            String path = "biomes." + id;
+            var planet = planets.get(text(config, path + ".planet"));
+            if (planet == null) throw invalid(path + ".planet");
+            biomes.put(id, new Biome(id, text(config, path + ".name"), planet,
+                    key(config, path + ".key"), key(config, path + ".icon"), rarity(config, path)));
+        }
         var entries = new LinkedHashMap<String, Entry>();
         for (var id : section(config, "entries").getKeys(false)) {
             String path = "entries." + id;
@@ -40,23 +51,22 @@ record TacticalCatalog(List<Planet> planets, List<Group> groups, List<Entry> ent
             var group = groups.get(text(config, path + ".group"));
             if (planet == null) throw invalid(path + ".planet");
             if (group == null) throw invalid(path + ".group");
-            Rarity rarity;
-            try {
-                rarity = Rarity.valueOf(text(config, path + ".rarity").toUpperCase(Locale.ROOT));
-            } catch (IllegalArgumentException error) {
-                throw invalid(path + ".rarity");
-            }
+            var habitats = config.getStringList(path + ".biomes").stream().map(biomeId -> {
+                var biome = biomes.get(biomeId);
+                if (biome == null || !biome.planet().equals(planet)) throw invalid(path + ".biomes." + biomeId);
+                return biome;
+            }).distinct().toList();
             String mob = text(config, path + ".mythic-mob");
             var entry = new Entry(id, mob, text(config, path + ".name"), planet, group,
-                    text(config, path + ".location"), rarity, key(config, path + ".portrait"),
-                    text(config, path + ".description"));
+                    text(config, path + ".location"), rarity(config, path), key(config, path + ".portrait"),
+                    text(config, path + ".description"), habitats);
             if (entries.putIfAbsent(mob, entry) != null) throw invalid(path + ".mythic-mob (duplicate " + mob + ")");
         }
         var ordered = entries.values().stream()
                 .sorted(Comparator.comparing(Entry::rarity).thenComparing(Entry::name, String.CASE_INSENSITIVE_ORDER)
                         .thenComparing(Entry::id))
                 .toList();
-        return new TacticalCatalog(List.copyOf(planets.values()), List.copyOf(groups.values()), ordered,
+        return new TacticalCatalog(List.copyOf(planets.values()), List.copyOf(groups.values()), List.copyOf(biomes.values()), ordered,
                 Map.copyOf(entries));
     }
 
@@ -65,6 +75,14 @@ record TacticalCatalog(List<Planet> planets, List<Group> groups, List<Entry> ent
                 .filter(entry -> (planet == null || entry.planet().equals(planet))
                         && (group == null || entry.group().equals(group)))
                 .toList();
+    }
+
+    private static Rarity rarity(ConfigurationSection config, String path) {
+        try {
+            return Rarity.valueOf(text(config, path + ".rarity").toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException error) {
+            throw invalid(path + ".rarity");
+        }
     }
 
     private static ConfigurationSection section(ConfigurationSection config, String path) {

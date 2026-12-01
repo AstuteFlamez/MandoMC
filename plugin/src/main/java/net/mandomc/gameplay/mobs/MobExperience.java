@@ -2,6 +2,7 @@ package net.mandomc.gameplay.mobs;
 
 import java.util.*;
 import net.mandomc.integrations.mobs.MythicMobAccess;
+import net.mandomc.integrations.mobs.JawaMobs;
 import org.bukkit.*;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.*;
@@ -32,7 +33,7 @@ public final class MobExperience implements Listener,AutoCloseable {
     }
     @EventHandler(priority=EventPriority.LOWEST)
     public void identify(EntityDeathEvent e) {
-        var amount=rewards.get(mobs.type(e.getEntity()));if(amount!=null)deaths.put(e,amount);
+        var amount=rewards.get(JawaMobs.lootType(mobs.type(e.getEntity())));if(amount!=null)deaths.put(e,amount);
     }
     public static Player playerKiller(EntityDeathEvent e) {
         Entity source=e.getDamageSource().getCausingEntity();
