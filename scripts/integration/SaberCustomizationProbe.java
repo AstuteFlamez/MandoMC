@@ -7,6 +7,8 @@ import java.util.Map;
 import net.kyori.adventure.text.ComponentIteratorType;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.gameplay.admin.StaffInventory;
@@ -332,11 +334,12 @@ public final class SaberCustomizationProbe extends JavaPlugin {
         String id = "ahsoka_tano_green_shoto_lightsaber";
         String title = "Ahsoka Tano's Shoto Lightsaber (Green)";
         var fresh = stack(id, 1);
-        check(NamedTextColor.GREEN.equals(fresh.effectiveName().color()), "the green Shoto has a green item name");
+        check(greenName(fresh.effectiveName(), title), "the green Shoto has a green item name: " + fresh.effectiveName());
         var old = fresh.clone();
         old.addUnsafeEnchantment(Enchantment.SHARPNESS, 3);
-        old.editMeta(meta -> meta.displayName(meta.displayName().color(NamedTextColor.WHITE)));
-        check(mando.enchantments().maintain(old) && NamedTextColor.GREEN.equals(old.effectiveName().color())
+        old.editMeta(meta -> meta.displayName(MiniMessage.miniMessage().deserialize("<white><bold:false>" + title)
+                .decoration(TextDecoration.ITALIC, false)));
+        check(mando.enchantments().maintain(old) && greenName(old.effectiveName(), title)
                 && old.getEnchantmentLevel(Enchantment.SHARPNESS) == 3, "old default color corrects without losing upgrades");
         old.editMeta(meta -> meta.displayName(net.kyori.adventure.text.Component.text("A gift")));
         mando.enchantments().maintain(old);
