@@ -16,7 +16,7 @@ An undiscovered slot shows a location hint, such as “Found on Tatooine in the 
 
 ## Initial roster
 
-The guide covers the 16 MythicMobs types in MandoMC's checked-in mob roster. Tatooine covers wildlife, roaming Jawas, the salvage buyer in the cantina Shops lesson, both Tusken variants and the guards and bosses at Jabba’s Palace. Mandalore covers Din Djarin and the two guards at the Beskar Breakout mine. For a quick check, right-click a salvage buyer or a roaming Jawa and reopen its entry.
+The guide has 15 entries. Tatooine has Creatures, Tusken Raiders, Wanderers, Hutt Clan and Bounty Hunters. Rancor appears under Creatures. Boba Fett and Bossk appear under Bounty Hunters. Mandalore’s Mandalorians section covers Din Djarin and the two Beskar Breakout guards.
 
 ## Ownership and configuration
 
