@@ -137,6 +137,42 @@ class VehicleAssetsTests(unittest.TestCase):
                 colors = painted.crop(inner_face).getcolors()
                 self.assertTrue(all(max(red, green, blue) >= 55 for _, (red, green, blue, alpha) in colors if alpha))
 
+    def test_sabine_band_colors_match_along_all_cockpit_edges(self):
+        from PIL import Image
+
+        assets = PACK / 'assets'
+        planes = {'north': (170, 126), 'south': (0, 160), 'east': (0, 126),
+                  'west': (68, 160), 'up': (68, 126), 'down': (136, 160)}
+        palette = ((238, 148, 43), (184, 75, 36), (247, 203, 77))
+
+        with (Image.open(assets / 'modelengine/textures/entity/models/tiefighter.png') as original,
+              Image.open(assets / 'mandomc/textures/item/vehicles/skins/sabine_wren.png') as painted):
+            stock = original.convert('RGBA')
+
+            def edge(face, side):
+                x, y = planes[face]
+                coords = {
+                    'left': ((x, y + i) for i in range(34)),
+                    'right': ((x + 33, y + i) for i in range(34)),
+                    'top': ((x + i, y) for i in range(34)),
+                    'bottom': ((x + i, y + 33) for i in range(34)),
+                }[side]
+                colors = []
+                for point in coords:
+                    relief = round((stock.getpixel(point)[0] - 156) * 0.6)
+                    shaded = [tuple(max(0, min(255, channel + relief)) for channel in base) for base in palette]
+                    colors.append(shaded.index(painted.getpixel(point)[:3]))
+                return colors
+
+            for first, second in (('east', 'south'), ('south', 'west'), ('west', 'north'), ('north', 'east')):
+                self.assertEqual(edge(first, 'left'), edge(second, 'right'), (first, second))
+
+            for cover, side in (('up', 'top'), ('down', 'bottom')):
+                for wall, boundary, reverse in (('east', 'left', False), ('west', 'right', True),
+                                                 ('south', 'top', True), ('north', 'bottom', False)):
+                    expected = edge(cover, boundary)
+                    self.assertEqual(edge(wall, side), expected[::-1] if reverse else expected, (wall, cover))
+
     def test_uwing_cabin_seats_use_existing_mount_convention(self):
         blueprint = ROOT / 'server/config/common/modelengine/blueprints/uwing.bbmodel'
         model = json.loads(blueprint.read_text())
