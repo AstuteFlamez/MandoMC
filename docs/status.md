@@ -6,6 +6,10 @@ Rapidly picking up and placing an item could leave a fake stack on the cursor wh
 
 The regression reproduced on the previous Paper 26.3 development JAR. The patched JAR passed the same delayed-packet scenario in the player inventory with stone and across a chest view with Bantha Hide. Both moves preserved the count and item metadata. All 467 Java tests passed. Next action is to activate the verified JAR on local dev.
 
+## U-wing component textures on local dev (2026-12-01)
+
+The U-wing Cockpit and U-wing Wing crafting items now show hand-drawn 32×32 icons in factory ivory and blue. The pack build and nine pack-model tests passed. Minecraft 26.3 decoded both textures and baked the generated item models. Local dev restarted and served verified pack `cc096776d248`, which changes two item wrappers and adds their models and textures. Next action is to check both components in an open Minecraft inventory.
+
 ## Carson Teva X-wing skin (2026-12-01)
 
 The X-wing picker now has four previews in one centered row. Carson Teva's New Republic patrol livery gives the stock X-wing pale gray armor, dark burgundy bands and ochre markings. The packed item also shows the paint and `[Selected Skin] Carson Teva`. [Vehicle skins](features/vehicle-skins.md)
