@@ -1,10 +1,14 @@
 # Resume here
 
-## X-wing proton torpedo venting (2026-12-01)
+## X-wing and TIE fighter venting on local dev (2026-12-01)
 
-X-wings fire four proton torpedoes per volley without inventory ammo. The two-second firing interval stays in effect. Two successive volleys overheat the launcher. The drop key starts a 10-second manual vent, and overheat recovery takes 15 seconds. The tutorial now supplies only the training X-wing. [Vehicle firing and cooling](features/vehicles-and-explosions.md)
+X-wings fire four proton torpedoes per volley and overheat after two successive volleys. TIE fighters fire twin green bolts and overheat after 18 consecutive volleys. Both fire without inventory ammo. The drop key starts a 10-second manual vent, and full overheat recovery takes 15 seconds. [Vehicle firing and cooling](features/vehicles-and-explosions.md)
 
-All 470 Java tests passed. The tooling suite ran 128 checks. Isolated Paper 26.3 passed 17 checks with the old X-wing ammo configuration, including all four muzzles, firing with an empty inventory, the vent countdown, and overheat lockout. Live rollout is pending. Next action is to check the vent timing in a connected client during the development playtest.
+All 471 Java tests passed, and the tooling suite ran 129 checks. The exact staged Paper 26.3 build passed 48 gameplay checks on both starfighters. Local dev restarted on `2131d7abc82a`, serves verified pack `6c45dfccb381` and restored Jabba’s Palace with Beskar Breakout queued. Next action is to playtest both fighters from a connected client.
+
+## Black Kyber hint text (2026-12-01)
+
+The fitting hint renders the word “black” in pure black (`#000000`). All 467 Java tests and 84 staged Paper checks passed. Local dev loaded `6583c547e3cd` and kept Jabba’s Palace active with Beskar Breakout queued. Next action is to inspect the hint from a connected client with a Single Hilt fitted.
 
 ## Kyber hint colors and the green Shoto name (2026-12-01)
 
