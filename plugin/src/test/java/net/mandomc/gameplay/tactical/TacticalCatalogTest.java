@@ -24,16 +24,15 @@ public class TacticalCatalogTest {
     @Test
     public void ordersByRarityAndFiltersByPlanetAndGroup() throws Exception {
         var catalog = TacticalCatalog.read(defaults());
-        var batuu = catalog.planets().getFirst();
-        var tatooine = catalog.planets().get(1);
+        var tatooine = catalog.planets().getFirst();
         var mandalore = catalog.planets().getLast();
         var jawas = catalog.groups().stream().filter(group -> group.id().equals("jawas")).findFirst().orElseThrow();
         assertEquals(16, catalog.entries().size());
         assertEquals(catalog.entries().stream().map(TacticalCatalog.Entry::rarity).sorted().toList(),
                 catalog.entries().stream().map(TacticalCatalog.Entry::rarity).toList());
-        assertEquals(List.of("JawaGray"), catalog.entries(batuu, jawas).stream().map(TacticalCatalog.Entry::mob).toList());
-        assertEquals(List.of("JawaBrown"), catalog.entries(tatooine, jawas).stream()
+        assertEquals(List.of("JawaGray", "JawaBrown"), catalog.entries(tatooine, jawas).stream()
                 .map(TacticalCatalog.Entry::mob).toList());
+        assertEquals("the cantina Shops lesson", catalog.byMob().get("JawaGray").location());
         assertEquals(List.of("BeskarGunslinger", "BeskarSentry", "DinDjarin"),
                 catalog.entries(mandalore, null).stream().map(TacticalCatalog.Entry::mob).toList());
         assertEquals("tusken_sniper", catalog.byMob().get("TuskenRaiderSniper").id());
