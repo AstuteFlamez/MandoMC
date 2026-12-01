@@ -8,7 +8,8 @@ public enum VehicleSkin {
     BLUE_SQUADRON("blue_squadron"),
     PARTISAN_XWING("partisan_xwing"),
     PARTISAN_UWING("partisan_uwing"),
-    CARSON_TEVA("carson_teva");
+    CARSON_TEVA("carson_teva"),
+    SABINE_WREN("sabine_wren");
 
     private final String id;
 
@@ -25,6 +26,7 @@ public enum VehicleSkin {
             case "speederbike" -> List.of(SCOUT_WHITE);
             case "xwing" -> List.of(BLUE_SQUADRON, PARTISAN_XWING, CARSON_TEVA);
             case "uwing" -> List.of(PARTISAN_UWING);
+            case "tiefighter" -> List.of(SABINE_WREN);
             default -> List.of();
         };
     }
