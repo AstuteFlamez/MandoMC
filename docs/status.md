@@ -1,5 +1,13 @@
 # Resume here
 
+## Vehicle controls layout (2026-12-01)
+
+The bottom-right vehicle preview shows current and maximum hull health and fuel, top speed, seat count, hyperdrive capability and the equipped paint. Authorized owners click it to open the skin picker. The Hyperdrive compass is bottom left on the X-wing and U-wing. Menu previews skip Jawa pricing.
+
+Paper 26.3 passed 63 checks across two runs, covering both layouts, live hull and fuel updates, permission and ownership, the Hyperdrive chart, preview tooltips and rendered paint after restart. All 463 Java tests passed in the combined development build. The tooling suite ran 127 checks with seven environment skips.
+
+The tested menu update is active on local dev after a warned restart. The served pack and queued Beskar Breakout were verified. Next action is to hover over the bottom-right preview and change paint from Vehicle controls. [Vehicle skins](features/vehicle-skins.md)
+
 ## Neuranium ore artwork (2026-12-01)
 
 Stone and deepslate neuranium ore use new 32×32 pixel artwork. Tall prongs, angled wedges and small chips stand out from the host rock with olive facets and shaded bases.
