@@ -23,7 +23,7 @@ Fit a finished saber to browse appearances for its type. Insert another crystal 
 
 ## Ownership and integrations
 
-The workbench owns assembly, style selection and input escrow. The recipe guide displays assembly from the same design definitions. Paper owns enchantment combinations and costs. The crate service rolls and stages Ilum rewards. The named saber models retain their upstream references. The workbench uses the plain inventory interface while the stonecutter design is evaluated. The Single Hilt uses the legacy Straight Hilt sprite. The Double and Crossguard icons use that sprite’s edge, grip and metal palette.
+The workbench owns assembly, style selection and input escrow. The recipe guide displays assembly from the same design definitions. Paper owns enchantment combinations and costs. The crate service rolls and stages Ilum rewards. The named saber models retain their upstream references. The workbench uses the plain inventory interface while the stonecutter design is evaluated. The three hilts use flat sprites derived from the old Straight Hilt art. Each sprite has an empty recess. A shared mask supplies the crystal color when the item display enables it.
 
 ## Verification
 
@@ -32,3 +32,16 @@ The Java reactor, saber pack checks and packaged knowledge check passed. A Paper
 ## Pause note
 
 The placed block uses the smithing table appearance pending delivery of the custom workbench model.
+
+
+## Planned hologram workbench
+
+The workbench is two blocks wide. Its two saddles support one hilt lying across the bench. Left- or right-click either half or the active hologram prompt with a valid part in the main hand.
+
+- The idle prompt reads **Fit a hilt**. Fitting a hilt places its visual over the saddles and changes the prompt to **Fit kyber**.
+- Fitting kyber colors the inset on the hilt. If that pair has no design, the prompt lists compatible colors and the crystal stays in the player’s hand.
+- The hologram shows up to three existing saber designs on each page. Show Previous and Next on the sides when those pages exist. Clicking one design selects it. **Assemble** shows the selected name and missing materials, then confirms the build when the materials are present.
+- Click the bench with another hilt or crystal in hand to swap that part and get the old one back. A hilt swap that makes the fitted crystal incompatible also returns that crystal. Fitting a finished saber starts a restyle with its current parts and preserves the saber’s name, wear and upgrades.
+- Empty-hand **Remove Hilt**, **Remove Kyber** and **Return All** actions make removal deliberate. The first player to fit a part owns the draft. Walking away or leaving the server releases the workbench and returns parts, with saved delivery for inventories without space.
+
+Use ItemDisplays for the fitted hilt and existing saber previews, TextDisplays for the labels, and separate clickable hitboxes for the prompts and controls. The preview display enables custom model-data flag 0 and supplies the crystal color at color index 0. The final block asset determines the exact saddle positions and display rotation. The first in-world check should fit a Double Hilt with blue kyber, select a design, swap in red kyber, and return all parts without opening an inventory screen.

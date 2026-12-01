@@ -35,12 +35,22 @@ class SaberCatalogTests(unittest.TestCase):
         assets = ROOT / 'resource-pack/src/assets/mandomc'
         item_dir = assets / 'items/sabers'
         self.assertFalse(list(item_dir.glob('standard_*_lightsaber.json')))
-        for material in ('straight', 'double', 'crossguard'):
-            file = assets / f'models/item/materials/{material}_hilt.json'
-            model = json.loads(file.read_text())
-            self.assertIn(model['parent'], ('item/generated', 'minecraft:item/generated'))
-            sprite = model['textures']['layer0'].removeprefix('mandomc:')
+        for kind in ('single', 'double', 'crossguard'):
+            model_id = f'mandomc:item/materials/{kind}_hilt'
+            base = json.loads((assets / f'models/item/materials/{kind}_hilt.json').read_text())
+            self.assertEqual('minecraft:item/generated', base['parent'])
+            sprite = base['textures']['layer0'].removeprefix('mandomc:')
             self.assertTrue((assets / f'textures/{sprite}.png').is_file())
-            identifier = 'single' if material == 'straight' else material
-            self.assertEqual(f'mandomc:item/materials/{material}_hilt',
-                             json.loads((item_dir / f'{identifier}_hilt.json').read_text())['model']['model'])
+            rule = json.loads((item_dir / f'{kind}_hilt.json').read_text())['model']
+            self.assertEqual('minecraft:custom_model_data', rule['property'])
+            self.assertEqual(0, rule['index'])
+            self.assertEqual(model_id, rule['on_false']['model'])
+            self.assertEqual(model_id + '_fitted', rule['on_true']['model'])
+            self.assertEqual(
+                {'type': 'minecraft:custom_model_data', 'index': 0, 'default': 0xffffff},
+                rule['on_true']['tints'][1],
+            )
+            fitted = json.loads((assets / f'models/item/materials/{kind}_hilt_fitted.json').read_text())
+            self.assertEqual(model_id, fitted['parent'])
+            self.assertEqual('mandomc:item/materials/hilt_socket_crystal', fitted['textures']['layer1'])
+        self.assertTrue((assets / 'textures/item/materials/hilt_socket_crystal.png').is_file())
