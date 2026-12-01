@@ -48,7 +48,7 @@ final class SaberWorkbenchDisplay implements AutoCloseable {
     }
 
     void fitHint(Player owner, Component message) {
-        label(owner, bench.at(0, 1.58, DISPLAY_DEPTH), message, .62f, 168);
+        label(owner, bench.at(0, 1.58, DISPLAY_DEPTH), message, .62f, 220);
     }
 
     void assemblyHint(Player owner, Component message) {
