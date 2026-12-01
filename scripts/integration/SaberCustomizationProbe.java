@@ -109,7 +109,7 @@ public final class SaberCustomizationProbe extends JavaPlugin {
                 visibleColors.put(name.content(), name.color().value());
             }
         }
-        check(visibleColors.equals(colors), "compatible kyber names have individual, readable colors");
+        check(visibleColors.equals(colors), "compatible kyber names have their matching text colors");
     }
 
     private void alignedLabels() {
@@ -313,7 +313,7 @@ public final class SaberCustomizationProbe extends JavaPlugin {
         block(owner, bench, Action.RIGHT_CLICK_BLOCK);
         checkKyberColors("Fits blue, green, yellow, purple, orange, red, white, black kyber",
                 Map.of("blue", 0x43baff, "green", 0x66eb62, "yellow", 0xffde46, "purple", 0xc57cff,
-                        "orange", 0xffa248, "red", 0xff5555, "white", 0xf2fbff, "black", 0x9494a6));
+                        "orange", 0xffa248, "red", 0xff5555, "white", 0xf2fbff, "black", 0x000000));
         hand("blue_kyber", 1);
         block(owner, bench, Action.RIGHT_CLICK_BLOCK);
         click(owner, "return_all", 0, true);

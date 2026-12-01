@@ -413,8 +413,7 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
             var name = Component.text(id.split("_", 2)[0]);
             var tint = COLORS.get(id);
             if (tint == null) return name;
-            // Lighten black kyber's text so it stays readable over the bench.
-            return name.color(TextColor.color(id.equals("black_kyber") ? 0x9494a6 : tint.asRGB()));
+            return name.color(id.equals("black_kyber") ? NamedTextColor.BLACK : TextColor.color(tint.asRGB()));
         }).toList();
         return Component.join(JoinConfiguration.separator(Component.text(", ", NamedTextColor.GRAY)), names);
     }
