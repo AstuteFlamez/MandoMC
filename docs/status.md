@@ -1,5 +1,13 @@
 # Resume here
 
+## Mining Guild TIE Fighter (2026-12-01)
+
+Owners with skin access can equip Mining Guild from the bottom-right vehicle item in Vehicle controls. The livery follows *Star Wars Rebels* with a yellow cockpit, charcoal panels, and Guild markings. Both stabilizer meshes have an open V-shaped cut in their forward edge, visible on the deployed fighter and its menu preview. [Vehicle skins](features/vehicle-skins.md)
+
+Paper 26.3 passed 78 checks across two runs, including switching both wing models while seated and restoring the selected skin after restart. The Minecraft 26.3 client model baker processed 1,908 faces and confirmed that the preview fits its inventory slot. All 463 Java tests passed, and the tooling suite ran 128 checks with seven environment skips.
+
+Local dev serves verified pack `37ce7dbb07ca` after a warned restart. Beskar Breakout resumed with Jabba's Palace queued. The next player check is to reconnect and inspect both wing cutouts from the front and side.
+
 ## Tactical Guide categories on local dev (2026-12-01)
 
 Tatooine uses Creatures, Tusken Raiders, Wanderers, Hutt Clan and Bounty Hunters. Rancor is under Creatures. Boba Fett and Bossk are under Bounty Hunters. Mandalore uses Mandalorians. The practice Jawa has left the roster, which now has 15 entries. Existing real mob discoveries carry over.
