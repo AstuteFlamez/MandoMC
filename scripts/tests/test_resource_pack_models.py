@@ -92,3 +92,23 @@ class HelmetPoseTests(unittest.TestCase):
                     import math
                     self.assertGreater(-math.cos(math.radians(y)), 0, 'front face must face the GUI camera')
                     self.assertEqual([1.811] * 3, model['display']['head']['scale'])
+
+
+class TacticalPortraitTests(unittest.TestCase):
+    def test_portrait_cuboids_fit_the_client_decoder(self):
+        import json
+        assets = Path(__file__).resolve().parents[2] / 'resource-pack/src/assets'
+        portraits = sorted((assets / 'mandomc/models/tactical').glob('*.json'))
+        self.assertTrue(portraits)
+        for path in portraits:
+            with self.subTest(portrait=path.stem):
+                model = json.loads(path.read_text())
+                if 'parent' in model:
+                    namespace, name = model['parent'].split(':', 1)
+                    model = json.loads((assets / namespace / 'models' / (name + '.json')).read_text())
+                self.assertTrue(model['elements'])
+                for element in model['elements']:
+                    for corner in ('from', 'to'):
+                        for coordinate in element[corner]:
+                            self.assertTrue(-16 <= coordinate <= 32,
+                                            f'{path.stem} {corner} coordinate {coordinate} is outside the client bounds')

@@ -1,5 +1,11 @@
 # Resume here
 
+## Tactical Guide live on local dev (2026-12-01)
+
+Use `/tacticalguide` or `/tg` to browse 16 mobs by planet and group or in one rarity-sorted grid. Locked entries give location hints. Encounters reveal the portraits and save discoveries per player. Tatooine includes the cantina Shops lesson salvage buyer. Mandalore includes all three Beskar Breakout defenders. [Tactical Guide](features/tactical-guide.md)
+
+All 463 Java tests passed. Paper 26.3 passed 35 menu and discovery checks plus six after a full restart. The Minecraft 26.3 model baker verified 439 faces across all 16 portraits within their inventory slots. Local dev loaded the tested plugin and corrected resource pack, retained the vehicle skin release, and restored Jabba’s Palace with Beskar Breakout queued. Next action is to run `/tg` in a connected client and inspect a newly revealed portrait.
+
 ## Vehicle skins (2026-12-01)
 
 Owners with `mandomc.vehicles.skins` can preview and equip Scout White on the 74-Z or Blue Squadron on the X-wing from Vehicle controls. Factory paint is also selectable. Paint is saved with the vehicle and survives packing, redeployment and restart.
