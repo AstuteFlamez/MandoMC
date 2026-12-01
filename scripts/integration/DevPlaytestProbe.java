@@ -71,10 +71,11 @@ public final class DevPlaytestProbe extends JavaPlugin {
             check(player.hasPermission("mandomc.travel.back"), "Survival staff retains staff permissions");
             command("staff off"); sameInventory();
             command("staff on");
-            // Exercise the same durable marker used after a JVM restart, with no reliance on an in-memory mode set.
             check(StaffInventory.active(player), "Durable staff recovery marker exists");
+            Bukkit.getPluginManager().callEvent(new PlayerQuitEvent(player,
+                    net.kyori.adventure.text.Component.empty(), PlayerQuitEvent.QuitReason.DISCONNECTED));
+            check(!StaffMode.active(player), "Ordinary disconnect ends staff mode"); sameInventory();
             Bukkit.getPluginManager().callEvent(new PlayerJoinEvent(player, net.kyori.adventure.text.Component.empty()));
-            check(!StaffMode.active(player), "Join restores interrupted staff session"); sameInventory();
             mando.ranks().revokeOperator(player); mando.ranks().apply(player);
             protection(parkour);
         });
@@ -154,7 +155,11 @@ public final class DevPlaytestProbe extends JavaPlugin {
     private void prepareRestart() throws Exception {
         var folder=getDataFolder().toPath();Files.createDirectories(folder);
         Files.write(folder.resolve("expected-inventory.bin"),ItemStack.serializeItemsAsBytes(player.getInventory().getContents()));
+        var origin = player.getLocation();
         player.setOp(true);mando.ranks().apply(player);command("staff on");command("gms");
+        var staffLocation = origin.clone().add(3.5, 0, 0);
+        check(player.teleport(staffLocation), "Staff moves away from the original Survival location");
+        player.getInventory().setItem(0, new ItemStack(Material.NETHERITE_BLOCK, 5));
         check(StaffMode.active(player), "Survival staff marker remains durable before restart");player.saveData();
         Path saved;
         try(var paths=Files.walk(Path.of(".").toAbsolutePath())) {
@@ -163,6 +168,7 @@ public final class DevPlaytestProbe extends JavaPlugin {
         Files.copy(saved,folder.resolve("crash-player.dat"),StandardCopyOption.REPLACE_EXISTING);
         var properties=new Properties();properties.setProperty("uuid",player.getUniqueId().toString());
         properties.setProperty("player-file",Path.of(".").toAbsolutePath().relativize(saved).toString());
+        properties.setProperty("origin-x", Double.toString(origin.getX()));
         try(var output=Files.newOutputStream(folder.resolve("restart.properties"))){properties.store(output,"Disposable staff recovery fixture");}
     }
     private void restart() throws Exception {
@@ -170,12 +176,18 @@ public final class DevPlaytestProbe extends JavaPlugin {
         try(var input=Files.newInputStream(folder.resolve("restart.properties"))){properties.load(input);}
         player=actors.create(mando.worlds().spawn("Batuu"),UUID.fromString(properties.getProperty("uuid")));player.loadData();
         original=ItemStack.deserializeItemsFromBytes(Files.readAllBytes(folder.resolve("expected-inventory.bin")));
+        double originX = Double.parseDouble(properties.getProperty("origin-x"));
         check(StaffInventory.active(player),"Staff escrow survived actual JVM restart");
         Bukkit.getPluginManager().callEvent(new PlayerJoinEvent(player,net.kyori.adventure.text.Component.empty()));
-        check(!StaffMode.active(player),"Restart recovers survival mode");sameInventory();
-        check(player.getGameMode()==GameMode.SURVIVAL && !player.isOp(),"Restart leaves no native operator privilege");
-        check(player.hasPermission("mandomc.staff"),"Operator can still enable staff after restart");
-        check(!player.hasPermission("minecraft.command.give"),"Restart restores default permissions");
+        check(StaffMode.active(player) && player.hasPermission("mandomc.admin.gamemode"), "Restart resumes staff mode");
+        check(player.getGameMode() == GameMode.SURVIVAL, "Restart keeps the selected staff game mode");
+        check(Math.abs(player.getLocation().getX() - (originX + 3.5)) < .01, "Restart keeps the staff location");
+        check(new ItemStack(Material.NETHERITE_BLOCK, 5).equals(player.getInventory().getItem(0)), "Restart keeps staff items");
+        command("staff off");
+        check(!StaffMode.active(player), "Staff can exit after a restart");
+        sameInventory();
+        check(Math.abs(player.getLocation().getX() - originX) < .01, "Staff off restores the original Survival location");
+        check(!player.isOp() && !player.hasPermission("minecraft.command.give"), "Staff off restores default permissions");
         mando.ranks().revokeOperator(player);actors.close();
         Files.deleteIfExists(folder.resolve("FAILED.txt"));
         Files.writeString(folder.resolve("RESTART-PASSED.txt"),checks+" staff restart assertions passed\n");
