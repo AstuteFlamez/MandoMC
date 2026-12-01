@@ -1,5 +1,11 @@
 # Resume here
 
+## Neuranium ore artwork (2026-12-01)
+
+Stone and deepslate neuranium ore use new 32×32 pixel artwork. Tall prongs, angled wedges and small chips stand out from the host rock with olive facets and shaded bases.
+
+The resource pack built successfully. The Minecraft 26.3 model bake decoded both textures and baked all 12 cube faces. All 463 Java tests passed, and the tooling suite ran 127 checks with seven environment skips. Local dev restarted and serves verified pack `d0bb94c636c6`, with the other 2,105 entries preserved byte for byte. Jabba's Palace resumed and Beskar Breakout remains next. The next player check is to inspect both variants in the Tatooine wilderness.
+
 ## Tactical Guide live on local dev (2026-12-01)
 
 Use `/tacticalguide` or `/tg` to browse 16 mobs by planet and group or in one rarity-sorted grid. Locked entries give location hints. Encounters reveal the portraits and save discoveries per player. Tatooine includes the cantina Shops lesson salvage buyer. Mandalore includes all three Beskar Breakout defenders. [Tactical Guide](features/tactical-guide.md)
