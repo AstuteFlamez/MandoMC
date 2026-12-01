@@ -35,16 +35,19 @@ import java.util.stream.Collectors;
 public final class VehicleSkinProbe extends JavaPlugin {
     private static final String PERMISSION = "mandomc.vehicles.skins";
     private static final int VEHICLE = 35, HYPERDRIVE = 27, FACTORY = 11, ALTERNATE = 15, BACK = 22;
+    private static final int XWING_PARTISAN = 13, UWING_VEHICLE = 44;
     private static final String CHOOSE_SKIN = "Click to choose a skin";
     private static final Set<String> BIKE_PARTS = Set.of("speeder", "weapon_one", "weapon_two");
     private static final Set<String> XWING_PARTS = Set.of("body", "cockpit", "front_leg", "front_leg_foot",
             "left_leg", "right_leg", "left_top_wing", "right_top_wing", "left_bottom_wing", "right_bottom_wing");
+    private static final Set<String> UWING_PARTS = Set.of("body", "left_door", "right_door", "left_wing",
+            "right_wing", "front_legs", "rear_legs", "front_leg_shafts", "rear_leg_shafts");
     private MandoPlugin game;
     private NativeProbePlayers actors;
-    private Player owner, visitor;
+    private Player owner, visitor, uwingOwner;
     private PermissionAttachment access;
     private Location pad;
-    private UUID bike, xwing;
+    private UUID bike, xwing, uwing;
     private int checks;
 
     @Override
@@ -173,14 +176,60 @@ public final class VehicleSkinProbe extends JavaPlugin {
         later(3, () -> {
             check(itemModel(visitor, ALTERNATE).equals(NamespacedKey.fromString("mandomc:vehicles/skins/blue_squadron")),
                     "X-wing has the Blue Squadron preview");
+            check(itemModel(visitor, XWING_PARTISAN).equals(NamespacedKey.fromString("mandomc:vehicles/skins/partisan_xwing")),
+                    "X-wing has a separate Partisan preview");
+            verifyMenuTooltip(item(visitor, XWING_PARTISAN));
             click(visitor, ALTERNATE, ClickType.LEFT);
             check(game.vehicles().occupant(xwing, visitor.getUniqueId()), "Changing paint preserves the pilot seat");
             check("blue_squadron".equals(record(xwing).getString("skin")), "Blue Squadron is saved separately");
             later(10, () -> {
                 render(xwing, "mandomc:vehicle_skins/blue_squadron/", XWING_PARTS);
+                click(visitor, XWING_PARTISAN, ClickType.LEFT);
+                check("partisan_xwing".equals(record(xwing).getString("skin"))
+                                && game.vehicles().occupant(xwing, visitor.getUniqueId()),
+                        "X-wing switches directly from Blue Squadron to Partisan while piloted");
+                check(lore(visitor, XWING_PARTISAN).contains("Equipped") && lore(visitor, ALTERNATE).contains("Click to equip"),
+                        "X-wing marks the selected skin across all choices");
+                later(10, () -> {
+                    render(xwing, "mandomc:vehicle_skins/partisan_xwing/", XWING_PARTS);
+                    paintUwing();
+                });
+            });
+        });
+    }
+
+    private void checkUwingLayout() throws Exception {
+        Location uwingPad = pad.clone().add(0, 2, -12);
+        uwingOwner = actors.createTracked(uwingPad.clone().add(0, 0, 4));
+        uwingOwner.addAttachment(this, PERMISSION, true);
+        uwing = game.vehicles().deploy(uwingOwner, game.items().create("uwing"), uwingPad);
+        check(uwing != null, "Owner deploys a U-wing");
+        open(uwingOwner, uwing);
+        check(size(uwingOwner) == 45 && material(uwingOwner, 36) == Material.COMPASS,
+                "U-wing compass sits at the lower-left corner");
+        check(itemModel(uwingOwner, UWING_VEHICLE).equals(NamespacedKey.fromString("mandomc:vehicles/uwing"))
+                        && lore(uwingOwner, UWING_VEHICLE).containsAll(List.of("[Seats] 8", "[Hyperdrive] Yes",
+                            "Current skin: Factory", CHOOSE_SKIN)), "U-wing stats and skin action are shown at lower right");
+        verifyMenuTooltip(item(uwingOwner, 36));
+        verifyMenuTooltip(item(uwingOwner, UWING_VEHICLE));
+    }
+
+    private void paintUwing() {
+        click(uwingOwner, UWING_VEHICLE, ClickType.LEFT);
+        later(3, () -> {
+            check(itemModel(uwingOwner, ALTERNATE).equals(NamespacedKey.fromString("mandomc:vehicles/skins/partisan_uwing")),
+                    "U-wing uses its own Partisan preview");
+            check(material(uwingOwner, XWING_PARTISAN) == Material.GRAY_STAINED_GLASS_PANE,
+                    "U-wing cannot select X-wing paint");
+            verifyMenuTooltip(item(uwingOwner, ALTERNATE));
+            click(uwingOwner, ALTERNATE, ClickType.LEFT);
+            check("partisan_uwing".equals(record(uwing).getString("skin")), "U-wing has its own persisted skin ID");
+            later(10, () -> {
+                render(uwing, "mandomc:vehicle_skins/partisan_uwing/", UWING_PARTS);
                 var data = new YamlConfiguration();
                 data.set("bike", bike.toString());
                 data.set("xwing", xwing.toString());
+                data.set("uwing", uwing.toString());
                 data.set("checks", checks);
                 data.save(checkpoint());
                 getLogger().info("VEHICLE SKINS READY FOR RESTART " + checks + " checks");
@@ -189,33 +238,22 @@ public final class VehicleSkinProbe extends JavaPlugin {
         });
     }
 
-    private void checkUwingLayout() throws Exception {
-        Location uwingPad = pad.clone().add(0, 2, -12);
-        Player pilot = actors.createTracked(uwingPad.clone().add(0, 0, 4));
-        pilot.addAttachment(this, PERMISSION, true);
-        UUID uwing = game.vehicles().deploy(pilot, game.items().create("uwing"), uwingPad);
-        check(uwing != null, "Owner deploys a U-wing");
-        open(pilot, uwing);
-        check(size(pilot) == 45 && material(pilot, 36) == Material.COMPASS, "U-wing compass sits at the lower-left corner");
-        check(itemModel(pilot, 44).equals(NamespacedKey.fromString("mandomc:vehicles/uwing"))
-                        && lore(pilot, 44).containsAll(List.of("[Seats] 8", "[Hyperdrive] Yes", "Current skin: Factory"))
-                        && !lore(pilot, 44).contains(CHOOSE_SKIN), "U-wing summary and skin availability are shown at lower right");
-        verifyMenuTooltip(item(pilot, 36));
-        verifyMenuTooltip(item(pilot, 44));
-    }
-
     private void afterRestart() throws Exception {
         var data = YamlConfiguration.loadConfiguration(checkpoint());
         checks = data.getInt("checks");
         bike = UUID.fromString(data.getString("bike"));
         xwing = UUID.fromString(data.getString("xwing"));
+        uwing = UUID.fromString(data.getString("uwing"));
         actors.createTracked(pad.clone().add(0, 0, 5));
         actors.createTracked(pad.clone().add(0, 0, 15));
+        actors.createTracked(pad.clone().add(0, 2, -8));
         later(20, () -> {
             check("scout_white".equals(record(bike).getString("skin")), "Bike journal retains Scout White across JVM restart");
-            check("blue_squadron".equals(record(xwing).getString("skin")), "X-wing journal retains Blue Squadron across JVM restart");
+            check("partisan_xwing".equals(record(xwing).getString("skin")), "X-wing journal retains Partisan across JVM restart");
+            check("partisan_uwing".equals(record(uwing).getString("skin")), "U-wing journal retains Partisan across JVM restart");
             render(bike, "mandomc:vehicle_skins/scout_white/", BIKE_PARTS);
-            render(xwing, "mandomc:vehicle_skins/blue_squadron/", XWING_PARTS);
+            render(xwing, "mandomc:vehicle_skins/partisan_xwing/", XWING_PARTS);
+            render(uwing, "mandomc:vehicle_skins/partisan_uwing/", UWING_PARTS);
             Files.delete(checkpoint().toPath());
             getLogger().info("VEHICLE SKINS PASSED " + checks + " checks");
             shutdown();

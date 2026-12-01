@@ -1,0 +1,6 @@
+{
+  "parent": "mandomc:item/vehicles/uwing",
+  "textures": {
+    "0": "mandomc:item/vehicles/skins/partisan_uwing"
+  }
+}

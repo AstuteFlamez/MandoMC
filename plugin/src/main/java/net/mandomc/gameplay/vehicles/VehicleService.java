@@ -1217,7 +1217,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         return live != null && !closed && active.get(live.record.id) == live
                 && !live.record.tutorial && live.record.state == State.DEPLOYED
                 && live.record.owner.equals(player.getUniqueId()) && player.hasPermission(SKINS_PERMISSION)
-                && VehicleSkin.alternate(live.record.type) != null && !navigation.busy(live.record.id)
+                && !VehicleSkin.alternates(live.record.type).isEmpty() && !navigation.busy(live.record.id)
                 && live.entity.isValid() && !live.entity.isDead() && !player.isDead()
                 && player.getWorld() == live.entity.getWorld()
                 && player.getLocation().distanceSquared(live.entity.getLocation()) <= MENU_RANGE_SQUARED;
@@ -1225,7 +1225,7 @@ public final class VehicleService implements Listener, AutoCloseable {
 
     private boolean changeSkin(Player player, Live live, VehicleSkin skin) {
         if (!mayChangeSkin(player, live)
-                || (skin != VehicleSkin.FACTORY && skin != VehicleSkin.alternate(live.record.type))) {
+                || (skin != VehicleSkin.FACTORY && !VehicleSkin.alternates(live.record.type).contains(skin))) {
             message(player, "skins.denied");
             return false;
         }
@@ -1419,15 +1419,17 @@ public final class VehicleService implements Listener, AutoCloseable {
 
     private final class Skins implements InventoryHolder {
         private static final int FACTORY_SLOT = 11;
-        private static final int ALTERNATE_SLOT = 15;
+        private static final List<Integer> ALTERNATE_SLOTS = List.of(15, 13);
         private static final int BACK_SLOT = 22;
         final Live live;
-        final VehicleSkin alternate;
+        final Map<Integer, VehicleSkin> options = new HashMap<>();
         final Inventory inventory;
 
         Skins(Live live) {
             this.live = live;
-            alternate = VehicleSkin.alternate(live.record.type);
+            options.put(FACTORY_SLOT, VehicleSkin.FACTORY);
+            var alternates = VehicleSkin.alternates(live.record.type);
+            for (int i = 0; i < alternates.size(); i++) options.put(ALTERNATE_SLOTS.get(i), alternates.get(i));
             inventory = Bukkit.createInventory(this, 27, skinText("title"));
             MenuItems.fill(inventory);
             inventory.setItem(BACK_SLOT, skinButton(Material.ARROW, skinText("back")));
@@ -1435,8 +1437,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         }
 
         void refresh() {
-            inventory.setItem(FACTORY_SLOT, option(VehicleSkin.FACTORY));
-            inventory.setItem(ALTERNATE_SLOT, option(alternate));
+            options.forEach((slot, skin) -> inventory.setItem(slot, option(skin)));
         }
 
         private ItemStack option(VehicleSkin skin) {
@@ -1447,18 +1448,18 @@ public final class VehicleService implements Listener, AutoCloseable {
         }
 
         void click(Player player, int slot) {
-            switch (slot) {
-                case BACK_SLOT -> switchMenu(player, inventory, () -> {
+            if (slot == BACK_SLOT) {
+                switchMenu(player, inventory, () -> {
                     if (mayChangeSkin(player, live)) player.openInventory(new Seats(live.record.id, player).getInventory());
                     else {
                         player.closeInventory();
                         message(player, "skins.denied");
                     }
                 });
-                case FACTORY_SLOT, ALTERNATE_SLOT -> {
-                    if (changeSkin(player, live, slot == FACTORY_SLOT ? VehicleSkin.FACTORY : alternate)) refresh();
-                }
+                return;
             }
+            var skin = options.get(slot);
+            if (skin != null && changeSkin(player, live, skin)) refresh();
         }
 
         @Override
