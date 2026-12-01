@@ -31,6 +31,8 @@ public interface VehicleModels extends AutoCloseable {
     enum Pose { LANDED, FLYING }
 
     interface Handle {
+        void skin(VehicleSkin skin);
+
         boolean mount(Player player, Seat seat);
 
         boolean mount(Player player, Seat seat, String seatId);
@@ -70,7 +72,7 @@ public interface VehicleModels extends AutoCloseable {
         void interact(Player player);
     }
 
-    Handle attach(LivingEntity entity, VehicleDefinition definition, Access access);
+    Handle attach(LivingEntity entity, VehicleDefinition definition, VehicleSkin skin, Access access);
 
     @Override
     void close();

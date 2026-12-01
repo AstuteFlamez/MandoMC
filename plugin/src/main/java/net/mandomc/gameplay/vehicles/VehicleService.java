@@ -1,5 +1,7 @@
 package net.mandomc.gameplay.vehicles;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -35,6 +37,9 @@ import java.util.*;
 public final class VehicleService implements Listener, AutoCloseable {
     public static final NamespacedKey ID = new NamespacedKey("mandomc", "vehicle_id");
     private static final NamespacedKey TOKEN = new NamespacedKey("mandomc", "vehicle_token");
+    private static final String SKINS_PERMISSION = "mandomc.vehicles.skins";
+    private static final double MENU_RANGE_SQUARED = 400;
+    private static final int SKINS_SLOT = 31;
 
     private enum State {
         PACKED,
@@ -47,6 +52,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         UUID id, owner, token;
         String type;
         State state;
+        VehicleSkin skin = VehicleSkin.FACTORY;
         double health, speed, sampledDistance;
         Location lastSample;
         VehicleFuel fuel;
@@ -294,7 +300,7 @@ public final class VehicleService implements Listener, AutoCloseable {
                 else if (args.length == 1 && args[0].equalsIgnoreCase("menu")) {
                     Live live = piloted(player);
                     if (live == null) player.sendMessage("Board the pilot seat to open vehicle controls.");
-                    else player.openInventory(new Seats(live.record.id).getInventory());
+                    else player.openInventory(new Seats(live.record.id, player).getInventory());
                 } else message(player, "recall-usage");
                 return true;
             });
@@ -393,6 +399,7 @@ public final class VehicleService implements Listener, AutoCloseable {
             data.set(p + "token", r.token.toString());
             data.set(p + "type", r.type);
             data.set(p + "state", r.state.name());
+            if (r.skin != VehicleSkin.FACTORY) data.set(p + "skin", r.skin.id());
             data.set(p + "health", r.health);
             data.set(p + "fuel", r.fuel.units());
             data.set(p + "fuel-distance", r.fuel.distance());
@@ -430,6 +437,7 @@ public final class VehicleService implements Listener, AutoCloseable {
             r.token = UUID.fromString(c.getString("token"));
             r.type = c.getString("type");
             r.state = State.valueOf(c.getString("state"));
+            r.skin = VehicleSkin.restore(r.type, c.getString("skin"));
             r.health = c.getDouble("health");
             r.fuel = new VehicleFuel(Math.min(capacity(r), c.getInt("fuel", capacity(r))), c.getDouble("fuel-distance", 0));
             r.hitUntil = c.getLong("hit-until");
@@ -508,6 +516,7 @@ public final class VehicleService implements Listener, AutoCloseable {
                     models.attach(
                             pig,
                             d,
+                            r.skin,
                             new VehicleModels.Access() {
                                 @Override
                                 public boolean mayPilot(Player player) {
@@ -706,7 +715,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         var live = live(entity);
         if (live == null
                 || p.getWorld() != entity.getWorld()
-                || p.getLocation().distanceSquared(entity.getLocation()) > 400) return;
+                || p.getLocation().distanceSquared(entity.getLocation()) > MENU_RANGE_SQUARED) return;
         if (interactions.getOrDefault(p.getUniqueId(), -1) == Bukkit.getCurrentTick()) return;
         interactions.put(p.getUniqueId(), Bukkit.getCurrentTick());
         if (nozzle.test(p, live.record.id)) return;
@@ -724,7 +733,7 @@ public final class VehicleService implements Listener, AutoCloseable {
             pack(p, live.record.id);
             return;
         }
-        p.openInventory(new Seats(live.record.id).getInventory());
+        p.openInventory(new Seats(live.record.id, p).getInventory());
     }
 
     public boolean mount(Player p, UUID id, boolean driver) {
@@ -1205,6 +1214,64 @@ public final class VehicleService implements Listener, AutoCloseable {
         }
     }
 
+    private boolean mayChangeSkin(Player player, Live live) {
+        return live != null && !closed && active.get(live.record.id) == live
+                && !live.record.tutorial && live.record.state == State.DEPLOYED
+                && live.record.owner.equals(player.getUniqueId()) && player.hasPermission(SKINS_PERMISSION)
+                && VehicleSkin.alternate(live.record.type) != null && !navigation.busy(live.record.id)
+                && live.entity.isValid() && !live.entity.isDead() && !player.isDead()
+                && player.getWorld() == live.entity.getWorld()
+                && player.getLocation().distanceSquared(live.entity.getLocation()) <= MENU_RANGE_SQUARED;
+    }
+
+    private boolean changeSkin(Player player, Live live, VehicleSkin skin) {
+        if (!mayChangeSkin(player, live)
+                || (skin != VehicleSkin.FACTORY && skin != VehicleSkin.alternate(live.record.type))) {
+            message(player, "skins.denied");
+            return false;
+        }
+        var previous = live.record.skin;
+        if (skin == previous) return true;
+        try {
+            live.model.skin(skin);
+            live.record.skin = skin;
+            save();
+            return true;
+        } catch (RuntimeException | LinkageError error) {
+            live.record.skin = previous;
+            try {
+                live.model.skin(previous);
+            } catch (RuntimeException | LinkageError rollback) {
+                error.addSuppressed(rollback);
+            }
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Cannot change vehicle skin " + live.record.id, error);
+            message(player, "unavailable");
+            return false;
+        }
+    }
+
+    private Component skinText(String key, TagResolver... tags) {
+        String path = "skins." + key;
+        return MiniMessage.miniMessage().deserialize(Objects.requireNonNull(messages.getString(path), path), tags)
+                .decoration(TextDecoration.ITALIC, false);
+    }
+
+    private ItemStack skinButton(Material material, Component title, Component... lore) {
+        var item = new ItemStack(material);
+        item.editMeta(meta -> {
+            meta.displayName(title);
+            meta.lore(List.of(lore));
+        });
+        return item;
+    }
+
+    private void switchMenu(Player player, Inventory from, Runnable open) {
+        // Bukkit inventory views must be switched after the click event completes.
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!closed && player.isOnline() && player.getOpenInventory().getTopInventory() == from) open.run();
+        });
+    }
+
     private void tick() {
         if (closed) return;
         sampleTicks++;
@@ -1245,15 +1312,18 @@ public final class VehicleService implements Listener, AutoCloseable {
 
     private final class Seats implements InventoryHolder {
         final UUID id;
+        final Player viewer;
         final boolean cabinLayout;
         final int navigationSlot;
         final Inventory inventory;
         final Map<Integer, VehicleModels.SeatStatus> entries = new HashMap<>();
         List<VehicleModels.SeatStatus> displayed;
         int displayedFuel = -1;
+        VehicleSkin displayedSkin;
 
-        Seats(UUID id) {
+        Seats(UUID id, Player viewer) {
             this.id = id;
+            this.viewer = viewer;
             var type = definitions.get(active.get(id).record.type);
             cabinLayout = type.id().equals("uwing") && type.gunners().size() == 1 && type.passengers().size() <= 6;
             navigationSlot = cabinLayout ? 32 : 23;
@@ -1265,6 +1335,13 @@ public final class VehicleService implements Listener, AutoCloseable {
         void refresh() {
             var live = active.get(id);
             var seats = live == null ? List.<VehicleModels.SeatStatus>of() : live.model.seats();
+            var skin = mayChangeSkin(viewer, live) ? live.record.skin : null;
+            if (skin != displayedSkin) {
+                displayedSkin = skin;
+                inventory.setItem(SKINS_SLOT, skin == null ? null : skinButton(Material.BRUSH, skinText("button"),
+                        skinText("current", Placeholder.component("skin", skinText(skin.id()))), skinText("open")));
+                if (skin == null) MenuItems.fill(inventory);
+            }
             if (live != null && live.record.fuel.units() != displayedFuel) {
                 displayedFuel = live.record.fuel.units();
                 inventory.setItem(navigation.supports(live.record.type) ? navigationSlot - 2 : 22, navigation.fuelItem(live.record));
@@ -1311,13 +1388,75 @@ public final class VehicleService implements Listener, AutoCloseable {
         public Inventory getInventory() { return inventory; }
     }
 
+    private final class Skins implements InventoryHolder {
+        private static final int FACTORY_SLOT = 11;
+        private static final int ALTERNATE_SLOT = 15;
+        private static final int BACK_SLOT = 22;
+        final Live live;
+        final VehicleSkin alternate;
+        final Inventory inventory;
+
+        Skins(Live live) {
+            this.live = live;
+            alternate = VehicleSkin.alternate(live.record.type);
+            inventory = Bukkit.createInventory(this, 27, skinText("title"));
+            MenuItems.fill(inventory);
+            inventory.setItem(BACK_SLOT, skinButton(Material.ARROW, skinText("back")));
+            refresh();
+        }
+
+        void refresh() {
+            inventory.setItem(FACTORY_SLOT, option(VehicleSkin.FACTORY, "vehicles/" + live.record.type));
+            inventory.setItem(ALTERNATE_SLOT, option(alternate, "vehicles/skins/" + alternate.id()));
+        }
+
+        private ItemStack option(VehicleSkin skin, String model) {
+            var item = skinButton(Material.PAPER, skinText(skin.id()),
+                    skinText(live.record.skin == skin ? "equipped" : "equip"));
+            item.editMeta(meta -> meta.setItemModel(new NamespacedKey("mandomc", model)));
+            return item;
+        }
+
+        void click(Player player, int slot) {
+            switch (slot) {
+                case BACK_SLOT -> switchMenu(player, inventory, () -> {
+                    if (mayChangeSkin(player, live)) player.openInventory(new Seats(live.record.id, player).getInventory());
+                    else {
+                        player.closeInventory();
+                        message(player, "skins.denied");
+                    }
+                });
+                case FACTORY_SLOT, ALTERNATE_SLOT -> {
+                    if (changeSkin(player, live, slot == FACTORY_SLOT ? VehicleSkin.FACTORY : alternate)) refresh();
+                }
+            }
+        }
+
+        @Override
+        public Inventory getInventory() { return inventory; }
+    }
+
     @EventHandler
     public void click(InventoryClickEvent e) {
-        if (!(e.getView().getTopInventory().getHolder() instanceof Seats seats)) return;
+        var holder = e.getView().getTopInventory().getHolder();
+        if (holder instanceof Skins skins) {
+            e.setCancelled(true);
+            if (e.getWhoClicked() instanceof Player player && e.getClick() == ClickType.LEFT)
+                skins.click(player, e.getRawSlot());
+            return;
+        }
+        if (!(holder instanceof Seats seats)) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p)) return;
         // Re-read occupancy so a stale menu cannot board a different or already occupied seat.
         seats.refresh();
+        if (e.getRawSlot() == SKINS_SLOT && e.getClick() == ClickType.LEFT && seats.displayedSkin != null) {
+            var live = active.get(seats.id);
+            switchMenu(p, seats.inventory, () -> {
+                if (mayChangeSkin(p, live)) p.openInventory(new Skins(live).getInventory());
+            });
+            return;
+        }
         if (e.getRawSlot() == seats.navigationSlot && e.isLeftClick()) {
             var live = active.get(seats.id);
             if (live != null && navigation.supports(live.record.type)) navigation.open(p, live);
@@ -1332,7 +1471,8 @@ public final class VehicleService implements Listener, AutoCloseable {
 
     @EventHandler
     public void drag(InventoryDragEvent e) {
-        if (e.getView().getTopInventory().getHolder() instanceof Seats) e.setCancelled(true);
+        var holder = e.getView().getTopInventory().getHolder();
+        if (holder instanceof Seats || holder instanceof Skins) e.setCancelled(true);
     }
 
     @Override

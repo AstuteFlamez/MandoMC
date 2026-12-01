@@ -1,0 +1,6 @@
+{
+  "parent": "modelengine:speederbike/weapon_two",
+  "textures": {
+    "0": "mandomc:item/vehicles/skins/scout_white"
+  }
+}

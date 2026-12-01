@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import struct
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,6 +29,35 @@ class VehicleAssetsTests(unittest.TestCase):
                 self.assertTrue(texture['source'].startswith('data:image/png;base64,'))
                 self.assertNotIn('path', texture)
                 self.assertNotIn('relative_path', texture)
+
+    def test_skin_routes_cover_each_render_item_and_the_gui_preview(self):
+        assets = PACK / 'assets'
+        original = assets / 'modelengine'
+        custom = assets / 'mandomc'
+        for vehicle, skin in (('speederbike', 'scout_white'), ('xwing', 'blue_squadron')):
+            texture = f'item/vehicles/skins/{skin}'
+            source_png = (original / f'textures/entity/models/{vehicle}.png').read_bytes()
+            skin_png = (custom / f'textures/{texture}.png').read_bytes()
+            self.assertEqual(struct.unpack_from('>II', source_png, 16), struct.unpack_from('>II', skin_png, 16))
+            self.assertNotEqual(source_png, skin_png)
+            for part in (original / f'items/{vehicle}').glob('*.json'):
+                with self.subTest(skin=skin, part=part.stem):
+                    dispatch = json.loads(part.read_text())['model']
+                    variant = f'vehicle_skins/{skin}/{part.stem}'
+                    self.assertEqual(
+                        {**dispatch, 'model': f'mandomc:{variant}'},
+                        json.loads((custom / f'items/{variant}.json').read_text())['model'],
+                    )
+                    self.assertEqual(
+                        {'parent': dispatch['model'], 'textures': {'0': f'mandomc:{texture}'}},
+                        json.loads((custom / f'models/{variant}.json').read_text()),
+                    )
+            preview = json.loads((custom / f'items/vehicles/skins/{skin}.json').read_text())['model']['model']
+            self.assertEqual(f'mandomc:{texture}', preview)
+            self.assertEqual(
+                {'parent': f'mandomc:item/vehicles/{vehicle}', 'textures': {'0': f'mandomc:{texture}'}},
+                json.loads((custom / f'models/{texture}.json').read_text()),
+            )
 
     def test_catalog_icons_and_engine_sounds_are_shipped(self):
         sounds = json.loads((PACK / 'assets/mandomc/sounds.json').read_text())

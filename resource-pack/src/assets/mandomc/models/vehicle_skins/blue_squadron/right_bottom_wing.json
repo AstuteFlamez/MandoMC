@@ -1,0 +1,6 @@
+{
+  "parent": "modelengine:xwing/right_bottom_wing",
+  "textures": {
+    "0": "mandomc:item/vehicles/skins/blue_squadron"
+  }
+}

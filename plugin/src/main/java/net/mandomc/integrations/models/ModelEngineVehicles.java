@@ -15,6 +15,7 @@ import com.ticxo.modelengine.api.nms.entity.wrapper.MoveController;
 import net.mandomc.gameplay.vehicles.*;
 
 import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.inventory.EquipmentSlot;
@@ -36,7 +37,7 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
     }
 
     @Override
-    public Handle attach(LivingEntity entity, VehicleDefinition d, Access access) {
+    public Handle attach(LivingEntity entity, VehicleDefinition d, VehicleSkin skin, Access access) {
         if (ModelEngineAPI.getBlueprint(d.id()) == null)
             throw new IllegalStateException("Missing vehicle blueprint: " + d.id());
         var modeled = ModelEngineAPI.getOrCreateModeledEntity(entity);
@@ -47,6 +48,8 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
         var active = ModelEngineAPI.createActiveModel(d.id());
         active.setScale(d.scale());
         active.setHitboxScale(d.scale());
+        // The initial renderer copies its bone items even when no player is tracking the vehicle yet.
+        if (skin != VehicleSkin.FACTORY) active.setAutoRendererInitialization(false);
         modeled.addModel(active, true);
         var manager =
                 active.getMountManager()
@@ -55,6 +58,10 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
         manager.setCanDrive(true);
         manager.setCanRide(true);
         var model = new Model(entity, d, active, access);
+        if (skin != VehicleSkin.FACTORY) {
+            model.skin(skin);
+            active.initializeRenderer();
+        }
         models.put(entity.getUniqueId(), model);
         return model;
     }
@@ -133,6 +140,34 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
             this.access = access;
             controller =
                     new MountControllerType((rider, mount) -> new Controller(rider, mount, this));
+        }
+
+        @Override
+        public void skin(VehicleSkin skin) {
+            String original = definition.id() + "/";
+            for (var bone : active.getBones().values()) {
+                // Keep the original carrier and ModelEngine's damage tint component on every render item.
+                bone.getModels().forEachMutating(item -> {
+                    var meta = item.getItemMeta();
+                    var key = meta.getItemModel();
+                    if (key == null) return false;
+                    String path = key.getKey();
+                    String part;
+                    if (key.getNamespace().equals("modelengine") && path.startsWith(original)) {
+                        part = path.substring(original.length());
+                    } else if (key.getNamespace().equals("mandomc") && path.startsWith("vehicle_skins/")) {
+                        part = path.split("/", 3)[2];
+                    } else {
+                        return false;
+                    }
+                    var replacement = skin == VehicleSkin.FACTORY
+                            ? new NamespacedKey("modelengine", original + part)
+                            : new NamespacedKey("mandomc", "vehicle_skins/" + skin.id() + "/" + part);
+                    if (key.equals(replacement)) return false;
+                    meta.setItemModel(replacement);
+                    return item.setItemMeta(meta);
+                });
+            }
         }
 
         private VehicleMotion.Input tutorialInput(Player player, VehicleMotion.Input input) {

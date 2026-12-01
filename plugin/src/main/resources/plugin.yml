@@ -204,6 +204,9 @@ commands:
     usage: '/weather <clear|rain|thunder> [seconds] [world]'
     permission: mandomc.admin.weather
 permissions:
+  mandomc.vehicles.skins:
+    description: Change the skin of vehicles you own
+    default: false
   mandomc.admin.vehiclefuel:
     default: op
   mandomc.admin.enchant:
