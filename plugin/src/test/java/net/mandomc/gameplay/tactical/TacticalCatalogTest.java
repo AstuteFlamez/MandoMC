@@ -1,6 +1,7 @@
 package net.mandomc.gameplay.tactical;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -26,17 +27,25 @@ public class TacticalCatalogTest {
         var catalog = TacticalCatalog.read(defaults());
         var tatooine = catalog.planets().getFirst();
         var mandalore = catalog.planets().getLast();
-        var jawas = catalog.groups().stream().filter(group -> group.id().equals("jawas")).findFirst().orElseThrow();
-        assertEquals(16, catalog.entries().size());
+        assertEquals(15, catalog.entries().size());
         assertEquals(catalog.entries().stream().map(TacticalCatalog.Entry::rarity).sorted().toList(),
                 catalog.entries().stream().map(TacticalCatalog.Entry::rarity).toList());
-        assertEquals(List.of("JawaGray", "JawaBrown"), catalog.entries(tatooine, jawas).stream()
-                .map(TacticalCatalog.Entry::mob).toList());
-        assertEquals("the cantina Shops lesson", catalog.byMob().get("JawaGray").location());
+        assertEquals(List.of("Bantha", "Massiff", "Dewback", "Rancor"), mobs(catalog, tatooine, "Creatures"));
+        assertEquals(List.of("JawaBrown"), mobs(catalog, tatooine, "Wanderers"));
+        assertFalse(catalog.byMob().containsKey("JawaGray"));
+        assertEquals(List.of("GamorreanGuard", "QuarrenGuard", "TwilekGuard"),
+                mobs(catalog, tatooine, "Hutt Clan"));
+        assertEquals(List.of("BobaFett", "Bossk"), mobs(catalog, tatooine, "Bounty Hunters"));
         assertEquals(List.of("BeskarGunslinger", "BeskarSentry", "DinDjarin"),
-                catalog.entries(mandalore, null).stream().map(TacticalCatalog.Entry::mob).toList());
+                mobs(catalog, mandalore, "Mandalorians"));
         assertEquals("tusken_sniper", catalog.byMob().get("TuskenRaiderSniper").id());
         assertEquals("tusken_melee", catalog.byMob().get("TuskenRaiderMelee").id());
+    }
+
+    private static List<String> mobs(TacticalCatalog catalog, TacticalCatalog.Planet planet, String groupName) {
+        var group = catalog.groups().stream().filter(value -> value.name().equals(groupName)).findFirst()
+                .orElseThrow();
+        return catalog.entries(planet, group).stream().map(TacticalCatalog.Entry::mob).toList();
     }
 
     @Test

@@ -7,27 +7,30 @@ planets:
     name: Mandalore
     icon: mandomc:planets/mandalore
 groups:
-  wildlife:
-    name: Wildlife
+  creatures:
+    name: Creatures
     icon: minecraft:rabbit_hide
   tuskens:
     name: Tusken Raiders
     icon: minecraft:spyglass
-  jawas:
-    name: Jawa Traders
-    icon: minecraft:bundle
-  jabba:
-    name: Jabba's Cartel
+  wanderers:
+    name: Wanderers
+    icon: minecraft:compass
+  hutt_clan:
+    name: Hutt Clan
     icon: minecraft:iron_axe
-  beskar_defenders:
-    name: Beskar Mine Defenders
+  bounty_hunters:
+    name: Bounty Hunters
+    icon: minecraft:crossbow
+  mandalorians:
+    name: Mandalorians
     icon: minecraft:shield
 entries:
   bantha:
     mythic-mob: Bantha
     name: Bantha
     planet: tatooine
-    group: wildlife
+    group: creatures
     location: the Dune Sea and nearby badlands
     rarity: common
     portrait: mandomc:tactical/bantha
@@ -36,7 +39,7 @@ entries:
     mythic-mob: Dewback
     name: Dewback
     planet: tatooine
-    group: wildlife
+    group: creatures
     location: the Dune Sea and nearby badlands
     rarity: uncommon
     portrait: mandomc:tactical/dewback
@@ -45,7 +48,7 @@ entries:
     mythic-mob: Massiff
     name: Massiff
     planet: tatooine
-    group: wildlife
+    group: creatures
     location: the Dune Sea and nearby badlands
     rarity: common
     portrait: mandomc:tactical/massiff
@@ -72,25 +75,16 @@ entries:
     mythic-mob: JawaBrown
     name: Jawa Trader
     planet: tatooine
-    group: jawas
+    group: wanderers
     location: the wilderness
     rarity: uncommon
     portrait: mandomc:tactical/jawa_brown
     description: Buys salvage from passing travelers.
-  jawa_gray:
-    mythic-mob: JawaGray
-    name: Jawa Salvage Buyer
-    planet: tatooine
-    group: jawas
-    location: the cantina Shops lesson
-    rarity: common
-    portrait: mandomc:tactical/jawa_gray
-    description: Buys salvage at the market.
   gamorrean_guard:
     mythic-mob: GamorreanGuard
     name: Gamorrean Guard
     planet: tatooine
-    group: jabba
+    group: hutt_clan
     location: Jabba's Palace during its event
     rarity: rare
     portrait: mandomc:tactical/gamorrean_guard
@@ -99,7 +93,7 @@ entries:
     mythic-mob: QuarrenGuard
     name: Quarren Guard
     planet: tatooine
-    group: jabba
+    group: hutt_clan
     location: Jabba's Palace during its event
     rarity: rare
     portrait: mandomc:tactical/quarren_guard
@@ -108,7 +102,7 @@ entries:
     mythic-mob: TwilekGuard
     name: Twi'lek Guard
     planet: tatooine
-    group: jabba
+    group: hutt_clan
     location: Jabba's Palace during its event
     rarity: rare
     portrait: mandomc:tactical/twilek_guard
@@ -117,7 +111,7 @@ entries:
     mythic-mob: Bossk
     name: Bossk
     planet: tatooine
-    group: jabba
+    group: bounty_hunters
     location: Jabba's Palace during its event
     rarity: boss
     portrait: mandomc:tactical/bossk
@@ -126,7 +120,7 @@ entries:
     mythic-mob: BobaFett
     name: Boba Fett
     planet: tatooine
-    group: jabba
+    group: bounty_hunters
     location: Jabba's Palace during its event
     rarity: boss
     portrait: mandomc:tactical/boba_fett
@@ -135,7 +129,7 @@ entries:
     mythic-mob: Rancor
     name: Rancor
     planet: tatooine
-    group: jabba
+    group: creatures
     location: Jabba's Palace during its event
     rarity: boss
     portrait: mandomc:tactical/rancor
@@ -144,7 +138,7 @@ entries:
     mythic-mob: BeskarGunslinger
     name: Mandalorian Gunslinger
     planet: mandalore
-    group: beskar_defenders
+    group: mandalorians
     location: the central mine during Beskar Breakout
     rarity: rare
     portrait: mandomc:tactical/mandalorian_gunslinger
@@ -153,7 +147,7 @@ entries:
     mythic-mob: BeskarSentry
     name: Mandalorian Sentry
     planet: mandalore
-    group: beskar_defenders
+    group: mandalorians
     location: the central mine during Beskar Breakout
     rarity: rare
     portrait: mandomc:tactical/mandalorian_sentry
@@ -162,7 +156,7 @@ entries:
     mythic-mob: DinDjarin
     name: Din Djarin
     planet: mandalore
-    group: beskar_defenders
+    group: mandalorians
     location: the central mine during Beskar Breakout
     rarity: boss
     portrait: mandomc:tactical/din_djarin
