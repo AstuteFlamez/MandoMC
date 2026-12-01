@@ -159,7 +159,7 @@ public final class DevPlaytestProbe extends JavaPlugin {
         player.setOp(true);mando.ranks().apply(player);command("staff on");command("gms");
         var staffLocation = origin.clone().add(3.5, 0, 0);
         check(player.teleport(staffLocation), "Staff moves away from the original Survival location");
-        player.getInventory().setItem(0, new ItemStack(Material.NETHERITE_BLOCK, 5));
+        player.getInventory().setItem(0, new ItemStack(Material.SPONGE, 5));
         check(StaffMode.active(player), "Survival staff marker remains durable before restart");player.saveData();
         Path saved;
         try(var paths=Files.walk(Path.of(".").toAbsolutePath())) {
@@ -182,7 +182,7 @@ public final class DevPlaytestProbe extends JavaPlugin {
         check(StaffMode.active(player) && player.hasPermission("mandomc.admin.gamemode"), "Restart resumes staff mode");
         check(player.getGameMode() == GameMode.SURVIVAL, "Restart keeps the selected staff game mode");
         check(Math.abs(player.getLocation().getX() - (originX + 3.5)) < .01, "Restart keeps the staff location");
-        check(new ItemStack(Material.NETHERITE_BLOCK, 5).equals(player.getInventory().getItem(0)), "Restart keeps staff items");
+        check(new ItemStack(Material.SPONGE, 5).equals(player.getInventory().getItem(0)), "Restart keeps staff items");
         command("staff off");
         check(!StaffMode.active(player), "Staff can exit after a restart");
         sameInventory();
