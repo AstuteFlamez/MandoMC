@@ -4,7 +4,7 @@
 
 The bench has a dedicated fitting screen and a paged design library. The three hilt inputs use the old flat sprite style, and every selectable saber comes from the existing catalog. The bench shows the colors that fit when a combination has no authored design. Standard sabers already in circulation keep their metadata and original crystals through migration. [Saber customization](features/saber-customization.md)
 
-The Java build, pack build and 61 focused Paper checks passed. Next action is to open the fitting screen from a connected client and try a double-blade build.
+The combined build passed 467 Java tests and the tooling suite ran 129 checks with seven environment skips. The exact dev candidate passed 61 Paper checks. Minecraft 26.3 decoded both menus and confirmed their glyph dimensions and alignment to the six-row canvas. Local dev loaded build `808fdb116561` and served pack `5a94abe5fb2c`. Next action is to reconnect and try a double-blade build.
 
 ## Saber Workbench picker (2026-12-01)
 
