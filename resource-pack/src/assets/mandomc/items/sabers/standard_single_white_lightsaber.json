@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "mandomc:item/sabers/standard_single",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 12966373
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 16251647
+      }
+    ]
+  }
+}

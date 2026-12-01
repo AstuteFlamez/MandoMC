@@ -8,6 +8,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.gameplay.items.ItemCatalog;
+import net.mandomc.gameplay.saber.SaberDesigns;
 import org.bukkit.*;
 import org.bukkit.attribute.*;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -119,11 +120,20 @@ public final class EnchantmentService implements Listener, AutoCloseable {
     public boolean maintain(ItemStack item) {
         if (item == null || item.isEmpty()) return false;
         var before = item.clone(); var meta = item.getItemMeta();
-        if ("saber_forge".equals(meta.getPersistentDataContainer().get(ItemCatalog.ITEM_ID, PersistentDataType.STRING))
+        String savedId = meta.getPersistentDataContainer().get(ItemCatalog.ITEM_ID, PersistentDataType.STRING);
+        if (savedId != null && SaberDesigns.LEGACY_HILTS.contains(savedId) && item.getType() == Material.ECHO_SHARD) {
+            item.setItemMeta(items.create("single_hilt").getItemMeta());
+            return true;
+        }
+        if (("saber_forge".equals(savedId) || "saber_workbench".equals(savedId))
                 && item.getType() == Material.SMITHING_TABLE) {
             var replacement = items.create("saber_workbench").getItemMeta();
-            meta.getPersistentDataContainer().set(ItemCatalog.ITEM_ID, PersistentDataType.STRING, "saber_workbench");
-            meta.displayName(replacement.displayName()); meta.lore(replacement.lore());
+            if ("saber_forge".equals(savedId)) {
+                meta.getPersistentDataContainer().set(ItemCatalog.ITEM_ID, PersistentDataType.STRING, "saber_workbench");
+                meta.displayName(replacement.displayName());
+                meta.lore(replacement.lore());
+            }
+            meta.setItemModel(replacement.getItemModel());
         }
         for (var enchant : List.copyOf(meta.getEnchants().keySet())) if (removed.contains(enchant.getKey())) meta.removeEnchant(enchant);
         if (meta instanceof EnchantmentStorageMeta stored) {
@@ -148,28 +158,64 @@ public final class EnchantmentService implements Listener, AutoCloseable {
             meta.getPersistentDataContainer().remove(ItemCatalog.ITEM_ID);
         item.setItemMeta(meta);
     }
+    public static boolean isStarterSaber(ItemStack item) {
+        return item != null && item.getPersistentDataContainer().has(STARTER_SABER, PersistentDataType.BYTE);
+    }
+
     public static void markStarterSaber(ItemStack item) {
         item.editMeta(meta -> {
             meta.getPersistentDataContainer().set(STARTER_SABER, PersistentDataType.BYTE, (byte) 1);
-            restoreSaberAttributes(meta);
+            removeSaberModifiers(meta, Attribute.ATTACK_DAMAGE);
+            // The player supplies one base damage point.
+            meta.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(
+                    new NamespacedKey("mandomc", "item_damage"), 3,
+                    AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
         });
     }
 
-    private static void restoreSaberAttributes(org.bukkit.inventory.meta.ItemMeta meta) {
-        // The player supplies one base damage point. A starter saber adds three, like a wooden sword.
-        double damageBonus = meta.getPersistentDataContainer().has(STARTER_SABER) ? 3 : 7;
-        for (var attribute : List.of(Attribute.ATTACK_DAMAGE, Attribute.ATTACK_SPEED)) {
-            var mods = meta.getAttributeModifiers(attribute);
-            if (mods != null) for (var modifier : List.copyOf(mods)) if (modifier.getKey().getNamespace().equals("mandomc")
-                    && Set.of("item_damage", "item_speed", "forge_damage", "forge_speed").contains(modifier.getKey().getKey())) meta.removeAttributeModifier(attribute, modifier);
-            meta.addAttributeModifier(attribute, new AttributeModifier(new NamespacedKey("mandomc", attribute == Attribute.ATTACK_DAMAGE ? "item_damage" : "item_speed"),
-                    attribute == Attribute.ATTACK_DAMAGE ? damageBonus : -2.4, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+    private static void removeSaberModifiers(org.bukkit.inventory.meta.ItemMeta meta, Attribute attribute) {
+        var modifiers = meta.getAttributeModifiers(attribute);
+        if (modifiers == null) return;
+        for (var modifier : List.copyOf(modifiers)) {
+            if (modifier.getKey().getNamespace().equals("mandomc")
+                    && Set.of("item_damage", "item_speed", "forge_damage", "forge_speed").contains(modifier.getKey().getKey())) {
+                meta.removeAttributeModifier(attribute, modifier);
+            }
         }
+    }
+
+    private static void restoreSaberAttributes(org.bukkit.inventory.meta.ItemMeta meta,
+            org.bukkit.inventory.meta.ItemMeta template) {
+        for (var attribute : List.of(Attribute.ATTACK_DAMAGE, Attribute.ATTACK_SPEED)) {
+            removeSaberModifiers(meta, attribute);
+            var modifiers = template.getAttributeModifiers(attribute);
+            if (modifiers == null) continue;
+            for (var modifier : modifiers) meta.addAttributeModifier(attribute, modifier);
+        }
+    }
+
+    public ItemStack restyleSaber(ItemStack input, String sourceId, String targetId) {
+        var oldStyle = items.create(sourceId).getItemMeta();
+        var style = items.create(targetId).getItemMeta();
+        var result = input.clone();
+        migrateSaber(result);
+        var meta = result.getItemMeta();
+        meta.getPersistentDataContainer().set(ItemCatalog.ITEM_ID, PersistentDataType.STRING, targetId);
+        meta.setItemModel(style.getItemModel());
+        meta.setCustomModelDataComponent(style.getCustomModelDataComponent());
+        if (Objects.equals(meta.displayName(), oldStyle.displayName())) meta.displayName(style.displayName());
+        meta.lore(style.lore());
+        restoreSaberAttributes(meta, style);
+        result.setItemMeta(meta);
+        decorate(result);
+        return result;
     }
 
     private void migrateSaber(ItemStack item) {
         var meta = item.getItemMeta();
-        restoreSaberAttributes(meta);
+        var template = items.create(items.identify(item));
+        if (isStarterSaber(item)) markStarterSaber(template);
+        restoreSaberAttributes(meta, template.getItemMeta());
         int damage = legacy(meta, "damage"), guard = legacy(meta, "guard"), recovery = Math.max(legacy(meta, "throw"), legacy(meta, "speed"));
         addLegacy(meta, Enchantment.SHARPNESS, damage); addLegacy(meta, Registry.ENCHANTMENT.get(ENDURANCE), guard); addLegacy(meta, Registry.ENCHANTMENT.get(RECOVERY), recovery);
         for (String track : List.of("damage", "guard", "throw", "speed")) meta.getPersistentDataContainer().remove(new NamespacedKey("mandomc", "forge_" + track));

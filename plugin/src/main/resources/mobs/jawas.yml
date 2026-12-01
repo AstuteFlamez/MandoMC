@@ -381,7 +381,6 @@ shop:
     ezra_bridger_green_lightsaber: 747
     ezra_bridger_nomad_lightsaber: 703
     ezra_bridger_padawan_lightsaber: 703
-    fang_hilt: 63
     finely_tuned_emitter_coil: 28
     fusion_coil_stabilizer: 130
     gaffi_stick: 65
@@ -390,7 +389,6 @@ shop:
     glitterstim_fibers: 70
     grand_inquisitor_crescent_lightsaber: 2403
     grand_inquisitor_full_ring_lightsaber: 2403
-    great_hilt: 150
     green_kyber: 400
     green_training_lightsaber: 747
     gundark_sinew: 18
@@ -448,7 +446,6 @@ shop:
     pathfinder_crate_key: 125
     phrik: 95
     phrik_scrap: 95
-    pike_hilt: 99
     plasma_capacitor_array: 105
     plastoid: 6
     plastoid_boots: 21
@@ -519,7 +516,7 @@ shop:
     speederbike_repulsor: 172
     standard_plasma_cells: 1
     state_of_the_art_recoil_dampener: 120
-    straight_hilt: 55
+    single_hilt: 55
     switch: 4
     synthetic_polymer: 14
     synthrubber: 14
@@ -544,7 +541,6 @@ shop:
     voyager_crate_key: 225
     wayfarer_crate_key: 400
     westar35: 720
-    whip_hilt: 90
     white_kyber: 3000
     wim_discovered_lightsaber: 703
     windu: 1138

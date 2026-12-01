@@ -60,6 +60,7 @@ public final class ItemCatalog {
                 var section = config.getConfigurationSection("items");
                 if (section == null) throw new IllegalArgumentException(file.getFileName() + ": missing items section");
                 for (String id : section.getKeys(false)) {
+                    if (net.mandomc.gameplay.saber.SaberDesigns.LEGACY_HILTS.contains(id)) continue;
                     var definition = ItemDefinition.parse(id, section.getConfigurationSection(id), file.getFileName().toString());
                     if (definitions.putIfAbsent(id, definition) != null) {
                         throw new IllegalArgumentException(file.getFileName() + ": duplicate item ID " + id);
@@ -160,6 +161,7 @@ public final class ItemCatalog {
 
     /** Returns an independent item. Callers never receive a cached mutable template. */
     public ItemStack create(String id) {
+        if (id != null && net.mandomc.gameplay.saber.SaberDesigns.LEGACY_HILTS.contains(id)) id = "single_hilt";
         var entry = entries.get(switch (id == null ? "" : id) {
             case "saber_forge" -> "saber_workbench";
             case "electrum_scrap" -> "electrum_dust";
@@ -208,6 +210,7 @@ public final class ItemCatalog {
         String id = item.getItemMeta().getPersistentDataContainer().get(ITEM_ID, PersistentDataType.STRING);
         if (id == null && net.mandomc.gameplay.trophies.RhydoniumBarrel.legacy(item)) return "rhydonium_barrel";
         if ("saber_forge".equals(id)) id = "saber_workbench";
+        if (id != null && net.mandomc.gameplay.saber.SaberDesigns.LEGACY_HILTS.contains(id)) id = "single_hilt";
         if (id == null || !entries.containsKey(id)) return null;
         return create(id).getType() == item.getType() ? id : null;
     }

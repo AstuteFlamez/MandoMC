@@ -26,8 +26,9 @@ public class WeightedPoolTest {
         var config=org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(
                 getClass().getResourceAsStream("/crates/crates.yml"),java.nio.charset.StandardCharsets.UTF_8));
         var crate=CrateDefinition.read("kyber",config.getConfigurationSection("crates.kyber"));
-        assertFalse(crate.virtual());assertEquals("ilum_kyber_crate_key",crate.keyItem());assertEquals(200,crate.rewards().total());
-        assertEquals(7,crate.rewards().entries().size());
+        assertFalse(crate.virtual());assertEquals("ilum_kyber_crate_key",crate.keyItem());assertEquals(201,crate.rewards().total());
+        assertEquals(8,crate.rewards().entries().size());
+        assertEquals("black_kyber", crate.rewards().choose(200).item());
         for(var entry:crate.rewards().entries())assertTrue(entry.value().item().endsWith("_kyber"));
     }
 }

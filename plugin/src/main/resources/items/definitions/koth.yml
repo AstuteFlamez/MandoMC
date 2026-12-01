@@ -19,15 +19,15 @@ items:
     custom-model-data: 0
     item-model: mandomc:legacy/black_kyber
     lore:
-    - <gray>A rare crystal won at KOTH.
-    - <gray>Required to craft the Darksaber.
+    - <gray>A rare find on Ilum.
+    - <gray>Powers a black lightsaber, including the Darksaber.
   saber_workbench:
     material: SMITHING_TABLE
     name: <gold>Saber Workbench
     rarity: epic
     category: tools
     custom-model-data: 0
-    item-model: minecraft:smithing_table
+    item-model: mandomc:sabers/workbench
     lore:
     - <gray>Craft, style and enchant your lightsabers.
     - <yellow>Place and use to open the Saber Workbench.

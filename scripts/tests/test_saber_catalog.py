@@ -30,3 +30,22 @@ class SaberCatalogTests(unittest.TestCase):
         font = json.loads((ROOT / 'resource-pack/src/assets/minecraft/font/default.json').read_text())
         labels = {p['file'].rsplit('/', 1)[-1][:-4] for p in font['providers'] if 'file' in p}
         self.assertTrue({s['rarity'] for s in manifest} <= labels)
+
+    def test_standard_designs_cover_every_color_with_distinct_hilt_models(self):
+        assets = ROOT / 'resource-pack/src/assets/mandomc'
+        item_dir = assets / 'items/sabers'
+        model_dir = assets / 'models/item/sabers'
+        colors = {'blue', 'green', 'yellow', 'purple', 'orange', 'red', 'white', 'black'}
+        for kind in ('single', 'double', 'crossguard'):
+            items = list(item_dir.glob(f'standard_{kind}_*_lightsaber.json'))
+            self.assertEqual(colors, {item.stem.split('_')[2] for item in items})
+            reference = f'mandomc:item/sabers/standard_{kind}'
+            for item in items:
+                model = json.loads(item.read_text())['model']
+                self.assertEqual(reference, model['model'])
+                self.assertEqual(2, len(model['tints']))
+            model = json.loads((model_dir / f'standard_{kind}.json').read_text())
+            self.assertTrue(all(0 < scale <= 4 for scale in model['display']['fixed']['scale']))
+            hilt = json.loads((item_dir / f'{kind}_hilt.json').read_text())['model']['model']
+            self.assertEqual(f'mandomc:item/sabers/{kind}_hilt', hilt)
+            self.assertTrue((model_dir / f'{kind}_hilt.json').exists())

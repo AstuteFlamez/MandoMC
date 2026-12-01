@@ -168,9 +168,8 @@ messages:
   retry: <aqua>Returned to your last checkpoint.
   finished: '<aqua>Ilum complete!</aqua> <gray>You are back at spawn.</gray> <gray>Time:
     {time} • Personal best: {best}.'
-  key-earned: <aqua>You earned one Kyber Crate Key!</aqua> <gray>Open the crate beside
-    Batuu spawn, or use /crates open kyber.
-  reward-cooldown: <gray>Your next Ilum key is available in {hours} hour(s). You can
+  found: '<aqua>You found a {color} kyber crystal!</aqua> <gray>If your inventory is full, collect it with /crates claim.'
+  reward-cooldown: <gray>Your next Ilum crystal is available in {hours} hour(s). You can
     still replay for a faster time.
   practice: <yellow>This is a practice run. Teleports, flight, and inspection runs
     do not earn rewards or leaderboard times.

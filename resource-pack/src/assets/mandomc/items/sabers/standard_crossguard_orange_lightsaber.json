@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "mandomc:item/sabers/standard_crossguard",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 16748859
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 16251647
+      }
+    ]
+  }
+}

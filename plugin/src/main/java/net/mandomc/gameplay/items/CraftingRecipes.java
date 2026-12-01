@@ -3,6 +3,7 @@ package net.mandomc.gameplay.items;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import net.mandomc.gameplay.saber.SaberDesigns;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -27,7 +28,7 @@ public final class CraftingRecipes implements org.bukkit.event.Listener, AutoClo
     private final java.util.Set<String> hiddenResults;
     private final java.util.Set<String> hiddenRecipes;
 
-    public CraftingRecipes(JavaPlugin plugin, ItemCatalog items, ConfigurationSection config) {
+    public CraftingRecipes(JavaPlugin plugin, ItemCatalog items, ConfigurationSection config, SaberDesigns saberDesigns) {
         this.items = items;
         hiddenResults = java.util.Set.copyOf(config.getStringList("guide.hidden-results"));
         hiddenRecipes = java.util.Set.copyOf(config.getStringList("guide.hidden-recipes"));
@@ -38,6 +39,7 @@ public final class CraftingRecipes implements org.bukkit.event.Listener, AutoClo
         var vendorRecipes = new ArrayList<RecipeDefinition>();
         for (String id : section.getKeys(false)) {
             var definition = RecipeDefinition.parse(id, section.getConfigurationSection(id));
+            if (saberDesigns.design(definition.result()) != null || SaberDesigns.LEGACY_HILTS.contains(definition.result())) continue;
             if (items.external(definition.result())) vendorRecipes.add(definition);
             else pending.add(craftingRecipe(plugin, definition, ingredient(definition.result())));
             parsed.add(definition);
@@ -62,6 +64,7 @@ public final class CraftingRecipes implements org.bukkit.event.Listener, AutoClo
         if (stonecutting != null) {
             for (String id : stonecutting.getKeys(false)) {
                 var definition = RecipeDefinition.parseStonecutting(id, stonecutting.getConfigurationSection(id));
+                if (saberDesigns.design(definition.result()) != null) continue;
                 var input = ingredient(definition.ingredients().get('I'));
                 var result = Objects.requireNonNull(items.create(definition.result()), "Unknown stonecutting result: " + id);
                 pending.add(new org.bukkit.inventory.StonecuttingRecipe(new NamespacedKey(plugin, "refinish_" + id),
@@ -69,8 +72,12 @@ public final class CraftingRecipes implements org.bukkit.event.Listener, AutoClo
                 parsed.add(definition);
             }
         }
+        parsed.addAll(saberDesigns.recipes());
         definitions = List.copyOf(parsed);
-        stonecutterRules = new StonecutterRules(plugin, items, definitions, config.getString("guide.stonecutter-denied", "<red>This style requires the original, undamaged <item>."));
+        if (definitions.stream().anyMatch(RecipeDefinition::stonecutting)) {
+            stonecutterRules = new StonecutterRules(plugin, items, definitions,
+                    config.getString("guide.stonecutter-denied", "<red>This style requires the original, undamaged <item>."));
+        }
         try {
             for (String id : config.getStringList("replace-native")) {
                 var key = org.bukkit.NamespacedKey.fromString(id);

@@ -38,8 +38,8 @@ public class GuideKnowledgeTest {
         assertTrue(knowledge.verifiedAnswer("how do saber upgrades work",knowledge.find("how do saber upgrades work")).isEmpty());
         var saber=knowledge.find("how to get saber").getFirst();
         assertEquals("sabers", saber.id());
-        assertTrue(saber.facts().contains("blue Training Lightsaber in their starter kit"));
-        assertTrue(saber.facts().contains("Craft stronger sabers at a Saber Workbench"));
+        assertTrue(saber.facts().contains("blue Training Lightsaber in the starter kit"));
+        assertTrue(saber.facts().contains("Double or Crossguard Hilt"));
         assertTrue(saber.facts().contains("Ilum"));
         assertTrue(knowledge.find("how do I get a lightsaber").stream().noneMatch(n->n.id().equals("forge")));
         assertEquals("forge",knowledge.find("how do saber upgrades work").getFirst().id());

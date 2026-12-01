@@ -1,0 +1,383 @@
+{
+  "textures": {
+    "metal": "minecraft:block/iron_block",
+    "grip": "minecraft:block/gray_concrete",
+    "blade": "minecraft:block/white_concrete"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        12,
+        0,
+        -38
+      ],
+      "translation": [
+        -1,
+        -2,
+        0
+      ],
+      "scale": [
+        0.66,
+        0.66,
+        0.66
+      ]
+    },
+    "fixed": {
+      "scale": [
+        3.944954128440367,
+        3.944954128440367,
+        3.944954128440367
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -15,
+        -20
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        -15,
+        -20
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        6,
+        7
+      ],
+      "to": [
+        9,
+        10,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#grip"
+        },
+        "south": {
+          "texture": "#grip"
+        },
+        "east": {
+          "texture": "#grip"
+        },
+        "west": {
+          "texture": "#grip"
+        },
+        "up": {
+          "texture": "#grip"
+        },
+        "down": {
+          "texture": "#grip"
+        }
+      }
+    },
+    {
+      "from": [
+        6.75,
+        5.4,
+        6.75
+      ],
+      "to": [
+        9.25,
+        6,
+        9.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        6.75,
+        10,
+        6.75
+      ],
+      "to": [
+        9.25,
+        10.6,
+        9.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        8.9,
+        7
+      ],
+      "to": [
+        12,
+        9.8,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        7.6,
+        10.6,
+        7.6
+      ],
+      "to": [
+        8.4,
+        21.5,
+        8.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#blade",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#blade",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#blade",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#blade",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#blade",
+          "tintindex": 0
+        },
+        "down": {
+          "texture": "#blade",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        7.82,
+        10.6,
+        7.4
+      ],
+      "to": [
+        8.18,
+        21.5,
+        8.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#blade",
+          "tintindex": 1
+        },
+        "south": {
+          "texture": "#blade",
+          "tintindex": 1
+        },
+        "east": {
+          "texture": "#blade",
+          "tintindex": 1
+        },
+        "west": {
+          "texture": "#blade",
+          "tintindex": 1
+        },
+        "up": {
+          "texture": "#blade",
+          "tintindex": 1
+        },
+        "down": {
+          "texture": "#blade",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "from": [
+        2.2,
+        9.05,
+        7.65
+      ],
+      "to": [
+        4,
+        9.65,
+        8.35
+      ],
+      "faces": {
+        "north": {
+          "texture": "#blade",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#blade",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#blade",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#blade",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#blade",
+          "tintindex": 0
+        },
+        "down": {
+          "texture": "#blade",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        9.05,
+        7.65
+      ],
+      "to": [
+        13.8,
+        9.65,
+        8.35
+      ],
+      "faces": {
+        "north": {
+          "texture": "#blade",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#blade",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#blade",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#blade",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#blade",
+          "tintindex": 0
+        },
+        "down": {
+          "texture": "#blade",
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

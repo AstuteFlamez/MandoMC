@@ -957,66 +957,6 @@
       ],
       "item-model": "mandomc:legacy/rhydonium_canister"
     },
-    "straight_hilt": {
-      "material": "ECHO_SHARD",
-      "name": "<gray>Straight Hilt",
-      "custom-model-data": 168,
-      "rarity": "uncommon",
-      "category": "components",
-      "lore": [
-        "<gray>A classic hilt design,",
-        "<gray>favored by Jedi for its balance."
-      ],
-      "item-model": "mandomc:legacy/straight_hilt"
-    },
-    "great_hilt": {
-      "material": "ECHO_SHARD",
-      "name": "<gray>Great Hilt",
-      "custom-model-data": 166,
-      "rarity": "uncommon",
-      "category": "components",
-      "lore": [
-        "<gray>A heavy, two-handed hilt",
-        "<gray>built for power and stability."
-      ],
-      "item-model": "mandomc:legacy/great_hilt"
-    },
-    "whip_hilt": {
-      "material": "ECHO_SHARD",
-      "name": "<gray>Whip Hilt",
-      "custom-model-data": 169,
-      "rarity": "uncommon",
-      "category": "components",
-      "lore": [
-        "<gray>A curved hilt favored by",
-        "<gray>unconventional duelists."
-      ],
-      "item-model": "mandomc:legacy/whip_hilt"
-    },
-    "pike_hilt": {
-      "material": "ECHO_SHARD",
-      "name": "<gray>Pike Hilt",
-      "custom-model-data": 167,
-      "rarity": "uncommon",
-      "category": "components",
-      "lore": [
-        "<gray>An extended hilt for defensive",
-        "<gray>and long-reaching strikes."
-      ],
-      "item-model": "mandomc:legacy/pike_hilt"
-    },
-    "fang_hilt": {
-      "material": "ECHO_SHARD",
-      "name": "<gray>Fang Hilt",
-      "custom-model-data": 165,
-      "rarity": "uncommon",
-      "category": "components",
-      "lore": [
-        "<gray>A compact, aggressive hilt",
-        "<gray>designed for swift strikes."
-      ],
-      "item-model": "mandomc:legacy/fang_hilt"
-    },
     "keycard": {
       "material": "ECHO_SHARD",
       "name": "<aqua>Keycard",

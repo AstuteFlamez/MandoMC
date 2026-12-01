@@ -214,6 +214,16 @@ public final class CrateService implements Listener, CommandExecutor, AutoClosea
             player.getPersistentDataContainer().set(MAIL,PersistentDataType.BYTE_ARRAY,ItemStack.serializeItemsAsBytes(mail.toArray(ItemStack[]::new)));
         }
     }
+    /** Stage a direct crystal delivery in the same player-data commit as the course completion. */
+    public String enqueueRolledReward(Player player, String id) {
+        var data=player.getPersistentDataContainer();
+        if (data.has(PENDING)) throw new IllegalStateException("Pending reward already exists");
+        var pool=crate(id).rewards();
+        var selected=pool.choose(random.nextInt(pool.total()));
+        data.set(PENDING,PersistentDataType.BYTE_ARRAY,reward(selected).serializeAsBytes());
+        data.set(PENDING_ID,PersistentDataType.STRING,UUID.randomUUID().toString());
+        return selected.item();
+    }
     private static ItemStack[] mail(Player player) {
         var bytes=player.getPersistentDataContainer().get(MAIL,PersistentDataType.BYTE_ARRAY);
         return bytes==null ? new ItemStack[0] : ItemStack.deserializeItemsFromBytes(bytes);

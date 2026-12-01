@@ -247,9 +247,8 @@
         "B": "minecraft:bucket"
       }
     },
-    "straight_hilt": {
-      "result": "straight_hilt",
-      "amount": 1,
+    "single_hilt": {
+      "result": "single_hilt",
       "category": "components",
       "shape": [
         "D",
@@ -261,58 +260,32 @@
         "P": "plastoid"
       }
     },
-    "great_hilt": {
-      "result": "great_hilt",
-      "amount": 1,
+    "double_hilt": {
+      "result": "double_hilt",
       "category": "components",
       "shape": [
         " D ",
-        "DHD",
+        "PHP",
         " D "
       ],
       "ingredients": {
         "D": "durasteel",
-        "H": "straight_hilt"
+        "P": "plastoid",
+        "H": "single_hilt"
       }
     },
-    "whip_hilt": {
-      "result": "whip_hilt",
-      "amount": 1,
+    "crossguard_hilt": {
+      "result": "crossguard_hilt",
       "category": "components",
       "shape": [
-        " E ",
-        " HD"
-      ],
-      "ingredients": {
-        "E": "electrum",
-        "H": "straight_hilt",
-        "D": "durasteel"
-      }
-    },
-    "pike_hilt": {
-      "result": "pike_hilt",
-      "amount": 1,
-      "category": "components",
-      "shape": [
-        "D",
-        "D",
-        "H"
+        " D ",
+        "DHD",
+        " P "
       ],
       "ingredients": {
         "D": "durasteel",
-        "H": "straight_hilt"
-      }
-    },
-    "fang_hilt": {
-      "result": "fang_hilt",
-      "amount": 1,
-      "category": "components",
-      "shape": [
-        "AHA"
-      ],
-      "ingredients": {
-        "A": "agrinium",
-        "H": "straight_hilt"
+        "P": "plastoid",
+        "H": "single_hilt"
       }
     },
     "xwing": {
@@ -724,125 +697,6 @@
         "E": "electrum",
         "T": "transparisteel_shard",
         "C": "circuit_board"
-      }
-    },
-    "obiwan": {
-      "result": "obiwan",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " EC",
-        " SH",
-        " P "
-      ],
-      "ingredients": {
-        "E": "precision_emitter_coil",
-        "C": "blue_kyber",
-        "S": "durasteel",
-        "H": "straight_hilt",
-        "P": "plasma_capacitor_array"
-      }
-    },
-    "quigon": {
-      "result": "quigon",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " EC",
-        " SH",
-        " P "
-      ],
-      "ingredients": {
-        "E": "precision_emitter_coil",
-        "C": "green_kyber",
-        "S": "durasteel",
-        "H": "pike_hilt",
-        "P": "plasma_capacitor_array"
-      }
-    },
-    "vader": {
-      "result": "vader",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " EC",
-        " SH",
-        " P "
-      ],
-      "ingredients": {
-        "E": "precision_emitter_coil",
-        "C": "red_kyber",
-        "S": "durasteel",
-        "H": "straight_hilt",
-        "P": "plasma_capacitor_array"
-      }
-    },
-    "baylan_skoll_lightsaber": {
-      "result": "baylan_skoll_lightsaber",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " EC",
-        " SH",
-        " P "
-      ],
-      "ingredients": {
-        "E": "precision_emitter_coil",
-        "C": "orange_kyber",
-        "S": "durasteel",
-        "H": "great_hilt",
-        "P": "plasma_capacitor_array"
-      }
-    },
-    "windu": {
-      "result": "windu",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " EC",
-        " SH",
-        " P "
-      ],
-      "ingredients": {
-        "E": "precision_emitter_coil",
-        "C": "purple_kyber",
-        "S": "durasteel",
-        "H": "great_hilt",
-        "P": "plasma_capacitor_array"
-      }
-    },
-    "ventress_yellow": {
-      "result": "ventress_yellow",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " EC",
-        " SH",
-        " P "
-      ],
-      "ingredients": {
-        "E": "precision_emitter_coil",
-        "C": "yellow_kyber",
-        "S": "durasteel",
-        "H": "whip_hilt",
-        "P": "plasma_capacitor_array"
-      }
-    },
-    "ahsoka_tano_white_lightsaber": {
-      "result": "ahsoka_tano_white_lightsaber",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " EC",
-        " SH",
-        " P "
-      ],
-      "ingredients": {
-        "E": "precision_emitter_coil",
-        "C": "white_kyber",
-        "S": "durasteel",
-        "H": "fang_hilt",
-        "P": "plasma_capacitor_array"
       }
     },
     "agrinium_activator_rail": {
@@ -1678,22 +1532,6 @@
         "L": "bantha_hide"
       }
     },
-    "dark_saber": {
-      "result": "dark_saber",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " B ",
-        "PKP",
-        " E "
-      ],
-      "ingredients": {
-        "B": "beskar",
-        "P": "phrik",
-        "K": "black_kyber",
-        "E": "energy_conduits"
-      }
-    },
     "enchanting_table": {
       "result": "minecraft:enchanting_table",
       "amount": 1,
@@ -1958,55 +1796,43 @@
     "minecraft:yellow_wool": "<gray>Combine brown wool from an adult Bantha with yellow dye.",
     "agrinium": "<gray>Refine Agrinium Scrap in a furnace.",
     "agrinium_block": "<gray>Craft nine Agrinium ingots into one block.\n<gray>Mine the ore in the Tatooine wilderness caves.",
-    "ahsoka_tano_white_lightsaber": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "alloy_plating": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "barrel_liner": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "beskar": "<gray>Refine Beskar Scrap in a furnace.",
     "beskar_block": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.\n<gray>Scrap source: Mandalore mine during Beskar Breakout.",
-    "blue_kyber": "<gray>Random Kyber Crate reward on Batuu.\n<gray>Earn a key by completing Ilum (24h cooldown).",
+    "blue_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
     "circuit_board": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "durasteel": "<gray>Refine Durasteel Scrap in a furnace.",
     "durasteel_block": "<gray>Craft nine Durasteel ingots into one block.\n<gray>Mine the ore in the Tatooine wilderness caves.",
     "electrum": "<gray>Smelt one Electrum Dust in a normal furnace.\n<gray>Either intact Electrum Ore variant also yields one ingot.",
     "electrum_block": "<gray>Craft nine Electrum ingots into one storage block.",
     "energy_conduits": "<gray>Craft at a crafting table.",
-    "fang_hilt": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "fusion_coil_stabilizer": "<gray>Craft at a crafting table.",
-    "great_hilt": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "green_kyber": "<gray>Random Kyber Crate reward on Batuu.\n<gray>Earn a key by completing Ilum (24h cooldown).",
-    "obiwan": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "orange_kyber": "<gray>Random Kyber Crate reward on Batuu.\n<gray>Earn a key by completing Ilum (24h cooldown).",
-    "pike_hilt": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
+    "green_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
+    "orange_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
     "plasma_capacitor_array": "<gray>Craft at a crafting table.",
     "plastoid": "<gray>Combine two clay balls, one sand and one coal to make two Plastoid.\n<gray>Dig for clay beside underground water pools on Tatooine.",
     "precision_crafted_lens": "<gray>Craft at a crafting table.",
     "precision_emitter_coil": "<gray>Craft at a crafting table.",
-    "purple_kyber": "<gray>Random Kyber Crate reward on Batuu.\n<gray>Earn a key by completing Ilum (24h cooldown).",
-    "quigon": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
+    "purple_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
     "raw_agrinium_block": "<gray>Pack nine Raw Agrinium from legacy stock into a block. Unpack it to recover all nine.\n<gray>Current Agrinium Ore drops Agrinium Scrap.",
-    "red_kyber": "<gray>Random Kyber Crate reward on Batuu.\n<gray>Earn a key by completing Ilum (24h cooldown).",
+    "red_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
     "speederbike_chassis": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "speederbike_repulsor": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "straight_hilt": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "tibanna_gas_vial": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "tiefighter_cockpit": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "tiefighter_wing": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "transparisteel_shard": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "uwing_cockpit": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "uwing_wing": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "vader": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "ventress_yellow": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "whip_hilt": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "white_kyber": "<gray>A rare reward from the Kyber Crate or Voting Crate on Batuu.\n<gray>Complete Ilum for a Kyber key, or vote with /vote for a Voting key.",
-    "windu": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
+    "white_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
     "wiring_coil": "<gray>Can drop as salvage from brown Jawas on Tatooine.",
     "x_wing_cockpit": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "x_wing_left_wing": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "x_wing_right_wing": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "yellow_kyber": "<gray>Random Kyber Crate reward on Batuu.\n<gray>Earn a key by completing Ilum (24h cooldown).",
+    "yellow_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
     "phrik": "<gray>Refine Phrik Scrap in a furnace.",
-    "black_kyber": "<gray>An existing KOTH Crate Key can roll Black Kyber at the crate on Batuu.",
-    "dark_saber": "<gray>Craft using Black Kyber from the KOTH Crate.",
+    "black_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
     "se14c": "<gray>Drops from Quarren Guards in Jabba’s Palace on Tatooine. Also a KOTH Crate reward.",
     "a280": "<gray>Drops from Twi’lek Guards in Jabba’s Palace on Tatooine. Also a KOTH Crate reward.",
     "ee3": "<gray>Drops from Boba Fett in Jabba’s Palace on Tatooine. Also a KOTH Crate reward.",
@@ -2237,7 +2063,6 @@
       "cortosis_scrap",
       "crates_sign",
       "cryo_gel",
-      "dark_saber",
       "deepslate_beskar_ore",
       "deepslate_neuranium_ore",
       "detonator",
@@ -2396,7 +2221,6 @@
     "search-empty": "<gray>No matching items. Click to edit.",
     "saber-workbench": "<gold>Saber Workbench",
     "koth-rewards": [
-      "black_kyber",
       "koth_crate_key"
     ]
   },
@@ -2514,358 +2338,7 @@
       "category": "metals"
     }
   },
-  "stonecutting": {
-    "ahsoka_tano_blue_lightsaber": {
-      "input": "obiwan",
-      "result": "ahsoka_tano_blue_lightsaber",
-      "category": "lightsabers"
-    },
-    "ahsoka_tano_blue_shoto_lightsaber": {
-      "input": "obiwan",
-      "result": "ahsoka_tano_blue_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "ahsoka_tano_green_lightsaber": {
-      "input": "quigon",
-      "result": "ahsoka_tano_green_lightsaber",
-      "category": "lightsabers"
-    },
-    "ahsoka_tano_green_shoto_lightsaber": {
-      "input": "quigon",
-      "result": "ahsoka_tano_green_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "ahsoka_tano_white_shoto_lightsaber": {
-      "input": "ahsoka_tano_white_lightsaber",
-      "result": "ahsoka_tano_white_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "anakin_skywalker_jedi_knight_lightsaber": {
-      "input": "obiwan",
-      "result": "anakin_skywalker_jedi_knight_lightsaber",
-      "category": "lightsabers"
-    },
-    "anakin_skywalker_padawan_lightsaber": {
-      "input": "obiwan",
-      "result": "anakin_skywalker_padawan_lightsaber",
-      "category": "lightsabers"
-    },
-    "anakin_skywalker_red_lightsaber": {
-      "input": "vader",
-      "result": "anakin_skywalker_red_lightsaber",
-      "category": "lightsabers"
-    },
-    "asajj_ventress_assassin_lightsaber": {
-      "input": "vader",
-      "result": "asajj_ventress_assassin_lightsaber",
-      "category": "lightsabers"
-    },
-    "asajj_ventress_assassin_shoto_lightsaber": {
-      "input": "vader",
-      "result": "asajj_ventress_assassin_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "asajj_ventress_double_blade_lightsaber": {
-      "input": "vader",
-      "result": "asajj_ventress_double_blade_lightsaber",
-      "category": "lightsabers"
-    },
-    "blue_training_lightsaber": {
-      "input": "obiwan",
-      "result": "blue_training_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_inquisitor_lightsaber": {
-      "input": "vader",
-      "result": "cal_kestis_inquisitor_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_merged_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_merged_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_merged_shoto_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_merged_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_merged_split_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_merged_split_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_padawan_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_padawan_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_rebuild_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_rebuild_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_survivor_crossguard": {
-      "input": "obiwan",
-      "result": "cal_survivor_crossguard",
-      "category": "lightsabers"
-    },
-    "cal_kestis_survivor_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_survivor_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_survivor_shoto_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_survivor_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_survivor_split_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_survivor_split_lightsaber",
-      "category": "lightsabers"
-    },
-    "caleb_dume_lightsaber": {
-      "input": "obiwan",
-      "result": "caleb_dume_lightsaber",
-      "category": "lightsabers"
-    },
-    "cere_junda_jedi_knight_lightsaber": {
-      "input": "quigon",
-      "result": "cere_junda_jedi_knight_lightsaber",
-      "category": "lightsabers"
-    },
-    "count_dooku_lightsaber": {
-      "input": "vader",
-      "result": "count_dooku_lightsaber",
-      "category": "lightsabers"
-    },
-    "darth_maul_apprentice_lightsaber": {
-      "input": "vader",
-      "result": "darth_maul_apprentice_lightsaber",
-      "category": "lightsabers"
-    },
-    "darth_maul_reforged_lightsaber": {
-      "input": "vader",
-      "result": "darth_maul_reforged_lightsaber",
-      "category": "lightsabers"
-    },
-    "darth_maul_reforged_shoto_lightsaber": {
-      "input": "vader",
-      "result": "darth_maul_reforged_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "darth_maul_reforged_split_lightsaber": {
-      "input": "vader",
-      "result": "darth_maul_reforged_split_lightsaber",
-      "category": "lightsabers"
-    },
-    "darth_maul_vengeance_lightsaber": {
-      "input": "vader",
-      "result": "darth_maul_vengeance_lightsaber",
-      "category": "lightsabers"
-    },
-    "devon_izara_lightsaber": {
-      "input": "obiwan",
-      "result": "devon_izara_lightsaber",
-      "category": "lightsabers"
-    },
-    "ezra_bridger_green_lightsaber": {
-      "input": "quigon",
-      "result": "ezra_bridger_green_lightsaber",
-      "category": "lightsabers"
-    },
-    "ezra_bridger_nomad_lightsaber": {
-      "input": "obiwan",
-      "result": "ezra_bridger_nomad_lightsaber",
-      "category": "lightsabers"
-    },
-    "ezra_bridger_padawan_lightsaber": {
-      "input": "obiwan",
-      "result": "ezra_bridger_padawan_lightsaber",
-      "category": "lightsabers"
-    },
-    "grand_inquisitor_crescent_lightsaber": {
-      "input": "vader",
-      "result": "grand_inquisitor_crescent_lightsaber",
-      "category": "lightsabers"
-    },
-    "grand_inquisitor_full_ring_lightsaber": {
-      "input": "vader",
-      "result": "grand_inquisitor_full_ring_lightsaber",
-      "category": "lightsabers"
-    },
-    "green_training_lightsaber": {
-      "input": "quigon",
-      "result": "green_training_lightsaber",
-      "category": "lightsabers"
-    },
-    "indara_lightsaber": {
-      "input": "quigon",
-      "result": "indara_lightsaber",
-      "category": "lightsabers"
-    },
-    "jaro_tapal_lightsaber": {
-      "input": "obiwan",
-      "result": "jaro_tapal_lightsaber",
-      "category": "lightsabers"
-    },
-    "jecki_lon_lightsaber": {
-      "input": "quigon",
-      "result": "jecki_lon_lightsaber",
-      "category": "lightsabers"
-    },
-    "jod_na_nawood_discovered_lightsaber": {
-      "input": "obiwan",
-      "result": "jod_na_nawood_discovered_lightsaber",
-      "category": "lightsabers"
-    },
-    "ki_adi_mundi_lightsaber": {
-      "input": "obiwan",
-      "result": "ki_adi_mundi_lightsaber",
-      "category": "lightsabers"
-    },
-    "kylo_ren_lightsaber": {
-      "input": "vader",
-      "result": "kylo_ren_lightsaber",
-      "category": "lightsabers"
-    },
-    "leia_organa_lightsaber": {
-      "input": "obiwan",
-      "result": "leia_organa_lightsaber",
-      "category": "lightsabers"
-    },
-    "luke_skywalker_episode_4_lightsaber": {
-      "input": "obiwan",
-      "result": "luke_skywalker_episode_4_lightsaber",
-      "category": "lightsabers"
-    },
-    "luke_skywalker_episode_5_lightsaber": {
-      "input": "obiwan",
-      "result": "luke_skywalker_episode_5_lightsaber",
-      "category": "lightsabers"
-    },
-    "luke_skywalker_jedi_knight_lightsaber": {
-      "input": "quigon",
-      "result": "luke_skywalker_jedi_knight_lightsaber",
-      "category": "lightsabers"
-    },
-    "obi_wan_kenobi_jedi_knight_lightsaber": {
-      "input": "obiwan",
-      "result": "obi_wan_kenobi_jedi_knight_lightsaber",
-      "category": "lightsabers"
-    },
-    "obi_wan_kenobi_padawan_lightsaber": {
-      "input": "obiwan",
-      "result": "obi_wan_kenobi_padawan_lightsaber",
-      "category": "lightsabers"
-    },
-    "pong_krell_blue_lightsaber": {
-      "input": "obiwan",
-      "result": "pong_krell_blue_lightsaber",
-      "category": "lightsabers"
-    },
-    "pong_krell_green_lightsaber": {
-      "input": "quigon",
-      "result": "pong_krell_green_lightsaber",
-      "category": "lightsabers"
-    },
-    "qimir_dagger_lightsaber": {
-      "input": "vader",
-      "result": "qimir_dagger_lightsaber",
-      "category": "lightsabers"
-    },
-    "qimir_lightsaber": {
-      "input": "vader",
-      "result": "qimir_lightsaber",
-      "category": "lightsabers"
-    },
-    "qimir_split_lightsaber": {
-      "input": "vader",
-      "result": "qimir_split_lightsaber",
-      "category": "lightsabers"
-    },
-    "quinlan_vos_lightsaber": {
-      "input": "quigon",
-      "result": "quinlan_vos_lightsaber",
-      "category": "lightsabers"
-    },
-    "revan_fallen_lightsaber": {
-      "input": "vader",
-      "result": "revan_fallen_lightsaber",
-      "category": "lightsabers"
-    },
-    "revan_redeemed_lightsaber": {
-      "input": "windu",
-      "result": "revan_redeemed_lightsaber",
-      "category": "lightsabers"
-    },
-    "rey_blue_lightsaber": {
-      "input": "obiwan",
-      "result": "rey_blue_lightsaber",
-      "category": "lightsabers"
-    },
-    "rey_reforged_lightsaber": {
-      "input": "obiwan",
-      "result": "rey_reforged_lightsaber",
-      "category": "lightsabers"
-    },
-    "sabine_wren_lightsaber": {
-      "input": "quigon",
-      "result": "sabine_wren_lightsaber",
-      "category": "lightsabers"
-    },
-    "savage_opress_lightsaber": {
-      "input": "vader",
-      "result": "savage_opress_lightsaber",
-      "category": "lightsabers"
-    },
-    "second_sister_crescent_lightsaber": {
-      "input": "vader",
-      "result": "second_sister_crescent_lightsaber",
-      "category": "lightsabers"
-    },
-    "second_sister_full_ring_lightsaber": {
-      "input": "vader",
-      "result": "second_sister_full_ring_lightsaber",
-      "category": "lightsabers"
-    },
-    "tak_rennod_discovered_lightsaber": {
-      "input": "obiwan",
-      "result": "tak_rennod_discovered_lightsaber",
-      "category": "lightsabers"
-    },
-    "taron_malicos_lightsaber": {
-      "input": "vader",
-      "result": "taron_malicos_lightsaber",
-      "category": "lightsabers"
-    },
-    "taron_malicos_shoto_lightsaber": {
-      "input": "vader",
-      "result": "taron_malicos_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "torbin_lightsaber": {
-      "input": "ventress_yellow",
-      "result": "torbin_lightsaber",
-      "category": "lightsabers"
-    },
-    "vernestra_rwoh_lightsaber": {
-      "input": "windu",
-      "result": "vernestra_rwoh_lightsaber",
-      "category": "lightsabers"
-    },
-    "wim_discovered_lightsaber": {
-      "input": "obiwan",
-      "result": "wim_discovered_lightsaber",
-      "category": "lightsabers"
-    },
-    "yoda_lightsaber": {
-      "input": "quigon",
-      "result": "yoda_lightsaber",
-      "category": "lightsabers"
-    }
-  },
+  "stonecutting": {},
   "replace-native": [
     "minecraft:redstone_from_blasting_deepslate_redstone_ore",
     "minecraft:redstone_from_blasting_redstone_ore",

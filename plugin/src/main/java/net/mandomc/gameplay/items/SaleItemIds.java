@@ -48,6 +48,7 @@ public final class SaleItemIds {
         if (material.equals("minecraft:echo_shard")) {
             if (MetalMigration.isSheet(id)) return MetalMigration.ingotId(id);
             if (id.equals("electrum_scrap")) return "electrum_dust";
+            if (net.mandomc.gameplay.saber.SaberDesigns.LEGACY_HILTS.contains(id)) return "single_hilt";
         }
         if (id.equals("electrum") && material.equals("minecraft:redstone")) return id;
         if (id.equals("electrum_block") && material.equals("minecraft:redstone_block")) return id;

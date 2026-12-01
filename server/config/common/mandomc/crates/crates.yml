@@ -27,6 +27,9 @@ crates:
     - item: white_kyber
       amount: 1
       weight: 1
+    - item: black_kyber
+      amount: 1
+      weight: 1
   koth:
     name: <gold>KOTH Crate
     key-item: koth_crate_key
@@ -66,9 +69,6 @@ crates:
     - item: tiefighter
       amount: 1
       weight: 2
-    - item: black_kyber
-      amount: 1
-      weight: 1
     - item: endurance_book
       amount: 1
       weight: 8
@@ -96,9 +96,6 @@ crates:
     - item: beskar_scrap
       amount: 1
       weight: 8
-    - item: white_kyber
-      amount: 1
-      weight: 2
     - item: endurance_book
       amount: 1
       weight: 6

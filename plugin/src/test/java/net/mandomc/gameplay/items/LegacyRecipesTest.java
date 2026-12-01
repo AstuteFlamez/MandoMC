@@ -19,7 +19,7 @@ public class LegacyRecipesTest {
 
     @Test public void allRecoveredRecipesResolveWithoutDuplicateItemIds() throws Exception {
         var ids = new HashSet<String>();
-        for (String file : java.util.List.of("legacy", "vehicles", "robes", "materials", "sabers", "tusken",
+        for (String file : java.util.List.of("legacy", "vehicles", "robes", "materials", "sabers", "saber-parts", "tusken",
                 "koth", "jabba", "jabba-loot", "beskar", "dioxis", "thermal-detonator", "massiff", "dewback", "vehicle-ammo", "fueling", "e-web")) {
             var items = resource("items/definitions/" + file + ".yml").getConfigurationSection("items");
             for (String id : items.getKeys(false)) {
@@ -52,7 +52,7 @@ public class LegacyRecipesTest {
         }
         assertFalse(config.contains("recipes.bantha_hide_from_rabbit_hide"));
         assertTrue(config.getStringList("replace-native").contains("minecraft:leather"));
-        assertEquals(131, config.getConfigurationSection("recipes").getKeys(false).size());
+        assertEquals(121, config.getConfigurationSection("recipes").getKeys(false).size());
         assertFalse(config.contains("recipes.rhydonium_canister"));
         assertEquals(14, config.getConfigurationSection("smelting").getKeys(false).size());
         var electrum = RecipeDefinition.parseSmelting("electrum_from_dust",
@@ -62,15 +62,15 @@ public class LegacyRecipesTest {
         assertEquals(1, electrum.amount());
         assertFalse(electrum.blasting());
         assertEquals(electrum.id(), config.getString("guide.preferred-recipes.electrum"));
-        assertEquals(70, config.getConfigurationSection("stonecutting").getKeys(false).size());
+        assertEquals(0, config.getConfigurationSection("stonecutting").getKeys(false).size());
     }
 
-    @Test public void kyberComesFromCratesAndPickaxeUsesIngots() throws Exception {
+    @Test public void kyberHasNoCraftingRecipeAndPickaxeUsesIngots() throws Exception {
         var config = resource("items/recipes.yml");
         for (String id : config.getConfigurationSection("recipes").getKeys(false))
             assertFalse(config.getString("recipes." + id + ".result").endsWith("_kyber"));
         assertEquals("agrinium", config.getString("recipes.agrinium_pickaxe.ingredients.M"));
-        assertEquals("blue_kyber", config.getString("recipes.obiwan.ingredients.C"));
+        assertFalse(config.contains("recipes.obiwan"));
     }
     private String pattern(RecipeDefinition recipe, boolean mirror) {
         var rows = recipe.shape();

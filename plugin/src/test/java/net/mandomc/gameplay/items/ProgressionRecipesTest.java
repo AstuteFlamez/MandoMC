@@ -67,11 +67,9 @@ public class ProgressionRecipesTest {
     @Test public void approvedComponentQuantitiesAndCosts() throws Exception {
         var config = recipes();
         var expected = java.util.Map.ofEntries(
-                java.util.Map.entry("straight_hilt", "durasteel=2,plastoid=1;out=1"),
-                java.util.Map.entry("great_hilt", "durasteel=4,straight_hilt=1;out=1"),
-                java.util.Map.entry("whip_hilt", "durasteel=1,electrum=1,straight_hilt=1;out=1"),
-                java.util.Map.entry("pike_hilt", "durasteel=2,straight_hilt=1;out=1"),
-                java.util.Map.entry("fang_hilt", "agrinium=2,straight_hilt=1;out=1"),
+                java.util.Map.entry("single_hilt", "durasteel=2,plastoid=1;out=1"),
+                java.util.Map.entry("double_hilt", "durasteel=2,plastoid=2,single_hilt=1;out=1"),
+                java.util.Map.entry("crossguard_hilt", "durasteel=3,plastoid=1,single_hilt=1;out=1"),
                 java.util.Map.entry("barrel_liner", "agrinium=6;out=1"),
                 java.util.Map.entry("alloy_plating", "agrinium=3;out=1"),
                 java.util.Map.entry("wiring_coil", "electrum=4,plastoid=1;out=2"),

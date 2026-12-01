@@ -178,7 +178,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             } catch (Exception error) {
                 getLogger().warning("Discord bridge could not start. Check its endpoint, role mapping and private secret; gameplay remains available.");
             }
-            for (var resource : new String[] {"items/catalog.yml", "items/definitions/e-web.yml", "items/definitions/fueling.yml", "items/definitions/spawners.yml", "items/definitions/koth.yml", "items/definitions/vehicles.yml", "items/definitions/crates-sign.yml", "items/definitions/building-signs.yml", "items/definitions/vehicle-ammo.yml", "items/definitions/legacy.yml", "items/definitions/robes.yml", "items/definitions/materials.yml", "items/definitions/sabers.yml", "items/definitions/tusken.yml", "items/definitions/jabba.yml", "items/definitions/jabba-loot.yml", "items/definitions/dioxis.yml", "items/definitions/thermal-detonator.yml", "items/definitions/boba-equipment.yml", "items/definitions/beskar.yml", "items/definitions/massiff.yml", "mobs/drops/massiff.yml", "items/definitions/dewback.yml", "mobs/drops/dewback.yml", "combat/sabers.yml"}) {
+            for (var resource : new String[] {"items/catalog.yml", "items/definitions/e-web.yml", "items/definitions/fueling.yml", "items/definitions/spawners.yml", "items/definitions/koth.yml", "items/definitions/vehicles.yml", "items/definitions/crates-sign.yml", "items/definitions/building-signs.yml", "items/definitions/vehicle-ammo.yml", "items/definitions/legacy.yml", "items/definitions/robes.yml", "items/definitions/materials.yml", "items/definitions/sabers.yml", "items/definitions/saber-parts.yml", "items/definitions/tusken.yml", "items/definitions/jabba.yml", "items/definitions/jabba-loot.yml", "items/definitions/dioxis.yml", "items/definitions/thermal-detonator.yml", "items/definitions/boba-equipment.yml", "items/definitions/beskar.yml", "items/definitions/massiff.yml", "mobs/drops/massiff.yml", "items/definitions/dewback.yml", "mobs/drops/dewback.yml", "combat/sabers.yml"}) {
                 if (!new File(getDataFolder(), resource).isFile()) saveResource(resource, false);
             }
             // Add only missing badges and vendor registrations; preserve local overrides.
@@ -238,13 +238,28 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
                 if (!recipeConfig.contains("recipes.e_web_cannon")) {
                     recipeConfig.set("recipes.e_web_cannon", defaults.get("recipes.e_web_cannon"));
                 }
+                for (String hilt : net.mandomc.gameplay.saber.SaberDesigns.HILTS) {
+                    String path = "recipes." + hilt;
+                    if (!recipeConfig.contains(path)) recipeConfig.set(path, defaults.get(path));
+                }
                 recipeConfig.setDefaults(defaults);
             }
-            craftingRecipes = new net.mandomc.gameplay.items.CraftingRecipes(this, items, recipeConfig);
-            var saberConfig = new YamlConfiguration();
-            saberConfig.load(new File(getDataFolder(), "combat/sabers.yml"));
+            var saberConfig = loadFeature("combat/sabers.yml");
+            try (var reader = new java.io.InputStreamReader(Objects.requireNonNull(getResource("combat/sabers.yml")),
+                    java.nio.charset.StandardCharsets.UTF_8)) {
+                var defaults = YamlConfiguration.loadConfiguration(reader).getConfigurationSection("variants");
+                for (String id : defaults.getKeys(false)) {
+                    String path = "variants." + id;
+                    if (!saberConfig.contains(path)) saberConfig.set(path, defaults.get(id));
+                }
+            }
+            var saberSettings = net.mandomc.gameplay.saber.SaberSettings.read(saberConfig);
+            var saberDesigns = new net.mandomc.gameplay.saber.SaberDesigns(
+                    loadFeature("equipment/saber-designs.yml"));
+            saberDesigns.validate(items, saberSettings);
+            craftingRecipes = new net.mandomc.gameplay.items.CraftingRecipes(this, items, recipeConfig, saberDesigns);
             sabers = new net.mandomc.gameplay.saber.SaberService(this, items,
-                    net.mandomc.gameplay.saber.SaberSettings.read(saberConfig), language.getConfigurationSection("sabers"));
+                    saberSettings, language.getConfigurationSection("sabers"));
             saberProjectiles = new net.mandomc.integrations.weapons.SaberProjectiles(this, sabers);
             enchantments = new net.mandomc.gameplay.enchantments.EnchantmentService(this, items, loadFeature("equipment/enchantments.yml"));
             getLogger().info("Enchantments ready: approved table pool, Endurance, Recovery and book descriptions.");
@@ -322,7 +337,15 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             mobExperience = new net.mandomc.gameplay.mobs.MobExperience(this, loadFeature("mobs/experience.yml"),
                     tacticalGuide::combat);
             spawners = new net.mandomc.gameplay.spawners.MobSpawners(this, spawnerConfig);
-            jawas = new net.mandomc.gameplay.jawa.JawaTraders(this, loadFeature("mobs/jawas.yml"), root);
+            var jawaConfig = loadFeature("mobs/jawas.yml");
+            var purchases = jawaConfig.getConfigurationSection("shop.purchases");
+            if (purchases != null) {
+                if (!purchases.contains("single_hilt") && purchases.contains("straight_hilt")) {
+                    purchases.set("single_hilt", purchases.get("straight_hilt"));
+                }
+                for (String legacy : net.mandomc.gameplay.saber.SaberDesigns.LEGACY_HILTS) purchases.set(legacy, null);
+            }
+            jawas = new net.mandomc.gameplay.jawa.JawaTraders(this, jawaConfig, root);
             recipeGuide = new net.mandomc.gameplay.items.RecipeGuide(this, craftingRecipes, items, recipeConfig);
             if (mobConfig.getBoolean("enabled", false)) {
                 var settings = net.mandomc.gameplay.mobs.SandySettings.read(mobConfig);
@@ -388,7 +411,12 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
             tutorial = new net.mandomc.gameplay.tutorial.InteractiveTutorial(this, loadFeature("tutorial/tutorial.yml"));
             staff = new net.mandomc.gameplay.admin.StaffMode(this, loadFeature("admin/staff.yml"));
             starterKit.tutorialRequired(false);
-            forge=new net.mandomc.gameplay.saber.SaberWorkbench(this,loadFeature("equipment/saber-workbench.yml"));
+            var workbench = loadFeature("equipment/saber-workbench.yml");
+            try (var reader = new java.io.InputStreamReader(Objects.requireNonNull(getResource("equipment/saber-workbench.yml")),
+                    java.nio.charset.StandardCharsets.UTF_8)) {
+                workbench.setDefaults(YamlConfiguration.loadConfiguration(reader));
+            }
+            forge = new net.mandomc.gameplay.saber.SaberWorkbench(this, workbench, saberDesigns);
             droid=new net.mandomc.gameplay.guide.ProtocolDroid(this,loadFeature("guide/protocol-droid.yml"));
             if (discord != null) discordDroid = new net.mandomc.integrations.discord.DiscordLinkDroid(this, discord, loadFeature("decor/discord-droid.yml"));
             getLogger().info("Gameplay upgrades ready: recipe search, encounter components, KOTH equipment, Saber Workbench and M4-ND.");

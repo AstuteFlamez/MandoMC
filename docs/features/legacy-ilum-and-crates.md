@@ -1,5 +1,8 @@
 # Original Ilum and native crates
 
+Ilum now awards a crystal directly. See [Saber customization](saber-customization.md) for the current acquisition rules.
+
+## Historical implementation
 Status: deployed and verified on 2026-11-10.
 Branch: bilal/legacy-ilum-crates.
 

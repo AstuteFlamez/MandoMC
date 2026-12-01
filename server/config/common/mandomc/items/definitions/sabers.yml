@@ -172,8 +172,8 @@ items:
     item-model: mandomc:sabers/asajj_ventress_double_blade_lightsaber
     rarity: epic
     category: weapons
-    attack-damage: 8.0
-    attack-speed: 1.6
+    attack-damage: 7.0
+    attack-speed: 2.0
     lore:
       - "<gray>Asajj Ventress' Lightsaber (Double Blade)."
       - ''
@@ -232,8 +232,8 @@ items:
     item-model: mandomc:sabers/cal_kestis_inquisitor_lightsaber
     rarity: epic
     category: weapons
-    attack-damage: 8.0
-    attack-speed: 1.6
+    attack-damage: 7.0
+    attack-speed: 2.0
     lore:
       - "<gray>Cal Kestis' Lightsaber (Inquisitor)."
       - ''
@@ -277,8 +277,8 @@ items:
     item-model: mandomc:sabers/cal_kestis_merged_split_lightsaber
     rarity: epic
     category: weapons
-    attack-damage: 8.0
-    attack-speed: 1.6
+    attack-damage: 7.0
+    attack-speed: 2.0
     lore:
       - "<gray>Cal Kestis' Split Lightsaber (Merged)."
       - ''
@@ -307,8 +307,8 @@ items:
     item-model: mandomc:sabers/cal_kestis_rebuild_lightsaber
     rarity: epic
     category: weapons
-    attack-damage: 8.0
-    attack-speed: 1.6
+    attack-damage: 7.0
+    attack-speed: 2.0
     lore:
       - "<gray>Cal Kestis' Lightsaber (Rebuild)."
       - ''
@@ -322,8 +322,8 @@ items:
     item-model: mandomc:sabers/cal_survivor_crossguard
     rarity: epic
     category: weapons
-    attack-damage: 8.0
-    attack-speed: 1.6
+    attack-damage: 10.0
+    attack-speed: 1.2
     lore:
       - "<gray>Cal Kestis' Lightsaber (Crossguard)."
       - ''
@@ -367,8 +367,8 @@ items:
     item-model: mandomc:sabers/cal_kestis_survivor_split_lightsaber
     rarity: epic
     category: weapons
-    attack-damage: 8.0
-    attack-speed: 1.6
+    attack-damage: 7.0
+    attack-speed: 2.0
     lore:
       - "<gray>Cal Kestis' Split Lightsaber (Survivor)."
       - ''
@@ -442,8 +442,8 @@ items:
     item-model: mandomc:sabers/darth_maul_apprentice_lightsaber
     rarity: legendary
     category: weapons
-    attack-damage: 8.0
-    attack-speed: 1.6
+    attack-damage: 7.0
+    attack-speed: 2.0
     lore:
       - "<gray>Darth Maul's Lightsaber (Apprentice)."
       - ''
@@ -487,8 +487,8 @@ items:
     item-model: mandomc:sabers/darth_maul_reforged_split_lightsaber
     rarity: legendary
     category: weapons
-    attack-damage: 8.0
-    attack-speed: 1.6
+    attack-damage: 7.0
+    attack-speed: 2.0
     lore:
       - "<gray>Darth Maul's Split Lightsaber (Reforged)."
       - ''
@@ -607,8 +607,8 @@ items:
     item-model: mandomc:sabers/grand_inquisitor_full_ring_lightsaber
     rarity: rare
     category: weapons
-    attack-damage: 8.0
-    attack-speed: 1.6
+    attack-damage: 7.0
+    attack-speed: 2.0
     lore:
       - "<gray>Grand Inquisitor's Lightsaber (Full Ring)."
       - ''
@@ -652,8 +652,8 @@ items:
     item-model: mandomc:sabers/jaro_tapal_lightsaber
     rarity: rare
     category: weapons
-    attack-damage: 8.0
-    attack-speed: 1.6
+    attack-damage: 7.0
+    attack-speed: 2.0
     lore:
       - "<gray>Jaro Tapal's Lightsaber."
       - ''
@@ -712,8 +712,8 @@ items:
     item-model: mandomc:sabers/kylo_ren_lightsaber
     rarity: epic
     category: weapons
-    attack-damage: 8.0
-    attack-speed: 1.6
+    attack-damage: 10.0
+    attack-speed: 1.2
     lore:
       - "<gray>Kylo Ren's Lightsaber."
       - ''
@@ -847,8 +847,8 @@ items:
     item-model: mandomc:sabers/pong_krell_blue_lightsaber
     rarity: rare
     category: weapons
-    attack-damage: 8.0
-    attack-speed: 1.6
+    attack-damage: 7.0
+    attack-speed: 2.0
     lore:
       - "<gray>Pong Krell's Lightsaber (Blue)."
       - ''
@@ -862,8 +862,8 @@ items:
     item-model: mandomc:sabers/pong_krell_green_lightsaber
     rarity: rare
     category: weapons
-    attack-damage: 8.0
-    attack-speed: 1.6
+    attack-damage: 7.0
+    attack-speed: 2.0
     lore:
       - "<gray>Pong Krell's Lightsaber (Green)."
       - ''
@@ -1027,8 +1027,8 @@ items:
     item-model: mandomc:sabers/savage_opress_lightsaber
     rarity: rare
     category: weapons
-    attack-damage: 8.0
-    attack-speed: 1.6
+    attack-damage: 7.0
+    attack-speed: 2.0
     lore:
       - "<gray>Savage Opress' Lightsaber."
       - ''
@@ -1057,8 +1057,8 @@ items:
     item-model: mandomc:sabers/second_sister_full_ring_lightsaber
     rarity: rare
     category: weapons
-    attack-damage: 8.0
-    attack-speed: 1.6
+    attack-damage: 7.0
+    attack-speed: 2.0
     lore:
       - "<gray>Second Sister's Lightsaber (Full Ring)."
       - ''

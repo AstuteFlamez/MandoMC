@@ -1,0 +1,135 @@
+schema-version: 1
+assembly-parts:
+  - precision_emitter_coil
+  - durasteel
+  - plasma_capacitor_array
+designs:
+  single:
+    blue_kyber:
+      - standard_single_blue_lightsaber
+      - ahsoka_tano_blue_lightsaber
+      - ahsoka_tano_blue_shoto_lightsaber
+      - anakin_skywalker_jedi_knight_lightsaber
+      - anakin_skywalker_padawan_lightsaber
+      - blue_training_lightsaber
+      - cal_kestis_merged_lightsaber
+      - cal_kestis_merged_shoto_lightsaber
+      - cal_kestis_padawan_lightsaber
+      - cal_kestis_survivor_lightsaber
+      - cal_kestis_survivor_shoto_lightsaber
+      - caleb_dume_lightsaber
+      - devon_izara_lightsaber
+      - ezra_bridger_nomad_lightsaber
+      - ezra_bridger_padawan_lightsaber
+      - jod_na_nawood_discovered_lightsaber
+      - ki_adi_mundi_lightsaber
+      - leia_organa_lightsaber
+      - luke_skywalker_episode_4_lightsaber
+      - luke_skywalker_episode_5_lightsaber
+      - obi_wan_kenobi_jedi_knight_lightsaber
+      - obiwan
+      - obi_wan_kenobi_padawan_lightsaber
+      - rey_blue_lightsaber
+      - rey_reforged_lightsaber
+      - tak_rennod_discovered_lightsaber
+      - wim_discovered_lightsaber
+    green_kyber:
+      - standard_single_green_lightsaber
+      - ahsoka_tano_green_lightsaber
+      - ahsoka_tano_green_shoto_lightsaber
+      - cere_junda_jedi_knight_lightsaber
+      - ezra_bridger_green_lightsaber
+      - green_training_lightsaber
+      - indara_lightsaber
+      - jecki_lon_lightsaber
+      - luke_skywalker_jedi_knight_lightsaber
+      - quigon
+      - quinlan_vos_lightsaber
+      - sabine_wren_lightsaber
+      - yoda_lightsaber
+    yellow_kyber:
+      - standard_single_yellow_lightsaber
+      - ventress_yellow
+      - torbin_lightsaber
+    purple_kyber:
+      - standard_single_purple_lightsaber
+      - windu
+      - revan_redeemed_lightsaber
+      - vernestra_rwoh_lightsaber
+    orange_kyber:
+      - standard_single_orange_lightsaber
+      - baylan_skoll_lightsaber
+    red_kyber:
+      - standard_single_red_lightsaber
+      - anakin_skywalker_red_lightsaber
+      - asajj_ventress_assassin_lightsaber
+      - asajj_ventress_assassin_shoto_lightsaber
+      - count_dooku_lightsaber
+      - darth_maul_reforged_lightsaber
+      - darth_maul_reforged_shoto_lightsaber
+      - darth_maul_vengeance_lightsaber
+      - vader
+      - grand_inquisitor_crescent_lightsaber
+      - qimir_dagger_lightsaber
+      - qimir_lightsaber
+      - qimir_split_lightsaber
+      - revan_fallen_lightsaber
+      - second_sister_crescent_lightsaber
+      - taron_malicos_lightsaber
+      - taron_malicos_shoto_lightsaber
+    white_kyber:
+      - standard_single_white_lightsaber
+      - ahsoka_tano_white_lightsaber
+      - ahsoka_tano_white_shoto_lightsaber
+    black_kyber:
+      - standard_single_black_lightsaber
+      - dark_saber
+  double:
+    blue_kyber:
+      - standard_double_blue_lightsaber
+      - cal_kestis_merged_split_lightsaber
+      - cal_kestis_rebuild_lightsaber
+      - cal_kestis_survivor_split_lightsaber
+      - jaro_tapal_lightsaber
+      - pong_krell_blue_lightsaber
+    green_kyber:
+      - standard_double_green_lightsaber
+      - pong_krell_green_lightsaber
+    yellow_kyber:
+      - standard_double_yellow_lightsaber
+    purple_kyber:
+      - standard_double_purple_lightsaber
+    orange_kyber:
+      - standard_double_orange_lightsaber
+    red_kyber:
+      - standard_double_red_lightsaber
+      - asajj_ventress_double_blade_lightsaber
+      - cal_kestis_inquisitor_lightsaber
+      - darth_maul_apprentice_lightsaber
+      - darth_maul_reforged_split_lightsaber
+      - grand_inquisitor_full_ring_lightsaber
+      - savage_opress_lightsaber
+      - second_sister_full_ring_lightsaber
+    white_kyber:
+      - standard_double_white_lightsaber
+    black_kyber:
+      - standard_double_black_lightsaber
+  crossguard:
+    blue_kyber:
+      - standard_crossguard_blue_lightsaber
+      - cal_survivor_crossguard
+    green_kyber:
+      - standard_crossguard_green_lightsaber
+    yellow_kyber:
+      - standard_crossguard_yellow_lightsaber
+    purple_kyber:
+      - standard_crossguard_purple_lightsaber
+    orange_kyber:
+      - standard_crossguard_orange_lightsaber
+    red_kyber:
+      - standard_crossguard_red_lightsaber
+      - kylo_ren_lightsaber
+    white_kyber:
+      - standard_crossguard_white_lightsaber
+    black_kyber:
+      - standard_crossguard_black_lightsaber

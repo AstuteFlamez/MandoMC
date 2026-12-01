@@ -1,5 +1,11 @@
 # Resume here
 
+## Saber Workbench picker (2026-12-01)
+
+The replacement workbench picker assembles and restyles compatible single, double and crossguard designs. It supports crystal swaps and opens the existing enchantment-book flow. Ilum awards crystals directly, including rare Black Kyber. [Saber customization](features/saber-customization.md)
+
+The build passed 466 Java tests and the packaged M4-ND knowledge check. The resource pack built and the tooling suite ran 128 checks with seven environment skips. The isolated Paper 26.3 fixture passed 49 checks for the picker, assembly, item preservation, upgrades and Ilum completion. The shared development server is awaiting a combined release. Next action is to connect the commissioned model to the placed workbench and verify it in the client.
+
 ## Gaffi Stick drop color on local dev (2026-12-01)
 
 The Tusken melee drop reads Gaffi Stick in the standard Uncommon green. Paper passed 14 checks including the exact label and RGB color. Local dev loaded the patch and restored Beskar Breakout with Jabba’s Palace queued. Next action is to hover the discovered Tusken melee entry in `/tg`.

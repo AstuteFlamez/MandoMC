@@ -132,3 +132,10 @@ M4-ND supports quota-free greetings and direct own-balance/current-event questio
 ## Saber Workbench and enchantment books (2026-11-17)
 
 The Saber Workbench replaces the prototype Saber Forge and its material-based points. It combines crafting, styles and native anvil-style enchanting. `/recipes` labels saber assembly and style recipes as Saber Workbench. Sabers start at netherite sword attributes; Sharpness V reaches 11 melee damage, and throws match full melee critical damage. Endurance reduces charge consumption; Recovery speeds constant regeneration with no delay. Endurance/Recovery I books come from tables and Voting/KOTH crates; Mending I comes from KOTH and stays outside the table pool. Fishing enchants are removed. All enchanted books receive rarity and Enchantment badges with descriptions. These decisions supersede earlier forge/quiet-recovery notes. See [saber enchantments](features/saber-enchantments.md).
+
+
+## Saber customization
+
+Complete Ilum to earn a kyber crystal on a rolling 24-hour cooldown. This includes rare Black Kyber. Existing Kyber Crate keys still work at Batuu. Kyber sets blade color.
+
+Right-click the Saber Workbench with a Single, Double or Crossguard Hilt and a crystal. Use the arrows to select a compatible saber with those inputs in the menu. Assembly also uses a Precision Emitter Coil, Durasteel Ingot and Plasma Capacitor Array. Single sabers deal 8 damage with 1.6 attack speed, doubles deal 7 at 2.0 and have a wider throw, and crossguards deal 10 at 1.2. Insert a finished saber to restyle it and use Upgrades to apply enchantment books. [Saber customization](features/saber-customization.md)

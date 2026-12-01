@@ -147,41 +147,30 @@ knowledge:
     answer: Right-click a brown Jawa in the Tatooine wilderness or a gray Jawa on Batuu to sell items. Put them in the
       tray, review the credit total and click Sell.
   koth:
-    tags: koth hill key keys black kyber crystal darksaber dark saber rewards reward loot
+    tags: koth hill key keys rewards reward loot
     facts: KOTH is on Hoth. Hold the hill continuously for three minutes. A clan retains progress while an eligible member
-      remains; clearing its last holder resets it. One random eligible winning member inside receives one physical KOTH key
-      with a global victory announcement. If inventory is full, the key is saved for /crates claim. An unaffiliated player
-      can compete alone. Each key rolls one finished gun, Jetpack I book, vehicle or Black Kyber. No armor rewards. Black
-      Kyber has a 1% configured chance and is required in the Darksaber recipe; the old white-saber conversion is removed.
-      Guns include SE-14C, A280, EE-3, Jawa Ionization Blaster Cycler Rifle and Bossk’s Relby V10. Use /events for the schedule
-      and /crates preview koth for exact current rewards.
-    answer: Win KOTH on Hoth for a chance at a KOTH key. The crate contains guns, Jetpack I, vehicles and rare Black Kyber
-      for crafting the Darksaber. Check /crates preview koth for the current chances, traveler.
+      remains. One random eligible winning member inside receives a physical KOTH key, including when playing unaffiliated.
+      Full inventories can collect it with /crates claim. The KOTH Crate contains blasters, vehicles, and enchantment books.
+      Use /events for the schedule and /crates preview koth for current rewards.
+    answer: Win KOTH on Hoth for a chance at a KOTH key. Check /crates preview koth for the current rewards, traveler.
   sabers:
-    tags: lightsaber lightsabers saber sabers obtain getting first make crafting
-    facts: New players receive a blue Training Lightsaber in their starter kit. It deals four base melee damage. Craft stronger sabers at a Saber Workbench. The blue Obi-Wan saber needs one precision emitter coil,
-      one blue kyber, one durasteel, one straight hilt and one plasma capacitor array. Blue kyber comes randomly from the
-      Kyber Crate at Batuu; earn a key by completing Ilum (24-hour cooldown). The red Vader version uses red kyber instead.
-      Components have crafting recipes.
-      Use /databank to see each ingredient and its source. The Saber Workbench crafts sabers, changes styles and applies enchantment
-      books.
-    answer: Your first-join kit includes a blue Training Lightsaber, traveler. Craft stronger sabers at a Saber Workbench. For the blue Obi-Wan saber, use one each of precision emitter
-      coil, blue kyber, durasteel, straight hilt and plasma capacitor array. Earn a Kyber Crate key by completing Ilum, then
-      open the crate at Batuu for a random crystal. Use /databank for component recipes and sources. Use the same workbench for styles and enchantment books.
+    tags: lightsaber lightsabers saber sabers obtain getting first make crafting kyber color crystal ilum hilt darksaber black
+    facts: The blue Training Lightsaber in the starter kit deals 4 base melee damage. Ilum completion awards a random kyber color on a
+      rolling 24-hour cooldown, including rare Black Kyber. Existing Kyber Crate keys work on Batuu. Kyber color is cosmetic.
+      Put a Single, Double or Crossguard Hilt and a crystal into the Saber Workbench. Use the arrows to browse matching designs.
+      Bring one Precision Emitter Coil, Durasteel Ingot and Plasma Capacitor Array. Singles deal 8 damage at 1.6 attack speed, doubles
+      deal 7 at 2.0 with a wider throw, and crossguards deal 10 at 1.2. Black Kyber with a Single Hilt offers the Darksaber.
+    answer: Collect a crystal by completing Ilum. Place it and a Single, Double or Crossguard Hilt in the Saber Workbench,
+      then browse the designs with the arrows. Bring a Precision Emitter Coil, Durasteel Ingot and Plasma Capacitor Array to assemble one.
   forge:
     tags: workbench forge upgrade upgrades enchant enchanting sharpness endurance recovery saber sabers lightsaber lightsabers
-    facts: Craft and place a Saber Workbench using /databank. Use it outside combat to open crafting, saber styles or anvil-style
-      enchanting. Combine equal-level books to increase their level up to their cap. Sharpness V increases a base 8-damage
-      saber to 11 melee damage; throws deal the fully charged critical hit amount, 12 at base or 15 with Sharpness V before
-      armor. Endurance reduces charge consumed by blocking, reflecting and throwing. Recovery increases constant charge regeneration,
-      with no quiet-time delay. Endurance and Recovery have three levels and can be found at enchanting tables and in Voting
-      and KOTH crates. Enchanting tables consume Electrum Dust mined from Electrum Ore. Mending I is a KOTH Crate reward and is unavailable from enchanting tables. Jetpack remains outside
-      the table pool. Fishing enchantments are removed. Changing saber styles preserves enchantments, names and charge. The
-      former material-based six-point upgrade system is retired.
-    answer: Craft and place a Saber Workbench, then choose Craft, Style or Enchant. Apply Sharpness, Endurance and Recovery
-      books to your saber; combine matching books for higher levels. Endurance and Recovery come from enchanting tables and
-      Voting or KOTH crates. Charge constantly regenerates, and Recovery makes it faster. Mending I is available from the
-      KOTH Crate.
+    facts: Put an existing saber into the Saber Workbench to browse matching appearances. Insert a new crystal to change
+      blade color and get the old crystal back. Restyling keeps the saber's name, wear and enchantments. The Upgrades button
+      opens enchanting with native book rules and XP costs. Sharpness increases melee and throw damage, Endurance reduces
+      charge consumed, and Recovery speeds continuous charge regeneration. Endurance and Recovery have three levels and
+      can be found at enchanting tables and in Voting and KOTH crates. Mending I is a KOTH reward.
+    answer: Use the Upgrades button at a Saber Workbench to apply an enchantment book. Sharpness increases damage,
+      Endurance saves charge and Recovery refills it faster.
   travel:
     tags: planet planets travel warp spawn fuel rhydonium ship vehicle hyperdrive hyperspace speeder
     facts: First joins arrive in the Mos Eisley cantina on Tatooine. The X-wing and U-wing travel
