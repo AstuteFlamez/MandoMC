@@ -1,5 +1,11 @@
 # Resume here
 
+## Sabine’s TIE wing joints and paint seams (2026-12-01)
+
+The black slivers on the inward wing hubs now match the gunmetal around them. The original paint bands and checkerboard meet at the cockpit and pylon seams. The raised-panel rims meet the existing markings.
+
+Minecraft 26.3 baked 1,198 faces for review. Regression checks cover all 12 cockpit edges, four pylon seams, and the inward wing hubs. All 471 Java tests passed on the tested build, and the tooling suite ran 130 checks with seven environment skips. Local dev serves verified pack `c4db42aeffe0`. Next action is to view both wing joints and the cockpit corners on a deployed TIE.
+
 ## Lightsabers icon in the Databank (2026-12-01)
 
 An ignited blue lightsaber marks the Lightsabers category in `/databank`. The build passed 467 plugin tests and four access tests. Paper 26.3 passed 31 checks on the scoped dev JAR and configuration, including the category's model. Local dev restarted, served verified pack `56ed680e0b07`, and resumed Jabba's Palace with Beskar Breakout queued. Next action is to open `/db` from a connected client.
