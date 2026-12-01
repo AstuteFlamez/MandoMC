@@ -1,5 +1,9 @@
 # Resume here
 
+## Tactical Guide layout and Tusken drop label on local dev (2026-12-01)
+
+The Tusken melee drop reads Gaderffii Stick. The planet menu places Biomes two rows below the first group row. Paper passed 13 checks including the exact drop line and opening the moved button. Local dev loaded the scoped patch after the Databank rollout and restored Beskar Breakout with Jabba’s Palace queued. Next action is to open the Tatooine page in `/tg`.
+
 ## Item Databank live on local dev (2026-12-01)
 
 Use `/databank` or `/db` to browse item sources and recipes. `/wiki`, `/recipes` and `/recipe` also open the Databank. The menu, handbook, cantina lessons and M4-ND point to the new command. [Item Databank](features/item-wiki.md)
