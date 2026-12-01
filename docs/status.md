@@ -1,5 +1,11 @@
 # Resume here
 
+## Tactical Guide biomes and mob drops on local dev (2026-12-01)
+
+Mob and biome tooltip badges lead the lore. Discovered mobs show drop ranges and odds. The guide’s virtual cards skip item sale pricing. Tatooine has separate wilderness patrols for Gamorreans in Jundland Canyons, Twi’leks in Mesa Outliers and Quarren in Red Sand Basin. Gray Jawa wanderers share the brown Jawa’s trade, loot and retaliation on Mandalore. Beskar Caves and Mandalore Wastelands appear in the guide and travel menus. [Tactical Guide](features/tactical-guide.md)
+
+All 465 Java tests passed. The Paper 26.3 rehearsal passed 72 checks covering real biome IDs, all four encounter groups, mob and biome badges, loot lore and virtual-item price suppression. Local dev served the new badge pack, loaded the biome registry and restored Beskar Breakout with Jabba’s Palace queued. Eligible Mandalore chunks get their biome assignments as they load. Next action is to browse the guide in a connected client.
+
 ## Mining Guild TIE Fighter (2026-12-01)
 
 Owners with skin access can equip Mining Guild from the bottom-right vehicle item in Vehicle controls. The livery follows *Star Wars Rebels* with a yellow cockpit, charcoal panels, and Guild markings. Both stabilizer meshes have an open V-shaped cut in their forward edge, visible on the deployed fighter and its menu preview. [Vehicle skins](features/vehicle-skins.md)

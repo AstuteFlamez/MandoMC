@@ -4,9 +4,9 @@ Status — implemented on `bilal/tactical-guide`
 
 ## Player experience
 
-`/tacticalguide` or `/tg` opens the guide. Browse by planet and group or select **All Mobs** to see every entry in one list. Entries stay in the same order as you discover them. Each section shows your progress.
+`/tacticalguide` or `/tg` opens the guide. Browse by planet and group, filter by biome, or select **All Mobs** to see every entry in one list. Entries stay in the same order as you discover them. Each section shows your progress.
 
-An undiscovered slot shows a location hint, such as “Found on Tatooine in the Dune Sea and nearby badlands”. A discovered slot shows a scaled head portrait, the mob’s name, encounter tier, location and a short description.
+An undiscovered slot shows a location hint, such as “Found on Tatooine in the Dune Sea and nearby badlands”. A discovered slot shows a scaled head portrait, the mob’s name, encounter tier, location and a short description. Mob and biome tooltips begin with their rarity and type badges. Discovered mobs also show the quantity range and chance of getting each drop. Adult and wilderness requirements appear on the applicable rows.
 
 ## Rules
 
@@ -16,11 +16,15 @@ An undiscovered slot shows a location hint, such as “Found on Tatooine in the 
 
 ## Initial roster
 
-The guide has 15 entries. Tatooine has Creatures, Tusken Raiders, Wanderers, Hutt Clan and Bounty Hunters. Rancor appears under Creatures. Boba Fett and Bossk appear under Bounty Hunters. Mandalore’s Mandalorians section covers Din Djarin and the two Beskar Breakout guards.
+The guide has 16 entries. Tatooine has Creatures, Tusken Raiders, Wanderers, Hutt Clan and Bounty Hunters. Rancor appears under Creatures. Boba Fett and Bossk appear under Bounty Hunters. Mandalore’s Mandalorians section covers Din Djarin and the two Beskar Breakout guards.
+
+Roaming Gamorreans appear in groups of two to four in Jundland Canyons. Roaming Twi’leks appear in groups of two to three in Mesa Outliers. Roaming Quarren appear in groups of two to three in Red Sand Basin. The same three guard types still appear during Jabba’s Palace. Gamorreans are less frequent in the wilderness than Twi’leks and Quarren.
+
+Gray Jawa wanderers appear in groups of two to four in Mandalore Wastelands. They buy salvage and share the brown wanderer’s combat and loot rules. The guide counts only the wilderness gray variant. Beskar Caves covers the mine below the central Mandalore plateau.
 
 ## Ownership and configuration
 
-`mobs/tactical-guide.yml` maps stable entry IDs to MythicMobs types and defines each planet, group, location hint and encounter tier. Tiers are editorial, based on the configured ways to encounter the mobs. Sorting runs Common, Uncommon, Rare and Boss, then alphabetically within each tier. Keep entry IDs stable when changing player-facing labels or moving spawn locations. Language is in `language/tactical-guide.yml`. Configuration changes apply on restart.
+`mobs/tactical-guide.yml` maps stable entry IDs to MythicMobs types and defines each planet, group, location hint and encounter tier. Tiers are editorial, based on the configured ways to encounter the mobs. Sorting runs Common, Uncommon, Rare and Boss, then alphabetically within each tier. Keep entry IDs stable when changing player-facing labels or moving spawn locations. Language is in `language/tactical-guide.yml`. Configuration changes apply on restart. The regional encounter cadence, odds and group sizes live in `mobs/biome-encounters.yml`. Mandalore’s datapack registers `mandalore:wastelands` and `mandalore:beskar_caves`. On load, eligible existing chunks adopt those biome keys in small batches. The Hyperdrive and warp menus show the same biome names as the guide.
 
 MandoMC owns the catalogue, menu and discovery state. MythicMobs owns mob identity and lifecycle. ModelEngine supplies interactions with the visible mob models. The resource pack uses the existing head geometry and textures, with centered inventory transforms sized independently from the world rigs.
 
