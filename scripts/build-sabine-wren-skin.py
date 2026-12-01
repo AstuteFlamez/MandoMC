@@ -88,6 +88,10 @@ def engine_ring(draw, size):
     draw.polygon([(8, 5), (15, 5), (18, 8), (18, 15), (15, 18), (8, 18), (5, 15), (5, 8)], fill=(0, 0, 0))
 
 
+def engine_frame_edge(draw, size):
+    draw.rectangle((0, 0, size[0] - 1, size[1] - 1), fill=RED)
+
+
 def checks(draw, size):
     width, height = size
     for y in range(0, height, 3):
@@ -116,6 +120,8 @@ def paint_atlas():
         ((224, 70, 248, 74), armor_seam), ((224, 74, 248, 78), armor_seam),
         ((224, 78, 248, 82), armor_seam), ((225, 165, 249, 169), armor_seam),
         ((144, 194, 168, 218), engine_ring),
+        ((70, 227, 74, 251), engine_frame_edge), ((74, 227, 78, 251), engine_frame_edge),
+        ((225, 169, 249, 173), engine_frame_edge), ((225, 173, 249, 177), engine_frame_edge),
         ((206, 0, 220, 24), checks), ((204, 156, 218, 180), checks),
         ((228, 148, 242, 154), checks), ((230, 224, 244, 230), checks),
         ((182, 108, 196, 122), checks), ((204, 180, 218, 194), checks),
