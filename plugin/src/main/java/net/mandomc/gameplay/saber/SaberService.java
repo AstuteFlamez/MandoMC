@@ -197,6 +197,8 @@ public final class SaberService implements Listener {
     }
     @EventHandler public void interact(PlayerInteractEvent e) {
         if(!isSaber(e.getItem())) return;
+        if (e.getClickedBlock() != null && plugin instanceof net.mandomc.bootstrap.MandoPlugin mando
+                && mando.forge() != null && mando.forge().station(e.getClickedBlock())) return;
         if(e.getHand()!=EquipmentSlot.HAND) {e.setUseItemInHand(Event.Result.DENY);return;}
         var p=e.getPlayer();
         if (guard(p).disabled(tick)) {

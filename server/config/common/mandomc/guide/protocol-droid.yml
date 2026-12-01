@@ -157,19 +157,19 @@ knowledge:
     tags: lightsaber lightsabers saber sabers obtain getting first make crafting kyber color crystal ilum hilt darksaber black
     facts: The blue Training Lightsaber in the starter kit deals 4 base melee damage. Ilum completion awards a random kyber color on a
       rolling 24-hour cooldown, including rare Black Kyber. Existing Kyber Crate keys work on Batuu. Kyber color is cosmetic.
-      Put a Single, Double or Crossguard Hilt and a crystal into the Saber Workbench. Open Designs to choose from compatible models.
+      Click the placed Saber Workbench with a hilt, then with kyber. The hologram displays up to three compatible models per page.
       Bring one Precision Emitter Coil, Durasteel Ingot and Plasma Capacitor Array. Singles deal 8 damage at 1.6 attack speed, doubles
       deal 7 at 2.0 with a wider throw, and crossguards deal 10 at 1.2. Double hilts fit blue, green or red kyber. Crossguards fit blue or red. Black Kyber with a Single Hilt offers the Darksaber.
-    answer: Collect a crystal by completing Ilum. Place it and a Single, Double or Crossguard Hilt in the Saber Workbench,
-      then open Designs to select a compatible model. Bring a Precision Emitter Coil, Durasteel Ingot and Plasma Capacitor Array to assemble one.
+    answer: Collect kyber on Ilum. Click the bench or its prompt with a hilt, then with kyber. Select a saber from the
+      hologram and click Assemble. Bring a Precision Emitter Coil, Durasteel Ingot and Plasma Capacitor Array.
   forge:
     tags: workbench forge upgrade upgrades enchant enchanting sharpness endurance recovery saber sabers lightsaber lightsabers
-    facts: Put an existing saber into the Saber Workbench to browse matching appearances. Insert a new crystal to change
-      blade color and get the old crystal back. Restyling keeps the saber's name, wear and enchantments. The Upgrades button
-      opens enchanting with native book rules and XP costs. Sharpness increases melee and throw damage, Endurance reduces
+    facts: Fit a finished saber to the bench to browse matching appearances. Fit a new crystal to change its blade color,
+      then apply the style to get the original crystal back. Restyling keeps the saber's name, wear and enchantments.
+      Ordinary anvils apply enchantment books. Sharpness increases melee and throw damage, Endurance reduces
       charge consumed, and Recovery speeds continuous charge regeneration. Endurance and Recovery have three levels and
       can be found at enchanting tables and in Voting and KOTH crates. Mending I is a KOTH reward.
-    answer: Use the Upgrades button at a Saber Workbench to apply an enchantment book. Sharpness increases damage,
+    answer: Apply enchantment books at an anvil. Sharpness increases damage,
       Endurance saves charge and Recovery refills it faster.
   travel:
     tags: planet planets travel warp spawn fuel rhydonium ship vehicle hyperdrive hyperspace speeder
