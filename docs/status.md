@@ -10,9 +10,9 @@ The tested menu update is active on local dev after a warned restart. The served
 
 ## Neuranium ore artwork (2026-12-01)
 
-Stone and deepslate neuranium ore use new 32×32 pixel artwork. Tall prongs, angled wedges and small chips stand out from the host rock with olive facets and shaded bases.
+Stone and deepslate neuranium ore use hand-drawn 32×32 artwork with tall prongs, angled wedges and small chips. The shadow pass uses Durasteel and Beskar's neutral rock-edge shades, lighter lower rims and softer mineral recesses. The crystal shapes and highlights carry through pixel for pixel.
 
-The resource pack built successfully. The Minecraft 26.3 model bake decoded both textures and baked all 12 cube faces. All 463 Java tests passed, and the tooling suite ran 127 checks with seven environment skips. Local dev restarted and serves verified pack `d0bb94c636c6`, with the other 2,105 entries preserved byte for byte. Jabba's Palace resumed and Beskar Breakout remains next. The next player check is to inspect both variants in the Tatooine wilderness.
+The resource pack built successfully. The Minecraft 26.3 model bake decoded both textures and baked all 12 cube faces. All 463 Java tests passed, and the tooling suite ran 127 checks with seven environment skips. Local dev restarted and serves verified pack `aab5e8c30a36`, with the other 2,105 entries preserved byte for byte. Beskar Breakout resumed. The next player check is to inspect the revised shadows on both variants in the Tatooine wilderness.
 
 ## Tactical Guide live on local dev (2026-12-01)
 
