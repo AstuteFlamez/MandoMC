@@ -1,5 +1,9 @@
 # Resume here
 
+## Gaffi Stick drop color on local dev (2026-12-01)
+
+The Tusken melee drop reads Gaffi Stick in the standard Uncommon green. Paper passed 14 checks including the exact label and RGB color. Local dev loaded the patch and restored Beskar Breakout with Jabba’s Palace queued. Next action is to hover the discovered Tusken melee entry in `/tg`.
+
 ## Tactical Guide layout and Tusken drop label on local dev (2026-12-01)
 
 The Tusken melee drop reads Gaderffii Stick. The planet menu places Biomes two rows below the first group row. Paper passed 13 checks including the exact drop line and opening the moved button. Local dev loaded the scoped patch after the Databank rollout and restored Beskar Breakout with Jabba’s Palace queued. Next action is to open the Tatooine page in `/tg`.
