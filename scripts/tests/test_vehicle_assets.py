@@ -1,4 +1,5 @@
 import json
+from itertools import combinations
 import math
 from pathlib import Path
 import struct
@@ -106,6 +107,31 @@ class VehicleAssetsTests(unittest.TestCase):
                     self.assertTrue(occupied(elements, x, 18.5 + y_offset, 1 + z_offset))
                     self.assertTrue(occupied(elements, x, -11 + y_offset, 1 + z_offset))
                     self.assertTrue(occupied(elements, x, 3.75 + y_offset, 17 + z_offset))
+
+    def test_mining_guild_panel_faces_do_not_overlap_at_the_same_depth(self):
+        asset = PACK / 'assets/mandomc/models'
+        preview = json.loads((asset / 'item/vehicles/skins/mining_guild.json').read_text())
+        for part, wing_x, icon_x in (('left_wing', -6.5, -7), ('right_wing', 22.5, 23)):
+            wing = json.loads((asset / f'vehicle_skins/mining_guild/{part}.json').read_text())
+            for model, middle in ((wing, wing_x), (preview, icon_x)):
+                with self.subTest(part=part, panel=middle):
+                    planes = {}
+                    for element in model['elements']:
+                        lower, upper = element['from'], element['to']
+                        if not math.isclose((lower[0] + upper[0]) / 2, middle):
+                            continue
+                        self.assertNotIn('rotation', element)
+                        for axis, directions in enumerate((('west', 'east'), ('down', 'up'), ('north', 'south'))):
+                            for bounds, direction in zip((lower, upper), directions):
+                                if direction in element['faces']:
+                                    key = axis, bounds[axis]
+                                    rectangle = tuple((lower[i], upper[i]) for i in range(3) if i != axis)
+                                    planes.setdefault(key, []).append(rectangle)
+                    self.assertTrue(planes)
+                    for plane, rectangles in planes.items():
+                        for first, second in combinations(rectangles, 2):
+                            self.assertFalse(all(min(b, d) > max(a, c) for (a, b), (c, d) in zip(first, second)),
+                                             (plane, first, second))
 
     def test_uwing_cabin_seats_use_existing_mount_convention(self):
         blueprint = ROOT / 'server/config/common/modelengine/blueprints/uwing.bbmodel'

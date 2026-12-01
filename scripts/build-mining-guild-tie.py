@@ -19,7 +19,9 @@ BOTTOM, MIDDLE, TOP = -12, 3.75, 19.5
 FRONT_TIP, FRONT_NOTCH = -0.5, 6
 REAR_TIP, REAR_CENTER = 14.25, 20.5
 OUTER, INNER = (296, 8), (392, 8)
-RAIL, EDGE = (296, 152, 320, 156), (328, 152, 336, 156)
+FRONT_EDGE = (296, 152, 299, 157)
+REAR_EDGE = (304, 152, 307, 157)
+CAP = (312, 152, 318, 157)
 WINGS = {'left_wing': (-6.5, -0.5), 'right_wing': (22.5, 0.5)}
 GOLD_PALETTE = {
     (84, 84, 89): (91, 69, 26),
@@ -47,6 +49,79 @@ def write_json(path, data):
     path.write_text(f'{fields},\n  "elements": [\n{geometry}\n  ]\n}}\n')
 
 
+def panel_rows():
+    height = 0.5
+    for row in range(round((TOP - BOTTOM) / height)):
+        high = TOP - row * height
+        low = high - height
+        inset = 1 - abs((low + high) / 2 - MIDDLE) / (TOP - MIDDLE)
+        front = FRONT_TIP + inset * (FRONT_NOTCH - FRONT_TIP)
+        rear = REAR_TIP + inset * (REAR_CENTER - REAR_TIP)
+        yield low, high, round(front * PIXELS_PER_UNIT), round(rear * PIXELS_PER_UNIT)
+
+
+def paint_panel(art, offset, outside):
+    left, top = offset
+    width = round((REAR_CENTER - FRONT_TIP) * PIXELS_PER_UNIT)
+    height = round((TOP - BOTTOM) * PIXELS_PER_UNIT)
+    panel = Image.new('RGBA', (width, height), '#29292d')
+    draw = ImageDraw.Draw(panel)
+    for row in range(0, height, 7):
+        draw.line((0, row, width - 1, row), fill='#191a1d')
+        draw.line((0, row + 1, width - 1, row + 1), fill='#333439')
+    for column in range(0, width, 9):
+        draw.line((column, 0, column, height - 1), fill='#202126')
+
+    # Paint one rib surface so intersections never put two faces at the same depth.
+    center_v = height // 2
+    hub_u = round((9 - FRONT_TIP) * PIXELS_PER_UNIT)
+    rear_u = round((REAR_TIP - FRONT_TIP) * PIXELS_PER_UNIT) - 1
+    for end_v in (0, height - 1):
+        draw.line((hub_u, center_v, rear_u, end_v), fill='#8a661f', width=4)
+        draw.line((hub_u, center_v, rear_u, end_v), fill='#c29530', width=2)
+    draw.rectangle((0, center_v - 1, width - 1, center_v + 2), fill='#a27326')
+    draw.line((0, center_v, width - 1, center_v), fill='#e2b33e')
+
+    for low, high, front, rear in panel_rows():
+        start = front - round(FRONT_TIP * PIXELS_PER_UNIT)
+        end = rear - round(FRONT_TIP * PIXELS_PER_UNIT) - 1
+        for v in range(round((TOP - high) * PIXELS_PER_UNIT), round((TOP - low) * PIXELS_PER_UNIT)):
+            if v < 3 or v >= height - 3:
+                draw.line((start, v, end, v), fill='#e3b644' if v in (0, height - 3) else '#a97b29')
+                continue
+            draw.line((start, v, start + 2, v), fill='#c19439')
+            draw.line((start + 1, v, start + 1, v), fill='#ecc456')
+            draw.line((end - 2, v, end, v), fill='#a97b29')
+            draw.line((end - 1, v, end - 1, v), fill='#ddad40')
+
+    # A compact, bevel-shaded attachment plate blends into the rails.
+    def hub(points, color):
+        draw.polygon([(hub_u + u, center_v + v) for u, v in points], fill=color)
+
+    hub([(-9, -4), (-4, -8), (4, -8), (9, -4), (9, 4), (4, 8), (-4, 8), (-9, 4)], '#201e1b')
+    hub([(-8, -4), (-4, -7), (4, -7), (8, -4), (8, 4), (4, 7), (-4, 7), (-8, 4)], '#66676a')
+    hub([(-8, -4), (-4, -7), (4, -7), (8, -4), (5, -4), (3, -5), (-3, -5), (-5, -3)], '#929393')
+    hub([(-5, -3), (-3, -5), (3, -5), (5, -3), (5, 3), (3, 5), (-3, 5), (-5, 3)], '#47494d')
+    draw.rectangle((hub_u - 2, center_v - 2, hub_u + 2, center_v + 2), fill='#747579')
+    draw.line((hub_u - 2, center_v - 2, hub_u + 2, center_v - 2), fill='#999a98')
+    for u in (-6, 6):
+        draw.point((hub_u + u, center_v), fill='#cfaa55')
+
+    if outside:
+        # Bilateral shield. Its top shares the same horizontal axis as the panel ribs.
+        def badge(points, color):
+            draw.polygon([(hub_u + u, 15 + v) for u, v in points], fill=color)
+
+        badge([(-11, 0), (11, 0), (11, 12), (8, 18), (0, 23), (-8, 18), (-11, 12)], '#e4b742')
+        badge([(-9, 2), (9, 2), (9, 12), (6, 17), (0, 21), (-6, 17), (-9, 12)], '#29292d')
+        badge([(-7, 6), (-4, 9), (-1, 5), (1, 5), (4, 9), (7, 6), (7, 12), (4, 16),
+               (0, 19), (-4, 16), (-7, 12)], '#d1a130')
+        draw.ellipse((hub_u - 3, 24, hub_u + 3, 31), fill='#29292d')
+        for column in range(11, 51, 7):
+            draw.polygon([(column, 122), (column + 3, 122), (column + 8, 115), (column + 5, 115)], fill='#ca9c31')
+    art.paste(panel, (left, top))
+
+
 def paint_texture():
     source = Image.open(ENGINE / 'textures/entity/models/tiefighter.png').convert('RGBA')
     art = source.copy()
@@ -58,43 +133,19 @@ def paint_texture():
             paint = GOLD_PALETTE.get(pixel[:3])
             if paint is not None:
                 pixels[x, y] = (*paint, pixel[3])
-    # Leave the exposed faces of the wing hubs in the stock gray metal.
-    art.paste(source.crop((182, 0, 206, 84)), (182, 0))
     # Weathered safety bands on the forward faces of both support arms.
     for y in range(110, 120):
         for x in range(184, 194):
             if (x + y) % 6 < 2:
                 pixels[x, y] = (49, 46, 40, 255)
+    paint_panel(art, OUTER, outside=True)
+    paint_panel(art, INNER, outside=False)
     draw = ImageDraw.Draw(art)
-    for x, y in (OUTER, INNER):
-        width = round((REAR_CENTER - FRONT_TIP) * PIXELS_PER_UNIT)
-        height = round((TOP - BOTTOM) * PIXELS_PER_UNIT)
-        draw.rectangle((x, y, x + width - 1, y + height - 1), fill='#29292d')
-        for row in range(0, height, 7):
-            draw.line((x, y + row, x + width - 1, y + row), fill='#161719')
-            draw.line((x, y + row + 1, x + width - 1, y + row + 1), fill='#34353a')
-        for column in range(0, width, 9):
-            draw.line((x + column, y, x + column, y + height - 1), fill='#1d1e21')
-    x, y = OUTER
-    badge_x = x - 10
-    # The shield and curved Mining Guild symbol sit on the upper outside panels.
-    shield = [(33, 16), (54, 16), (54, 29), (51, 35), (44, 40), (37, 37), (33, 31), (33, 16)]
-    draw.line([(badge_x+dx, y+dy) for dx, dy in shield], fill='#e4b742', width=2)
-    crest = [(37, 22), (40, 25), (43, 21), (45, 21), (48, 25), (51, 22), (50, 31),
-             (47, 35), (44, 37), (40, 35), (37, 31)]
-    draw.polygon([(badge_x+dx, y+dy) for dx, dy in crest], fill='#d1a130')
-    draw.ellipse((badge_x+41, y+25, badge_x+47, y+34), fill='#29292d')
-    for column in range(11, 51, 7):
-        draw.polygon([(x+column, y+123), (x+column+3, y+123),
-                      (x+column+8, y+115), (x+column+5, y+115)], fill='#ca9c31')
-    rx0, ry0, rx1, ry1 = RAIL
-    for row, color in enumerate(('#f2cb57', '#dbab39', '#c38f28', '#956722')):
-        draw.line((rx0, ry0 + row, rx1 - 1, ry0 + row), fill=color)
-    for column in (rx0 + 5, rx0 + 12):
-        draw.point((column, ry0 + 2), fill='#b58526')
-    ex0, ey0, ex1, ey1 = EDGE
-    draw.rectangle((ex0, ey0, ex1 - 1, ey1 - 1), fill='#44382a')
-    draw.line((ex0, ey0 + 1, ex1 - 1, ey0 + 1), fill='#6f562d')
+    for (x0, y0, x1, y1), base, light in ((FRONT_EDGE, '#9c7025', '#c49838'),
+                                          (REAR_EDGE, '#8b6224', '#b38432'),
+                                          (CAP, '#ac8031', '#d5a943')):
+        draw.rectangle((x0, y0, x1 - 1, y1 - 1), fill=base)
+        draw.line((x0 + 1, y0, x0 + 1, y1 - 1), fill=light)
     target = MANDO / f'textures/{TEXTURE}.png'
     target.parent.mkdir(parents=True, exist_ok=True)
     art.save(target, optimize=True)
@@ -112,60 +163,43 @@ def face(points, tint):
 
 
 def wing_panel(x, y_offset, z_offset, outward, tint):
-    def outline(y):
-        inset = 1 - abs(y - MIDDLE) / (TOP - MIDDLE)
-        return (FRONT_TIP + inset * (FRONT_NOTCH - FRONT_TIP),
-                REAR_TIP + inset * (REAR_CENTER - REAR_TIP))
-
-    rows = round((TOP - BOTTOM) / 0.75)
-    for row in range(rows):
-        low, high = BOTTOM + row * 0.75, BOTTOM + (row + 1) * 0.75
-        start, end = outline((low + high) / 2)
-        start, end = (round(z * PIXELS_PER_UNIT) / PIXELS_PER_UNIT for z in (start, end))
-        # Each row stops at the cut. Both faces share the same world-aligned texture coordinates.
-        faces = {}
+    rows = list(panel_rows())
+    for index, (low, high, start, end) in enumerate(rows):
+        front = start / PIXELS_PER_UNIT + z_offset
+        rear = end / PIXELS_PER_UNIT + z_offset
+        faces = {'north': face(FRONT_EDGE, tint), 'south': face(REAR_EDGE, tint)}
         for name in ('east', 'west'):
             u, v = OUTER if name == outward else INNER
-            start_u = u + (start - FRONT_TIP) * PIXELS_PER_UNIT
-            end_u = u + (end - FRONT_TIP) * PIXELS_PER_UNIT
+            start_u = u + start - FRONT_TIP * PIXELS_PER_UNIT
+            end_u = u + end - FRONT_TIP * PIXELS_PER_UNIT
             first_u, last_u = (end_u, start_u) if name == 'east' else (start_u, end_u)
             faces[name] = face((first_u, v + (TOP - high) * PIXELS_PER_UNIT,
                                 last_u, v + (TOP - low) * PIXELS_PER_UNIT), tint)
-        yield {'from': [x - 0.14, low + y_offset, start + z_offset],
-               'to': [x + 0.14, high + y_offset, end + z_offset], 'faces': faces}
+        if index == 0:
+            faces['up'] = face(CAP, tint)
+        if index == len(rows) - 1:
+            faces['down'] = face(CAP, tint)
+        yield {'from': [x - 0.3, low + y_offset, front],
+               'to': [x + 0.3, high + y_offset, rear], 'faces': faces}
 
-    perimeter = [
-        (BOTTOM, FRONT_TIP), (BOTTOM, REAR_TIP), (MIDDLE, REAR_CENTER),
-        (TOP, REAR_TIP), (TOP, FRONT_TIP), (MIDDLE, FRONT_NOTCH),
-    ]
-    for first, second in zip(perimeter, perimeter[1:] + perimeter[:1]):
-        yield wing_rail(x, y_offset, z_offset, first, second, tint)
-    yield wing_rail(x, y_offset, z_offset, (MIDDLE, FRONT_NOTCH), (MIDDLE, REAR_CENTER), tint)
-    for tip in (BOTTOM, TOP):
-        yield wing_rail(x, y_offset, z_offset, (MIDDLE, 9), (tip, REAR_TIP), tint, half_width=0.25)
-
-
-def wing_rail(x, y_offset, z_offset, first, second, tint, half_width=0.42):
-    (y0, z0), (y1, z1) = sorted((first, second))
-    if y0 == y1:
-        element = {'from': [x - 0.35, y0 + y_offset - half_width, z0 + z_offset],
-                   'to': [x + 0.35, y0 + y_offset + half_width, z1 + z_offset]}
-    else:
-        length = math.hypot(y1 - y0, z1 - z0)
-        angle = math.degrees(math.atan2(z1 - z0, y1 - y0))
-        origin = [x, (y0 + y1) / 2 + y_offset, (z0 + z1) / 2 + z_offset]
-        element = {'from': [x - 0.35, round(origin[1] - length / 2, 5), origin[2] - half_width],
-                   'to': [x + 0.35, round(origin[1] + length / 2, 5), origin[2] + half_width],
-                   'rotation': {'origin': origin, 'axis': 'x', 'angle': round(angle, 5)}}
-    element['faces'] = {name: face(RAIL if name in ('east', 'west') else EDGE, tint)
-                        for name in ('east', 'south', 'north', 'west', 'up', 'down')}
-    return element
+        # Close only the exposed ledges at each seam, leaving the shared interior faceless.
+        if index == len(rows) - 1:
+            continue
+        _, _, next_start, next_end = rows[index + 1]
+        for edge, adjacent, current_extends in ((start, next_start, start < next_start),
+                                                (end, next_end, end > next_end)):
+            if edge != adjacent:
+                first, last = sorted((edge, adjacent))
+                direction = 'down' if current_extends else 'up'
+                y = low + y_offset
+                yield {'from': [x - 0.3, y, first / PIXELS_PER_UNIT + z_offset],
+                       'to': [x + 0.3, y, last / PIXELS_PER_UNIT + z_offset],
+                       'faces': {direction: face(CAP, tint)}}
 
 
-def is_attachment(element, x):
+def is_support_arm(element, x):
     left, right = element['from'][0], element['to'][0]
-    height = element['to'][1] - element['from'][1]
-    return abs((left + right) / 2 - x) > 0.5 or math.isclose(height, 10.5)
+    return abs((left + right) / 2 - x) > 0.5
 
 
 def build_models():
@@ -181,7 +215,7 @@ def build_models():
             x, _ = WINGS[part]
             factory = read_json(ENGINE / f'models/tiefighter/{part}.json')
             outside = 'west' if x < 8 else 'east'
-            elements = [element for element in factory['elements'] if is_attachment(element, x)]
+            elements = [element for element in factory['elements'] if is_support_arm(element, x)]
             elements.extend(wing_panel(x, 0, 0, outside, tint=True))
             model = {'parent': parent, 'textures': textures, 'elements': elements}
         else:
@@ -196,7 +230,7 @@ def build_models():
         item_x = x + item_x_offset
         for index in groups[part]['children']:
             element = factory['elements'][index]
-            if is_attachment(element, item_x):
+            if is_support_arm(element, item_x):
                 elements.append(element)
         outside = 'west' if x < 8 else 'east'
         elements.extend(wing_panel(item_x, 11.5, -1, outside, tint=False))
