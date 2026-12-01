@@ -4,7 +4,7 @@
 
 Open `/databank` or `/db` to browse MandoMC items and the Minecraft ingredients and supplies used in their recipes. Search by item name or switch to **Uses this ingredient**. Item previews show rarity and category. Hover an ingredient or drop to see its source. Click a craftable item to see the workstation, layout and output quantity. Back returns to the recipe or results you were viewing.
 
-Plastoid marks the Materials tab and a Circuit Board marks Components. Items in Components display their component badge. The stone pickaxe, axe, shovel and hoe appear in Tools. Supplies includes plants players can grow and harvest. The dye previews show how to mix obtainable colors, starting with Electrum Dust for blue dye. Brown wool comes from adult Banthas on Tatooine.
+Plastoid marks the Materials tab, a Circuit Board marks Components, and an ignited blue lightsaber marks Lightsabers. Items in Components display their component badge. The stone pickaxe, axe, shovel and hoe appear in Tools. Supplies includes plants players can grow and harvest. The dye previews show how to mix obtainable colors, starting with Electrum Dust for blue dye. Brown wool comes from adult Banthas on Tatooine.
 
 Look for clay along the banks of underground water pools in the Tatooine wilderness. One clay block drops four clay balls without Silk Touch. Two clay balls, one sand and one coal make two Plastoid. The first starter kit includes 16 string for crafting a fishing rod. Raw Agrinium and its storage block remain listed for players with legacy stock.
 
