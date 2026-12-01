@@ -1,9 +1,13 @@
 package net.mandomc.gameplay.vehicles;
 
+import java.util.List;
+
 public enum VehicleSkin {
     FACTORY("factory"),
     SCOUT_WHITE("scout_white"),
-    BLUE_SQUADRON("blue_squadron");
+    BLUE_SQUADRON("blue_squadron"),
+    PARTISAN_XWING("partisan_xwing"),
+    PARTISAN_UWING("partisan_uwing");
 
     private final String id;
 
@@ -15,16 +19,19 @@ public enum VehicleSkin {
         return id;
     }
 
-    static VehicleSkin alternate(String type) {
+    static List<VehicleSkin> alternates(String type) {
         return switch (type) {
-            case "speederbike" -> SCOUT_WHITE;
-            case "xwing" -> BLUE_SQUADRON;
-            default -> null;
+            case "speederbike" -> List.of(SCOUT_WHITE);
+            case "xwing" -> List.of(BLUE_SQUADRON, PARTISAN_XWING);
+            case "uwing" -> List.of(PARTISAN_UWING);
+            default -> List.of();
         };
     }
 
     static VehicleSkin restore(String type, String id) {
-        var alternate = alternate(type);
-        return alternate != null && alternate.id.equals(id) ? alternate : FACTORY;
+        for (var skin : alternates(type)) {
+            if (skin.id.equals(id)) return skin;
+        }
+        return FACTORY;
     }
 }

@@ -34,7 +34,8 @@ class VehicleAssetsTests(unittest.TestCase):
         assets = PACK / 'assets'
         original = assets / 'modelengine'
         custom = assets / 'mandomc'
-        for vehicle, skin in (('speederbike', 'scout_white'), ('xwing', 'blue_squadron')):
+        for vehicle, skin in (('speederbike', 'scout_white'), ('xwing', 'blue_squadron'),
+                              ('xwing', 'partisan_xwing'), ('uwing', 'partisan_uwing')):
             texture = f'item/vehicles/skins/{skin}'
             source_png = (original / f'textures/entity/models/{vehicle}.png').read_bytes()
             skin_png = (custom / f'textures/{texture}.png').read_bytes()

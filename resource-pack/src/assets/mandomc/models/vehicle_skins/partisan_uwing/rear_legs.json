@@ -1,0 +1,6 @@
+{
+  "parent": "modelengine:uwing/rear_legs",
+  "textures": {
+    "0": "mandomc:item/vehicles/skins/partisan_uwing"
+  }
+}
