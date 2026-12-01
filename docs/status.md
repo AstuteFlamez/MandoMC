@@ -1,5 +1,11 @@
 # Resume here
 
+## Tactical Guide categories on local dev (2026-12-01)
+
+Tatooine uses Creatures, Tusken Raiders, Wanderers, Hutt Clan and Bounty Hunters. Rancor is under Creatures. Boba Fett and Bossk are under Bounty Hunters. Mandalore uses Mandalorians. The practice Jawa has left the roster, which now has 15 entries. Existing real mob discoveries carry over.
+
+All 463 Java tests passed. The Paper menu rehearsal passed 22 checks with previously saved discoveries. Local dev loaded the revised catalog and restored Beskar Breakout with Jabba’s Palace queued. Next action is to open `/tg` and check the new categories.
+
 ## Vehicle controls layout (2026-12-01)
 
 The bottom-right vehicle preview shows current and maximum hull health and fuel, top speed, seat count, hyperdrive capability and the equipped paint. Authorized owners click it to open the skin picker. The Hyperdrive compass is bottom left on the X-wing and U-wing. Menu previews skip Jawa pricing.
