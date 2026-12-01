@@ -1,5 +1,11 @@
 # Resume here
 
+## Staff mode across server restarts (2026-12-01)
+
+Staff who are online during a server restart resume staff mode with their current gear, location and game mode. `/staff off` returns them to their original Survival inventory and location. An ordinary logout ends staff mode.
+
+All 471 Java tests passed. A disposable Paper 26.3 server verified a clean stop and Paper’s `/restart` command, including the player's world, position, facing, inventory, armor, offhand, held slot and permissions. The rehearsal also covered normal logout and recovery from a blocked logout. Local dev is running the tested staff classes from `92fd7d122d4c` with Jabba’s Palace active and Beskar Breakout queued. Next, confirm the experience with a connected client during a planned restart.
+
 ## Sabine’s TIE wing joints and paint seams (2026-12-01)
 
 The black slivers on the inward wing hubs now match the gunmetal around them. The original paint bands and checkerboard meet at the cockpit and pylon seams. The raised-panel rims meet the existing markings.
