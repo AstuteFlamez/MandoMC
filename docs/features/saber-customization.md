@@ -1,5 +1,5 @@
 # Saber customization
-Status: verified in a disposable Paper 26.3 server
+Status: live on local dev
 Branch: bilal/hologram-saber-workbench
 
 ## Player experience
@@ -28,7 +28,7 @@ The workbench owns assembly, style selection and input escrow. The recipe guide 
 
 ## Verification
 
-The Paper fixture checks two-block placement and breaking, native hologram clicks, ownership, compatibility, tinting, pagination, confirmation, swaps, restyling and returning player escrow. The resource pack retains the existing saber models and supplies a shared tint for the fitted hilt.
+The exact dev candidate passed 49 Paper checks covering two-block placement and breaking, native hologram clicks, ownership, compatibility, tinting, pagination, confirmation, swaps, restyling and returning player escrow. The resource pack retains the existing saber models and supplies a shared tint for the fitted hilt.
 
 ## Pause note
 

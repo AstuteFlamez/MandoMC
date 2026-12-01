@@ -1,5 +1,11 @@
 # Resume here
 
+## Hologram Saber Workbench on local dev (2026-12-01)
+
+Players click the bench or hologram to fit and swap parts, browse three saber designs per page, then assemble or apply a style. Two supported blocks form one new workbench. A full inventory keeps draft refunds in player data until space opens. [Saber customization](features/saber-customization.md)
+
+The combined build passed 467 Java tests and the tooling suite ran 128 checks with seven skips. The exact staged Paper build passed 49 checks, including real client packet handlers, two-block placement and break, refunds, crystal tinting and metadata-preserving restyles. Local dev loaded build `9ef5ef96f7e2` and served pack `845c420480f1`. Next action is to install the commissioned bench model and verify the mount and hologram offsets from a connected client.
+
 ## Hilt socket art and planned hologram workbench (2026-12-01)
 
 The crossguard arms now sit behind the center shaft and the orange accent is removed. Each hilt has the same empty crystal recess and shares a tintable fitted-crystal overlay. The pack builds, the tooling suite ran 128 checks with seven environment skips, and Minecraft 26.3 decoded and exercised the empty and tintable variants for all three hilts. The hologram flow is documented as planned behavior. Next action is to fit the display anchors to the final two-block model and test an in-world assembly.
