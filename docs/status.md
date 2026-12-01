@@ -1,5 +1,9 @@
 # Resume here
 
+## Black Kyber hint text (2026-12-01)
+
+The fitting hint renders the word “black” in pure black (`#000000`). All 467 Java tests and 84 staged Paper checks passed. Local dev loaded `6583c547e3cd` and kept Jabba’s Palace active with Beskar Breakout queued. Next action is to inspect the hint from a connected client with a Single Hilt fitted.
+
 ## Kyber hint colors and the green Shoto name (2026-12-01)
 
 Each color name in the fitting hint uses its kyber color. The green Ahsoka Shoto uses green text in the catalog and both states of the design picker. Existing Shotos with the old default name refresh automatically.
