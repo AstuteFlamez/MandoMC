@@ -1,0 +1,9 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.6,
+  "downfall": 0.0,
+  "effects": {"water_color":"#3f76e4","grass_color":"#858579","foliage_color":"#858579"},
+  "carvers": [],
+  "features": [],
+  "attributes":{"minecraft:visual/sky_color":"#78a7ff"}
+}

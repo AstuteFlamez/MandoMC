@@ -46,6 +46,16 @@ public final class MythicMobAccess {
 
     }
 
+    public java.util.List<String> dropDefinitions(String id) throws ReflectiveOperationException {
+        var definition = api.getClass().getMethod("getMythicMob", String.class);
+        Object mob = definition.invoke(api, id);
+        if (mob == null) return java.util.List.of();
+        var getConfig = definition.getReturnType().getMethod("getConfig");
+        Object rows = getConfig.getReturnType().getMethod("getStringList", String.class)
+                .invoke(getConfig.invoke(mob), "Drops");
+        return ((java.util.List<?>) rows).stream().map(String.class::cast).toList();
+    }
+
     public LivingEntity spawn(String id, Location location, int mobLevel) {
         try {
             return (LivingEntity) spawn.invoke(api, id, location, MobBaseStats.TYPES.contains(id) ? 1 : mobLevel);

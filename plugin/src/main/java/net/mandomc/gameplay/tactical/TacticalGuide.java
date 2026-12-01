@@ -13,6 +13,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.mandomc.gameplay.items.ItemCatalog;
+import net.mandomc.gameplay.items.ItemTooltip;
 import net.mandomc.gameplay.ui.MenuItems;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -46,23 +48,29 @@ public final class TacticalGuide implements Listener, AutoCloseable {
     private final ConfigurationSection language;
     private final Function<Entity, String> mobType;
     private final NamespacedKey discoveries;
+    private final ItemCatalog items;
+    private final TacticalDrops drops;
 
-    private enum Screen { PLANETS, GROUPS, MOBS }
+    private enum Screen { PLANETS, GROUPS, BIOMES, MOBS }
 
-    private record View(Screen screen, TacticalCatalog.Planet planet, TacticalCatalog.Group group, int page,
+    private record View(Screen screen, TacticalCatalog.Planet planet, TacticalCatalog.Group group, TacticalCatalog.Biome biome, int page,
                         View parent) {
         View child(Screen screen, TacticalCatalog.Planet planet, TacticalCatalog.Group group) {
-            return new View(screen, planet, group, 0, this);
+            return new View(screen, planet, group, null, 0, this);
+        }
+
+        View biome(TacticalCatalog.Biome choice) {
+            return new View(Screen.MOBS, planet, null, choice, 0, this);
         }
 
         View page(int value) {
-            return new View(screen, planet, group, value, parent);
+            return new View(screen, planet, group, biome, value, parent);
         }
     }
 
     private record Card(ItemStack item, View destination) {}
 
-    private static final View HOME = new View(Screen.PLANETS, null, null, 0, null);
+    private static final View HOME = new View(Screen.PLANETS, null, null, null, 0, null);
 
     private static final class Menu implements InventoryHolder {
         private final Map<Integer, Runnable> actions = new HashMap<>();
@@ -83,11 +91,13 @@ public final class TacticalGuide implements Listener, AutoCloseable {
     }
 
     public TacticalGuide(JavaPlugin plugin, ConfigurationSection config, ConfigurationSection language,
-                         Function<Entity, String> mobType) {
+                         Function<Entity, String> mobType, ItemCatalog items, TacticalDrops drops) {
         this.plugin = plugin;
         catalog = TacticalCatalog.read(config);
         this.language = language;
         this.mobType = mobType;
+        this.items = items;
+        this.drops = drops;
         discoveries = new NamespacedKey(plugin, "tactical_discoveries_v1");
         var command = Objects.requireNonNull(plugin.getCommand("tacticalguide"));
         command.setExecutor((sender, ignored, label, args) -> {
@@ -98,6 +108,11 @@ public final class TacticalGuide implements Listener, AutoCloseable {
         });
         command.setTabCompleter((sender, ignored, label, args) -> List.of());
         Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
+
+    public List<String> biomeNames(String planet) {
+        return catalog.biomes().stream().filter(biome -> biome.planet().id().equals(planet))
+                .map(TacticalCatalog.Biome::name).toList();
     }
 
     private Component text(String key, TagResolver... placeholders) {
@@ -153,13 +168,15 @@ public final class TacticalGuide implements Listener, AutoCloseable {
     private void open(Player player, View view) {
         List<String> known = known(player);
         List<TacticalCatalog.Entry> entries = catalog.entries(view.planet(), view.group());
+        if (view.biome() != null) entries = entries.stream().filter(entry -> entry.biomes().contains(view.biome())).toList();
         List<Card> cards = cards(view, entries, known);
         int pages = Math.max(1, (cards.size() + PAGE_SIZE - 1) / PAGE_SIZE);
         var menu = new Menu(switch (view.screen()) {
             case PLANETS -> text("title");
             case GROUPS -> text("planet-title", unparsed("planet", view.planet().name()));
-            case MOBS -> view.group() == null ? text("all-title")
-                    : text("group-title", unparsed("group", view.group().name()));
+            case BIOMES -> text("biomes-title", unparsed("planet", view.planet().name()));
+            case MOBS -> view.biome() != null ? Component.text(view.biome().name())
+                    : view.group() == null ? text("all-title") : text("group-title", unparsed("group", view.group().name()));
         });
         int start = view.page() * PAGE_SIZE;
         for (int i = start; i < Math.min(start + PAGE_SIZE, cards.size()); i++) {
@@ -203,6 +220,10 @@ public final class TacticalGuide implements Listener, AutoCloseable {
                 }
             }
             case GROUPS -> {
+                if (!biomeNames(view.planet().id()).isEmpty()) {
+                    cards.add(new Card(item(Material.COMPASS, text("biomes")),
+                            view.child(Screen.BIOMES, view.planet(), null)));
+                }
                 for (var group : catalog.groups()) {
                     var matches = catalog.entries(view.planet(), group);
                     if (!matches.isEmpty()) {
@@ -211,21 +232,48 @@ public final class TacticalGuide implements Listener, AutoCloseable {
                     }
                 }
             }
-            case MOBS -> {
-                for (var entry : entries) {
-                    var location = text("location", unparsed("planet", entry.planet().name()),
-                            unparsed("location", entry.location()));
-                    var card = known.contains(entry.id())
-                            ? icon(entry.portrait(), text("entry", unparsed("name", entry.name())),
-                                    text("rarity." + entry.rarity().name().toLowerCase(Locale.ROOT)),
-                                    location, Component.empty(),
-                                    text("description", unparsed("description", entry.description())))
-                            : item(Material.GRAY_DYE, text("undiscovered"), location);
-                    cards.add(new Card(card, null));
+            case BIOMES -> {
+                for (var biome : catalog.biomes()) {
+                    if (!biome.planet().equals(view.planet())) continue;
+                    var matches = entries.stream().filter(entry -> entry.biomes().contains(biome)).toList();
+                    cards.add(new Card(icon(biome.icon(), text("category", unparsed("name", biome.name())),
+                            badge(biome.rarity(), "biome"), Component.empty(), progress(matches, known)), view.biome(biome)));
                 }
+            }
+            case MOBS -> {
+                for (var entry : entries) cards.add(new Card(mobCard(entry, known.contains(entry.id())), null));
             }
         }
         return cards;
+    }
+
+    private ItemStack mobCard(TacticalCatalog.Entry entry, boolean discovered) {
+        var location = text("location", unparsed("planet", entry.planet().name()),
+                unparsed("location", entry.location()));
+        var badge = badge(entry.rarity(), "mob");
+        if (!discovered) return item(Material.GRAY_DYE, text("undiscovered"), badge, Component.empty(), location);
+        var lore = new ArrayList<>(List.of(badge, Component.empty(),
+                text("description", unparsed("description", entry.description())), location));
+        var rows = drops.forMob(entry.mob());
+        if (!rows.isEmpty()) {
+            lore.add(Component.empty());
+            lore.add(text("drops-title"));
+            for (var row : rows) {
+                ItemStack stack = row.item().startsWith("minecraft:")
+                        ? new ItemStack(Objects.requireNonNull(Material.matchMaterial(row.item()))) : items.create(row.item());
+                var name = stack == null ? Component.text(row.item().replace('_', ' '))
+                        : stack.getItemMeta().hasDisplayName() ? stack.getItemMeta().displayName() : Component.translatable(stack.getType().translationKey());
+                String amount = row.min() == row.max() ? String.valueOf(row.min()) : row.min() + "–" + row.max();
+                var line = text("drop", net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.component("item", name),
+                        unparsed("amount", amount), unparsed("chance", ItemTooltip.number(row.chance() * 100)));
+                lore.add(row.condition().isEmpty() ? line : line.append(text("drop-conditions." + row.condition())));
+            }
+        }
+        return icon(entry.portrait(), text("entry", unparsed("name", entry.name())), lore.toArray(Component[]::new));
+    }
+
+    private Component badge(TacticalCatalog.Rarity rarity, String type) {
+        return text("rarity." + rarity.name().toLowerCase(Locale.ROOT)).append(text("badge-" + type));
     }
 
     private Component progress(List<TacticalCatalog.Entry> entries, List<String> known) {
@@ -240,7 +288,7 @@ public final class TacticalGuide implements Listener, AutoCloseable {
             meta.displayName(name);
             meta.lore(List.of(lore));
         });
-        return item;
+        return MenuItems.control(item, "tactical-guide");
     }
 
     private static ItemStack icon(NamespacedKey model, Component name, Component... lore) {

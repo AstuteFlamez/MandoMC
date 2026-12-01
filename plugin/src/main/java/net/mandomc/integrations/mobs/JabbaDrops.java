@@ -34,7 +34,7 @@ public final class JabbaDrops implements Listener {
         var drops = type.getMethod("getDrops");
         Bukkit.getPluginManager().registerEvent(type, this, EventPriority.HIGH, (listener, event) -> {
             try {
-                var rule = settings.mobs().get((String) name.invoke(mobType.invoke(event)));
+                var rule = settings.mobs().get(JawaMobs.lootType((String) name.invoke(mobType.invoke(event))));
                 if (rule == null) return;
                 // Prepare the whole roll before touching the vendor list; failed factories cannot leave partial loot.
                 var additions = new java.util.ArrayList<ItemStack>();

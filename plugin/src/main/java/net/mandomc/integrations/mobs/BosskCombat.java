@@ -13,6 +13,8 @@ import net.mandomc.gameplay.items.ItemCatalog;
 
 /** Mythic death loot and the confirmed, uncancelled swipe-hit boundary. */
 public final class BosskCombat implements Listener {
+    public static final int DIOXIS_MIN = 12;
+    public static final int DIOXIS_MAX = 20;
     @SuppressWarnings("unchecked")
     public BosskCombat(JavaPlugin plugin,ItemCatalog items,Function<Entity,String> mobType,Predicate<Location> allowed)
             throws ReflectiveOperationException {
@@ -25,7 +27,7 @@ public final class BosskCombat implements Listener {
             try {
                 if (!"Bossk".equals(name.invoke(deathType.invoke(e)))) return;
                 var item = Objects.requireNonNull(items.create("dioxis_grenade"), "Missing dioxis grenade item");
-                item.setAmount(ThreadLocalRandom.current().nextInt(12, 21));
+                item.setAmount(ThreadLocalRandom.current().nextInt(DIOXIS_MIN, DIOXIS_MAX + 1));
                 ((List<ItemStack>) drops.invoke(e)).add(item);
             }
             catch(ReflectiveOperationException|RuntimeException ex){plugin.getLogger().log(java.util.logging.Level.SEVERE,"Bossk grenade drop failed",ex);}

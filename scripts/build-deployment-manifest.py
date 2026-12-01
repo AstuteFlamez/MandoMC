@@ -53,10 +53,11 @@ def entries():
         else:
             folder = 'weapons/mandomc'
         files[f'plugins/WeaponMechanics/{folder}/{source.name}'] = str(source.relative_to(ROOT))
-    base = ROOT / 'server/datapacks/mandomc-jetpack'
-    for source in sorted(base.rglob('*')):
-        if source.is_file():
-            files['dev_world/datapacks/mandomc-jetpack/' + str(source.relative_to(base))] = str(source.relative_to(ROOT))
+    for pack in ('mandomc-jetpack', 'mandomc-mandalore'):
+        base = ROOT / 'server/datapacks' / pack
+        for source in sorted(base.rglob('*')):
+            if source.is_file():
+                files[f'dev_world/datapacks/{pack}/' + str(source.relative_to(base))] = str(source.relative_to(ROOT))
     return [dict(source=source, target=target) for target, source in sorted(files.items())]
 
 
