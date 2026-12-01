@@ -1,5 +1,11 @@
 # Resume here
 
+## Two-part saber assembly and preview clearance (2026-12-01)
+
+Assemble a saber from one fitted hilt and compatible kyber. The recipe guide and M4-ND instructions list the same inputs. Saber models and their labels face the front in separate rows.
+
+All 467 Java tests and 75 staged Paper checks passed. The authored bounds of all 78 preview models leave at least half a block of vertical clearance below the labels. Local dev loaded `6d594f6986a6` with pack `e7041348ae9a` and kept Jabba’s Palace active. Next action is to verify the layout from a connected client when the commissioned bench model arrives.
+
 ## Sabine Wren TIE Fighter (2026-12-01)
 
 The TIE Fighter’s skin picker includes Sabine Wren’s livery from *Rebels*. The inner wing panels are orange and yellow, the pylons have checkerboards, and a gold starbird sits under the cockpit. The painted TIE keeps its skin as a packed item and shows `[Selected Skin] Sabine Wren`. [Vehicle skins](features/vehicle-skins.md)
