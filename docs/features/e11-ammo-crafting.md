@@ -3,7 +3,7 @@ Status: deployed and pushed; client crafting walkthrough is the next action.
 Branch: bilal/e11-ammo-recipes
 
 ## Player experience
-Players can craft an E-11 and Tibanna supplies for TIE fighters. Handheld blasters, 74-Zs, U-wings and X-wings use [heat](blaster-heat.md). The X-wing fires proton torpedoes without drawing from inventory. Recipes appear in the Databank with ingredient navigation to the existing sheets, electronics and metal routes. The original Proton Torpedo item recipe is listed below.
+Players can craft an E-11. Handheld blasters and all four vehicle weapons now use [heat](blaster-heat.md). The Databank shows recipes with ingredient navigation to the existing sheets, electronics and metal routes. The original Tibanna Gas Cells and Proton Torpedo item recipes are listed below.
 
 ## Rules and smallest playable version
 Four active shaped crafting-table recipes use these patterns.
@@ -16,7 +16,7 @@ Four active shaped crafting-table recipes use these patterns.
 Native crafting consumes ingredients and allows mirrored shapes; exact custom identities reject plain-material substitutes. Tibanna vials are consumed as sealed components. All dependencies terminate in obtainable native resources or the four established scrap families. Other blaster recipes stay deferred.
 
 ## Ownership and integrations
-MandoMC owns recipe definitions and the guide. WeaponMechanics generates genuine E-11s and handles their shots. MandoMC handles heat. Existing native Tibanna/proton identities remain the vehicle cannon inputs. Vendor-output recipes wait up to 200 ticks for asynchronous WeaponMechanics template loading, then register atomically on the server thread. Failures log explicitly; shutdown cancels pending registration and removes only owned recipes.
+MandoMC owns recipe definitions and the guide. WeaponMechanics generates genuine E-11s and handles their shots. MandoMC handles heat. Vendor-output recipes wait up to 200 ticks for asynchronous WeaponMechanics template loading, then register atomically on the server thread. Failures log explicitly; shutdown cancels pending registration and removes only owned recipes.
 
 Sabers are accepted as done. Their sole requested balance adjustment is `throw-cost-percent: 51.0` on the 100-charge bar, for both activation and consumption. Drain/recovery timing, motion and other combat tuning remain as accepted. Fractional drain clamps exhaustion within floating-point tolerance so exactly 51 charge behaves correctly.
 

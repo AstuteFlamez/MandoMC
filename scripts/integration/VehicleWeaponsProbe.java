@@ -82,35 +82,17 @@ public final class VehicleWeaponsProbe extends JavaPlugin implements Listener {
             }
             check(plugin.vehicles().mount(owner, id, true), "pilot mounts for cannon test " + i);
             String vehicle = plugin.vehicles().mountedType(owner);
-            boolean usesHeat = !vehicle.equals("tiefighter");
-            String ammo = "tibanna_gas_cells";
             int cost = vehicle.equals("xwing") ? 4 : 2;
             var names = cost == 4 ? List.of("weapon_one", "weapon_two", "weapon_three", "weapon_four")
                     : List.of("weapon_one", "weapon_two");
             var platform = plugin.vehicles().firingPlatform(owner, names);
             check(platform != null && platform.muzzles().size() == cost, "all recovered cannon bones exist: " + vehicle);
-            if (vehicle.equals("tiefighter")) {
-                var wrong = plugin.items().create("standard_plasma_cells"); wrong.setAmount(64);
-                owner.getInventory().setItem(0, wrong);
-                check(!plugin.vehicleCannons().fire(owner) && owner.getInventory().getItem(0).getAmount() == 64,
-                        "TIE rejects standard cells and requires Tibanna gas cells");
-            }
-
             owner.getInventory().clear();
-            if (!usesHeat) {
-                owner.getInventory().setItem(0, new ItemStack(Material.ECHO_SHARD, 64));
-                check(!plugin.vehicleCannons().fire(owner), "lookalike ammo rejected: " + vehicle);
-                var cells = plugin.items().create(ammo); cells.setAmount(cost - 1); owner.getInventory().setItem(0, cells);
-                check(!plugin.vehicleCannons().fire(owner) && owner.getInventory().getItem(0).getAmount() == cost - 1,
-                        "insufficient volley ammo spends nothing: " + vehicle);
-                cells.setAmount(cost); owner.getInventory().setItem(0, cells);
-            }
             int before = plugin.vehicleCannons().activeBolts();
-            check(plugin.vehicleCannons().fire(owner), "legacy volley fires: " + vehicle);
+            check(plugin.vehicleCannons().fire(owner), "volley fires with empty inventory: " + vehicle);
             check(plugin.vehicleCannons().activeBolts() == before + cost, "one rendered bolt per cannon: " + vehicle);
             verifyFacing();
             check(owner.getInventory().getItem(0) == null, "volley inventory after firing: " + vehicle);
-            owner.getInventory().setItem(0, plugin.items().create(ammo));
             check(!plugin.vehicleCannons().fire(owner), "duplicate same-tick input cannot double fire: " + vehicle);
         }
         var gunner = nativeTestPlayer(world, plugin.vehicles().entity(ids.get(3)).getLocation());
@@ -210,8 +192,8 @@ public final class VehicleWeaponsProbe extends JavaPlugin implements Listener {
             var motion = ((org.bukkit.util.Vector) motionMethod.invoke(bolt)).clone().normalize();
             var settingsMethod=bolt.getClass().getDeclaredMethod("settings");settingsMethod.setAccessible(true);
             var settings=(VehicleWeaponSettings)settingsMethod.invoke(bolt);
-            String expected="tibanna_gas_cells".equals(settings.ammo()) ? "mandomc:projectiles/greenlaser" : "mandomc:projectiles/redlaser";
-            check(expected.equals(display.getItemStack().getItemMeta().getItemModel().toString()),"actual projectile model follows ammo " + settings.ammo());
+            check(settings.projectileModel().equals(display.getItemStack().getItemMeta().getItemModel()),
+                    "actual projectile uses the configured model");
             var visible = new org.joml.Vector3f(0, 0, 1).rotateY((float) Math.toRadians(45));
             display.getTransformation().getLeftRotation().transform(visible);
             check(Math.abs(visible.x - motion.getX()) < 1e-5 && Math.abs(visible.y - motion.getY()) < 1e-5

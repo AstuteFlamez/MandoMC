@@ -18,15 +18,16 @@
       "damage": 6,
       "speed": 4,
       "cooldown-ms": 0,
-      "ammo": "tibanna_gas_cells",
-      "ammo-per-projectile": 1,
+      "projectile-model": "mandomc:projectiles/greenlaser",
       "bones": [
         "weapon_one",
         "weapon_two"
       ],
       "range": 100,
       "damage-radius": 8,
-      "sound": "mandomc:vehicles.tie_fighter_shoot"
+      "sound": "mandomc:vehicles.tie_fighter_shoot",
+      "salvos-to-overheat": 18,
+      "vent-time-multiplier": 5
     },
     "uwing": {
       "damage": 7,
