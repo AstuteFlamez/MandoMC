@@ -1,5 +1,13 @@
 # Resume here
 
+## Carson Teva X-wing skin (2026-12-01)
+
+The X-wing picker now has four previews in one centered row. Carson Teva's New Republic patrol livery gives the stock X-wing pale gray armor, dark burgundy bands and ochre markings. The packed item also shows the paint and `[Selected Skin] Carson Teva`. [Vehicle skins](features/vehicle-skins.md)
+
+Paper 26.3 passed 101 checks across two runs. The tests switched between the three alternate X-wing skins while piloted, verified the packed item, redeployed it and restored Carson Teva after restart. Minecraft 26.3 baked 2,052 faces and verified the GUI and held transforms for all five alternate skins. All 467 Java tests passed, and the tooling suite ran 128 checks with seven environment skips.
+
+Local dev restarted and serves verified pack `e4cfe81559cc`. Beskar Breakout resumed with Jabba's Palace queued. Next action is to equip Carson Teva in Vehicle controls and inspect the packed item.
+
 ## Hologram Saber Workbench on local dev (2026-12-01)
 
 Players click the bench or hologram to fit and swap parts, browse three saber designs per page, then assemble or apply a style. Two supported blocks form one new workbench. A full inventory keeps draft refunds in player data until space opens. [Saber customization](features/saber-customization.md)
