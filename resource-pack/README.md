@@ -61,8 +61,6 @@ The vehicle slice adds the original speederbike, X-wing, TIE fighter and U-wing 
 
 Scout White and Blue Squadron use hand-selected pixel palettes on the existing speederbike and X-wing UV layouts. Their textures live under `mandomc/textures/item/vehicles/skins`. Aliases inherit the deployed bone geometry and inventory preview geometry from the factory models. [Vehicle skins](../docs/features/vehicle-skins.md)
 
-The Mining Guild TIE skin supplies replacement wing meshes for both stabilizers and for the inventory preview. The wings have an open cut in their forward edge, a pixel-painted charcoal solar grid, yellow ribs and Guild markings. [Vehicle skins](../docs/features/vehicle-skins.md)
-
 ## Galaxy warp icons
 Legacy Earth, Hoth and spawn icons are recovered unchanged under `mandomc:planets/earth`, `mandomc:planets/hoth` and `mandomc:planets/batuu`. The original spawn entry used the Naboo texture; that same artwork represents the renamed Batuu entry. `planet-sources.json` records exact texture hashes and mappings. Only these namespaced item models are added; ordinary sticks are untouched. The six-row warp layout is configured in warps.yml, with Earth placed separately in the Unknown Regions by the user.
 

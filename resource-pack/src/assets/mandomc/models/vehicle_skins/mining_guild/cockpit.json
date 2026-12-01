@@ -1,6 +1,0 @@
-{
-  "parent": "modelengine:tiefighter/cockpit",
-  "textures": {
-    "0": "mandomc:item/vehicles/skins/mining_guild"
-  }
-}
