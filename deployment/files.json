@@ -294,6 +294,10 @@
       "target": "plugins/MandoMC/language/messages.yml"
     },
     {
+      "source": "plugin/src/main/resources/language/tactical-guide.yml",
+      "target": "plugins/MandoMC/language/tactical-guide.yml"
+    },
+    {
       "source": "server/config/common/mandomc/language/territory.yml",
       "target": "plugins/MandoMC/language/territory.yml"
     },
@@ -344,6 +348,10 @@
     {
       "source": "server/config/common/mandomc/mobs/spawning.yml",
       "target": "plugins/MandoMC/mobs/spawning.yml"
+    },
+    {
+      "source": "plugin/src/main/resources/mobs/tactical-guide.yml",
+      "target": "plugins/MandoMC/mobs/tactical-guide.yml"
     },
     {
       "source": "server/config/common/mandomc/parkour/ilum.yml",

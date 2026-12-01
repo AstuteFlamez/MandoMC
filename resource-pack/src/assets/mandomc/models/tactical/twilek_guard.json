@@ -1,0 +1,23 @@
+{
+  "parent": "modelengine:twilek_guard/head",
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        18,
+        160,
+        0
+      ],
+      "translation": [
+        -0.0964,
+        -1.0913,
+        -0.9324
+      ],
+      "scale": [
+        0.7543,
+        0.7543,
+        0.7543
+      ]
+    }
+  }
+}

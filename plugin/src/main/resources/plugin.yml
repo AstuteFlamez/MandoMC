@@ -6,6 +6,11 @@ author: AstuteFlamez
 description: MandoMC gameplay
 softdepend: [ packetevents, WorldEdit, WeaponMechanics, MythicMobs, ModelEngine]
 commands:
+  tacticalguide:
+    description: Browse your mob discoveries
+    usage: /tacticalguide
+    aliases: [tg]
+    permission: mandomc.arrival
   msg:
     description: Send a private message to an online player
     usage: /msg <player> <message>

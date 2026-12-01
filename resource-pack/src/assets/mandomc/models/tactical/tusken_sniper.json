@@ -1,0 +1,23 @@
+{
+  "parent": "modelengine:ranged_raider/head",
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        18,
+        160,
+        0
+      ],
+      "translation": [
+        0.0821,
+        -2.9487,
+        -1.2551
+      ],
+      "scale": [
+        1.0831,
+        1.0831,
+        1.0831
+      ]
+    }
+  }
+}

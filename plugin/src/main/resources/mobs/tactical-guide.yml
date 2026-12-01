@@ -1,0 +1,169 @@
+schema-version: 1
+planets:
+  tatooine:
+    name: Tatooine
+    icon: mandomc:planets/tatooine
+  mandalore:
+    name: Mandalore
+    icon: mandomc:planets/mandalore
+groups:
+  wildlife:
+    name: Wildlife
+    icon: minecraft:rabbit_hide
+  tuskens:
+    name: Tusken Raiders
+    icon: minecraft:spyglass
+  jawas:
+    name: Jawa Traders
+    icon: minecraft:bundle
+  jabba:
+    name: Jabba's Cartel
+    icon: minecraft:iron_axe
+  beskar_defenders:
+    name: Beskar Mine Defenders
+    icon: minecraft:shield
+entries:
+  bantha:
+    mythic-mob: Bantha
+    name: Bantha
+    planet: tatooine
+    group: wildlife
+    location: the Dune Sea and nearby badlands
+    rarity: common
+    portrait: mandomc:tactical/bantha
+    description: Roams in herds and accompanies Tusken patrols.
+  dewback:
+    mythic-mob: Dewback
+    name: Dewback
+    planet: tatooine
+    group: wildlife
+    location: the Dune Sea and nearby badlands
+    rarity: uncommon
+    portrait: mandomc:tactical/dewback
+    description: A desert reptile that roams in small groups.
+  massiff:
+    mythic-mob: Massiff
+    name: Massiff
+    planet: tatooine
+    group: wildlife
+    location: the Dune Sea and nearby badlands
+    rarity: common
+    portrait: mandomc:tactical/massiff
+    description: Hunts in packs and accompanies Tusken patrols.
+  tusken_melee:
+    mythic-mob: TuskenRaiderMelee
+    name: Tusken Raider (Gaffi Stick)
+    planet: tatooine
+    group: tuskens
+    location: the Dune Sea and nearby badlands
+    rarity: common
+    portrait: mandomc:tactical/tusken_melee
+    description: Closes the distance to strike with a gaffi stick.
+  tusken_sniper:
+    mythic-mob: TuskenRaiderSniper
+    name: Tusken Raider (Cycler Rifle)
+    planet: tatooine
+    group: tuskens
+    location: the Dune Sea and nearby badlands
+    rarity: common
+    portrait: mandomc:tactical/tusken_sniper
+    description: Provides ranged cover with a cycler rifle.
+  jawa_brown:
+    mythic-mob: JawaBrown
+    name: Jawa Trader
+    planet: tatooine
+    group: jawas
+    location: the wilderness
+    rarity: uncommon
+    portrait: mandomc:tactical/jawa_brown
+    description: Buys salvage from passing travelers.
+  jawa_gray:
+    mythic-mob: JawaGray
+    name: Jawa Salvage Buyer
+    planet: tatooine
+    group: jawas
+    location: the cantina Shops lesson
+    rarity: common
+    portrait: mandomc:tactical/jawa_gray
+    description: Buys salvage at the market.
+  gamorrean_guard:
+    mythic-mob: GamorreanGuard
+    name: Gamorrean Guard
+    planet: tatooine
+    group: jabba
+    location: Jabba's Palace during its event
+    rarity: rare
+    portrait: mandomc:tactical/gamorrean_guard
+    description: A palace guard armed with an axe.
+  quarren_guard:
+    mythic-mob: QuarrenGuard
+    name: Quarren Guard
+    planet: tatooine
+    group: jabba
+    location: Jabba's Palace during its event
+    rarity: rare
+    portrait: mandomc:tactical/quarren_guard
+    description: Defends the palace with a blaster.
+  twilek_guard:
+    mythic-mob: TwilekGuard
+    name: Twi'lek Guard
+    planet: tatooine
+    group: jabba
+    location: Jabba's Palace during its event
+    rarity: rare
+    portrait: mandomc:tactical/twilek_guard
+    description: Defends the palace with a blaster.
+  bossk:
+    mythic-mob: Bossk
+    name: Bossk
+    planet: tatooine
+    group: jabba
+    location: Jabba's Palace during its event
+    rarity: boss
+    portrait: mandomc:tactical/bossk
+    description: A bounty hunter with a rifle and dioxis gas.
+  boba_fett:
+    mythic-mob: BobaFett
+    name: Boba Fett
+    planet: tatooine
+    group: jabba
+    location: Jabba's Palace during its event
+    rarity: boss
+    portrait: mandomc:tactical/boba_fett
+    description: A bounty hunter with a jetpack and flamethrower.
+  rancor:
+    mythic-mob: Rancor
+    name: Rancor
+    planet: tatooine
+    group: jabba
+    location: Jabba's Palace during its event
+    rarity: boss
+    portrait: mandomc:tactical/rancor
+    description: The palace's final opponent uses heavy ground slams.
+  mandalorian_gunslinger:
+    mythic-mob: BeskarGunslinger
+    name: Mandalorian Gunslinger
+    planet: mandalore
+    group: beskar_defenders
+    location: the central mine during Beskar Breakout
+    rarity: rare
+    portrait: mandomc:tactical/mandalorian_gunslinger
+    description: Uses twin WESTAR-35s and a flamethrower.
+  mandalorian_sentry:
+    mythic-mob: BeskarSentry
+    name: Mandalorian Sentry
+    planet: mandalore
+    group: beskar_defenders
+    location: the central mine during Beskar Breakout
+    rarity: rare
+    portrait: mandomc:tactical/mandalorian_sentry
+    description: Fires short bursts from a GALAAR-15 carbine.
+  din_djarin:
+    mythic-mob: DinDjarin
+    name: Din Djarin
+    planet: mandalore
+    group: beskar_defenders
+    location: the central mine during Beskar Breakout
+    rarity: boss
+    portrait: mandomc:tactical/din_djarin
+    description: Guards the mine with blasters and a vibroblade.

@@ -25,6 +25,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
     private net.mandomc.integrations.paper.BlasterPackets blasterPackets;
     private net.mandomc.integrations.permissions.WorldEditRanks worldEditRanks;
     private net.mandomc.gameplay.mobs.MobExperience mobExperience;
+    private net.mandomc.gameplay.tactical.TacticalGuide tacticalGuide;
     private net.mandomc.gameplay.spawners.MobSpawners spawners;
     private net.mandomc.gameplay.jawa.JawaTraders jawas;
     public net.mandomc.gameplay.jawa.JawaTraders jawas() { return jawas; }
@@ -301,7 +302,12 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
                         net.mandomc.gameplay.mobs.JabbaDropsSettings.read(jabbaConfig));
                 getLogger().info("Jabba generic guard drops ready; dungeon spawning is not enabled.");
             }
-            mobExperience = new net.mandomc.gameplay.mobs.MobExperience(this, loadFeature("mobs/experience.yml"));
+            var guideMobs = new net.mandomc.integrations.mobs.MythicMobAccess();
+            tacticalGuide = new net.mandomc.gameplay.tactical.TacticalGuide(this, loadFeature("mobs/tactical-guide.yml"),
+                    loadFeature("language/tactical-guide.yml"), guideMobs::type);
+            new net.mandomc.integrations.models.TacticalModelClicks(this, tacticalGuide::encounter);
+            mobExperience = new net.mandomc.gameplay.mobs.MobExperience(this, loadFeature("mobs/experience.yml"),
+                    tacticalGuide::combat);
             spawners = new net.mandomc.gameplay.spawners.MobSpawners(this, loadFeature("mobs/spawners.yml"));
             jawas = new net.mandomc.gameplay.jawa.JawaTraders(this, loadFeature("mobs/jawas.yml"), root);
             recipeGuide = new net.mandomc.gameplay.items.RecipeGuide(this, craftingRecipes, items, recipeConfig);
@@ -412,6 +418,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
         if (tutorial != null) tutorial.close();
         if (hud != null) hud.close();
         if (mobExperience != null) mobExperience.close();
+        if (tacticalGuide != null) tacticalGuide.close();
         if (spawners != null) spawners.close();
         if (mobs != null) mobs.close();
         if (jawas != null) jawas.close();
