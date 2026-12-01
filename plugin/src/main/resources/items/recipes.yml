@@ -1923,7 +1923,11 @@
     "category": "<yellow>Category: <value>",
     "category-icons": {
       "materials": "plastoid",
-      "components": "circuit_board"
+      "components": "circuit_board",
+      "lightsabers": "blue_training_lightsaber"
+    },
+    "category-models": {
+      "lightsabers": "mandomc:databank/lightsabers"
     },
     "hint": "<gray>Click to view recipe.",
     "ingredient-hint": "<gray>Hover for sources. Click to open recipes.",

@@ -82,6 +82,12 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                     && RecipeGuide.isMenu(actor.getOpenInventory().getTopInventory()), "/" + label + " opens the Databank");
             check(plain(actor.getOpenInventory().title()).equals("Item Databank"), "/" + label + " uses the Databank title");
         }
+        var sabers = Arrays.stream(actor.getOpenInventory().getTopInventory().getContents())
+                .filter(Objects::nonNull).map(ItemStack::getItemMeta).filter(Objects::nonNull)
+                .filter(meta -> meta.hasDisplayName() && plain(meta.displayName()).equals("Category: Lightsabers"))
+                .findFirst().orElseThrow();
+        check(new NamespacedKey("mandomc", "databank/lightsabers").equals(sabers.getItemModel()),
+                "the Lightsabers category uses the ignited saber icon");
         for (String id : List.of("neuranium_ore", "deepslate_neuranium_ore")) {
             check(!command.tabComplete(actor, "databank", new String[]{id}).contains(id),
                     "Databank tab completion excludes " + id);

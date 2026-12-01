@@ -148,6 +148,8 @@ public final class RecipeGuide implements Listener, AutoCloseable {
         icon.copyDataFrom(sample, type -> type == DataComponentTypes.ITEM_MODEL
                 || type == DataComponentTypes.CUSTOM_MODEL_DATA);
         var meta = icon.getItemMeta();
+        String model = config.getString("guide.category-models." + category);
+        if (model != null) meta.setItemModel(NamespacedKey.fromString(model));
         meta.displayName(text("category", label(category)));
         meta.lore(List.of(text("category-hint", Integer.toString(ids.size()))));
         meta.addItemFlags(ItemFlag.values());
