@@ -25,6 +25,5 @@ text:
   apply: '<green>Apply Style'
   assembled: '<green>Fitted <white><saber>'
   already-fitted: '<gray>Already fitted'
-  missing-parts: '<yellow>Needs <parts>'
   no-space: '<yellow>Free inventory space to take the parts.'
   waiting-parts: '<yellow>Parts saved. Free an inventory slot to receive them.'

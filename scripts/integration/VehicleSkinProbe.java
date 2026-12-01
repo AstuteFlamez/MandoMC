@@ -45,12 +45,13 @@ public final class VehicleSkinProbe extends JavaPlugin {
             "left_leg", "right_leg", "left_top_wing", "right_top_wing", "left_bottom_wing", "right_bottom_wing");
     private static final Set<String> UWING_PARTS = Set.of("body", "left_door", "right_door", "left_wing",
             "right_wing", "front_legs", "rear_legs", "front_leg_shafts", "rear_leg_shafts");
+    private static final Set<String> TIE_PARTS = Set.of("cockpit", "left_wing", "right_wing", "seat");
     private MandoPlugin game;
     private NativeProbePlayers actors;
     private Player owner, visitor, uwingOwner;
     private PermissionAttachment access;
     private Location pad;
-    private UUID bike, xwing, uwing;
+    private UUID bike, xwing, uwing, tie;
     private int checks;
 
     @Override
@@ -298,19 +299,61 @@ public final class VehicleSkinProbe extends JavaPlugin {
             check("partisan_uwing".equals(record(uwing).getString("skin")), "U-wing has its own persisted skin ID");
             later(10, () -> {
                 render(uwing, "mandomc:vehicle_skins/partisan_uwing/", UWING_PARTS);
-                var data = new YamlConfiguration();
-                check(game.vehicles().pack(owner, bike), "Painted bike can stay packed through a full restart");
-                var packed = findPacked(owner, "speederbike");
-                data.set("packed-bike", Base64.getEncoder().encodeToString(packed.serializeAsBytes()));
-                data.set("bike", bike.toString());
-                data.set("xwing", xwing.toString());
-                data.set("uwing", uwing.toString());
-                data.set("checks", checks);
-                data.save(checkpoint());
-                getLogger().info("VEHICLE SKINS READY FOR RESTART " + checks + " checks");
-                shutdown();
+                paintTie();
             });
         });
+    }
+
+    private Location tiePad() {
+        return pad.clone().add(20, 8, 0);
+    }
+
+    private void paintTie() throws Exception {
+        var location = tiePad();
+        location.clone().subtract(0, 1, 0).getBlock().setType(Material.STONE);
+        var pilot = actors.createTracked(location.clone().add(0, 0, 5));
+        pilot.addAttachment(this, PERMISSION, true);
+        tie = game.vehicles().deploy(pilot, game.items().create("tiefighter"), location);
+        check(tie != null, "Owner deploys the factory TIE");
+        open(pilot, tie);
+        check(lore(pilot, VEHICLE).containsAll(List.of("[Hyperdrive] No", CHOOSE_SKIN)),
+                "TIE controls offer its skin picker");
+        click(pilot, VEHICLE, ClickType.LEFT);
+        later(3, () -> {
+            check(itemModel(pilot, ALTERNATE).equals(NamespacedKey.fromString("mandomc:vehicles/skins/sabine_wren")),
+                    "TIE picker has its own Sabine Wren preview");
+            verifyMenuTooltip(item(pilot, ALTERNATE));
+            click(pilot, ALTERNATE, ClickType.LEFT);
+            check("sabine_wren".equals(record(tie).getString("skin")), "Sabine Wren is journaled for the TIE");
+            later(12, () -> {
+                render(tie, "mandomc:vehicle_skins/sabine_wren/", TIE_PARTS);
+                pilot.closeInventory();
+                check(game.vehicles().pack(pilot, tie), "The painted TIE packs");
+                var packed = findPacked(pilot, "tiefighter");
+                var lore = project(packed, false).getComponent(ComponentTypes.LORE).orElseThrow().getLines();
+                check("mandomc:vehicles/skins/sabine_wren".equals(packed.getItemMeta().getItemModel().toString())
+                                && lore.stream().map(PlainTextComponentSerializer.plainText()::serialize)
+                                        .anyMatch("[Selected Skin] Sabine Wren"::equals),
+                        "Packed TIE displays Sabine's paint and selected skin lore");
+                check(tie.equals(game.vehicles().deploy(pilot, packed, location)), "The painted TIE redeploys");
+                saveCheckpoint();
+            });
+        });
+    }
+
+    private void saveCheckpoint() throws Exception {
+        var data = new YamlConfiguration();
+        check(game.vehicles().pack(owner, bike), "Painted bike can stay packed through a full restart");
+        var packed = findPacked(owner, "speederbike");
+        data.set("packed-bike", Base64.getEncoder().encodeToString(packed.serializeAsBytes()));
+        data.set("bike", bike.toString());
+        data.set("xwing", xwing.toString());
+        data.set("uwing", uwing.toString());
+        data.set("tie", tie.toString());
+        data.set("checks", checks);
+        data.save(checkpoint());
+        getLogger().info("VEHICLE SKINS READY FOR RESTART " + checks + " checks");
+        shutdown();
     }
 
     private void afterRestart() throws Exception {
@@ -319,15 +362,19 @@ public final class VehicleSkinProbe extends JavaPlugin {
         bike = UUID.fromString(data.getString("bike"));
         xwing = UUID.fromString(data.getString("xwing"));
         uwing = UUID.fromString(data.getString("uwing"));
+        tie = UUID.fromString(data.getString("tie"));
         Player newOwner = actors.createTracked(pad.clone().add(0, 0, 5));
         actors.createTracked(pad.clone().add(0, 0, 15));
         actors.createTracked(pad.clone().add(0, 2, -8));
+        actors.createTracked(tiePad().add(0, 0, 5));
         later(20, () -> {
             check("scout_white".equals(record(bike).getString("skin")), "Bike journal retains Scout White across JVM restart");
             check("carson_teva".equals(record(xwing).getString("skin")), "X-wing journal retains Carson Teva across JVM restart");
             check("partisan_uwing".equals(record(uwing).getString("skin")), "U-wing journal retains Partisan across JVM restart");
+            check("sabine_wren".equals(record(tie).getString("skin")), "TIE journal retains Sabine Wren across JVM restart");
             render(xwing, "mandomc:vehicle_skins/carson_teva/", XWING_PARTS);
             render(uwing, "mandomc:vehicle_skins/partisan_uwing/", UWING_PARTS);
+            render(tie, "mandomc:vehicle_skins/sabine_wren/", TIE_PARTS);
             var packed = ItemStack.deserializeBytes(Base64.getDecoder().decode(data.getString("packed-bike")));
             verifyPackedSkin(packed, "scout_white", "Scout White");
             check(bike.equals(game.vehicles().deploy(newOwner, packed, pad)),

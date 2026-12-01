@@ -23,15 +23,10 @@ public final class SaberDesigns {
 
     private final Map<Inputs, List<Design>> choices = new LinkedHashMap<>();
     private final Map<String, Design> designs = new LinkedHashMap<>();
-    private final List<String> parts;
     private final Set<String> crystals;
 
     public SaberDesigns(ConfigurationSection config) {
         if (config.getInt("schema-version") != 1) throw invalid("schema-version must be 1");
-        parts = config.getStringList("assembly-parts");
-        if (parts.size() != 3 || parts.stream().distinct().count() != 3) {
-            throw invalid("assembly-parts must contain three distinct catalog items");
-        }
         var groups = config.getConfigurationSection("designs");
         if (groups == null || !groups.getKeys(false).equals(Set.of("single", "double", "crossguard"))) {
             throw invalid("single, double and crossguard designs are required");
@@ -59,7 +54,7 @@ public final class SaberDesigns {
     }
 
     public void validate(ItemCatalog items, SaberSettings settings) {
-        for (var id : List.of(parts, HILTS, List.copyOf(crystals)).stream().flatMap(List::stream).toList()) {
+        for (var id : java.util.stream.Stream.concat(HILTS.stream(), crystals.stream()).toList()) {
             if (!id.equals(items.identify(items.create(id)))) throw invalid("unknown assembly input " + id);
         }
         if (!designs.keySet().equals(settings.variants().keySet())) {
@@ -77,7 +72,6 @@ public final class SaberDesigns {
 
     public boolean crystal(String id) { return id != null && crystals.contains(id); }
     public Design design(String id) { return designs.get(id); }
-    public List<String> parts() { return parts; }
     public List<Design> choices(String hilt, String crystal) {
         return choices.getOrDefault(new Inputs(hilt, crystal), List.of());
     }
@@ -116,6 +110,6 @@ public final class SaberDesigns {
 
     public List<RecipeDefinition> recipes() {
         return designs.values().stream().map(design -> RecipeDefinition.workbench(design.id(), design.hilt(),
-                design.crystal(), parts)).toList();
+                design.crystal())).toList();
     }
 }

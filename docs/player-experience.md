@@ -138,4 +138,4 @@ The Saber Workbench replaces the prototype Saber Forge and its material-based po
 
 Complete Ilum to earn a kyber crystal on a rolling 24-hour cooldown. This includes rare Black Kyber. Existing Kyber Crate keys still work at Batuu. Kyber sets blade color.
 
-Hold a hilt and click the Saber Workbench or its hologram. Do the same with kyber, then choose a compatible design from the hologram. Assembly also uses a Precision Emitter Coil, Durasteel Ingot and Plasma Capacitor Array. Singles deal 8 damage at 1.6 attack speed, doubles deal 7 at 2.0 with a wider throw, and crossguards deal 10 at 1.2. Fit a finished saber to restyle it. Standard anvils apply enchantment books. [Saber customization](features/saber-customization.md)
+Hold a hilt and click the Saber Workbench or its hologram. Do the same with kyber, then choose a compatible design from the hologram. Assembly uses the fitted hilt and kyber crystal. Singles deal 8 damage at 1.6 attack speed, doubles deal 7 at 2.0 with a wider throw, and crossguards deal 10 at 1.2. Fit a finished saber to restyle it. Standard anvils apply enchantment books. [Saber customization](features/saber-customization.md)

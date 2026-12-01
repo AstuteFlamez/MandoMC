@@ -6,6 +6,48 @@ X-wings fire four proton torpedoes per volley without inventory ammo. The two-se
 
 All 470 Java tests passed. The tooling suite ran 128 checks. Isolated Paper 26.3 passed 17 checks with the old X-wing ammo configuration, including all four muzzles, firing with an empty inventory, the vent countdown, and overheat lockout. Live rollout is pending. Next action is to check the vent timing in a connected client during the development playtest.
 
+## Kyber hint colors and the green Shoto name (2026-12-01)
+
+Each color name in the fitting hint uses its kyber color. The green Ahsoka Shoto uses green text in the catalog and both states of the design picker. Existing Shotos with the old default name refresh automatically.
+
+All 467 Java tests and 84 staged Paper checks passed. Local dev loaded `bcb477b505a2`, served pack `6c45dfccb381` and restored Jabba’s Palace with Beskar Breakout queued. Next action is to check the new text colors from a connected client while fitting a hilt and browsing designs.
+
+## Sabine’s TIE rear engine frame (2026-12-01)
+
+The rust-red livery wraps around the raised rear engine panel, including its underside and side strips. Minecraft 26.3 baked 1,198 faces for the before-and-after review. The four strips account for all 384 changed texels. All 467 Java tests passed, and the tooling suite ran 129 checks with seven environment skips.
+
+Local dev restarted and serves verified pack `6c45dfccb381`. Next action is to inspect the rear engine panel from below on a deployed TIE.
+
+## Two-part saber assembly and preview clearance (2026-12-01)
+
+Assemble a saber from one fitted hilt and compatible kyber. The recipe guide and M4-ND instructions list the same inputs. Saber models and their labels face the front in separate rows.
+
+All 467 Java tests and 75 staged Paper checks passed. The authored bounds of all 78 preview models leave at least half a block of vertical clearance below the labels. Local dev loaded `6d594f6986a6` with pack `e7041348ae9a` and kept Jabba’s Palace active. Next action is to verify the layout from a connected client when the commissioned bench model arrives.
+
+## Sabine Wren TIE Fighter (2026-12-01)
+
+The TIE Fighter’s skin picker includes Sabine Wren’s livery from *Rebels*. The inner wing panels are orange and yellow, the pylons have checkerboards, and a gold starbird sits under the cockpit. The painted TIE keeps its skin as a packed item and shows `[Selected Skin] Sabine Wren`. [Vehicle skins](features/vehicle-skins.md)
+
+Paper 26.3 passed 114 checks across two boots, including changing the TIE’s skin in Vehicle controls, packing it, redeploying it and restoring it after restart. Minecraft 26.3 baked 1,198 stock and painted faces for review and resolved 30 display contexts across all six alternate skins. All 467 Java tests passed, and the tooling suite ran 129 checks with seven environment skips.
+
+Local dev restarted and serves verified pack `e7041348ae9a`. Beskar Breakout is active with Jabba’s Palace queued. Next action is to equip Sabine Wren in Vehicle controls and inspect the painted wing panels in flight.
+
+## Saber Workbench hologram spacing and refunds (2026-12-01)
+
+The holograms face the front in spaced rows with transparent backgrounds and shadowed text. Staff Mode returns parts directly to its temporary inventory. Parts waiting for Survival storage stay with that inventory.
+
+All 467 Java tests and 76 checks on the staged Paper build passed. Local dev loaded workbench build `f70d2399501e`, served the active pack `cc096776d248` and kept Beskar Breakout queued. Next action is to check the hologram placement from the front of the commissioned workbench model when it arrives.
+
+## Inventory cursor synchronization (2026-12-01)
+
+Rapidly picking up and placing an item could leave a fake stack on the cursor when the pickup packet arrived after the client had predicted placement. After processing clicks and drags, MandoMC now sends the settled server cursor once per tick for each player who interacted.
+
+The regression reproduced on the previous Paper 26.3 development JAR. The patched JAR passed the same delayed-packet scenario in the player inventory with stone and across a chest view with Bantha Hide. Both moves preserved the count and item metadata. All 467 Java tests passed. Local dev restarted on the verified patched JAR. Next action is to reconnect and try moving a stack between slots.
+
+## U-wing component textures on local dev (2026-12-01)
+
+The U-wing Cockpit and U-wing Wing crafting items now show hand-drawn 32×32 icons in factory ivory and blue. The pack build and nine pack-model tests passed. Minecraft 26.3 decoded both textures and baked the generated item models. Local dev restarted and served verified pack `cc096776d248`, which changes two item wrappers and adds their models and textures. Next action is to check both components in an open Minecraft inventory.
+
 ## Carson Teva X-wing skin (2026-12-01)
 
 The X-wing picker now has four previews in one centered row. Carson Teva's New Republic patrol livery gives the stock X-wing pale gray armor, dark burgundy bands and ochre markings. The packed item also shows the paint and `[Selected Skin] Carson Teva`. [Vehicle skins](features/vehicle-skins.md)

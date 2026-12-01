@@ -69,6 +69,64 @@ class VehicleAssetsTests(unittest.TestCase):
             self.assertIn(f'vehicles.{sound}', sounds)
             self.assertTrue((PACK / f'assets/mandomc/sounds/vehicles/{sound}.ogg').is_file())
 
+    def test_sabine_tie_reuses_stock_geometry_and_paints_inward_panels_only(self):
+        from PIL import Image
+
+        assets = PACK / 'assets'
+        engine, custom = assets / 'modelengine', assets / 'mandomc'
+        texture = 'item/vehicles/skins/sabine_wren'
+        inner_faces = {'left_wing': 'east', 'right_wing': 'west'}
+
+        def check_panels(stock, painted, panels):
+            for index, face in panels:
+                old = stock[index]['faces'][face]['uv']
+                new = painted[index]['faces'][face]
+                self.assertEqual([old[0] + 198 / 32, old[1], old[2] + 198 / 32, old[3]], new['uv'])
+                new['uv'] = old
+            self.assertEqual(stock, painted)
+
+        for path in (engine / 'items/tiefighter').glob('*.json'):
+            part = path.stem
+            with self.subTest(part=part):
+                route = f'vehicle_skins/sabine_wren/{part}'
+                factory = json.loads(path.read_text())['model']
+                item = json.loads((custom / f'items/{route}.json').read_text())['model']
+                self.assertEqual({**factory, 'model': f'mandomc:{route}'}, item)
+                model = json.loads((custom / f'models/{route}.json').read_text())
+                if part in inner_faces:
+                    stock = json.loads((engine / f'models/tiefighter/{part}.json').read_text())['elements']
+                    index, = (i for i, e in enumerate(stock) if e['from'][0] == e['to'][0])
+                    check_panels(stock, model.pop('elements'), [(index, inner_faces[part])])
+                self.assertEqual({'parent': factory['model'], 'textures': {'0': f'mandomc:{texture}'}}, model)
+
+        factory = json.loads((custom / 'models/item/vehicles/tiefighter.json').read_text())
+        preview = json.loads((custom / f'models/{texture}.json').read_text())
+        item = json.loads((custom / 'items/vehicles/skins/sabine_wren.json').read_text())
+        self.assertEqual(f'mandomc:{texture}', item['model']['model'])
+        self.assertEqual('mandomc:item/vehicles/tiefighter', preview['parent'])
+        self.assertEqual({'0': f'mandomc:{texture}'}, preview['textures'])
+        panels = [(i, inner_faces[group['name']]) for group in factory['groups'][0]['children']
+                  if group['name'] in inner_faces for i in group['children']
+                  if factory['elements'][i]['from'][0] == factory['elements'][i]['to'][0]]
+        self.assertEqual(2, len(panels))
+        check_panels(factory['elements'], preview['elements'], panels)
+        with (Image.open(engine / 'textures/entity/models/tiefighter.png') as original,
+              Image.open(custom / f'textures/{texture}.png') as painted):
+            stock = original.convert('RGBA')
+            self.assertEqual(stock.size, painted.size)
+            inner = stock.crop((90, 0, 181, 126))
+            repaint = painted.crop((288, 0, 379, 126))
+            self.assertNotEqual(inner.tobytes(), repaint.tobytes())
+            self.assertEqual(inner.getchannel('A').tobytes(), repaint.getchannel('A').tobytes())
+            self.assertEqual(stock.crop((91, 0, 182, 126)).tobytes(), painted.crop((91, 0, 182, 126)).tobytes())
+            # The engine housing protrudes from the hull and has four separate edge faces.
+            for edge in ((70, 227, 74, 251), (74, 227, 78, 251), (225, 169, 249, 173), (225, 173, 249, 177)):
+                colors = painted.crop(edge).getcolors()
+                self.assertTrue(all(red > green >= blue for _, (red, green, blue, alpha) in colors if alpha))
+                self.assertEqual(stock.crop(edge).getchannel('A').tobytes(), painted.crop(edge).getchannel('A').tobytes())
+            vent = (153, 201, 159, 210)
+            self.assertEqual(stock.crop(vent).tobytes(), painted.crop(vent).tobytes())
+
     def test_uwing_cabin_seats_use_existing_mount_convention(self):
         blueprint = ROOT / 'server/config/common/modelengine/blueprints/uwing.bbmodel'
         model = json.loads(blueprint.read_text())

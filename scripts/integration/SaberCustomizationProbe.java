@@ -3,16 +3,26 @@ package net.mandomc.verification;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import net.kyori.adventure.text.ComponentIteratorType;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mandomc.bootstrap.MandoPlugin;
+import net.mandomc.gameplay.admin.StaffInventory;
 import net.mandomc.gameplay.enchantments.EnchantmentService;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
@@ -28,8 +38,8 @@ import org.bukkit.util.Vector;
 public final class SaberCustomizationProbe extends JavaPlugin {
     private static final String TAG = "mandomc_workbench_";
     private static final String ESCROW_TAG = "mandomc_saber_workbench";
-    private static final String[] PARTS = {"precision_emitter_coil", "durasteel", "plasma_capacitor_array"};
     private static final NamespacedKey HELD = new NamespacedKey("mandomc", "workbench_inputs");
+    private static final NamespacedKey STAFF_HELD = new NamespacedKey("mandomc", "workbench_staff_inputs");
     private MandoPlugin mando;
     private NativeProbePlayers players;
     private Player owner;
@@ -81,6 +91,73 @@ public final class SaberCustomizationProbe extends JavaPlugin {
                 .sorted(Comparator.comparingDouble(entity -> entity.getLocation().getX())).toList();
     }
 
+    private List<TextDisplay> labels() {
+        var center = bench.getLocation().add(1, 1.5, .5);
+        return center.getWorld().getNearbyEntities(center, 3, 3, 3,
+                        e -> e instanceof TextDisplay && e.getScoreboardTags().contains(ESCROW_TAG))
+                .stream().map(TextDisplay.class::cast)
+                .sorted(Comparator.comparingDouble(entity -> entity.getLocation().getX())).toList();
+    }
+
+    private void checkKyberColors(String sentence, Map<String, Integer> colors) {
+        var plain = PlainTextComponentSerializer.plainText();
+        var hint = labels().stream().map(TextDisplay::text)
+                .filter(label -> sentence.equals(plain.serialize(label))).findFirst().orElseThrow();
+        var visibleColors = new java.util.HashMap<String, Integer>();
+        for (var part : hint.iterable(ComponentIteratorType.DEPTH_FIRST)) {
+            if (part instanceof TextComponent name && colors.containsKey(name.content()) && name.color() != null) {
+                visibleColors.put(name.content(), name.color().value());
+            }
+        }
+        check(visibleColors.equals(colors), "compatible kyber names have individual, readable colors");
+    }
+
+    private void alignedLabels() {
+        var labels = labels();
+        var depth = labels.getFirst().getLocation().getZ();
+        check(labels.stream().allMatch(label -> label.isShadowed() && !label.isDefaultBackground()
+                        && label.getBackgroundColor().getAlpha() == 0), "labels have clear backgrounds and shadowed text");
+        check(labels.stream().allMatch(label -> label.getBillboard() == Display.Billboard.FIXED
+                        && label.getLocation().getZ() == depth && label.getLocation().getYaw() == 0),
+                "every text row shares the same front plane and facing");
+        var heights = labels.stream().map(label -> label.getLocation().getY()).distinct().sorted().toList();
+        check(heights.size() == 3, "components, navigation and designs occupy three distinct rows");
+        check(labels.stream().filter(label -> label.getLocation().getY() == heights.get(2)).count() == 3,
+                "all three design labels share one line");
+        var modelCenter = bench.getLocation().add(1, 2.73, .5);
+        var previews = modelCenter.getWorld().getNearbyEntities(modelCenter, 3, .7, 1,
+                        e -> e instanceof ItemDisplay && e.getScoreboardTags().contains(ESCROW_TAG))
+                .stream().map(ItemDisplay.class::cast).toList();
+        check(previews.size() == 3, "all three saber models share their own row");
+        check(previews.stream().allMatch(preview -> {
+            var at = preview.getLocation();
+            return preview.getBillboard() == Display.Billboard.FIXED && at.getYaw() == 0 && at.getZ() == depth
+                    && heights.get(2) - at.getY() > .8
+                    && labels.stream().anyMatch(label -> label.getLocation().getY() == heights.get(2)
+                            && label.getLocation().getX() == at.getX());
+        }), "fixed previews share the label plane with a clear vertical gap");
+        var rowCounts = heights.stream()
+                .map(height -> labels.stream().filter(label -> label.getLocation().getY() == height).count()).toList();
+        check(rowCounts.equals(List.of(3L, 2L, 3L)), "part, navigation and design controls align in their own rows");
+        for (double height : heights) {
+            var row = labels.stream().filter(label -> label.getLocation().getY() == height).toList();
+            for (int index = 1; index < row.size(); index++) {
+                var left = row.get(index - 1);
+                var right = row.get(index);
+                check(right.getLocation().getX() - left.getLocation().getX() > halfWidth(left) + halfWidth(right),
+                        "neighboring labels have clearance even at their maximum line width");
+            }
+        }
+        var hits = List.of("design", "fit", "next", "remove_hilt", "remove_crystal", "return_all").stream()
+                .flatMap(action -> targets(action).stream()).toList();
+        check(hits.stream().noneMatch(left -> hits.stream().anyMatch(right -> left != right
+                        && left.getBoundingBox().overlaps(right.getBoundingBox()))), "click zones stay separate");
+    }
+
+    private static double halfWidth(TextDisplay label) {
+        return (label.getLineWidth() + 2) * label.getTransformation().getScale().x * .025 / 2;
+    }
+
     private Object handle(Player player) throws Exception {
         return player.getClass().getMethod("getHandle").invoke(player);
     }
@@ -120,6 +197,8 @@ public final class SaberCustomizationProbe extends JavaPlugin {
         bench = world.getBlockAt(-200, 200, -200);
         second = bench.getRelative(BlockFace.EAST);
         bench.getChunk().load();
+        // The disposable fixture keeps its world between runs, including drops from earlier probes.
+        workbenchDrops().forEach(Item::remove);
         owner = players.create(bench.getLocation().add(1, 0, 2.6));
         visitor = players.create(bench.getLocation().add(1.4, 0, 2.7));
         for (var player : List.of(owner, visitor)) player.setGameMode(GameMode.SURVIVAL);
@@ -148,6 +227,8 @@ public final class SaberCustomizationProbe extends JavaPlugin {
                 "fitting does not open an inventory window");
         check(model("double_hilt").getItemMeta().getCustomModelDataComponent().getFlags().isEmpty(),
                 "fitted hilt begins with an empty socket");
+        checkKyberColors("Fits blue, green, red kyber",
+                Map.of("blue", 0x43baff, "green", 0x66eb62, "red", 0xff5555));
         visitor.getInventory().setItemInMainHand(stack("red_kyber", 1));
         block(visitor, second, Action.RIGHT_CLICK_BLOCK);
         check(count(visitor, "red_kyber") == 1, "another player cannot modify the draft");
@@ -165,6 +246,7 @@ public final class SaberCustomizationProbe extends JavaPlugin {
         check(targets("design").stream().allMatch(entity -> owner.canSee(entity) && !visitor.canSee(entity)),
                 "designs and click targets are private");
         check(owner.getPersistentDataContainer().has(HELD), "both parts are in saved player escrow");
+        alignedLabels();
         click(owner, "next", 0, false);
         check(targets("design").size() == 2 && targets("next").isEmpty() && targets("previous").size() == 1,
                 "native right-click advances to the last page");
@@ -174,14 +256,11 @@ public final class SaberCustomizationProbe extends JavaPlugin {
         check(count("cal_kestis_rebuild_lightsaber") == 0 && targets("confirm").size() == 1,
                 "selecting previews and offers a separate confirmation");
         hand(null, 0);
-        click(owner, "confirm", 0, true);
-        check(count("cal_kestis_rebuild_lightsaber") == 0 && owner.getPersistentDataContainer().has(HELD),
-                "missing parts do not consume inputs");
-        for (String part : PARTS) owner.getInventory().addItem(stack(part, 2));
+        check(Arrays.stream(owner.getInventory().getStorageContents()).allMatch(item -> item == null || item.isEmpty()),
+                "no extra materials are in the player's inventory before assembly");
         click(owner, "confirm", 0, true);
         check(count("cal_kestis_rebuild_lightsaber") == 1 && !owner.getPersistentDataContainer().has(HELD),
-                "confirmation crafts one named saber and releases the bench");
-        for (String part : PARTS) check(count(part) == 1, "exactly one spent " + part);
+                "confirmation crafts one named saber using only the fitted hilt and kyber");
 
         restyle();
     }
@@ -232,10 +311,16 @@ public final class SaberCustomizationProbe extends JavaPlugin {
         inv.clear();
         hand("single_hilt", 1);
         block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        checkKyberColors("Fits blue, green, yellow, purple, orange, red, white, black kyber",
+                Map.of("blue", 0x43baff, "green", 0x66eb62, "yellow", 0xffde46, "purple", 0xc57cff,
+                        "orange", 0xffa248, "red", 0xff5555, "white", 0xf2fbff, "black", 0x9494a6));
         hand("blue_kyber", 1);
         block(owner, bench, Action.RIGHT_CLICK_BLOCK);
         click(owner, "return_all", 0, true);
         check(count("single_hilt") == 1 && count("blue_kyber") == 1, "Return All refunds both components");
+
+        greenShoto();
+        staffReturns();
 
         inv.clear();
         hand("double_hilt", 1);
@@ -243,6 +328,93 @@ public final class SaberCustomizationProbe extends JavaPlugin {
         for (int slot = 0; slot < 36; slot++) inv.setItem(slot, new ItemStack(Material.COBBLESTONE, 64));
         move(owner, bench.getLocation().add(10, 0, 2));
         later(14, this::away);
+    }
+
+    private void greenShoto() throws Exception {
+        String id = "ahsoka_tano_green_shoto_lightsaber";
+        String title = "Ahsoka Tano's Shoto Lightsaber (Green)";
+        var fresh = stack(id, 1);
+        check(greenName(fresh.effectiveName(), title), "the green Shoto has a green item name: " + fresh.effectiveName());
+        var old = fresh.clone();
+        old.addUnsafeEnchantment(Enchantment.SHARPNESS, 3);
+        old.editMeta(meta -> meta.displayName(MiniMessage.miniMessage().deserialize("<white><bold:false>" + title)
+                .decoration(TextDecoration.ITALIC, false)));
+        check(mando.enchantments().maintain(old) && greenName(old.effectiveName(), title)
+                && old.getEnchantmentLevel(Enchantment.SHARPNESS) == 3, "old default color corrects without losing upgrades");
+        old.editMeta(meta -> meta.displayName(net.kyori.adventure.text.Component.text("A gift")));
+        mando.enchantments().maintain(old);
+        check("A gift".equals(PlainTextComponentSerializer.plainText().serialize(old.effectiveName())),
+                "custom Shoto names are preserved");
+
+        owner.getInventory().clear();
+        hand("single_hilt", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        hand("green_kyber", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        check(labels().stream().map(TextDisplay::text).anyMatch(label -> greenName(label, title)),
+                "the green Shoto preview label is green");
+        click(owner, "design", 1, true);
+        check(labels().stream().map(TextDisplay::text)
+                .filter(label -> PlainTextComponentSerializer.plainText().serialize(label).startsWith("✓ "))
+                .anyMatch(label -> greenName(label, title)), "selecting the green Shoto keeps its label green");
+        click(owner, "return_all", 0, true);
+    }
+
+    private static boolean greenName(net.kyori.adventure.text.Component label, String title) {
+        for (var part : label.iterable(ComponentIteratorType.DEPTH_FIRST)) {
+            if (part instanceof TextComponent text && title.equals(text.content())
+                    && NamedTextColor.GREEN.equals(text.color())) return true;
+        }
+        return false;
+    }
+
+    private void staffReturns() throws Exception {
+        var inv = owner.getInventory();
+        var data = owner.getPersistentDataContainer();
+        inv.clear();
+        hand("single_hilt", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        StaffInventory.capture(owner);
+        inv.clear();
+        owner.setGameMode(GameMode.CREATIVE);
+
+        hand("double_hilt", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        hand("blue_kyber", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        check(data.has(HELD) && data.has(STAFF_HELD) && count("single_hilt") == 0,
+                "staff can fit components while a Survival refund is pending");
+        check(Arrays.stream(inv.getStorageContents()).allMatch(item -> item == null || item.isEmpty()),
+                "staff inventory is empty before Return All");
+        players.drainActionBars(owner);
+        click(owner, "return_all", 0, true);
+        check(count("double_hilt") == 1 && count("blue_kyber") == 1 && !data.has(STAFF_HELD),
+                "native Return All gives both parts back to the empty Staff inventory");
+        check(players.drainActionBars(owner).isEmpty(), "successful Staff return sends no inventory warning");
+
+        inv.clear();
+        hand("crossguard_hilt", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        StaffInventory.restore(owner);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        check(count("crossguard_hilt") == 0 && data.has(STAFF_HELD),
+                "a Staff draft can never return into Survival inventory");
+        hand("blue_kyber", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        check(count("single_hilt") == 1 && count("blue_kyber") == 1 && !data.has(HELD),
+                "normal fitting releases Staff draft custody and recovers the earlier Survival hilt");
+        StaffInventory.capture(owner);
+        inv.clear();
+        owner.setGameMode(GameMode.CREATIVE);
+        hand("crossguard_hilt", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        check(count("crossguard_hilt") == 1 && data.has(STAFF_HELD),
+                "recovering a similar part and fitting it preserves both copies");
+        inv.setHeldItemSlot(1);
+        click(owner, "return_all", 0, true);
+        check(count("crossguard_hilt") == 2 && !data.has(STAFF_HELD), "Staff escrow clears on return");
+        StaffInventory.restore(owner);
+        check(count("crossguard_hilt") == 0, "restoring Survival discards temporary Staff components");
     }
 
     private void move(Player player, Location location) throws Exception {
@@ -273,13 +445,17 @@ public final class SaberCustomizationProbe extends JavaPlugin {
             later(12, () -> {
                 check(bench.getType().isAir() && second.getType().isAir(), "breaking the second half removes both cells");
                 check(targets("fit").isEmpty(), "breaking clears holograms");
-                var drops = bench.getWorld().getNearbyEntities(bench.getLocation(), 3, 3, 3, Item.class::isInstance)
-                        .stream().map(Item.class::cast)
-                        .filter(drop -> "saber_workbench".equals(mando.items().identify(drop.getItemStack()))).toList();
+                var drops = workbenchDrops();
                 check(drops.size() == 1 && drops.getFirst().getItemStack().getAmount() == 1, "two cells yield a single workbench item");
                 finish(null);
             });
         });
+    }
+
+    private List<Item> workbenchDrops() {
+        return bench.getWorld().getNearbyEntities(bench.getLocation(), 3, 3, 3, Item.class::isInstance)
+                .stream().map(Item.class::cast)
+                .filter(drop -> "saber_workbench".equals(mando.items().identify(drop.getItemStack()))).toList();
     }
 
     private void finish(Throwable failure) {

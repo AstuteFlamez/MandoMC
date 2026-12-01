@@ -6,6 +6,7 @@ import java.util.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.gameplay.items.ItemCatalog;
 import net.mandomc.gameplay.saber.SaberDesigns;
@@ -30,6 +31,9 @@ public final class EnchantmentService implements Listener, AutoCloseable {
     private static final NamespacedKey STARTER_SABER = new NamespacedKey("mandomc", "starter_saber");
     private static final NamespacedKey ORIGINAL_KYBER = new NamespacedKey("mandomc", "retired_saber_kyber");
     private static final String ROW = "mandomc:enchantment-book";
+    private static final Component OLD_GREEN_SHOTO_NAME = MiniMessage.miniMessage()
+            .deserialize("<white><bold:false>Ahsoka Tano's Shoto Lightsaber (Green)")
+            .decoration(TextDecoration.ITALIC, false).compact();
     private final MandoPlugin plugin;
     private final ItemCatalog items;
     private final YamlConfiguration config;
@@ -241,9 +245,15 @@ public final class EnchantmentService implements Listener, AutoCloseable {
 
     private void migrateSaber(ItemStack item) {
         var meta = item.getItemMeta();
-        var template = items.create(items.identify(item));
+        String id = items.identify(item);
+        var template = items.create(id);
         if (isStarterSaber(item)) markStarterSaber(template);
-        restoreSaberAttributes(meta, template.getItemMeta());
+        var style = template.getItemMeta();
+        if ("ahsoka_tano_green_shoto_lightsaber".equals(id) && meta.displayName() != null
+                && OLD_GREEN_SHOTO_NAME.equals(meta.displayName().compact())) {
+            meta.displayName(style.displayName());
+        }
+        restoreSaberAttributes(meta, style);
         int damage = legacy(meta, "damage"), guard = legacy(meta, "guard"), recovery = Math.max(legacy(meta, "throw"), legacy(meta, "speed"));
         addLegacy(meta, Enchantment.SHARPNESS, damage); addLegacy(meta, Registry.ENCHANTMENT.get(ENDURANCE), guard); addLegacy(meta, Registry.ENCHANTMENT.get(RECOVERY), recovery);
         for (String track : List.of("damage", "guard", "throw", "speed")) meta.getPersistentDataContainer().remove(new NamespacedKey("mandomc", "forge_" + track));

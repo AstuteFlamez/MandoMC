@@ -18,9 +18,8 @@ public record RecipeDefinition(String id, String result, int amount, String cate
     public boolean stonecutting() { return cookTime == -1; }
     public boolean workbench() { return cookTime == -2; }
 
-    public static RecipeDefinition workbench(String result, String hilt, String crystal, List<String> parts) {
-        return new RecipeDefinition(result, result, 1, "lightsabers", List.of("HK", "ABC"),
-                Map.of('H', hilt, 'K', crystal, 'A', parts.get(0), 'B', parts.get(1), 'C', parts.get(2)),
+    public static RecipeDefinition workbench(String result, String hilt, String crystal) {
+        return new RecipeDefinition(result, result, 1, "lightsabers", List.of("HK"), Map.of('H', hilt, 'K', crystal),
                 -2, 0, false, 0, false);
     }
 

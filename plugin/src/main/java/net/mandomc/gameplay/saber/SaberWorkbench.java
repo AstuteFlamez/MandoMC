@@ -2,9 +2,13 @@ package net.mandomc.gameplay.saber;
 
 import java.util.*;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.gameplay.admin.StaffMode;
@@ -40,6 +44,7 @@ import org.bukkit.scheduler.BukkitTask;
 public final class SaberWorkbench implements Listener, AutoCloseable {
     private static final int PAGE_SIZE = 3;
     private static final NamespacedKey HELD_INPUTS = new NamespacedKey("mandomc", "workbench_inputs");
+    private static final NamespacedKey STAFF_INPUTS = new NamespacedKey("mandomc", "workbench_staff_inputs");
     private static final Map<String, Color> COLORS = Map.of(
             "blue_kyber", Color.fromRGB(0x43baff), "green_kyber", Color.fromRGB(0x66eb62),
             "yellow_kyber", Color.fromRGB(0xffde46), "purple_kyber", Color.fromRGB(0xc57cff),
@@ -60,16 +65,17 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
     private static final class Draft {
         final Player player;
         final Bench bench;
+        final NamespacedKey inventoryKey;
         ItemStack hilt;
         ItemStack crystal;
         ItemStack saber;
         String selected;
         int page;
-        List<String> missing = List.of();
 
-        Draft(Player player, Bench bench) {
+        Draft(Player player, Bench bench, NamespacedKey inventoryKey) {
             this.player = player;
             this.bench = bench;
+            this.inventoryKey = inventoryKey;
         }
 
         List<ItemStack> parts() {
@@ -89,28 +95,35 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::refresh, 1, 10);
     }
 
-    private Component text(String key, String... replacements) {
-        var tags = new net.kyori.adventure.text.minimessage.tag.resolver.TagResolver[replacements.length / 2];
-        for (int index = 0; index < tags.length; index++) {
-            tags[index] = Placeholder.unparsed(replacements[2 * index], replacements[2 * index + 1]);
-        }
-        return MiniMessage.miniMessage().deserialize(config.getString("text." + key, key), tags)
+    private Component text(String key, TagResolver... replacements) {
+        return MiniMessage.miniMessage().deserialize(config.getString("text." + key, key), replacements)
                 .decoration(TextDecoration.ITALIC, false);
     }
 
     void notice(Player player, String key, String... replacements) {
-        player.sendActionBar(text(key, replacements));
+        var tags = new TagResolver[replacements.length / 2];
+        for (int index = 0; index < tags.length; index++) {
+            tags[index] = Placeholder.unparsed(replacements[2 * index], replacements[2 * index + 1]);
+        }
+        player.sendActionBar(text(key, tags));
     }
 
     public boolean station(Block block) { return block != null && blocks.marked(block); }
 
-    private boolean allowed(Player player, Bench bench) {
+    private static NamespacedKey inventoryKey(Player player) {
+        if (TutorialInventory.active(player) || ParkourInventory.stored(player)) return null;
+        if (StaffMode.active(player)) return player.getGameMode() == GameMode.CREATIVE ? STAFF_INPUTS : null;
+        return switch (player.getGameMode()) {
+            case SURVIVAL, ADVENTURE -> HELD_INPUTS;
+            default -> null;
+        };
+    }
+
+    private boolean allowed(Player player, Bench bench, NamespacedKey inventoryKey) {
         if (player.getWorld() != bench.anchor().getWorld() || player.isDead() || player.isInsideVehicle()
                 || player.getEyeLocation().distanceSquared(bench.at(0, 1, 0)) > 36
-                || plugin.combat().tagged(player) || plugin.sabers().busy(player)
-                || TutorialInventory.active(player) || ParkourInventory.stored(player)) return false;
-        if (player.getGameMode() == GameMode.CREATIVE && StaffMode.active(player)) return true;
-        if (player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE) return false;
+                || plugin.combat().tagged(player) || plugin.sabers().busy(player) || inventoryKey == null) return false;
+        if (STAFF_INPUTS.equals(inventoryKey)) return true;
         var clans = Bukkit.getServicesManager().load(ClanService.class);
         return List.of(bench.anchor(), bench.other()).stream().allMatch(block ->
                 plugin.territories().interactions(block.getLocation())
@@ -160,7 +173,8 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
 
     private void activate(Player player, SaberWorkbenchDisplay.Target target) {
         var bench = target.bench();
-        if (!bench.equals(blocks.resolve(bench.anchor())) || !allowed(player, bench)) {
+        var inventoryKey = inventoryKey(player);
+        if (!bench.equals(blocks.resolve(bench.anchor())) || !allowed(player, bench, inventoryKey)) {
             notice(player, "unsafe");
             return;
         }
@@ -170,6 +184,10 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
             return;
         }
         if (draft == null || !draft.player.equals(player)) return;
+        if (!draft.inventoryKey.equals(inventoryKey)) {
+            release(draft);
+            return;
+        }
         switch (target.action()) {
             case DESIGN -> select(draft, target.design());
             case PREVIOUS -> page(draft, -1);
@@ -191,7 +209,8 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
     }
 
     private void fit(Player player, Bench bench) {
-        if (!allowed(player, bench)) {
+        var inventoryKey = inventoryKey(player);
+        if (!allowed(player, bench, inventoryKey)) {
             notice(player, "unsafe");
             return;
         }
@@ -199,6 +218,10 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         if (draft != null && !draft.player.equals(player)) {
             notice(player, "occupied");
             return;
+        }
+        if (draft != null && !draft.inventoryKey.equals(inventoryKey)) {
+            release(draft);
+            draft = null;
         }
         var inventory = player.getInventory();
         var held = inventory.getItemInMainHand();
@@ -211,11 +234,12 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         if (draft == null) {
             var last = owners.get(player.getUniqueId());
             if (last != null) release(last);
-            if (!recover(player)) {
+            if (!recover(player, inventoryKey)) {
                 notice(player, "waiting-parts");
                 return;
             }
-            draft = new Draft(player, bench);
+            draft = new Draft(player, bench, inventoryKey);
+            held = inventory.getItemInMainHand();
         }
 
         ItemStack hilt = draft.hilt;
@@ -232,7 +256,7 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
                 return;
             }
             if (designs.choices(fitted, id).isEmpty()) {
-                notice(player, "incompatible", "colors", colors(fitted));
+                notice(player, "incompatible", "colors", plain(kyberNames(fitted)));
                 return;
             }
             if (kyber != null) returning.add(kyber);
@@ -260,7 +284,7 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         draft.page = 0;
         drafts.put(bench.anchor(), draft);
         owners.put(player.getUniqueId(), draft);
-        save(player, draft.parts());
+        save(player, draft.inventoryKey, draft.parts());
         draw(bench);
         player.playSound(player, Sound.BLOCK_AMETHYST_BLOCK_CHIME, .55f, 1.3f);
     }
@@ -309,12 +333,6 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         var storage = inventory.getStorageContents();
         ItemStack target;
         if (draft.saber == null) {
-            if (!missing(draft).isEmpty()) {
-                notice(draft.player, "missing-parts", "parts", String.join(", ", missing(draft)));
-                draw(draft.bench);
-                return;
-            }
-            for (String part : designs.parts()) consume(storage, part);
             target = plugin.items().create(design.id());
         } else {
             String sourceId = id(draft.saber);
@@ -354,22 +372,13 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         draft.page = 0;
         if (draft.parts().isEmpty()) finish(draft, List.of());
         else {
-            save(draft.player, draft.parts());
+            save(draft.player, draft.inventoryKey, draft.parts());
             draw(draft.bench);
         }
     }
 
     private static ItemStack remaining(ItemStack item) {
         return item.getAmount() <= 1 ? null : item.asQuantity(item.getAmount() - 1);
-    }
-
-    private void consume(ItemStack[] storage, String id) {
-        for (int slot = 0; slot < storage.length; slot++) {
-            if (!id.equals(id(storage[slot]))) continue;
-            storage[slot] = remaining(storage[slot]);
-            return;
-        }
-        throw new IllegalStateException("Validated saber part disappeared");
     }
 
     private static boolean store(ItemStack[] storage, ItemStack item) {
@@ -395,19 +404,19 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         return true;
     }
 
-    private List<String> missing(Draft draft) {
-        if (draft.saber != null) return List.of();
-        var storage = draft.player.getInventory().getStorageContents();
-        return designs.parts().stream().filter(part -> Arrays.stream(storage).noneMatch(stack -> part.equals(id(stack))))
-                .map(part -> plain(plugin.items().create(part).effectiveName())).toList();
-    }
-
     private static String plain(Component component) {
         return PlainTextComponentSerializer.plainText().serialize(component);
     }
 
-    private String colors(String hilt) {
-        return String.join(", ", designs.supportedCrystals(hilt).stream().map(id -> id.split("_", 2)[0]).toList());
+    private Component kyberNames(String hilt) {
+        var names = designs.supportedCrystals(hilt).stream().map(id -> {
+            var name = Component.text(id.split("_", 2)[0]);
+            var tint = COLORS.get(id);
+            if (tint == null) return name;
+            // Lighten black kyber's text so it stays readable over the bench.
+            return name.color(TextColor.color(id.equals("black_kyber") ? 0x9494a6 : tint.asRGB()));
+        }).toList();
+        return Component.join(JoinConfiguration.separator(Component.text(", ", NamedTextColor.GRAY)), names);
     }
 
     private void draw(Bench bench) {
@@ -418,7 +427,7 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         var draft = drafts.get(bench.anchor());
         if (draft == null) {
             display.prompt(null, text("fit-hilt"));
-            display.notice(null, text("click-hilt"));
+            display.fitHint(null, text("click-hilt"));
             return;
         }
         var player = draft.player;
@@ -428,9 +437,9 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
             display.prompt(player, text("fit-hilt"));
             if (draft.crystal != null) {
                 display.looseCrystal(draft.crystal);
-                display.action(player, 0, 1.27, .58, .56f, Action.REMOVE_CRYSTAL, text("remove-kyber"));
+                display.action(player, Action.REMOVE_CRYSTAL, text("remove-kyber"));
             }
-            display.action(player, .73, 1.27, .58, .55f, Action.RETURN_ALL, text("return-all"));
+            display.action(player, Action.RETURN_ALL, text("return-all"));
             return;
         }
         var fitted = plugin.items().create(hilt);
@@ -445,7 +454,7 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         var options = choices(draft);
         if (options.isEmpty()) {
             display.prompt(player, text(EnchantmentService.isStarterSaber(draft.saber) ? "training" : "fit-kyber"));
-            display.notice(player, text("compatible-colors", "colors", colors(hiltId(draft))));
+            display.fitHint(player, text("compatible-colors", Placeholder.component("colors", kyberNames(hilt))));
         } else {
             int start = draft.page * PAGE_SIZE;
             var page = options.subList(start, Math.min(start + PAGE_SIZE, options.size()));
@@ -453,36 +462,25 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
                 var option = page.get(index);
                 var preview = plugin.items().create(option.id());
                 var variant = plugin.sabers().settings().variants().get(option.id());
-                var name = option.id().equals(draft.selected)
-                        ? text("selected", "saber", plain(preview.effectiveName())) : preview.effectiveName();
-                display.option(player, (index - (page.size() - 1) * .5) * 1.15, preview, variant, name, option.id());
+                var name = preview.effectiveName();
+                if (option.id().equals(draft.selected)) name = text("selected", Placeholder.component("saber", name));
+                display.option(player, index, page.size(), preview, variant, name, option.id());
             }
-            if (draft.page > 0) display.action(player, -1.38, 2.06, .18, .48f, Action.PREVIOUS, text("previous"));
+            if (draft.page > 0) display.action(player, Action.PREVIOUS, text("previous"));
             if (start + PAGE_SIZE < options.size()) {
-                display.action(player, 1.38, 2.06, .18, .48f, Action.NEXT, text("next"));
+                display.action(player, Action.NEXT, text("next"));
             }
             var chosen = options.stream().filter(option -> option.id().equals(draft.selected)).findFirst().orElse(null);
             if (chosen == null) display.prompt(player, text("choose"));
             else if (sameFit(draft, chosen)) display.prompt(player, text("already-fitted"));
-            else {
-                actualConfirm(display, draft);
-            }
+            else display.action(player, Action.CONFIRM, text(draft.saber == null ? "assemble" : "apply"));
         }
-        display.action(player, -.73, 1.27, .58, .55f, Action.REMOVE_HILT,
+        display.action(player, Action.REMOVE_HILT,
                 text(draft.saber == null ? "remove-hilt" : "remove-saber"));
         if (draft.crystal != null) {
-            display.action(player, 0, 1.27, .58, .56f, Action.REMOVE_CRYSTAL, text("remove-kyber"));
+            display.action(player, Action.REMOVE_CRYSTAL, text("remove-kyber"));
         }
-        display.action(player, .73, 1.27, .58, .55f, Action.RETURN_ALL, text("return-all"));
-    }
-
-    private void actualConfirm(SaberWorkbenchDisplay display, Draft draft) {
-        draft.missing = missing(draft);
-        if (!draft.missing.isEmpty()) {
-            display.notice(draft.player, text("missing-parts", "parts", String.join(", ", draft.missing)));
-        }
-        display.action(draft.player, 0, 1.87, .04, .91f, Action.CONFIRM,
-                text(draft.saber == null ? "assemble" : "apply"));
+        display.action(player, Action.RETURN_ALL, text("return-all"));
     }
 
     private void hide(Block anchor) {
@@ -492,9 +490,11 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
 
     private void refresh() {
         for (var draft : List.copyOf(drafts.values())) {
-            if (!draft.bench.equals(blocks.resolve(draft.bench.anchor())) || !allowed(draft.player, draft.bench)) {
+            var inventoryKey = inventoryKey(draft.player);
+            if (!draft.inventoryKey.equals(inventoryKey) || !draft.bench.equals(blocks.resolve(draft.bench.anchor()))
+                    || !allowed(draft.player, draft.bench, inventoryKey)) {
                 release(draft);
-            } else if (draft.selected != null && !draft.missing.equals(missing(draft))) draw(draft.bench);
+            }
         }
         for (var anchor : List.copyOf(displays.keySet())) {
             if (!blocks.anchors().contains(anchor) || blocks.resolve(anchor) == null) hide(anchor);
@@ -505,9 +505,8 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
             if (bench != null) draw(bench);
         }
         for (var player : Bukkit.getOnlinePlayers()) {
-            if (!owners.containsKey(player.getUniqueId()) && !TutorialInventory.active(player)
-                    && !ParkourInventory.stored(player) && !StaffMode.active(player)
-                    && player.getPersistentDataContainer().has(HELD_INPUTS)) recover(player);
+            var inventoryKey = inventoryKey(player);
+            if (inventoryKey != null && !owners.containsKey(player.getUniqueId())) recover(player, inventoryKey);
         }
     }
 
@@ -515,8 +514,11 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
 
     private void finish(Draft draft, List<ItemStack> refund) {
         closeDraft(draft);
-        save(draft.player, refund);
-        if (!refund.isEmpty() && !recover(draft.player) && draft.player.isOnline()) notice(draft.player, "waiting-parts");
+        save(draft.player, draft.inventoryKey, refund);
+        if (!refund.isEmpty() && draft.inventoryKey.equals(inventoryKey(draft.player))
+                && !recover(draft.player, draft.inventoryKey) && draft.player.isOnline()) {
+            notice(draft.player, "waiting-parts");
+        }
         draw(draft.bench);
     }
 
@@ -525,19 +527,18 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         drafts.remove(draft.bench.anchor(), draft);
     }
 
-    private static void save(Player player, List<ItemStack> items) {
+    private static void save(Player player, NamespacedKey inventoryKey, List<ItemStack> items) {
         var data = player.getPersistentDataContainer();
-        if (items.isEmpty()) data.remove(HELD_INPUTS);
-        else data.set(HELD_INPUTS, PersistentDataType.BYTE_ARRAY,
+        if (items.isEmpty()) data.remove(inventoryKey);
+        else data.set(inventoryKey, PersistentDataType.BYTE_ARRAY,
                 ItemStack.serializeItemsAsBytes(items.toArray(ItemStack[]::new)));
     }
 
-    /** Unreturned parts remain in the same player snapshot as their inventory. */
-    private boolean recover(Player player) {
+    /** Retry returns only in the inventory that supplied the parts. */
+    private boolean recover(Player player, NamespacedKey inventoryKey) {
         var data = player.getPersistentDataContainer();
-        var saved = data.get(HELD_INPUTS, PersistentDataType.BYTE_ARRAY);
+        var saved = data.get(inventoryKey, PersistentDataType.BYTE_ARRAY);
         if (saved == null) return true;
-        if (TutorialInventory.active(player) || ParkourInventory.stored(player) || StaffMode.active(player)) return false;
         var storage = player.getInventory().getStorageContents();
         var items = ItemStack.deserializeItemsFromBytes(saved);
         List<ItemStack> waiting = new ArrayList<>();
@@ -546,7 +547,7 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         }
         if (waiting.size() < items.length) {
             player.getInventory().setStorageContents(storage);
-            save(player, waiting);
+            save(player, inventoryKey, waiting);
         }
         return waiting.isEmpty();
     }
@@ -558,7 +559,11 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void join(PlayerJoinEvent event) { recover(event.getPlayer()); }
+    public void join(PlayerJoinEvent event) {
+        var player = event.getPlayer();
+        var inventoryKey = inventoryKey(player);
+        if (inventoryKey != null) recover(player, inventoryKey);
+    }
 
     @EventHandler
     public void quit(PlayerQuitEvent event) { leave(event.getPlayer()); }
@@ -570,11 +575,12 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
     public void death(PlayerDeathEvent event) {
         var draft = owners.get(event.getEntity().getUniqueId());
         if (draft == null) return;
-        if (event.getKeepInventory()) release(draft);
+        if (event.getKeepInventory() || !HELD_INPUTS.equals(draft.inventoryKey)
+                || !draft.inventoryKey.equals(inventoryKey(draft.player))) release(draft);
         else {
             event.getDrops().addAll(draft.parts());
             closeDraft(draft);
-            save(draft.player, List.of());
+            save(draft.player, draft.inventoryKey, List.of());
             draw(draft.bench);
         }
     }
