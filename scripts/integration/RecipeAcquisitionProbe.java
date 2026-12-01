@@ -82,6 +82,14 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
                     && RecipeGuide.isMenu(actor.getOpenInventory().getTopInventory()), "/" + label + " opens the Databank");
             check(plain(actor.getOpenInventory().title()).equals("Item Databank"), "/" + label + " uses the Databank title");
         }
+        for (String id : List.of("neuranium_ore", "deepslate_neuranium_ore")) {
+            check(!command.tabComplete(actor, "databank", new String[]{id}).contains(id),
+                    "Databank tab completion excludes " + id);
+            Bukkit.dispatchCommand(actor, "databank " + id);
+            var inventory = actor.getOpenInventory().getTopInventory();
+            check(plain(inventory.getItem(22).getItemMeta().displayName()).contains("No matching items"),
+                    "Databank lookup excludes " + id);
+        }
         if (thermalOnly) return;
         kyberTitles(mando);
         var recipes = (CraftingRecipes) field(mando, "craftingRecipes");
@@ -92,8 +100,8 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
         var config = (org.bukkit.configuration.ConfigurationSection) field(guide, "config");
         var hidden = Set.copyOf(config.getStringList("guide.hidden-results"));
         check(Collections.disjoint(entries.keySet(), hidden), "every hidden result is absent from the wiki index");
-        check(entries.containsKey("neuranium_ore") && !entries.containsKey("deepslate_neuranium_ore"),
-                "the wiki lists one Neuranium Ore");
+        check(entries.keySet().containsAll(List.of("neuranium_scrap", "neuranium", "neuranium_block")),
+                "the Databank lists Neuranium scrap, ingot and storage block");
         check(hidden.containsAll(mando.items().ids("ammo")) && !entries.containsValue("ammo"), "ammo and its tab are hidden");
         check(hidden.containsAll(List.of("money_note", "purple_xwing", "shops_sign", "cantina_sign",
                 "crates_sign", "leaderboards_sign")), "retired items and decorative signs are hidden");
@@ -158,9 +166,6 @@ public final class RecipeAcquisitionProbe extends JavaPlugin {
             check(projectedLore(mando, actor, recipe.getItem(25)).getFirst().equals(plain(mando.items().badges("common", "tools"))),
                     id + " shows a Tools badge");
         }
-        Bukkit.dispatchCommand(actor, "databank neuranium_ore");
-        check(lore(actor.getOpenInventory().getTopInventory().getItem(0)).stream()
-                .anyMatch(line -> line.contains("stone and deepslate")), "Neuranium lore describes both ore variants");
         for (String id : List.of("money_note", "purple_xwing", "proton_torpedo", "cantina_sign",
                 "minecraft:soul_sand", "old_ion_chamber", "minecraft:paper", "rhydonium_pump",
                 "agrinium_flint_and_steel", "agrinium_soul_lantern", "rhydonium_canister", "minecraft:iron_pickaxe")) {
