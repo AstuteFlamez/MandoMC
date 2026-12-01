@@ -13,9 +13,16 @@ import org.bukkit.potion.PotionEffectType;
 public final class StaffInventory {
     public static final NamespacedKey INVENTORY = key("inventory");
     private static final NamespacedKey STATE = key("state");
+    private static final NamespacedKey RESTORE_PENDING = key("restore_pending");
     private StaffInventory() { }
     private static NamespacedKey key(String suffix) { return new NamespacedKey("mandomc", "staff_" + suffix); }
     public static boolean active(Player player) { return player.getPersistentDataContainer().has(INVENTORY); }
+    static boolean restorePending(Player player) { return player.getPersistentDataContainer().has(RESTORE_PENDING); }
+    static void requestRestore(Player player) {
+        if (restorePending(player)) return;
+        player.getPersistentDataContainer().set(RESTORE_PENDING, PersistentDataType.BYTE, (byte) 1);
+        player.saveData();
+    }
     public static void capture(Player player) {
         if (active(player)) throw new IllegalStateException("Staff inventory already stored");
         if (!player.getItemOnCursor().isEmpty()) throw new IllegalStateException("Cursor must be empty");
@@ -90,6 +97,7 @@ public final class StaffInventory {
         }
         player.getPersistentDataContainer().remove(INVENTORY);
         player.getPersistentDataContainer().remove(STATE);
+        player.getPersistentDataContainer().remove(RESTORE_PENDING);
         player.saveData();
     }
 }

@@ -22,7 +22,7 @@ public final class StaffMode implements Listener, AutoCloseable {
     private final ConfigurationSection messages;
     private final org.bukkit.scheduler.BukkitTask eligibility;
     private final Set<UUID> changing = new HashSet<>();
-    private final Set<UUID> restoreAfterRespawn = new HashSet<>();
+    private final Set<UUID> restartKicks = new HashSet<>();
     public StaffMode(MandoPlugin plugin, ConfigurationSection config) {
         this.plugin = plugin;
         messages = Objects.requireNonNull(config.getConfigurationSection("messages"));
@@ -84,7 +84,7 @@ public final class StaffMode implements Listener, AutoCloseable {
     public void disable(Player player) {
         if (!active(player)) return;
         if (player.isDead()) {
-            restoreAfterRespawn.add(player.getUniqueId());
+            StaffInventory.requestRestore(player);
             return;
         }
         if (!changing.add(player.getUniqueId())) return;
@@ -103,23 +103,34 @@ public final class StaffMode implements Listener, AutoCloseable {
         } finally { changing.remove(player.getUniqueId()); }
     }
     private void recover(Player player) {
-        if (active(player)) disable(player);
-        else if (plugin.ranks().staffEligible(player) && !TutorialInventory.active(player) && !ParkourInventory.stored(player)) {
+        if (active(player)) {
+            if (StaffInventory.restorePending(player) || !plugin.ranks().staffEligible(player)) disable(player);
+        } else if (plugin.ranks().staffEligible(player) && !TutorialInventory.active(player) && !ParkourInventory.stored(player)) {
             player.setGameMode(GameMode.SURVIVAL); player.setAllowFlight(false); player.setInvulnerable(false);
             plugin.admin().god(player, false); plugin.admin().vanish(player, false);
             plugin.ranks().apply(player);
         }
     }
     @EventHandler(priority = EventPriority.LOWEST) public void join(PlayerJoinEvent e) { recover(e.getPlayer()); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void kick(PlayerKickEvent event) {
+        // Paper's restart command kicks players before the server enters its stopping state.
+        if (event.getCause() == PlayerKickEvent.Cause.RESTART_COMMAND) restartKicks.add(event.getPlayer().getUniqueId());
+    }
     @EventHandler(priority = EventPriority.LOWEST)
     public void quit(PlayerQuitEvent event) {
-        disable(event.getPlayer());
-        restoreAfterRespawn.remove(event.getPlayer().getUniqueId());
+        var player = event.getPlayer();
+        if (!restartKicks.remove(player.getUniqueId()) && !plugin.getServer().isStopping()) endOnDisconnect(player);
+    }
+    private void endOnDisconnect(Player player) {
+        disable(player);
+        // Retry a blocked exit on login while keeping both inventories in player data.
+        if (active(player)) StaffInventory.requestRestore(player);
     }
     @EventHandler
     public void respawn(PlayerPostRespawnEvent event) {
         var player = event.getPlayer();
-        if (restoreAfterRespawn.remove(player.getUniqueId())) disable(player);
+        if (StaffInventory.restorePending(player)) disable(player);
     }
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void damage(EntityDamageEvent event) {
@@ -165,5 +176,10 @@ public final class StaffMode implements Listener, AutoCloseable {
             event.setCancelled(true);
         }
     }
-    @Override public void close() { eligibility.cancel(); for (var player : List.copyOf(Bukkit.getOnlinePlayers())) disable(player); HandlerList.unregisterAll(this); }
+    @Override public void close() {
+        eligibility.cancel();
+        HandlerList.unregisterAll(this);
+        // Paper saves the live staff inventory and location alongside the Survival snapshot on shutdown.
+        if (!plugin.getServer().isStopping()) Bukkit.getOnlinePlayers().forEach(this::endOnDisconnect);
+    }
 }

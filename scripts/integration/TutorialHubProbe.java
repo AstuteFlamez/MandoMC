@@ -378,12 +378,17 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
         check(Arrays.equals(survivalInventory, player.getInventory().getContents()), "Original Survival inventory restored");
         check(player.getLocation().distanceSquared(survivalOrigin) < .01, "Pre-staff location restored");
         Bukkit.dispatchCommand(player, "staff on");
+        Bukkit.dispatchCommand(player, "gms");
+        player.getInventory().setItem(0, new ItemStack(Material.IRON_PICKAXE));
+        original = player.getInventory().getContents();
         choose("shops", () -> {
             check(StaffMode.active(player) && TutorialInventory.active(player), "Interrupted lesson has both recovery records");
             Bukkit.getPluginManager().callEvent(new PlayerJoinEvent(player, net.kyori.adventure.text.Component.empty()));
-            check(!StaffMode.active(player) && !TutorialInventory.active(player), "Join unwinds both records");
-            check(Arrays.equals(survivalInventory, player.getInventory().getContents()), "Join restores Survival items");
-            check(player.getLocation().distanceSquared(survivalOrigin) < .01, "Join restores pre-staff location");
+            checkStaffInventory();
+            check(player.getLocation().distanceSquared(survivalOrigin) < .01, "Join returns staff to the lesson entry point");
+            Bukkit.dispatchCommand(player, "staff off");
+            check(!StaffMode.active(player), "Staff off ends the resumed session");
+            check(Arrays.equals(survivalInventory, player.getInventory().getContents()), "Staff off restores Survival items");
             staffDeathRecovery();
             pass();
         });
@@ -404,6 +409,7 @@ public final class TutorialHubProbe extends JavaPlugin implements org.bukkit.eve
         try { trainee.damage(100, zombie); } finally { zombie.remove(); }
         check(trainee.isDead(), "Mobs can kill Survival staff");
         check(temporary.equals(trainee.getInventory().getItem(0)), "Staff gear is retained on death");
+        Bukkit.dispatchCommand(trainee, "staff off");
         Bukkit.getPluginManager().callEvent(new PlayerJoinEvent(trainee, net.kyori.adventure.text.Component.empty()));
         check(StaffMode.active(trainee), "Dead staff retains the recovery record until respawn");
         trainee.spigot().respawn();
