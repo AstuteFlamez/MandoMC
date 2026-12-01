@@ -1,5 +1,11 @@
 # Resume here
 
+## Kyber hint colors and the green Shoto name (2026-12-01)
+
+Each color name in the fitting hint uses its kyber color. The green Ahsoka Shoto uses green text in the catalog and both states of the design picker. Existing Shotos with the old default name refresh automatically.
+
+All 467 Java tests and 84 staged Paper checks passed. Local dev loaded `bcb477b505a2`, served pack `6c45dfccb381` and restored Jabba’s Palace with Beskar Breakout queued. Next action is to check the new text colors from a connected client while fitting a hilt and browsing designs.
+
 ## Sabine’s TIE rear engine frame (2026-12-01)
 
 The rust-red livery wraps around the raised rear engine panel, including its underside and side strips. Minecraft 26.3 baked 1,198 faces for the before-and-after review. The four strips account for all 384 changed texels. All 467 Java tests passed, and the tooling suite ran 129 checks with seven environment skips.
