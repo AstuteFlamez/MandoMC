@@ -1,5 +1,9 @@
 # Resume here
 
+## Lightsabers icon in the Databank (2026-12-01)
+
+An ignited blue lightsaber marks the Lightsabers category in `/databank`. The build passed 467 plugin tests and four access tests. Paper 26.3 passed 31 checks on the scoped dev JAR and configuration, including the category's model. Local dev restarted, served verified pack `56ed680e0b07`, and resumed Jabba's Palace with Beskar Breakout queued. Next action is to open `/db` from a connected client.
+
 ## X-wing and TIE fighter venting on local dev (2026-12-01)
 
 X-wings fire four proton torpedoes per volley and overheat after two successive volleys. TIE fighters fire twin green bolts and overheat after 18 consecutive volleys. Both fire without inventory ammo. The drop key starts a 10-second manual vent, and full overheat recovery takes 15 seconds. [Vehicle firing and cooling](features/vehicles-and-explosions.md)
