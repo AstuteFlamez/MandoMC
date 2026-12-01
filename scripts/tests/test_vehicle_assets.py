@@ -1,4 +1,5 @@
 import json
+import math
 from pathlib import Path
 import struct
 import unittest
@@ -67,6 +68,44 @@ class VehicleAssetsTests(unittest.TestCase):
         for sound in ('speederbike_drive', 'xwing_fly', 'tie_fighter_fly'):
             self.assertIn(f'vehicles.{sound}', sounds)
             self.assertTrue((PACK / f'assets/mandomc/sounds/vehicles/{sound}.ogg').is_file())
+
+    def test_mining_guild_has_physical_notches_on_both_models(self):
+        asset = PACK / 'assets/mandomc'
+        variant = 'vehicle_skins/mining_guild'
+        texture = 'item/vehicles/skins/mining_guild'
+        for part in ('cockpit', 'seat', 'left_wing', 'right_wing'):
+            data = json.loads((asset / f'items/{variant}/{part}.json').read_text())['model']
+            self.assertEqual(f'mandomc:{variant}/{part}', data['model'])
+            self.assertEqual(0, data['tints'][0]['index'])
+        icon = json.loads((asset / 'items/vehicles/skins/mining_guild.json').read_text())['model']
+        self.assertEqual(f'mandomc:{texture}', icon['model'])
+        self.assertTrue((asset / f'textures/{texture}.png').is_file())
+
+        def occupied(elements, x, y, z):
+            for element in elements:
+                py, pz = y, z
+                rotation = element.get('rotation', {})
+                if rotation.get('axis') == 'x':
+                    _, oy, oz = rotation['origin']
+                    angle = math.radians(rotation['angle'])
+                    py = oy + (y - oy) * math.cos(angle) + (z - oz) * math.sin(angle)
+                    pz = oz - (y - oy) * math.sin(angle) + (z - oz) * math.cos(angle)
+                if all(min(a, b) <= point <= max(a, b)
+                       for point, a, b in zip((x, py, pz), element['from'], element['to'])):
+                    return True
+            return False
+
+        preview = json.loads((asset / f'models/{texture}.json').read_text())
+        for part, wing_x, icon_x in (('left_wing', -6.5, -7), ('right_wing', 22.5, 23)):
+            with self.subTest(part=part):
+                wing = json.loads((asset / f'models/{variant}/{part}.json').read_text())
+                self.assertEqual(f'mandomc:{texture}', wing['textures']['0'])
+                for elements, x, y_offset, z_offset in ((wing['elements'], wing_x, 0, 0),
+                                                       (preview['elements'], icon_x, 11.5, -1)):
+                    self.assertFalse(occupied(elements, x, 3.75 + y_offset, 1 + z_offset))
+                    self.assertTrue(occupied(elements, x, 18.5 + y_offset, 1 + z_offset))
+                    self.assertTrue(occupied(elements, x, -11 + y_offset, 1 + z_offset))
+                    self.assertTrue(occupied(elements, x, 3.75 + y_offset, 17 + z_offset))
 
     def test_uwing_cabin_seats_use_existing_mount_convention(self):
         blueprint = ROOT / 'server/config/common/modelengine/blueprints/uwing.bbmodel'

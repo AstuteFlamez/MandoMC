@@ -166,6 +166,7 @@ vehicles:
     factory: 'Factory'
     scout_white: 'Scout White'
     blue_squadron: 'Blue Squadron'
+    mining_guild: 'Mining Guild'
   pilot: '<yellow>Pilot seat (placer only)'
   passenger: '<yellow>Passenger seat'
   gunner: '<yellow>Gunner seat'

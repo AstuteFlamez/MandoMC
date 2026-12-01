@@ -3,7 +3,8 @@ package net.mandomc.gameplay.vehicles;
 public enum VehicleSkin {
     FACTORY("factory"),
     SCOUT_WHITE("scout_white"),
-    BLUE_SQUADRON("blue_squadron");
+    BLUE_SQUADRON("blue_squadron"),
+    MINING_GUILD("mining_guild");
 
     private final String id;
 
@@ -19,6 +20,7 @@ public enum VehicleSkin {
         return switch (type) {
             case "speederbike" -> SCOUT_WHITE;
             case "xwing" -> BLUE_SQUADRON;
+            case "tiefighter" -> MINING_GUILD;
             default -> null;
         };
     }

@@ -1,0 +1,6 @@
+{
+  "parent": "modelengine:tiefighter/seat",
+  "textures": {
+    "0": "mandomc:item/vehicles/skins/mining_guild"
+  }
+}

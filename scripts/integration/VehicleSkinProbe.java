@@ -39,12 +39,13 @@ public final class VehicleSkinProbe extends JavaPlugin {
     private static final Set<String> BIKE_PARTS = Set.of("speeder", "weapon_one", "weapon_two");
     private static final Set<String> XWING_PARTS = Set.of("body", "cockpit", "front_leg", "front_leg_foot",
             "left_leg", "right_leg", "left_top_wing", "right_top_wing", "left_bottom_wing", "right_bottom_wing");
+    private static final Set<String> TIE_PARTS = Set.of("cockpit", "seat", "left_wing", "right_wing");
     private MandoPlugin game;
     private NativeProbePlayers actors;
     private Player owner, visitor;
     private PermissionAttachment access;
     private Location pad;
-    private UUID bike, xwing;
+    private UUID bike, xwing, tie;
     private int checks;
 
     @Override
@@ -178,13 +179,49 @@ public final class VehicleSkinProbe extends JavaPlugin {
             check("blue_squadron".equals(record(xwing).getString("skin")), "Blue Squadron is saved separately");
             later(10, () -> {
                 render(xwing, "mandomc:vehicle_skins/blue_squadron/", XWING_PARTS);
-                var data = new YamlConfiguration();
-                data.set("bike", bike.toString());
-                data.set("xwing", xwing.toString());
-                data.set("checks", checks);
-                data.save(checkpoint());
-                getLogger().info("VEHICLE SKINS READY FOR RESTART " + checks + " checks");
-                shutdown();
+                paintTie();
+            });
+        });
+    }
+
+    private Location tiePad() {
+        return pad.clone().add(20, 8, 0);
+    }
+
+    private void paintTie() throws Exception {
+        var location = tiePad();
+        location.clone().subtract(0, 1, 0).getBlock().setType(Material.STONE);
+        var pilot = actors.createTracked(location.clone().add(0, 0, 5));
+        tie = game.vehicles().deploy(pilot, game.items().create("tiefighter"), location);
+        check(tie != null, "Owner deploys the factory TIE");
+        pilot.addAttachment(this, PERMISSION, true);
+        check(game.vehicles().mount(pilot, tie, true), "Owner boards the TIE as pilot");
+        Bukkit.getPluginCommand("vehicle").execute(pilot, "vehicle", new String[]{"menu"});
+        check(lore(pilot, VEHICLE).containsAll(List.of("[Hyperdrive] No", CHOOSE_SKIN)),
+                "TIE summary is a local vehicle with skin selection");
+        click(pilot, VEHICLE, ClickType.LEFT);
+        later(3, () -> {
+            check(itemModel(pilot, ALTERNATE).equals(NamespacedKey.fromString("mandomc:vehicles/skins/mining_guild")),
+                    "Mining Guild option uses the notched TIE preview");
+            verifyMenuTooltip(item(pilot, ALTERNATE));
+            click(pilot, ALTERNATE, ClickType.LEFT);
+            check("mining_guild".equals(record(tie).getString("skin")), "Mining Guild is saved on the TIE");
+            check(game.vehicles().occupant(tie, pilot.getUniqueId()), "Changing TIE wings keeps the pilot seated");
+            later(12, () -> {
+                render(tie, "mandomc:vehicle_skins/mining_guild/", TIE_PARTS);
+                click(pilot, FACTORY, ClickType.LEFT);
+                later(12, () -> {
+                    render(tie, "modelengine:tiefighter/", TIE_PARTS);
+                    click(pilot, ALTERNATE, ClickType.LEFT);
+                    var data = new YamlConfiguration();
+                    data.set("bike", bike.toString());
+                    data.set("xwing", xwing.toString());
+                    data.set("tie", tie.toString());
+                    data.set("checks", checks);
+                    data.save(checkpoint());
+                    getLogger().info("VEHICLE SKINS READY FOR RESTART " + checks + " checks");
+                    shutdown();
+                });
             });
         });
     }
@@ -209,13 +246,17 @@ public final class VehicleSkinProbe extends JavaPlugin {
         checks = data.getInt("checks");
         bike = UUID.fromString(data.getString("bike"));
         xwing = UUID.fromString(data.getString("xwing"));
+        tie = UUID.fromString(data.getString("tie"));
         actors.createTracked(pad.clone().add(0, 0, 5));
         actors.createTracked(pad.clone().add(0, 0, 15));
+        actors.createTracked(tiePad().add(0, 0, 5));
         later(20, () -> {
             check("scout_white".equals(record(bike).getString("skin")), "Bike journal retains Scout White across JVM restart");
             check("blue_squadron".equals(record(xwing).getString("skin")), "X-wing journal retains Blue Squadron across JVM restart");
+            check("mining_guild".equals(record(tie).getString("skin")), "TIE journal retains Mining Guild across JVM restart");
             render(bike, "mandomc:vehicle_skins/scout_white/", BIKE_PARTS);
             render(xwing, "mandomc:vehicle_skins/blue_squadron/", XWING_PARTS);
+            render(tie, "mandomc:vehicle_skins/mining_guild/", TIE_PARTS);
             Files.delete(checkpoint().toPath());
             getLogger().info("VEHICLE SKINS PASSED " + checks + " checks");
             shutdown();
