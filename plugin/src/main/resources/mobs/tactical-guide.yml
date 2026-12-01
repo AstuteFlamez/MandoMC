@@ -6,6 +6,9 @@ planets:
   tatooine:
     name: Tatooine
     icon: mandomc:planets/tatooine
+  mandalore:
+    name: Mandalore
+    icon: mandomc:planets/mandalore
 groups:
   wildlife:
     name: Wildlife
@@ -19,13 +22,16 @@ groups:
   jabba:
     name: Jabba's Cartel
     icon: minecraft:iron_axe
+  beskar_defenders:
+    name: Beskar Mine Defenders
+    icon: minecraft:shield
 entries:
   bantha:
     mythic-mob: Bantha
     name: Bantha
     planet: tatooine
     group: wildlife
-    location: the desert and badlands
+    location: the Dune Sea and surrounding wilderness
     rarity: common
     portrait: mandomc:tactical/bantha
     description: Roams in herds and accompanies Tusken patrols.
@@ -34,7 +40,7 @@ entries:
     name: Dewback
     planet: tatooine
     group: wildlife
-    location: the desert and badlands
+    location: the Dune Sea and surrounding wilderness
     rarity: uncommon
     portrait: mandomc:tactical/dewback
     description: A desert reptile that roams in small groups.
@@ -43,7 +49,7 @@ entries:
     name: Massiff
     planet: tatooine
     group: wildlife
-    location: the desert and badlands
+    location: the Dune Sea and surrounding wilderness
     rarity: common
     portrait: mandomc:tactical/massiff
     description: Hunts in packs and accompanies Tusken patrols.
@@ -52,7 +58,7 @@ entries:
     name: Tusken Raider (Gaffi Stick)
     planet: tatooine
     group: tuskens
-    location: the desert and badlands
+    location: the Dune Sea and surrounding wilderness
     rarity: common
     portrait: mandomc:tactical/tusken_melee
     description: Closes the distance to strike with a gaffi stick.
@@ -61,7 +67,7 @@ entries:
     name: Tusken Raider (Cycler Rifle)
     planet: tatooine
     group: tuskens
-    location: the desert and badlands
+    location: the Dune Sea and surrounding wilderness
     rarity: common
     portrait: mandomc:tactical/tusken_sniper
     description: Provides ranged cover with a cycler rifle.
@@ -73,7 +79,7 @@ entries:
     location: the wilderness
     rarity: uncommon
     portrait: mandomc:tactical/jawa_brown
-    description: A roaming trader who sells crafting components.
+    description: Buys salvage from passing travelers.
   jawa_gray:
     mythic-mob: JawaGray
     name: Jawa Salvage Buyer
@@ -82,7 +88,7 @@ entries:
     location: the Black Spire Outpost market
     rarity: common
     portrait: mandomc:tactical/jawa_gray
-    description: Buys salvage and stocks supplies at the market.
+    description: Buys salvage at the market.
   gamorrean_guard:
     mythic-mob: GamorreanGuard
     name: Gamorrean Guard
@@ -137,3 +143,30 @@ entries:
     rarity: boss
     portrait: mandomc:tactical/rancor
     description: The palace's final opponent uses heavy ground slams.
+  mandalorian_gunslinger:
+    mythic-mob: BeskarGunslinger
+    name: Mandalorian Gunslinger
+    planet: mandalore
+    group: beskar_defenders
+    location: the central mine during Beskar Breakout
+    rarity: rare
+    portrait: mandomc:tactical/mandalorian_gunslinger
+    description: Uses twin WESTAR-35s and a flamethrower.
+  mandalorian_sentry:
+    mythic-mob: BeskarSentry
+    name: Mandalorian Sentry
+    planet: mandalore
+    group: beskar_defenders
+    location: the central mine during Beskar Breakout
+    rarity: rare
+    portrait: mandomc:tactical/mandalorian_sentry
+    description: Fires short bursts from a GALAAR-15 carbine.
+  din_djarin:
+    mythic-mob: DinDjarin
+    name: Din Djarin
+    planet: mandalore
+    group: beskar_defenders
+    location: the central mine during Beskar Breakout
+    rarity: boss
+    portrait: mandomc:tactical/din_djarin
+    description: Guards the mine with blasters and a vibroblade.

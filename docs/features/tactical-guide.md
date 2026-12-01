@@ -6,7 +6,7 @@ Status — implemented on `bilal/tactical-guide`
 
 `/tacticalguide` or `/tg` opens the guide. Browse by planet and group or select **All Mobs** to see every entry in one list. Entries stay in the same order as you discover them. Each section shows your progress.
 
-An undiscovered slot shows a location hint, such as “Found on Tatooine in the desert and badlands”. A discovered slot shows a scaled head portrait, the mob’s name, encounter tier, location and a short description.
+An undiscovered slot shows a location hint, such as “Found on Tatooine in the Dune Sea and surrounding wilderness”. A discovered slot shows a scaled head portrait, the mob’s name, encounter tier, location and a short description.
 
 ## Rules
 
@@ -16,7 +16,7 @@ An undiscovered slot shows a location hint, such as “Found on Tatooine in the 
 
 ## Initial roster
 
-The guide covers the 13 MythicMobs types in MandoMC's checked-in mob roster. Batuu starts with the salvage buyer at Black Spire Outpost. Tatooine covers wildlife, Jawa Traders, both Tusken variants and the guards and bosses at Jabba’s Palace. For a quick check, right-click the Batuu salvage buyer and reopen its entry.
+The guide covers the 16 MythicMobs types in MandoMC's checked-in mob roster. Batuu starts with the salvage buyer at Black Spire Outpost. Tatooine covers wildlife, Jawa Traders, both Tusken variants and the guards and bosses at Jabba’s Palace. Mandalore covers Din Djarin and the two guards at the Beskar Breakout mine. For a quick check, right-click a salvage buyer or a roaming Jawa and reopen its entry.
 
 ## Ownership and configuration
 
