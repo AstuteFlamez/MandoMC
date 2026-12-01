@@ -279,8 +279,9 @@ public final class TacticalGuide implements Listener, AutoCloseable {
     }
 
     private Component dropName(String id) {
-        String guideName = language.getString("drop-names." + id);
-        if (guideName != null && !guideName.isBlank()) return Component.text(guideName);
+        String nameKey = "drop-names." + id;
+        String guideName = language.getString(nameKey);
+        if (guideName != null && !guideName.isBlank()) return text(nameKey);
         if (id.startsWith("minecraft:")) {
             return Component.translatable(Objects.requireNonNull(Material.matchMaterial(id)).translationKey());
         }
