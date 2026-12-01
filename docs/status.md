@@ -1,5 +1,11 @@
 # Resume here
 
+## Sabine’s TIE rear engine frame (2026-12-01)
+
+The rust-red livery wraps around the raised rear engine panel, including its underside and side strips. Minecraft 26.3 baked 1,198 faces for the before-and-after review. The four strips account for all 384 changed texels. All 467 Java tests passed, and the tooling suite ran 129 checks with seven environment skips.
+
+Local dev restarted and serves verified pack `6c45dfccb381`. Next action is to inspect the rear engine panel from below on a deployed TIE.
+
 ## Two-part saber assembly and preview clearance (2026-12-01)
 
 Assemble a saber from one fitted hilt and compatible kyber. The recipe guide and M4-ND instructions list the same inputs. Saber models and their labels face the front in separate rows.

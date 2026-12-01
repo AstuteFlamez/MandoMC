@@ -119,6 +119,13 @@ class VehicleAssetsTests(unittest.TestCase):
             self.assertNotEqual(inner.tobytes(), repaint.tobytes())
             self.assertEqual(inner.getchannel('A').tobytes(), repaint.getchannel('A').tobytes())
             self.assertEqual(stock.crop((91, 0, 182, 126)).tobytes(), painted.crop((91, 0, 182, 126)).tobytes())
+            # The engine housing protrudes from the hull and has four separate edge faces.
+            for edge in ((70, 227, 74, 251), (74, 227, 78, 251), (225, 169, 249, 173), (225, 173, 249, 177)):
+                colors = painted.crop(edge).getcolors()
+                self.assertTrue(all(red > green >= blue for _, (red, green, blue, alpha) in colors if alpha))
+                self.assertEqual(stock.crop(edge).getchannel('A').tobytes(), painted.crop(edge).getchannel('A').tobytes())
+            vent = (153, 201, 159, 210)
+            self.assertEqual(stock.crop(vent).tobytes(), painted.crop(vent).tobytes())
 
     def test_uwing_cabin_seats_use_existing_mount_convention(self):
         blueprint = ROOT / 'server/config/common/modelengine/blueprints/uwing.bbmodel'
