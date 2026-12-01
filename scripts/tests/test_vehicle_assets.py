@@ -127,6 +127,16 @@ class VehicleAssetsTests(unittest.TestCase):
             vent = (153, 201, 159, 210)
             self.assertEqual(stock.crop(vent).tobytes(), painted.crop(vent).tobytes())
 
+            inward_hub = ((182, 0, 206, 42), (157, 230, 158, 272), (160, 230, 161, 272),
+                         (37, 236, 38, 260), (146, 236, 147, 260))
+            outward_hub = ((182, 42, 206, 84), (158, 230, 159, 272), (159, 230, 160, 272),
+                          (38, 236, 39, 260), (147, 236, 148, 260))
+            for inner_face, outer_face in zip(inward_hub, outward_hub):
+                self.assertNotEqual(stock.crop(inner_face).tobytes(), painted.crop(inner_face).tobytes())
+                self.assertEqual(stock.crop(outer_face).tobytes(), painted.crop(outer_face).tobytes())
+                colors = painted.crop(inner_face).getcolors()
+                self.assertTrue(all(max(red, green, blue) >= 55 for _, (red, green, blue, alpha) in colors if alpha))
+
     def test_uwing_cabin_seats_use_existing_mount_convention(self):
         blueprint = ROOT / 'server/config/common/modelengine/blueprints/uwing.bbmodel'
         model = json.loads(blueprint.read_text())

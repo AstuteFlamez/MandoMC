@@ -104,6 +104,19 @@ def stripes(draw, size):
         draw.line((x, 1, x + 1, size[1] - 2), fill=OLIVE)
 
 
+def soften_inner_hub_edges(art):
+    # Both wings share the inward hub face and one column of each two-texel edge.
+    inward_hub = ((182, 0, 206, 42), (157, 230, 158, 272), (160, 230, 161, 272),
+                 (37, 236, 38, 260), (146, 236, 147, 260))
+    pixels = art.load()
+    for left, top, right, bottom in inward_hub:
+        for y in range(top, bottom):
+            for x in range(left, right):
+                red, green, blue, alpha = pixels[x, y]
+                if alpha and max(red, green, blue) < 55:
+                    pixels[x, y] = (red + 70, green + 70, blue + 70, alpha)
+
+
 def paint_atlas():
     with Image.open(ENGINE / 'textures/entity/models/tiefighter.png') as source:
         art = source.convert('RGBA')
@@ -129,6 +142,7 @@ def paint_atlas():
     )
     for box, design in surfaces:
         art.paste(paint_region(art, box, design), box[:2])
+    soften_inner_hub_edges(art)
     art.save(MANDO / f'textures/{TEXTURE}.png', optimize=True)
 
 
