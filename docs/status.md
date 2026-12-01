@@ -1,5 +1,13 @@
 # Resume here
 
+## Partisan vehicle skins (2026-12-01)
+
+Owners with skin access can equip Partisan on the X-wing or U-wing from the bottom-right vehicle item in Vehicle controls. The X-wing picker includes Factory, Partisan and Blue Squadron. Both charcoal-and-white liveries use the original ship meshes and textures repainted after Saw Gerrera's fighters. [Vehicle skins](features/vehicle-skins.md)
+
+Paper 26.3 passed 78 checks across two runs, including switching the X-wing directly from Blue Squadron to Partisan while piloted, the U-wing preview and both saved paints after restart. Minecraft 26.3 baked 4,112 faces across 23 models. All 467 Java tests passed, and the tooling suite ran 127 checks with seven environment skips.
+
+Local dev restarted and served verified pack `5f4c814835bb`. Beskar Breakout resumed with Jabba's Palace queued. Next action is to reconnect and inspect both Partisan ships in flight.
+
 ## Gaffi Stick drop color on local dev (2026-12-01)
 
 The Tusken melee drop reads Gaffi Stick in the standard Uncommon green. Paper passed 14 checks including the exact label and RGB color. Local dev loaded the patch and restored Beskar Breakout with Jabba’s Palace queued. Next action is to hover the discovered Tusken melee entry in `/tg`.
