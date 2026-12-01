@@ -2,9 +2,13 @@ package net.mandomc.gameplay.saber;
 
 import java.util.*;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.gameplay.admin.StaffMode;
@@ -91,17 +95,17 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::refresh, 1, 10);
     }
 
-    private Component text(String key, String... replacements) {
-        var tags = new net.kyori.adventure.text.minimessage.tag.resolver.TagResolver[replacements.length / 2];
-        for (int index = 0; index < tags.length; index++) {
-            tags[index] = Placeholder.unparsed(replacements[2 * index], replacements[2 * index + 1]);
-        }
-        return MiniMessage.miniMessage().deserialize(config.getString("text." + key, key), tags)
+    private Component text(String key, TagResolver... replacements) {
+        return MiniMessage.miniMessage().deserialize(config.getString("text." + key, key), replacements)
                 .decoration(TextDecoration.ITALIC, false);
     }
 
     void notice(Player player, String key, String... replacements) {
-        player.sendActionBar(text(key, replacements));
+        var tags = new TagResolver[replacements.length / 2];
+        for (int index = 0; index < tags.length; index++) {
+            tags[index] = Placeholder.unparsed(replacements[2 * index], replacements[2 * index + 1]);
+        }
+        player.sendActionBar(text(key, tags));
     }
 
     public boolean station(Block block) { return block != null && blocks.marked(block); }
@@ -252,7 +256,7 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
                 return;
             }
             if (designs.choices(fitted, id).isEmpty()) {
-                notice(player, "incompatible", "colors", colors(fitted));
+                notice(player, "incompatible", "colors", plain(kyberNames(fitted)));
                 return;
             }
             if (kyber != null) returning.add(kyber);
@@ -404,8 +408,15 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         return PlainTextComponentSerializer.plainText().serialize(component);
     }
 
-    private String colors(String hilt) {
-        return String.join(", ", designs.supportedCrystals(hilt).stream().map(id -> id.split("_", 2)[0]).toList());
+    private Component kyberNames(String hilt) {
+        var names = designs.supportedCrystals(hilt).stream().map(id -> {
+            var name = Component.text(id.split("_", 2)[0]);
+            var tint = COLORS.get(id);
+            if (tint == null) return name;
+            // Lighten black kyber's text so it stays readable over the bench.
+            return name.color(TextColor.color(id.equals("black_kyber") ? 0x9494a6 : tint.asRGB()));
+        }).toList();
+        return Component.join(JoinConfiguration.separator(Component.text(", ", NamedTextColor.GRAY)), names);
     }
 
     private void draw(Bench bench) {
@@ -443,7 +454,7 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         var options = choices(draft);
         if (options.isEmpty()) {
             display.prompt(player, text(EnchantmentService.isStarterSaber(draft.saber) ? "training" : "fit-kyber"));
-            display.fitHint(player, text("compatible-colors", "colors", colors(hilt)));
+            display.fitHint(player, text("compatible-colors", Placeholder.component("colors", kyberNames(hilt))));
         } else {
             int start = draft.page * PAGE_SIZE;
             var page = options.subList(start, Math.min(start + PAGE_SIZE, options.size()));
@@ -451,8 +462,8 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
                 var option = page.get(index);
                 var preview = plugin.items().create(option.id());
                 var variant = plugin.sabers().settings().variants().get(option.id());
-                var name = option.id().equals(draft.selected)
-                        ? text("selected", "saber", plain(preview.effectiveName())) : preview.effectiveName();
+                var name = preview.effectiveName();
+                if (option.id().equals(draft.selected)) name = text("selected", Placeholder.component("saber", name));
                 display.option(player, index, page.size(), preview, variant, name, option.id());
             }
             if (draft.page > 0) display.action(player, Action.PREVIOUS, text("previous"));

@@ -47,7 +47,7 @@ items:
       - '<yellow>[<key:key.sneak> + <key:key.attack>] Throw'
   ahsoka_tano_green_shoto_lightsaber:
     material: SHIELD
-    name: "<white><bold:false>Ahsoka Tano's Shoto Lightsaber (Green)"
+    name: "<green><bold:false>Ahsoka Tano's Shoto Lightsaber (Green)"
     custom-model-data: 1003
     item-model: mandomc:sabers/ahsoka_tano_green_shoto_lightsaber
     rarity: legendary

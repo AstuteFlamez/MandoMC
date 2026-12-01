@@ -3,6 +3,11 @@ package net.mandomc.verification;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import net.kyori.adventure.text.ComponentIteratorType;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.gameplay.admin.StaffInventory;
 import net.mandomc.gameplay.enchantments.EnchantmentService;
@@ -90,6 +95,19 @@ public final class SaberCustomizationProbe extends JavaPlugin {
                         e -> e instanceof TextDisplay && e.getScoreboardTags().contains(ESCROW_TAG))
                 .stream().map(TextDisplay.class::cast)
                 .sorted(Comparator.comparingDouble(entity -> entity.getLocation().getX())).toList();
+    }
+
+    private void checkKyberColors(String sentence, Map<String, Integer> colors) {
+        var plain = PlainTextComponentSerializer.plainText();
+        var hint = labels().stream().map(TextDisplay::text)
+                .filter(label -> sentence.equals(plain.serialize(label))).findFirst().orElseThrow();
+        var visibleColors = new java.util.HashMap<String, Integer>();
+        for (var part : hint.iterable(ComponentIteratorType.DEPTH_FIRST)) {
+            if (part instanceof TextComponent name && colors.containsKey(name.content()) && name.color() != null) {
+                visibleColors.put(name.content(), name.color().value());
+            }
+        }
+        check(visibleColors.equals(colors), "compatible kyber names have individual, readable colors");
     }
 
     private void alignedLabels() {
@@ -207,6 +225,8 @@ public final class SaberCustomizationProbe extends JavaPlugin {
                 "fitting does not open an inventory window");
         check(model("double_hilt").getItemMeta().getCustomModelDataComponent().getFlags().isEmpty(),
                 "fitted hilt begins with an empty socket");
+        checkKyberColors("Fits blue, green, red kyber",
+                Map.of("blue", 0x43baff, "green", 0x66eb62, "red", 0xff5555));
         visitor.getInventory().setItemInMainHand(stack("red_kyber", 1));
         block(visitor, second, Action.RIGHT_CLICK_BLOCK);
         check(count(visitor, "red_kyber") == 1, "another player cannot modify the draft");
@@ -289,11 +309,15 @@ public final class SaberCustomizationProbe extends JavaPlugin {
         inv.clear();
         hand("single_hilt", 1);
         block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        checkKyberColors("Fits blue, green, yellow, purple, orange, red, white, black kyber",
+                Map.of("blue", 0x43baff, "green", 0x66eb62, "yellow", 0xffde46, "purple", 0xc57cff,
+                        "orange", 0xffa248, "red", 0xff5555, "white", 0xf2fbff, "black", 0x9494a6));
         hand("blue_kyber", 1);
         block(owner, bench, Action.RIGHT_CLICK_BLOCK);
         click(owner, "return_all", 0, true);
         check(count("single_hilt") == 1 && count("blue_kyber") == 1, "Return All refunds both components");
 
+        greenShoto();
         staffReturns();
 
         inv.clear();
@@ -302,6 +326,43 @@ public final class SaberCustomizationProbe extends JavaPlugin {
         for (int slot = 0; slot < 36; slot++) inv.setItem(slot, new ItemStack(Material.COBBLESTONE, 64));
         move(owner, bench.getLocation().add(10, 0, 2));
         later(14, this::away);
+    }
+
+    private void greenShoto() throws Exception {
+        String id = "ahsoka_tano_green_shoto_lightsaber";
+        String title = "Ahsoka Tano's Shoto Lightsaber (Green)";
+        var fresh = stack(id, 1);
+        check(NamedTextColor.GREEN.equals(fresh.effectiveName().color()), "the green Shoto has a green item name");
+        var old = fresh.clone();
+        old.addUnsafeEnchantment(Enchantment.SHARPNESS, 3);
+        old.editMeta(meta -> meta.displayName(meta.displayName().color(NamedTextColor.WHITE)));
+        check(mando.enchantments().maintain(old) && NamedTextColor.GREEN.equals(old.effectiveName().color())
+                && old.getEnchantmentLevel(Enchantment.SHARPNESS) == 3, "old default color corrects without losing upgrades");
+        old.editMeta(meta -> meta.displayName(net.kyori.adventure.text.Component.text("A gift")));
+        mando.enchantments().maintain(old);
+        check("A gift".equals(PlainTextComponentSerializer.plainText().serialize(old.effectiveName())),
+                "custom Shoto names are preserved");
+
+        owner.getInventory().clear();
+        hand("single_hilt", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        hand("green_kyber", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        check(labels().stream().map(TextDisplay::text).anyMatch(label -> greenName(label, title)),
+                "the green Shoto preview label is green");
+        click(owner, "design", 1, true);
+        check(labels().stream().map(TextDisplay::text)
+                .filter(label -> PlainTextComponentSerializer.plainText().serialize(label).startsWith("✓ "))
+                .anyMatch(label -> greenName(label, title)), "selecting the green Shoto keeps its label green");
+        click(owner, "return_all", 0, true);
+    }
+
+    private static boolean greenName(net.kyori.adventure.text.Component label, String title) {
+        for (var part : label.iterable(ComponentIteratorType.DEPTH_FIRST)) {
+            if (part instanceof TextComponent text && title.equals(text.content())
+                    && NamedTextColor.GREEN.equals(text.color())) return true;
+        }
+        return false;
     }
 
     private void staffReturns() throws Exception {

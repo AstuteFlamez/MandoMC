@@ -241,9 +241,17 @@ public final class EnchantmentService implements Listener, AutoCloseable {
 
     private void migrateSaber(ItemStack item) {
         var meta = item.getItemMeta();
-        var template = items.create(items.identify(item));
+        String id = items.identify(item);
+        var template = items.create(id);
         if (isStarterSaber(item)) markStarterSaber(template);
-        restoreSaberAttributes(meta, template.getItemMeta());
+        var style = template.getItemMeta();
+        if ("ahsoka_tano_green_shoto_lightsaber".equals(id)) {
+            var defaultName = style.displayName();
+            if (defaultName != null && defaultName.color(NamedTextColor.WHITE).equals(meta.displayName())) {
+                meta.displayName(defaultName);
+            }
+        }
+        restoreSaberAttributes(meta, style);
         int damage = legacy(meta, "damage"), guard = legacy(meta, "guard"), recovery = Math.max(legacy(meta, "throw"), legacy(meta, "speed"));
         addLegacy(meta, Enchantment.SHARPNESS, damage); addLegacy(meta, Registry.ENCHANTMENT.get(ENDURANCE), guard); addLegacy(meta, Registry.ENCHANTMENT.get(RECOVERY), recovery);
         for (String track : List.of("damage", "guard", "throw", "speed")) meta.getPersistentDataContainer().remove(new NamespacedKey("mandomc", "forge_" + track));

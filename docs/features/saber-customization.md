@@ -14,7 +14,7 @@ Browse three existing designs at a time with Previous and Next. Design names, na
 
 - Single blade deals 8 base damage at 1.6 attack speed. Double blade deals 7 at 2.0, with a wider spinning throw. Crossguard deals 10 at 1.2.
 - Color sets blade appearance. All three types use the shared throw and guard charge rules. Sharpness, Endurance and Recovery follow their existing enchantment rules.
-- The library uses the existing authored saber models. Singles cover all eight kyber colors. Doubles use blue, green or red. Crossguards use blue or red. If the combination has no design, the bench lists the colors that fit. Black Kyber and a Single Hilt offer the Darksaber.
+- The library uses the existing authored saber models. Singles cover all eight kyber colors. Doubles use blue, green or red. Crossguards use blue or red. If the combination has no design, the bench lists the colors that fit, with each name tinted to match its crystal. Black Kyber and a Single Hilt offer the Darksaber.
 - Previously crafted standard sabers convert to a design of the same type and keep their metadata. A saber built with a color that has no design uses an existing appearance of that type and returns its original crystal when a supported one is fitted.
 - The first-join training saber keeps 4 base damage and can use enchantment books at an anvil.
 - The five old hilt items convert to Single Hilts. Already placed benches accept hologram interactions. Newly placed benches use two supported cells.
