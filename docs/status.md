@@ -1,5 +1,11 @@
 # Resume here
 
+## Saber Workbench hologram spacing and refunds (2026-12-01)
+
+The holograms face the front in spaced rows with transparent backgrounds and shadowed text. Staff Mode returns parts directly to its temporary inventory. Parts waiting for Survival storage stay with that inventory.
+
+All 467 Java tests and 76 checks on the staged Paper build passed. Local dev loaded workbench build `f70d2399501e`, served the active pack `cc096776d248` and kept Beskar Breakout queued. Next action is to check the hologram placement from the front of the commissioned workbench model when it arrives.
+
 ## Inventory cursor synchronization (2026-12-01)
 
 Rapidly picking up and placing an item could leave a fake stack on the cursor when the pickup packet arrived after the client had predicted placement. After processing clicks and drags, MandoMC now sends the settled server cursor once per tick for each player who interacted.
