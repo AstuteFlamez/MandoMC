@@ -18,6 +18,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWi
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,7 +34,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryCreativeEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -49,6 +53,7 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
     private static final String GENERATED = "mandomc:inventory-badge";
     private static final String GENERATED_WITHOUT_LORE = "mandomc:inventory-badge/no-original-lore";
     private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
+    private final JavaPlugin plugin;
     private final Map<String, String> materialCategories;
     private final Map<ItemRarity, Map<String, Component>> vanillaBadges;
     private final ItemCatalog catalog;
@@ -56,10 +61,12 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
     private final WeaponTooltipStats weapons;
     private final BlasterPoseView poses = new BlasterPoseView();
     private final Map<UUID, Integer> menuSlots = new ConcurrentHashMap<>();
+    private final Set<UUID> cursorSyncPending = new HashSet<>();
 
     public InventoryBadges(JavaPlugin plugin, ItemCatalog items, ItemTooltip style, SaberSettings sabers, BlastSettings blasts,
                            Map<String, Integer> seats) {
         super(PacketListenerPriority.NORMAL);
+        this.plugin = plugin;
         var categories = new HashMap<String, String>();
         for (Material material : Material.values()) {
             if (!material.isLegacy() && material.isItem()) categories.put(material.getKey().toString(), category(material));
@@ -193,6 +200,29 @@ public final class InventoryBadges extends PacketListenerAbstract implements Lis
 
     @EventHandler public void menuClosed(InventoryCloseEvent event) {
         menuSlots.remove(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void inventoryClicked(InventoryClickEvent event) {
+        if (!(event instanceof InventoryCreativeEvent) && event.getWhoClicked() instanceof Player player) {
+            syncCursorAfterInteraction(player);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void inventoryDragged(InventoryDragEvent event) {
+        if (event.getWhoClicked() instanceof Player player) syncCursorAfterInteraction(player);
+    }
+
+    private void syncCursorAfterInteraction(Player player) {
+        var id = player.getUniqueId();
+        if (!cursorSyncPending.add(id)) return;
+        // Projected item hashes can trigger a pickup correction that arrives after the client predicts placement.
+        // Send the settled cursor, including empty, after Paper finishes applying clicks and drags.
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            cursorSyncPending.remove(id);
+            if (player.isOnline()) player.setItemOnCursor(player.getItemOnCursor());
+        });
     }
 
     static int rawInventorySlot(int slot) {

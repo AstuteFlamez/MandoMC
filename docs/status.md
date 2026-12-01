@@ -1,5 +1,21 @@
 # Resume here
 
+## Saber Workbench hologram spacing and refunds (2026-12-01)
+
+The holograms face the front in spaced rows with transparent backgrounds and shadowed text. Staff Mode returns parts directly to its temporary inventory. Parts waiting for Survival storage stay with that inventory.
+
+All 467 Java tests and 76 checks on the staged Paper build passed. Local dev loaded workbench build `f70d2399501e`, served the active pack `cc096776d248` and kept Beskar Breakout queued. Next action is to check the hologram placement from the front of the commissioned workbench model when it arrives.
+
+## Inventory cursor synchronization (2026-12-01)
+
+Rapidly picking up and placing an item could leave a fake stack on the cursor when the pickup packet arrived after the client had predicted placement. After processing clicks and drags, MandoMC now sends the settled server cursor once per tick for each player who interacted.
+
+The regression reproduced on the previous Paper 26.3 development JAR. The patched JAR passed the same delayed-packet scenario in the player inventory with stone and across a chest view with Bantha Hide. Both moves preserved the count and item metadata. All 467 Java tests passed. Next action is to activate the verified JAR on local dev.
+
+## U-wing component textures on local dev (2026-12-01)
+
+The U-wing Cockpit and U-wing Wing crafting items now show hand-drawn 32×32 icons in factory ivory and blue. The pack build and nine pack-model tests passed. Minecraft 26.3 decoded both textures and baked the generated item models. Local dev restarted and served verified pack `cc096776d248`, which changes two item wrappers and adds their models and textures. Next action is to check both components in an open Minecraft inventory.
+
 ## Carson Teva X-wing skin (2026-12-01)
 
 The X-wing picker now has four previews in one centered row. Carson Teva's New Republic patrol livery gives the stock X-wing pale gray armor, dark burgundy bands and ochre markings. The packed item also shows the paint and `[Selected Skin] Carson Teva`. [Vehicle skins](features/vehicle-skins.md)
