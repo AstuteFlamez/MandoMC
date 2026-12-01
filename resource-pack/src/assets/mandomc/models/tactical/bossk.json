@@ -1,0 +1,23 @@
+{
+  "parent": "modelengine:bossk/head",
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        18,
+        148,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -4.8748,
+        -1.531
+      ],
+      "scale": [
+        1.101,
+        1.101,
+        1.101
+      ]
+    }
+  }
+}

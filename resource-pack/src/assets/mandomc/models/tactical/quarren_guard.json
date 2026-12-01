@@ -1,0 +1,23 @@
+{
+  "parent": "modelengine:quarren_guard/head",
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        18,
+        160,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -0.5377,
+        -0.8524
+      ],
+      "scale": [
+        0.6896,
+        0.6896,
+        0.6896
+      ]
+    }
+  }
+}

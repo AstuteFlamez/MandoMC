@@ -15,8 +15,12 @@ public final class MobExperience implements Listener,AutoCloseable {
     private final net.mandomc.integrations.weapons.PlayerMobKills weapons;
     private final Map<String,Integer> rewards;
     private final Map<EntityDeathEvent,Integer> deaths=new WeakHashMap<>();
-    public MobExperience(JavaPlugin plugin,ConfigurationSection config) throws ReflectiveOperationException {
-        mobs=new MythicMobAccess();weapons=new net.mandomc.integrations.weapons.PlayerMobKills(plugin);var amounts=Objects.requireNonNull(config.getConfigurationSection("mobs"));
+    public MobExperience(JavaPlugin plugin, ConfigurationSection config,
+                         java.util.function.BiConsumer<LivingEntity, LivingEntity> observeHit)
+            throws ReflectiveOperationException {
+        mobs = new MythicMobAccess();
+        weapons = new net.mandomc.integrations.weapons.PlayerMobKills(plugin, observeHit);
+        var amounts = Objects.requireNonNull(config.getConfigurationSection("mobs"));
         if(config.getInt("schema-version")!=1)throw new IllegalArgumentException("mobs/experience.yml: expected schema 1");
         var parsed=new HashMap<String,Integer>();
         for(String id:amounts.getKeys(false)) {
