@@ -1,5 +1,11 @@
 # Resume here
 
+## Mining Guild TIE retired (2026-12-01)
+
+The skin picker and resource pack have retired the Mining Guild TIE. Previously saved Mining Guild TIEs load in Factory paint with their existing vehicle records. The active alternate skins are Scout White for the 74-Z and Blue Squadron for the X-wing. [Vehicle skins](features/vehicle-skins.md)
+
+All 466 Java tests passed, including the saved-skin fallback. The tooling suite ran 127 checks with seven environment skips. Local dev restarted and served pack `cf0f7a60b8ef`. Beskar Breakout resumed with Jabba's Palace queued. Next action is to choose a canon livery for a texture-only pass.
+
 ## Mining Guild wing finish (2026-12-01)
 
 The deployed TIE and menu preview now use one surface for the rails and solar panels, with no overlapping faces on either wing. Both Guild crests align with the horizontal ribs. Compact octagonal gunmetal plates replace the tall stock hubs. [Vehicle skins](features/vehicle-skins.md)
