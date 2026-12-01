@@ -1449,8 +1449,6 @@ public final class VehicleService implements Listener, AutoCloseable {
     }
 
     private final class Skins implements InventoryHolder {
-        private static final int FACTORY_SLOT = 11;
-        private static final List<Integer> ALTERNATE_SLOTS = List.of(15, 13);
         private static final int BACK_SLOT = 22;
         final Live live;
         final Map<Integer, VehicleSkin> options = new HashMap<>();
@@ -1458,9 +1456,10 @@ public final class VehicleService implements Listener, AutoCloseable {
 
         Skins(Live live) {
             this.live = live;
-            options.put(FACTORY_SLOT, VehicleSkin.FACTORY);
             var alternates = VehicleSkin.alternates(live.record.type);
-            for (int i = 0; i < alternates.size(); i++) options.put(ALTERNATE_SLOTS.get(i), alternates.get(i));
+            var slots = alternates.size() <= 2 ? List.of(11, 15, 13) : List.of(10, 12, 14, 16);
+            options.put(slots.getFirst(), VehicleSkin.FACTORY);
+            for (int i = 0; i < alternates.size(); i++) options.put(slots.get(i + 1), alternates.get(i));
             inventory = Bukkit.createInventory(this, 27, skinText("title"));
             MenuItems.fill(inventory);
             inventory.setItem(BACK_SLOT, skinButton(Material.ARROW, skinText("back")));

@@ -168,6 +168,7 @@ vehicles:
     blue_squadron: 'Blue Squadron'
     partisan_xwing: 'Partisan'
     partisan_uwing: 'Partisan'
+    carson_teva: 'Carson Teva'
   pilot: '<yellow>Pilot seat (placer only)'
   passenger: '<yellow>Passenger seat'
   gunner: '<yellow>Gunner seat'

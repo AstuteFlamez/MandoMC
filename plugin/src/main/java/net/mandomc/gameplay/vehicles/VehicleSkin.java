@@ -7,7 +7,8 @@ public enum VehicleSkin {
     SCOUT_WHITE("scout_white"),
     BLUE_SQUADRON("blue_squadron"),
     PARTISAN_XWING("partisan_xwing"),
-    PARTISAN_UWING("partisan_uwing");
+    PARTISAN_UWING("partisan_uwing"),
+    CARSON_TEVA("carson_teva");
 
     private final String id;
 
@@ -22,7 +23,7 @@ public enum VehicleSkin {
     static List<VehicleSkin> alternates(String type) {
         return switch (type) {
             case "speederbike" -> List.of(SCOUT_WHITE);
-            case "xwing" -> List.of(BLUE_SQUADRON, PARTISAN_XWING);
+            case "xwing" -> List.of(BLUE_SQUADRON, PARTISAN_XWING, CARSON_TEVA);
             case "uwing" -> List.of(PARTISAN_UWING);
             default -> List.of();
         };

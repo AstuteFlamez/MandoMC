@@ -37,7 +37,8 @@ import java.util.stream.Collectors;
 public final class VehicleSkinProbe extends JavaPlugin {
     private static final String PERMISSION = "mandomc.vehicles.skins";
     private static final int VEHICLE = 35, HYPERDRIVE = 27, FACTORY = 11, ALTERNATE = 15, BACK = 22;
-    private static final int XWING_PARTISAN = 13, UWING_VEHICLE = 44;
+    private static final int XWING_FACTORY = 10, XWING_BLUE = 12, XWING_PARTISAN = 14, XWING_CARSON = 16;
+    private static final int UWING_VEHICLE = 44;
     private static final String CHOOSE_SKIN = "Click to choose a skin";
     private static final Set<String> BIKE_PARTS = Set.of("speeder", "weapon_one", "weapon_two");
     private static final Set<String> XWING_PARTS = Set.of("body", "cockpit", "front_leg", "front_leg_foot",
@@ -216,12 +217,16 @@ public final class VehicleSkinProbe extends JavaPlugin {
         check(lore(visitor, VEHICLE).contains(CHOOSE_SKIN), "Pilot opens the summary from the vehicle command");
         click(visitor, VEHICLE, ClickType.LEFT);
         later(3, () -> {
-            check(itemModel(visitor, ALTERNATE).equals(NamespacedKey.fromString("mandomc:vehicles/skins/blue_squadron")),
+            check(itemModel(visitor, XWING_FACTORY).equals(NamespacedKey.fromString("mandomc:vehicles/xwing")),
+                    "X-wing has its Factory preview in the four-option layout");
+            check(itemModel(visitor, XWING_BLUE).equals(NamespacedKey.fromString("mandomc:vehicles/skins/blue_squadron")),
                     "X-wing has the Blue Squadron preview");
             check(itemModel(visitor, XWING_PARTISAN).equals(NamespacedKey.fromString("mandomc:vehicles/skins/partisan_xwing")),
                     "X-wing has a separate Partisan preview");
-            verifyMenuTooltip(item(visitor, XWING_PARTISAN));
-            click(visitor, ALTERNATE, ClickType.LEFT);
+            check(itemModel(visitor, XWING_CARSON).equals(NamespacedKey.fromString("mandomc:vehicles/skins/carson_teva")),
+                    "X-wing has a separate Carson Teva preview");
+            for (int slot : List.of(XWING_PARTISAN, XWING_CARSON)) verifyMenuTooltip(item(visitor, slot));
+            click(visitor, XWING_BLUE, ClickType.LEFT);
             check(game.vehicles().occupant(xwing, visitor.getUniqueId()), "Changing paint preserves the pilot seat");
             check("blue_squadron".equals(record(xwing).getString("skin")), "Blue Squadron is saved separately");
             later(10, () -> {
@@ -230,14 +235,39 @@ public final class VehicleSkinProbe extends JavaPlugin {
                 check("partisan_xwing".equals(record(xwing).getString("skin"))
                                 && game.vehicles().occupant(xwing, visitor.getUniqueId()),
                         "X-wing switches directly from Blue Squadron to Partisan while piloted");
-                check(lore(visitor, XWING_PARTISAN).contains("Equipped") && lore(visitor, ALTERNATE).contains("Click to equip"),
+                check(lore(visitor, XWING_PARTISAN).contains("Equipped") && lore(visitor, XWING_BLUE).contains("Click to equip"),
                         "X-wing marks the selected skin across all choices");
                 later(10, () -> {
                     render(xwing, "mandomc:vehicle_skins/partisan_xwing/", XWING_PARTS);
-                    paintUwing();
+                    click(visitor, XWING_CARSON, ClickType.LEFT);
+                    check("carson_teva".equals(record(xwing).getString("skin"))
+                                    && lore(visitor, XWING_CARSON).contains("Equipped")
+                                    && game.vehicles().occupant(xwing, visitor.getUniqueId()),
+                            "Carson Teva is selected and journaled while the owner stays seated");
+                    later(10, () -> {
+                        render(xwing, "mandomc:vehicle_skins/carson_teva/", XWING_PARTS);
+                        packCarsonXwing();
+                    });
                 });
             });
         });
+    }
+
+    private void packCarsonXwing() throws Exception {
+        var position = game.vehicles().entity(xwing).getLocation();
+        var modeled = ModelEngineAPI.getModeledEntity(game.vehicles().entity(xwing));
+        modeled.getModels().values().iterator().next().getMountManager().orElseThrow().dismountDriver();
+        visitor.closeInventory();
+        check(game.vehicles().pack(visitor, xwing), "The unoccupied Carson Teva X-wing can be packed");
+        var packed = findPacked(visitor, "xwing");
+        var inventory = project(packed, false);
+        check("mandomc:vehicles/skins/carson_teva".equals(packed.getItemMeta().getItemModel().toString())
+                        && inventory.getComponent(ComponentTypes.LORE).orElseThrow().getLines().stream()
+                                .map(PlainTextComponentSerializer.plainText()::serialize)
+                                .anyMatch("[Selected Skin] Carson Teva"::equals),
+                "Packed Carson Teva paint and selected skin lore reach the inventory item");
+        check(xwing.equals(game.vehicles().deploy(visitor, packed, position)), "Carson Teva X-wing redeploys with the same identity");
+        paintUwing();
     }
 
     private void checkUwingLayout() throws Exception {
@@ -294,9 +324,9 @@ public final class VehicleSkinProbe extends JavaPlugin {
         actors.createTracked(pad.clone().add(0, 2, -8));
         later(20, () -> {
             check("scout_white".equals(record(bike).getString("skin")), "Bike journal retains Scout White across JVM restart");
-            check("partisan_xwing".equals(record(xwing).getString("skin")), "X-wing journal retains Partisan across JVM restart");
+            check("carson_teva".equals(record(xwing).getString("skin")), "X-wing journal retains Carson Teva across JVM restart");
             check("partisan_uwing".equals(record(uwing).getString("skin")), "U-wing journal retains Partisan across JVM restart");
-            render(xwing, "mandomc:vehicle_skins/partisan_xwing/", XWING_PARTS);
+            render(xwing, "mandomc:vehicle_skins/carson_teva/", XWING_PARTS);
             render(uwing, "mandomc:vehicle_skins/partisan_uwing/", UWING_PARTS);
             var packed = ItemStack.deserializeBytes(Base64.getDecoder().decode(data.getString("packed-bike")));
             verifyPackedSkin(packed, "scout_white", "Scout White");
