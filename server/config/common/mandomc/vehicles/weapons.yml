@@ -45,8 +45,6 @@
       "damage": 10,
       "speed": 4,
       "cooldown-ms": 2000,
-      "ammo": "proton_torpedo",
-      "ammo-per-projectile": 1,
       "bones": [
         "weapon_one",
         "weapon_two",
@@ -56,7 +54,9 @@
       "range": 100,
       "damage-radius": 8,
       "sound": "mandomc:vehicles.xwing_shoot",
-      "terrain-explosion": true
+      "terrain-explosion": true,
+      "salvos-to-overheat": 2,
+      "vent-time-multiplier": 5
     }
   }
 }

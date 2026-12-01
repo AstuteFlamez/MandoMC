@@ -50,6 +50,15 @@ public class HeatGaugeTest {
         for (var part : overheat.iterable(ComponentIteratorType.DEPTH_FIRST)) assertFalse(part instanceof KeybindComponent);
     }
 
+    @Test public void extendedVentUsesRealSecondsAndStretchesTheSweep() {
+        var warm = BlasterHeat.cold(5).fire(100, 2);
+        assertTrue(text(gauge.display(warm.vent(140), 140)).endsWith("Venting · 10.0s"));
+        assertTrue(text(gauge.display(warm.vent(140), 339)).endsWith("Venting · 0.1s"));
+        var overheated = warm.fire(140, 2);
+        assertEquals(0xe000 + 30 + 18, text(gauge.display(overheated, 230)).charAt(0));
+        assertTrue(text(gauge.display(overheated.vent(141), 141)).endsWith("Vent missed · 15.0s"));
+    }
+
     @Test public void sameWidthTimingCueHighlightsOnlyTheCurrentlyPlayableWindow() {
         var waiting = gauge.display(hot, 100).children().getLast();
         var blue = gauge.display(hot, 118).children().getLast();

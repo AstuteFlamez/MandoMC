@@ -100,7 +100,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
             throw new IllegalArgumentException("tutorial/tutorial.yml: invalid lesson parameters");
         for (var step : Step.values()) if (step != Step.COMPLETE && !config.isString("steps." + step.name().toLowerCase(Locale.ROOT)))
             throw new IllegalArgumentException("Missing tutorial instruction " + step);
-        for (var id : List.of("blaster", "saber", "vehicle-ammo", "vehicle"))
+        for (var id : List.of("blaster", "saber", "vehicle"))
             if (!plugin.items().ids().contains(config.getString("items." + id))) throw new IllegalArgumentException("Unknown tutorial item " + id);
         var saberConfig = YamlConfiguration.loadConfiguration(new java.io.File(plugin.getDataFolder(), "combat/sabers.yml"));
         for (String path : List.of("main-pack-id", "id", "base-pack.id"))
@@ -302,7 +302,7 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
                 if (!teleport(player, at(session, 8.5, 65, .5, -90))) throw new IllegalStateException("Recipe lesson teleport cancelled");
             }
             case PLACE -> {
-                clearItems(session); give(player, "vehicle", 1, 0); give(player, "vehicle-ammo", 64, 1);
+                clearItems(session); give(player, "vehicle", 1, 0);
                 player.getInventory().setHeldItemSlot(0);
                 if (!teleport(player, at(session, 44.5, 65, 44.5, 0))) throw new IllegalStateException("Hangar teleport cancelled");
             }
@@ -534,7 +534,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
                     if (session.saberHeldMillis >= 1000) advance(session, Step.SABER);
                 }
                 if (flightStep(step)) {
-                    replenish(player, "vehicle-ammo", 1);
                     var vehicle = plugin.vehicles().entity(session.vehicle);
                     if (vehicle == null || !vehicle.isValid()) throw new IllegalStateException("Training vehicle disappeared");
                     boolean pilot = plugin.vehicles().occupant(session.vehicle, player.getUniqueId());
@@ -602,12 +601,6 @@ public final class InteractiveTutorial implements Listener, AutoCloseable {
     }
     private void dust(Player player, Location at, Color color) {
         player.spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, new Particle.DustOptions(color, 1));
-    }
-    private void replenish(Player player, String item, int slot) {
-        if (Bukkit.getCurrentTick() % 5 != 0) return;
-        var template = plugin.items().create(config.getString("items." + item));
-        if (player.getInventory().containsAtLeast(template, 1)) return;
-        template.setAmount(64); player.getInventory().addItem(template);
     }
     private void removeVehicle(Session session) {
         if (session.vehicle == null) return;

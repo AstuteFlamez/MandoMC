@@ -50,4 +50,25 @@ public class BlasterHeatTest {
             assertTrue(single.canFire(141));
         }
     }
+
+    @Test public void xwingVentScalesCoolingAndTimingWindowsButKeepsTheShortGoldBonus() {
+        var warm = BlasterHeat.cold(5).fire(100, 2);
+        var manual = warm.vent(140);
+        assertFalse(manual.canFire(339));
+        assertTrue(manual.canFire(340));
+        var overheated = warm.fire(140, 2);
+        assertFalse(overheated.canFire(439));
+        assertTrue(overheated.canFire(440));
+        assertEquals(BlasterHeat.Window.NONE, overheated.window(229));
+        assertEquals(BlasterHeat.Window.BLUE, overheated.window(230));
+        assertEquals(warm.stored(), overheated.vent(230).fire(231, 2).stored());
+        assertEquals(5, overheated.vent(230).ventTimeMultiplier());
+        var gold = overheated.vent(335);
+        assertEquals(BlasterHeat.Phase.GOLD, gold.phase());
+        assertSame(gold, gold.fire(394, 2));
+        assertEquals(warm.stored(), gold.fire(395, 2).stored());
+        var missed = overheated.vent(439);
+        assertFalse(missed.canFire(738));
+        assertTrue(missed.canFire(739));
+    }
 }

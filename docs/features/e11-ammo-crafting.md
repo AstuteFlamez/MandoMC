@@ -3,7 +3,7 @@ Status: deployed and pushed; client crafting walkthrough is the next action.
 Branch: bilal/e11-ammo-recipes
 
 ## Player experience
-Players can craft an E-11, Tibanna supplies for TIE fighters and torpedoes for X-wings. Handheld blasters, 74-Zs and U-wings now use [heat](blaster-heat.md). All recipes appear in `/recipes`, with ingredient navigation to the existing sheets, electronics and metal routes. User selected craftable Tibanna vials rather than a loot/trader-only source.
+Players can craft an E-11 and Tibanna supplies for TIE fighters. Handheld blasters, 74-Zs, U-wings and X-wings use [heat](blaster-heat.md). The X-wing fires proton torpedoes without drawing from inventory. Recipes appear in the Databank with ingredient navigation to the existing sheets, electronics and metal routes. The original Proton Torpedo item recipe is listed below.
 
 ## Rules and smallest playable version
 Four active shaped crafting-table recipes use these patterns.

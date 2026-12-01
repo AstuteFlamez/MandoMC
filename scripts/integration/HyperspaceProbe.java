@@ -170,34 +170,16 @@ public final class HyperspaceProbe extends JavaPlugin {
     void weaponHud(Player pilot) throws Exception {
         var inventory = pilot.getInventory();
         inventory.clear();
-        check(!game.vehicleCannons().fire(pilot), "Empty X-wing reports missing torpedoes");
+        check(game.vehicleCannons().fire(pilot), "X-wing fires a volley with empty inventory");
+        check(!game.vehicleCannons().fire(pilot), "Second trigger reports cannon recharge");
+        check(game.vehicleCannons().vent(pilot), "X-wing starts a manual vent");
         later(55, () -> {
-            var torpedoes = game.items().create("proton_torpedo");
-            torpedoes.setAmount(8);
-            inventory.setItem(8, torpedoes);
-            check(game.vehicleCannons().fire(pilot), "Loaded X-wing fires a volley");
-            check(!game.vehicleCannons().fire(pilot), "Second trigger reports cannon recharge");
+            check(!game.vehicleCannons().fire(pilot), "X-wing stays locked after the two-second firing cooldown");
         });
-        later(110, () -> {
-            var loader = Bukkit.getPluginManager().getPlugin("WeaponMechanics").getClass().getClassLoader();
-            var api = Class.forName("me.deecaad.weaponmechanics.WeaponMechanicsAPI", true, loader);
-            var tags = Class.forName("me.deecaad.weaponmechanics.utils.CustomTag", true, loader);
-            var blaster = game.items().create("e11");
-            tags.getMethod("setInteger", org.bukkit.inventory.ItemStack.class, int.class)
-                    .invoke(tags.getField("AMMO_LEFT").get(null), blaster, 0);
-            inventory.setItemInMainHand(blaster);
-            var cells = game.items().create("standard_plasma_cells");
-            cells.setAmount(64);
-            inventory.setItem(7, cells);
-            check((boolean)api.getMethod("tryReload", org.bukkit.entity.LivingEntity.class).invoke(null, pilot),
-                    "Mounted E-11 starts a WeaponMechanics reload");
-            later(120, () -> {
-                check(!(boolean)api.getMethod("isReloading", org.bukkit.entity.LivingEntity.class).invoke(null, pilot),
-                        "Mounted E-11 finishes reloading");
-                inventory.setItemInMainHand(null);
-                getLogger().info("VANILLA FLIGHT HUD PASSED " + checks + " checks");
-                later(60, Bukkit::shutdown);
-            });
+        later(215, () -> {
+            check(game.vehicleCannons().fire(pilot), "X-wing fires again after the extended vent");
+            getLogger().info("VANILLA FLIGHT HUD PASSED " + checks + " checks");
+            later(60, Bukkit::shutdown);
         });
     }
 

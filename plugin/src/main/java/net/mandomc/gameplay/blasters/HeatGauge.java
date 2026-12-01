@@ -54,7 +54,7 @@ public final class HeatGauge {
         };
         long elapsed = now - heat.since();
         int frame = heat.phase() == BlasterHeat.Phase.OVERHEATED
-                ? (int)Math.clamp(elapsed, 0, BlasterHeat.COOL_TIME - 1)
+                ? (int)Math.clamp(elapsed / heat.ventTimeMultiplier(), 0, BlasterHeat.COOL_TIME - 1)
                 : Math.round((STEPS - 1) * value / (float)BlasterHeat.MAX);
         int glyph = value == 0 ? 0 : start + frame;
         var row = row(glyph);
@@ -63,17 +63,17 @@ public final class HeatGauge {
             return row.append(timing.get(heat.window(now)));
         }
         if (heat.phase() == BlasterHeat.Phase.MISSED) {
-            return detail(row, "missed", seconds(BlasterHeat.COOL_TIME - elapsed));
+            return detail(row, "missed", seconds(heat.coolingTicks(BlasterHeat.COOL_TIME) - elapsed));
         }
         if (heat.phase() == BlasterHeat.Phase.GOLD) {
             return detail(row, "bonus", seconds(BlasterHeat.GOLD_TIME - elapsed));
         }
         if (heat.phase() == BlasterHeat.Phase.MANUAL) {
-            return detail(row, "venting", seconds(BlasterHeat.MANUAL_TIME - elapsed));
+            return detail(row, "venting", seconds(heat.coolingTicks(BlasterHeat.MANUAL_TIME) - elapsed));
         }
 
         String label;
-        if (elapsed > BlasterHeat.PASSIVE_DELAY) label = "cooling";
+        if (elapsed > heat.coolingTicks(BlasterHeat.PASSIVE_DELAY)) label = "cooling";
         else label = value >= HIGH_HEAT ? "high" : "heating";
         int percent = Math.clamp(Math.round(value * 100f / BlasterHeat.MAX), 1, 99);
         return detail(row, label, percent + "%");

@@ -91,7 +91,7 @@ public final class VehicleCannons implements Listener, AutoCloseable {
         for (Location muzzle : platform.muzzles())
             if (!loaded(muzzle) || !protection.use(muzzle)) return false;
         long heatTick = BlasterHeat.now();
-        var currentHeat = heat.getOrDefault(platform.id(), BlasterHeat.COLD);
+        var currentHeat = heat.getOrDefault(platform.id(), BlasterHeat.cold(weapon.ventTimeMultiplier()));
         if (weapon.salvosToOverheat() > 0) {
             if (!currentHeat.canFire(heatTick)) return false;
         } else {

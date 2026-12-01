@@ -82,8 +82,8 @@ public final class VehicleWeaponsProbe extends JavaPlugin implements Listener {
             }
             check(plugin.vehicles().mount(owner, id, true), "pilot mounts for cannon test " + i);
             String vehicle = plugin.vehicles().mountedType(owner);
-            boolean usesHeat = vehicle.equals("speederbike") || vehicle.equals("uwing");
-            String ammo = vehicle.equals("xwing") ? "proton_torpedo" : "tibanna_gas_cells";
+            boolean usesHeat = !vehicle.equals("tiefighter");
+            String ammo = "tibanna_gas_cells";
             int cost = vehicle.equals("xwing") ? 4 : 2;
             var names = cost == 4 ? List.of("weapon_one", "weapon_two", "weapon_three", "weapon_four")
                     : List.of("weapon_one", "weapon_two");
@@ -127,7 +127,7 @@ public final class VehicleWeaponsProbe extends JavaPlugin implements Listener {
             var owner = players.get(1);
             var cells = plugin.items().create("proton_torpedo"); cells.setAmount(64); owner.getInventory().setItem(0, cells);
             check(!plugin.vehicleCannons().fire(owner) && owner.getInventory().getItem(0).getAmount() == 64,
-                    "X-wing two-second cooldown preserves ammo");
+                    "X-wing still enforces the two-second interval between volleys");
             later(45, this::impact);
         });
     }

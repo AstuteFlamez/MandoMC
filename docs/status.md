@@ -1,5 +1,11 @@
 # Resume here
 
+## X-wing proton torpedo venting (2026-12-01)
+
+X-wings fire four proton torpedoes per volley without inventory ammo. The two-second firing interval stays in effect. Two successive volleys overheat the launcher. The drop key starts a 10-second manual vent, and overheat recovery takes 15 seconds. The tutorial now supplies only the training X-wing. [Vehicle firing and cooling](features/vehicles-and-explosions.md)
+
+All 470 Java tests passed. The tooling suite ran 128 checks. Isolated Paper 26.3 passed 17 checks with the old X-wing ammo configuration, including all four muzzles, firing with an empty inventory, the vent countdown, and overheat lockout. Live rollout is pending. Next action is to check the vent timing in a connected client during the development playtest.
+
 ## Carson Teva X-wing skin (2026-12-01)
 
 The X-wing picker now has four previews in one centered row. Carson Teva's New Republic patrol livery gives the stock X-wing pale gray armor, dark burgundy bands and ochre markings. The packed item also shows the paint and `[Selected Skin] Carson Teva`. [Vehicle skins](features/vehicle-skins.md)

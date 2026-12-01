@@ -8,7 +8,6 @@ event-page-seconds: 9
 items:
   blaster: se14c
   saber: vader
-  vehicle-ammo: proton_torpedo
   vehicle: xwing
 messages:
   players-only: <gray>Join the server to start /tutorial.
@@ -100,8 +99,8 @@ holograms:
   flight: '<gold>X-wing flight training<newline><white>Right-click the X-wing to board.<newline><yellow>Look up
     and press W to take off; fly for 5 seconds<newline><white>Follow one control at a time: W, D, A, then S.<newline><gray>The
     training ship cannot be lost.'
-  target: '<gold>Gunnery target<newline><white>Aim your X-wing at the bullseye.<newline><yellow>Attack / left-click:
-    fire cannons<newline><gray>Destroy the blocks with a direct cannon hit.'
+  target: '<gold>Gunnery target<newline><white>Aim your X-wing at the bullseye.<newline><yellow>[<key:key.attack>]
+    Fire torpedoes · [<key:key.drop>] Vent heat<newline><gray>Destroy the blocks with a direct hit.'
   mining: <gold>Mine Agrinium<newline><white>Mine the three marked ores with your stone pickaxe.<newline><gray>Each
     ore drops one scrap.<newline><yellow>/databank explains ingredients and workstations.
   smelting: <gold>Scrap → Ingot<newline><white>Put three scraps and your coal in the furnace.<newline><gray>One
