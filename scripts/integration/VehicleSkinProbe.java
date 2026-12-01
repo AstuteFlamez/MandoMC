@@ -1,7 +1,10 @@
 package net.mandomc.verification;
 
+import com.github.retrooper.packetevents.protocol.component.ComponentTypes;
 import com.ticxo.modelengine.api.ModelEngineAPI;
 import com.ticxo.modelengine.api.model.render.DisplayRenderer;
+import io.github.retrooper.packetevents.util.SpigotConversionUtil;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mandomc.bootstrap.MandoPlugin;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -22,6 +25,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -30,7 +34,8 @@ import java.util.stream.Collectors;
 /** Cosmetic access, live rendering and journal round trip on a disposable Paper/ModelEngine fixture. */
 public final class VehicleSkinProbe extends JavaPlugin {
     private static final String PERMISSION = "mandomc.vehicles.skins";
-    private static final int SKINS = 31, FACTORY = 11, ALTERNATE = 15, BACK = 22;
+    private static final int VEHICLE = 35, HYPERDRIVE = 27, FACTORY = 11, ALTERNATE = 15, BACK = 22;
+    private static final String CHOOSE_SKIN = "Click to choose a skin";
     private static final Set<String> BIKE_PARTS = Set.of("speeder", "weapon_one", "weapon_two");
     private static final Set<String> XWING_PARTS = Set.of("body", "cockpit", "front_leg", "front_leg_foot",
             "left_leg", "right_leg", "left_top_wing", "right_top_wing", "left_bottom_wing", "right_bottom_wing");
@@ -65,31 +70,53 @@ public final class VehicleSkinProbe extends JavaPlugin {
         later(10, this::accessChecks);
     }
 
-    private void accessChecks() {
+    private void accessChecks() throws Exception {
         render(bike, "modelengine:speederbike/", BIKE_PARTS);
         open(owner, bike);
-        check(material(owner, SKINS) == Material.GRAY_STAINED_GLASS_PANE, "Owner without permission has no skin button");
-        click(owner, SKINS, ClickType.LEFT);
+        check(itemModel(owner, VEHICLE).equals(NamespacedKey.fromString("mandomc:vehicles/speederbike")),
+                "Vehicle controls display the actual factory bike icon in the bottom-right");
+        check(lore(owner, VEHICLE).containsAll(List.of("[Health] 50 / 50 HP", "[Fuel] 250 / 250 Rhydonium",
+                "[Seats] 1", "[Hyperdrive] No", "Current skin: Factory"))
+                && lore(owner, VEHICLE).stream().anyMatch(line -> line.startsWith("[Max Speed]")),
+                "Vehicle icon shows fuel, health, max speed, seats, hyperdrive and the equipped skin");
+        check(game.items().identify(item(owner, VEHICLE)) == null, "Summary has no deployable item identity");
+        check(material(owner, HYPERDRIVE) == Material.GRAY_STAINED_GLASS_PANE, "No Hyperdrive compass for the bike");
+        check(material(owner, 22) == Material.GRAY_STAINED_GLASS_PANE
+                && material(owner, 31) == Material.GRAY_STAINED_GLASS_PANE, "Old standalone tank and skin slots are empty");
+        check(!lore(owner, VEHICLE).contains(CHOOSE_SKIN), "Owner without permission can read stats and paint");
+        click(owner, VEHICLE, ClickType.LEFT);
         check(size(owner) == 36, "Owner without permission cannot open the selector");
+        verifyMenuTooltip(item(owner, VEHICLE));
         open(visitor, bike);
-        check(material(visitor, SKINS) == Material.GRAY_STAINED_GLASS_PANE, "Permitted non-owner has no skin button");
-        click(visitor, SKINS, ClickType.LEFT);
+        check(!lore(visitor, VEHICLE).contains(CHOOSE_SKIN), "Permitted non-owner can read stats and paint");
+        click(visitor, VEHICLE, ClickType.LEFT);
         check(size(visitor) == 36 && record(bike).getString("skin") == null,
                 "Permitted non-owner cannot edit this 74-Z");
         access = owner.addAttachment(this, PERMISSION, true);
+        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "vehiclefuel " + owner.getName() + " set 118");
+        game.vehicles().entity(bike).setHealth(37);
         later(3, () -> {
-            check(material(owner, SKINS) == Material.BRUSH, "Permitted owner gets the skin button");
-            click(owner, SKINS, ClickType.LEFT);
+            var lines = lore(owner, VEHICLE);
+            check(lines.containsAll(List.of("[Fuel] 118 / 250 Rhydonium", "[Health] 37 / 50 HP", CHOOSE_SKIN)),
+                    "Open vehicle summary updates fuel, hull health and skin access");
+            check(lines.indexOf("Current skin: Factory") > lines.indexOf("[Hyperdrive] No"),
+                    "Skin details follow the vehicle stats");
+            click(owner, VEHICLE, ClickType.LEFT);
             later(2, this::bikeMenu);
         });
     }
 
-    private void bikeMenu() {
+    private void bikeMenu() throws Exception {
         check(size(owner) == 27, "Vehicle controls open the skin selector");
         check(itemModel(owner, FACTORY).equals(NamespacedKey.fromString("mandomc:vehicles/speederbike")),
                 "Factory preview displays the original vehicle");
         check(itemModel(owner, ALTERNATE).equals(NamespacedKey.fromString("mandomc:vehicles/skins/scout_white")),
                 "Scout White preview displays the matching model");
+        for (int slot : List.of(FACTORY, ALTERNATE, BACK)) verifyMenuTooltip(item(owner, slot));
+        var canister = project(game.items().create("rhydonium_canister"), false);
+        check(canister.getComponent(ComponentTypes.LORE).orElseThrow().getLines().stream()
+                .map(PlainTextComponentSerializer.plainText()::serialize).anyMatch(line -> line.startsWith("[Price]")),
+                "A real inventory item retains its normal sale price");
         click(owner, ALTERNATE, ClickType.SHIFT_LEFT);
         var cursor = new ItemStack(Material.STONE);
         var drag = new InventoryDragEvent(owner.getOpenInventory(), cursor, cursor, false, Map.of(ALTERNATE, cursor));
@@ -117,8 +144,9 @@ public final class VehicleSkinProbe extends JavaPlugin {
     }
 
     private void packBike() throws Exception {
-        check(material(owner, SKINS) == Material.BRUSH, "Back returns to vehicle controls");
-        click(owner, SKINS, ClickType.LEFT);
+        check(itemModel(owner, VEHICLE).equals(NamespacedKey.fromString("mandomc:vehicles/skins/scout_white"))
+                && lore(owner, VEHICLE).contains("Current skin: Scout White"), "Back shows the equipped skin on the vehicle icon");
+        click(owner, VEHICLE, ClickType.LEFT);
         later(3, () -> {
             check(game.vehicles().pack(owner, bike), "Owner can pack a painted vehicle");
             click(owner, FACTORY, ClickType.LEFT);
@@ -129,13 +157,19 @@ public final class VehicleSkinProbe extends JavaPlugin {
         });
     }
 
-    private void paintXwing() {
+    private void paintXwing() throws Exception {
         render(bike, "mandomc:vehicle_skins/scout_white/", BIKE_PARTS);
+        checkUwingLayout();
         xwing = game.vehicles().deploy(visitor, game.items().create("xwing"), pad.clone().add(0, 0, 12));
         check(xwing != null && game.vehicles().mount(visitor, xwing, true), "Second owner pilots their X-wing");
         Bukkit.getPluginCommand("vehicle").execute(visitor, "vehicle", new String[]{"menu"});
-        check(material(visitor, SKINS) == Material.BRUSH, "Pilot opens the Skins control from the vehicle command");
-        click(visitor, SKINS, ClickType.LEFT);
+        check(material(visitor, HYPERDRIVE) == Material.COMPASS, "X-wing Hyperdrive compass is bottom-left");
+        click(visitor, HYPERDRIVE, ClickType.LEFT);
+        check(PlainTextComponentSerializer.plainText().serialize(visitor.getOpenInventory().title()).equals("Hyperdrive"),
+                "Bottom-left compass opens the Hyperdrive chart");
+        Bukkit.getPluginCommand("vehicle").execute(visitor, "vehicle", new String[]{"menu"});
+        check(lore(visitor, VEHICLE).contains(CHOOSE_SKIN), "Pilot opens the summary from the vehicle command");
+        click(visitor, VEHICLE, ClickType.LEFT);
         later(3, () -> {
             check(itemModel(visitor, ALTERNATE).equals(NamespacedKey.fromString("mandomc:vehicles/skins/blue_squadron")),
                     "X-wing has the Blue Squadron preview");
@@ -153,6 +187,21 @@ public final class VehicleSkinProbe extends JavaPlugin {
                 shutdown();
             });
         });
+    }
+
+    private void checkUwingLayout() throws Exception {
+        Location uwingPad = pad.clone().add(0, 2, -12);
+        Player pilot = actors.createTracked(uwingPad.clone().add(0, 0, 4));
+        pilot.addAttachment(this, PERMISSION, true);
+        UUID uwing = game.vehicles().deploy(pilot, game.items().create("uwing"), uwingPad);
+        check(uwing != null, "Owner deploys a U-wing");
+        open(pilot, uwing);
+        check(size(pilot) == 45 && material(pilot, 36) == Material.COMPASS, "U-wing compass sits at the lower-left corner");
+        check(itemModel(pilot, 44).equals(NamespacedKey.fromString("mandomc:vehicles/uwing"))
+                        && lore(pilot, 44).containsAll(List.of("[Seats] 8", "[Hyperdrive] Yes", "Current skin: Factory"))
+                        && !lore(pilot, 44).contains(CHOOSE_SKIN), "U-wing summary and skin availability are shown at lower right");
+        verifyMenuTooltip(item(pilot, 36));
+        verifyMenuTooltip(item(pilot, 44));
     }
 
     private void afterRestart() throws Exception {
@@ -188,8 +237,15 @@ public final class VehicleSkinProbe extends JavaPlugin {
         var rendered = renderer.getRendered().values().stream().flatMap(bone -> bone.getModel().values().stream())
                 .map(bone -> bone.getModel().get().getItemMeta().getItemModel().toString())
                 .collect(Collectors.toSet());
-        check(rendered.equals(parts.stream().map(prefix::concat).collect(Collectors.toSet())),
-                "ModelEngine displays " + prefix + " on every expected part (actual " + rendered + ")");
+        var expected = parts.stream().map(prefix::concat).collect(Collectors.toSet());
+        if (!rendered.equals(expected)) {
+            var sources = model.getBones().values().stream().flatMap(bone -> bone.getModels().getItems().values().stream())
+                    .map(item -> item.getItemMeta().getItemModel().toString()).collect(Collectors.toSet());
+            String tracking = Boolean.toString(model.getModeledEntity().getBase().getData().hasTracking());
+            throw new AssertionError("Expected ModelEngine render items " + expected + ", rendered " + rendered
+                    + ", bone items " + sources + ", tracking " + tracking);
+        }
+        checks++;
     }
 
     private ItemStack findPacked(Player player, String type) {
@@ -213,11 +269,38 @@ public final class VehicleSkinProbe extends JavaPlugin {
     }
 
     private Material material(Player player, int slot) {
-        return player.getOpenInventory().getTopInventory().getItem(slot).getType();
+        return item(player, slot).getType();
     }
 
     private NamespacedKey itemModel(Player player, int slot) {
-        return player.getOpenInventory().getTopInventory().getItem(slot).getItemMeta().getItemModel();
+        return item(player, slot).getItemMeta().getItemModel();
+    }
+
+    private ItemStack item(Player player, int slot) {
+        return player.getOpenInventory().getTopInventory().getItem(slot);
+    }
+
+    private List<String> lore(Player player, int slot) {
+        return item(player, slot).getItemMeta().lore().stream().map(PlainTextComponentSerializer.plainText()::serialize).toList();
+    }
+
+    private com.github.retrooper.packetevents.protocol.item.ItemStack project(ItemStack item, boolean menu)
+            throws ReflectiveOperationException {
+        var field = MandoPlugin.class.getDeclaredField("inventoryBadges");
+        field.setAccessible(true);
+        var badges = field.get(game);
+        var tooltip = badges.getClass().getDeclaredMethod("tooltip",
+                com.github.retrooper.packetevents.protocol.item.ItemStack.class, boolean.class);
+        tooltip.setAccessible(true);
+        return (com.github.retrooper.packetevents.protocol.item.ItemStack) tooltip.invoke(badges,
+                SpigotConversionUtil.fromBukkitItemStack(item), menu);
+    }
+
+    private void verifyMenuTooltip(ItemStack item) throws ReflectiveOperationException {
+        var original = SpigotConversionUtil.fromBukkitItemStack(item).getComponent(ComponentTypes.LORE);
+        check(project(item, true).getComponent(ComponentTypes.LORE).equals(original)
+                        && project(item, false).getComponent(ComponentTypes.LORE).equals(original),
+                "Tooltip projection does not add sale prices to " + item.getType());
     }
 
     private void check(boolean ok, String description) {

@@ -39,7 +39,6 @@ public final class VehicleService implements Listener, AutoCloseable {
     private static final NamespacedKey TOKEN = new NamespacedKey("mandomc", "vehicle_token");
     private static final String SKINS_PERMISSION = "mandomc.vehicles.skins";
     private static final double MENU_RANGE_SQUARED = 400;
-    private static final int SKINS_SLOT = 31;
 
     private enum State {
         PACKED,
@@ -1251,9 +1250,17 @@ public final class VehicleService implements Listener, AutoCloseable {
     }
 
     private Component skinText(String key, TagResolver... tags) {
-        String path = "skins." + key;
-        return MiniMessage.miniMessage().deserialize(Objects.requireNonNull(messages.getString(path), path), tags)
+        return menuText("skins." + key, tags);
+    }
+
+    private Component menuText(String key, TagResolver... tags) {
+        return MiniMessage.miniMessage().deserialize(Objects.requireNonNull(messages.getString(key), key), tags)
                 .decoration(TextDecoration.ITALIC, false);
+    }
+
+    private NamespacedKey previewModel(String type, VehicleSkin skin) {
+        return new NamespacedKey("mandomc", skin == VehicleSkin.FACTORY
+                ? "vehicles/" + type : "vehicles/skins/" + skin.id());
     }
 
     private ItemStack skinButton(Material material, Component title, Component... lore) {
@@ -1262,7 +1269,31 @@ public final class VehicleService implements Listener, AutoCloseable {
             meta.displayName(title);
             meta.lore(List.of(lore));
         });
-        return item;
+        return MenuItems.control(item, "vehicle-skins");
+    }
+
+    private record VehicleSummary(int health, int fuel, VehicleSkin skin, boolean skinAccess) {}
+
+    private ItemStack summaryItem(VehicleDefinition type, VehicleSummary summary) {
+        var lore = new ArrayList<Component>();
+        lore.add(menuText("summary.health", Placeholder.unparsed("current", Integer.toString(summary.health)),
+                Placeholder.unparsed("max", Integer.toString((int) type.health()))));
+        lore.add(menuText("summary.fuel", Placeholder.unparsed("current", Integer.toString(summary.fuel)),
+                Placeholder.unparsed("max", Integer.toString(capacity(type.id())))));
+        lore.add(menuText("summary.speed", Placeholder.unparsed("max", String.format(Locale.ROOT, "%.1f", type.maxBps()))));
+        lore.add(menuText("summary.seats", Placeholder.unparsed("count",
+                Integer.toString(1 + type.gunners().size() + type.passengers().size()))));
+        lore.add(menuText(navigation.supports(type.id()) ? "summary.hyperdrive-yes" : "summary.hyperdrive-no"));
+        lore.add(Component.empty());
+        lore.add(skinText("current", Placeholder.component("skin", skinText(summary.skin.id()))));
+        if (summary.skinAccess) lore.add(skinText("open"));
+        var item = items.create(type.id());
+        item.editMeta(meta -> {
+            if (summary.skin != VehicleSkin.FACTORY) meta.setItemModel(previewModel(type.id(), summary.skin));
+            meta.lore(lore);
+            meta.getPersistentDataContainer().remove(ItemCatalog.ITEM_ID);
+        });
+        return MenuItems.control(item, "vehicle-summary");
     }
 
     private void switchMenu(Player player, Inventory from, Runnable open) {
@@ -1315,38 +1346,36 @@ public final class VehicleService implements Listener, AutoCloseable {
         final Player viewer;
         final boolean cabinLayout;
         final int navigationSlot;
+        final int vehicleSlot;
         final Inventory inventory;
         final Map<Integer, VehicleModels.SeatStatus> entries = new HashMap<>();
         List<VehicleModels.SeatStatus> displayed;
-        int displayedFuel = -1;
-        VehicleSkin displayedSkin;
+        VehicleSummary displayedSummary;
 
         Seats(UUID id, Player viewer) {
             this.id = id;
             this.viewer = viewer;
             var type = definitions.get(active.get(id).record.type);
             cabinLayout = type.id().equals("uwing") && type.gunners().size() == 1 && type.passengers().size() <= 6;
-            navigationSlot = cabinLayout ? 32 : 23;
             inventory = Bukkit.createInventory(this, cabinLayout ? 45 : 36,
                     MiniMessage.miniMessage().deserialize(messages.getString("menu-title")));
+            navigationSlot = inventory.getSize() - 9;
+            vehicleSlot = inventory.getSize() - 1;
+            if (navigation.supports(type.id()))
+                inventory.setItem(navigationSlot, MenuItems.control(
+                        Hyperspace.button(Material.COMPASS, "Hyperdrive", "Pilot • choose a destination"), "hyperdrive"));
             refresh();
         }
 
         void refresh() {
             var live = active.get(id);
             var seats = live == null ? List.<VehicleModels.SeatStatus>of() : live.model.seats();
-            var skin = mayChangeSkin(viewer, live) ? live.record.skin : null;
-            if (skin != displayedSkin) {
-                displayedSkin = skin;
-                inventory.setItem(SKINS_SLOT, skin == null ? null : skinButton(Material.BRUSH, skinText("button"),
-                        skinText("current", Placeholder.component("skin", skinText(skin.id()))), skinText("open")));
-                if (skin == null) MenuItems.fill(inventory);
-            }
-            if (live != null && live.record.fuel.units() != displayedFuel) {
-                displayedFuel = live.record.fuel.units();
-                inventory.setItem(navigation.supports(live.record.type) ? navigationSlot - 2 : 22, navigation.fuelItem(live.record));
-                if (navigation.supports(live.record.type))
-                    inventory.setItem(navigationSlot, Hyperspace.button(Material.COMPASS, "Hyperdrive", "Pilot • choose a destination"));
+            var summary = live == null ? null : new VehicleSummary((int) Math.ceil(live.record.health),
+                    live.record.fuel.units(), live.record.skin, mayChangeSkin(viewer, live));
+            if (!Objects.equals(summary, displayedSummary)) {
+                displayedSummary = summary;
+                inventory.setItem(vehicleSlot, summary == null ? null : summaryItem(definitions.get(live.record.type), summary));
+                if (summary == null) MenuItems.fill(inventory);
             }
             if (seats.equals(displayed)) return;
             displayed = seats;
@@ -1406,14 +1435,14 @@ public final class VehicleService implements Listener, AutoCloseable {
         }
 
         void refresh() {
-            inventory.setItem(FACTORY_SLOT, option(VehicleSkin.FACTORY, "vehicles/" + live.record.type));
-            inventory.setItem(ALTERNATE_SLOT, option(alternate, "vehicles/skins/" + alternate.id()));
+            inventory.setItem(FACTORY_SLOT, option(VehicleSkin.FACTORY));
+            inventory.setItem(ALTERNATE_SLOT, option(alternate));
         }
 
-        private ItemStack option(VehicleSkin skin, String model) {
+        private ItemStack option(VehicleSkin skin) {
             var item = skinButton(Material.PAPER, skinText(skin.id()),
                     skinText(live.record.skin == skin ? "equipped" : "equip"));
-            item.editMeta(meta -> meta.setItemModel(new NamespacedKey("mandomc", model)));
+            item.editMeta(meta -> meta.setItemModel(previewModel(live.record.type, skin)));
             return item;
         }
 
@@ -1450,9 +1479,9 @@ public final class VehicleService implements Listener, AutoCloseable {
         if (!(e.getWhoClicked() instanceof Player p)) return;
         // Re-read occupancy so a stale menu cannot board a different or already occupied seat.
         seats.refresh();
-        if (e.getRawSlot() == SKINS_SLOT && e.getClick() == ClickType.LEFT && seats.displayedSkin != null) {
+        if (e.getRawSlot() == seats.vehicleSlot && e.getClick() == ClickType.LEFT) {
             var live = active.get(seats.id);
-            switchMenu(p, seats.inventory, () -> {
+            if (mayChangeSkin(p, live)) switchMenu(p, seats.inventory, () -> {
                 if (mayChangeSkin(p, live)) p.openInventory(new Skins(live).getInventory());
             });
             return;

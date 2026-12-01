@@ -3,6 +3,7 @@ package net.mandomc.integrations.models;
 import com.ticxo.modelengine.api.ModelEngineAPI;
 import com.ticxo.modelengine.api.events.*;
 import com.ticxo.modelengine.api.model.ActiveModel;
+import com.ticxo.modelengine.api.model.ModeledEntity;
 import com.ticxo.modelengine.api.model.bone.SimpleManualAnimator;
 import com.ticxo.modelengine.api.model.bone.ModelBone;
 import com.ticxo.modelengine.api.model.bone.BoneBehaviorTypes;
@@ -23,6 +24,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** ModelEngine renders the legacy blueprints and supplies native-sized hitboxes and mount input. */
 public final class ModelEngineVehicles implements VehicleModels, Listener {
@@ -59,9 +61,12 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
         manager.setCanRide(true);
         var model = new Model(entity, d, active, access);
         if (skin != VehicleSkin.FACTORY) {
-            model.skin(skin);
+            model.applySkin(skin);
             active.initializeRenderer();
         }
+        modeled.registerTickTask(ModeledEntity.Phase.PRE_MODEL_TICK, ignored -> {
+            model.applyPendingSkin();
+        });
         models.put(entity.getUniqueId(), model);
         return model;
     }
@@ -125,6 +130,7 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
         private final ActiveModel active;
         private final Access access;
         private final MountControllerType controller;
+        private final AtomicReference<VehicleSkin> pendingSkin = new AtomicReference<>();
         private Pose pose = Pose.LANDED;
         private final Map<ModelBone, BoneBehavior> suspendedSeats = new LinkedHashMap<>();
         private final Set<Player> soundListeners = new HashSet<>();
@@ -144,6 +150,20 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
 
         @Override
         public void skin(VehicleSkin skin) {
+            pendingSkin.set(skin);
+        }
+
+        private void applyPendingSkin() {
+            // ModelEngine reads and clears its model updates on this worker thread.
+            VehicleSkin skin = pendingSkin.getAndSet(null);
+            if (skin == null) return;
+            applySkin(skin);
+            // Without viewers, ModelEngine skips reading the bones into its render snapshot.
+            if (!active.getModeledEntity().getBase().getData().hasTracking())
+                active.getModelRenderer().readModelData();
+        }
+
+        private void applySkin(VehicleSkin skin) {
             String original = definition.id() + "/";
             for (var bone : active.getBones().values()) {
                 // Keep the original carrier and ModelEngine's damage tint component on every render item.

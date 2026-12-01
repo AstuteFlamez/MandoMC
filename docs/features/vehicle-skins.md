@@ -2,7 +2,7 @@
 
 ## Player experience
 
-Right-click a deployed vehicle you own and select **Skins** in Vehicle controls. A seated pilot can also open the controls with `/vehicle menu`. Each choice previews the vehicle and marks the equipped paint. Select **Factory** to return to the original paint.
+Right-click a deployed vehicle to open Vehicle controls. The bottom-right vehicle item shows hull health, rhydonium, top speed, seat count, hyperdrive capability, and the equipped skin. Owners with skin access can click that item to open the picker. A seated pilot can also open the controls with `/vehicle menu` and use the bottom-left **Hyperdrive** compass on supported ships. Each skin choice previews the vehicle and marks the equipped paint. Select **Factory** to return to the original paint.
 
 ## Rules
 

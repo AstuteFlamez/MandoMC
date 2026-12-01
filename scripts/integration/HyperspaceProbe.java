@@ -270,9 +270,9 @@ public final class HyperspaceProbe extends JavaPlugin {
         check(storedFuel() == 250, "74-Z tank capacity");
         Bukkit.getPluginCommand("vehicle").execute(pilot, "vehicle", new String[]{"menu"});
         var controls = pilot.getOpenInventory().getTopInventory();
-        check(controls.getItem(22).getType() == Material.ECHO_SHARD
-                && controls.getItem(23).getType() != Material.COMPASS, "Speeder shows fuel and has no jump");
-        borders(controls);
+        check(controls.getItem(35).getItemMeta().getItemModel().equals(NamespacedKey.fromString("mandomc:vehicles/speederbike"))
+                && controls.getItem(27).getType() == Material.GRAY_STAINED_GLASS_PANE, "Speeder shows its vehicle item and has no jump");
+        borders(controls, 35);
         pilot.closeInventory();
         model().eject(pilot);
         // Recall checks native onGround, which only updates once the new entity has ticked.
@@ -299,7 +299,7 @@ public final class HyperspaceProbe extends JavaPlugin {
             id = game.vehicles().deploy(pilot, tie, origin);
             check(game.vehicles().mount(pilot, id, true), "Boarded TIE");
             Bukkit.getPluginCommand("vehicle").execute(pilot,"vehicle",new String[]{"menu"});
-            check(pilot.getOpenInventory().getTopInventory().getItem(23).getType() != Material.COMPASS,
+            check(pilot.getOpenInventory().getTopInventory().getItem(27).getType() == Material.GRAY_STAINED_GLASS_PANE,
                     "TIE has no hyperdrive control");
             pilot.closeInventory();
             later(12, () -> {
@@ -407,11 +407,14 @@ public final class HyperspaceProbe extends JavaPlugin {
         var connection = handle.getClass().getField("connection").get(handle);
         connection.getClass().getMethod("handleCookieResponse", type).invoke(connection, response);
     }
-    private void borders(org.bukkit.inventory.Inventory inv) {
-        for (int column = 0; column < 9; column++)
+    private void borders(org.bukkit.inventory.Inventory inv, int... bottomControls) {
+        for (int column = 0; column < 9; column++) {
+            int bottom = inv.getSize() - 9 + column;
             check(inv.getItem(column).getType() == Material.GRAY_STAINED_GLASS_PANE
-                    && inv.getItem(inv.getSize() - 9 + column).getType() == Material.GRAY_STAINED_GLASS_PANE,
-                    "Empty top and bottom pane at column " + column);
+                    && (Arrays.stream(bottomControls).anyMatch(slot -> slot == bottom)
+                    || inv.getItem(bottom).getType() == Material.GRAY_STAINED_GLASS_PANE),
+                    "Empty border panes at column " + column);
+        }
     }
     void command(String args){Bukkit.dispatchCommand(Bukkit.getConsoleSender(),"vehiclefuel "+crew.getFirst().getName()+" "+args);}
     void click(int slot) { click(crew.getFirst(), slot); }
@@ -419,7 +422,7 @@ public final class HyperspaceProbe extends JavaPlugin {
         var e=new InventoryClickEvent(p.getOpenInventory(),InventoryType.SlotType.CONTAINER,slot,ClickType.LEFT,InventoryAction.PICKUP_ALL);
         Bukkit.getPluginManager().callEvent(e);
     }
-    private void tankTooltip(org.bukkit.inventory.ItemStack tank) throws ReflectiveOperationException {
+    private void verifyMenuTooltip(org.bukkit.inventory.ItemStack control) throws ReflectiveOperationException {
         var field = MandoPlugin.class.getDeclaredField("inventoryBadges");
         field.setAccessible(true);
         var badges = field.get(game);
@@ -427,10 +430,10 @@ public final class HyperspaceProbe extends JavaPlugin {
                 com.github.retrooper.packetevents.protocol.item.ItemStack.class, boolean.class);
         tooltip.setAccessible(true);
         var lore = com.github.retrooper.packetevents.protocol.component.ComponentTypes.LORE;
-        var tankPacket = io.github.retrooper.packetevents.util.SpigotConversionUtil.fromBukkitItemStack(tank);
-        var tankView = (com.github.retrooper.packetevents.protocol.item.ItemStack) tooltip.invoke(badges, tankPacket, true);
-        check(tankView.getComponent(lore).equals(tankPacket.getComponent(lore)),
-                "The fuel meter keeps its fuel and stats without gaining selling lore");
+        var controlPacket = io.github.retrooper.packetevents.util.SpigotConversionUtil.fromBukkitItemStack(control);
+        var view = (com.github.retrooper.packetevents.protocol.item.ItemStack) tooltip.invoke(badges, controlPacket, true);
+        check(view.getComponent(lore).equals(controlPacket.getComponent(lore)),
+                "Vehicle menu control keeps its own lore without a sale price");
         var canister = io.github.retrooper.packetevents.util.SpigotConversionUtil.fromBukkitItemStack(
                 game.items().create("rhydonium_canister"));
         var itemView = (com.github.retrooper.packetevents.protocol.item.ItemStack) tooltip.invoke(badges, canister, false);
@@ -442,7 +445,9 @@ public final class HyperspaceProbe extends JavaPlugin {
     void jump() throws ReflectiveOperationException {
         Bukkit.getPluginCommand("vehicle").execute(crew.getFirst(),"vehicle",new String[]{"menu"});
         var seats = crew.getFirst().getOpenInventory().getTopInventory();
-        borders(seats);
+        int navigationSlot = seats.getSize() - 9;
+        int vehicleSlot = seats.getSize() - 1;
+        borders(seats, navigationSlot, vehicleSlot);
         if (seats.getSize() == 45) {
             var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
             int[] slots = {12, 14, 19, 20, 21, 23, 24, 25};
@@ -454,11 +459,13 @@ public final class HyperspaceProbe extends JavaPlugin {
                 if (i >= 2) check(label.contains("Passenger seat " + (i - 1)), "Numbered cabin seat");
             }
             check(seats.getItem(22).getType() == Material.GRAY_STAINED_GLASS_PANE
-                    && seats.getItem(30).getType() == Material.ECHO_SHARD
-                    && seats.getItem(32).getType() == Material.COMPASS, "U-wing aisle and lower controls");
+                    && seats.getItem(30).getType() == Material.GRAY_STAINED_GLASS_PANE
+                    && seats.getItem(32).getType() == Material.GRAY_STAINED_GLASS_PANE
+                    && seats.getItem(vehicleSlot).getItemMeta().getItemModel()
+                    .equals(NamespacedKey.fromString("mandomc:vehicles/uwing")), "U-wing aisle and lower controls");
         }
-        int navigationSlot = seats.getSize() == 45 ? 32 : 23;
-        tankTooltip(seats.getItem(navigationSlot - 2));
+        verifyMenuTooltip(seats.getItem(vehicleSlot));
+        verifyMenuTooltip(seats.getItem(navigationSlot));
         var text = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
         check(text.serialize(seats.getItem(navigationSlot).getItemMeta().displayName()).equals("Hyperdrive"),
                 "Pilots choose Hyperdrive");
@@ -469,7 +476,7 @@ public final class HyperspaceProbe extends JavaPlugin {
         check(map.getSize() == 54 && map.getItem(22).getType() == Material.ECHO_SHARD
                 && map.getItem(32).getType() == Material.STICK && map.getItem(43).getType() == Material.STICK,
                 "Galaxy chart layout and central tank");
-        tankTooltip(map.getItem(22));
+        verifyMenuTooltip(map.getItem(22));
         click(crew.getFirst().getWorld().getKey().getKey().equals("mandalore_review") ? 43 : 32);
     }
     void arrivedWorld() throws Exception {
