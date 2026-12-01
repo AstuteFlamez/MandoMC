@@ -5,13 +5,14 @@ import org.junit.Test;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
 
 public class VehicleSkinTest {
     @Test
     public void restoresTiesWithTheRetiredSkinToFactory() {
         assertEquals(VehicleSkin.FACTORY, VehicleSkin.restore("tiefighter", "mining_guild"));
-        assertTrue(VehicleSkin.alternates("tiefighter").isEmpty());
+        assertEquals(List.of(VehicleSkin.SABINE_WREN), VehicleSkin.alternates("tiefighter"));
+        assertEquals(VehicleSkin.SABINE_WREN, VehicleSkin.restore("tiefighter", "sabine_wren"));
+        assertEquals(VehicleSkin.FACTORY, VehicleSkin.restore("xwing", "sabine_wren"));
     }
 
     @Test

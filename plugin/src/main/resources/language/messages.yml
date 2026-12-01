@@ -169,6 +169,7 @@ vehicles:
     partisan_xwing: 'Partisan'
     partisan_uwing: 'Partisan'
     carson_teva: 'Carson Teva'
+    sabine_wren: 'Sabine Wren'
   pilot: '<yellow>Pilot seat (placer only)'
   passenger: '<yellow>Passenger seat'
   gunner: '<yellow>Gunner seat'
