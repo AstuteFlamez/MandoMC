@@ -95,9 +95,6 @@ public final class SaberEnchantmentProbe extends JavaPlugin implements org.bukki
     }
 
     private void continueWorkbench() throws Exception {
-        mando.forge().open(player,station); var top = player.getOpenInventory().getTopInventory();
-        check(top.getSize() == 54 && top.getItem(47).getType() == Material.ENCHANTED_BOOK, "Saber picker includes upgrades");
-        checkTitle("Saber Workbench");
         workbenchRecipe();
     }
     private void workbenchRecipe() throws Exception {
@@ -163,8 +160,9 @@ public final class SaberEnchantmentProbe extends JavaPlugin implements org.bukki
         });
     }
     private void openUpgrades(Work next) throws Exception {
-        mando.forge().open(player, station);
-        click(47, "PICKUP");
+        MenuType.ANVIL.builder().location(station.getLocation()).checkReachable(false)
+                .title(Component.text("Saber Enchanting", net.kyori.adventure.text.format.NamedTextColor.DARK_GRAY))
+                .build(player).open();
         later(2, next);
     }
     private void checkTitle(String expected) {
@@ -509,15 +507,7 @@ public final class SaberEnchantmentProbe extends JavaPlugin implements org.bukki
                     && plain(icon.getItemMeta().displayName()).contains("Saber Workbench"), "Recipe station for " + id);
             player.closeInventory();
         }
-        openUpgrades(() -> {
-            inputs(mando.items().create("vader"), book(recovery, 1));
-            later(3, () -> {
-                station.setType(Material.AIR, false);
-                click(2, "PICKUP");
-                check(empty(player.getItemOnCursor()), "Removed workbench denies pickup");
-                combat();
-            });
-        });
+        combat();
     }
     @org.bukkit.event.EventHandler(priority=org.bukkit.event.EventPriority.MONITOR,ignoreCancelled=true)
     public void hit(org.bukkit.event.entity.EntityDamageByEntityEvent event) {

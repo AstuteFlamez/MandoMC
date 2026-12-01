@@ -5,60 +5,76 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.gameplay.admin.StaffMode;
+import net.mandomc.gameplay.clans.ClanService;
 import net.mandomc.gameplay.enchantments.EnchantmentService;
+import net.mandomc.gameplay.ilum.ParkourInventory;
+import net.mandomc.gameplay.saber.SaberWorkbenchBlocks.Bench;
+import net.mandomc.gameplay.saber.SaberWorkbenchDisplay.Action;
 import net.mandomc.gameplay.tutorial.TutorialInventory;
-import net.mandomc.gameplay.ui.MenuItems;
 import org.bukkit.*;
-import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
-import org.bukkit.event.*;
-import org.bukkit.event.block.*;
+import org.bukkit.event.Event;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
-import org.bukkit.event.inventory.*;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerInteractAtEntityEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.inventory.*;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.scheduler.BukkitTask;
 
-/** The picker holds real inputs and renders separate, untakeable previews. */
+/** Owns each fitting session and its physical inputs. Holograms never hold or deliver actual items. */
 public final class SaberWorkbench implements Listener, AutoCloseable {
-    private static final int SIZE = 54;
-    private static final int HILT = 18, CRYSTAL = 27, SABER = 36, PREVIEW = 22, STATUS = 40;
-    private static final int CLOSE = 45, ENCHANT = 47, LIBRARY = 49, CONFIRM = 51;
-    private static final int[] PART_SLOTS = {24, 33, 42};
-    private static final int[] TILES = {20, 21, 22, 23, 24, 29, 30, 31, 32, 33};
+    private static final int PAGE_SIZE = 3;
     private static final NamespacedKey HELD_INPUTS = new NamespacedKey("mandomc", "workbench_inputs");
-    private static final Map<Integer, String> INPUT_LABELS = Map.of(
-            HILT, "hilt-input", CRYSTAL, "crystal-input", SABER, "saber-input");
+    private static final Map<String, Color> COLORS = Map.of(
+            "blue_kyber", Color.fromRGB(0x43baff), "green_kyber", Color.fromRGB(0x66eb62),
+            "yellow_kyber", Color.fromRGB(0xffde46), "purple_kyber", Color.fromRGB(0xc57cff),
+            "orange_kyber", Color.fromRGB(0xffa248), "red_kyber", Color.fromRGB(0xff5555),
+            "white_kyber", Color.fromRGB(0xf2fbff), "black_kyber", Color.fromRGB(0x45445a));
 
     private final MandoPlugin plugin;
     private final YamlConfiguration config;
     private final SaberDesigns designs;
-    private final Map<UUID, Menu> menus = new HashMap<>();
-    private final Map<UUID, AnvilSession> anvils = new HashMap<>();
+    private final SaberWorkbenchBlocks blocks;
+    private final BukkitTask task;
+    private final Map<Block, Draft> drafts = new HashMap<>();
+    private final Map<UUID, Draft> owners = new HashMap<>();
+    private final Map<Block, SaberWorkbenchDisplay> displays = new HashMap<>();
+    private final Map<UUID, SaberWorkbenchDisplay.Target> targets = new HashMap<>();
+    private final Map<UUID, Integer> lastRightClick = new HashMap<>();
 
-    private record AnvilSession(Block station, Inventory inventory) { }
-
-    private static final class Menu implements InventoryHolder {
-        final Player owner;
-        final Block station;
-        final Map<Integer, ItemStack> inputs = new HashMap<>();
-        Inventory inventory;
+    private static final class Draft {
+        final Player player;
+        final Bench bench;
+        ItemStack hilt;
+        ItemStack crystal;
+        ItemStack saber;
         String selected;
         int page;
-        boolean library;
-        boolean switching;
+        List<String> missing = List.of();
 
-        Menu(Player owner, Block station) {
-            this.owner = owner;
-            this.station = station;
+        Draft(Player player, Bench bench) {
+            this.player = player;
+            this.bench = bench;
         }
 
-        @Override public Inventory getInventory() { return inventory; }
+        List<ItemStack> parts() {
+            return java.util.stream.Stream.of(hilt, crystal, saber).filter(Objects::nonNull).toList();
+        }
     }
 
     public SaberWorkbench(MandoPlugin plugin, YamlConfiguration config, SaberDesigns designs) {
@@ -68,7 +84,9 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         if (config.getInt("schema-version") != 1) {
             throw new IllegalArgumentException("saber-workbench.yml: schema-version 1 required");
         }
+        blocks = new SaberWorkbenchBlocks(plugin);
         Bukkit.getPluginManager().registerEvents(this, plugin);
+        task = Bukkit.getScheduler().runTaskTimer(plugin, this::refresh, 1, 10);
     }
 
     private Component text(String key, String... replacements) {
@@ -80,459 +98,285 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
                 .decoration(TextDecoration.ITALIC, false);
     }
 
-    // Keep the placed-block marker so existing stations open the new picker in place.
-    private NamespacedKey marker(Block block) {
-        return new NamespacedKey("mandomc", "forge_" + block.getX() + "_" + block.getY() + "_" + block.getZ());
+    void notice(Player player, String key, String... replacements) {
+        player.sendActionBar(text(key, replacements));
     }
 
-    public boolean station(Block block) {
-        return block.getType() == Material.SMITHING_TABLE
-                && block.getChunk().getPersistentDataContainer().has(marker(block), PersistentDataType.BYTE);
-    }
+    public boolean station(Block block) { return block != null && blocks.marked(block); }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void place(BlockPlaceEvent event) {
-        var block = event.getBlockPlaced();
-        var state = block.getChunk().getPersistentDataContainer();
-        state.remove(marker(block));
-        if ("saber_workbench".equals(plugin.items().identify(event.getItemInHand()))) {
-            state.set(marker(block), PersistentDataType.BYTE, (byte) 1);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void drops(BlockDropItemEvent event) {
-        var block = event.getBlock();
-        if (!block.getChunk().getPersistentDataContainer().has(marker(block), PersistentDataType.BYTE)) return;
-        for (var drop : event.getItems()) {
-            if (drop.getItemStack().getType() == Material.SMITHING_TABLE) {
-                drop.setItemStack(plugin.items().create("saber_workbench"));
-            }
-        }
-        block.getChunk().getPersistentDataContainer().remove(marker(block));
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void broken(BlockBreakEvent event) {
-        var block = event.getBlock();
-        if (!station(block)) return;
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            if (block.getType() != Material.SMITHING_TABLE) {
-                block.getChunk().getPersistentDataContainer().remove(marker(block));
-            }
-        });
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void push(BlockPistonExtendEvent event) {
-        if (event.getBlocks().stream().anyMatch(this::station)) event.setCancelled(true);
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void pull(BlockPistonRetractEvent event) {
-        if (event.getBlocks().stream().anyMatch(this::station)) event.setCancelled(true);
-    }
-
-    private boolean allowed(Player player, Block block) {
-        return player.getWorld() == block.getWorld()
-                && player.getLocation().distanceSquared(block.getLocation().add(.5, .5, .5)) <= 36
-                && station(block) && !player.isDead() && !player.isInsideVehicle()
-                && !plugin.combat().tagged(player) && !plugin.sabers().busy(player)
-                && !TutorialInventory.active(player)
-                && (player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE
-                    || StaffMode.active(player) && player.getGameMode() == GameMode.CREATIVE);
+    private boolean allowed(Player player, Bench bench) {
+        if (player.getWorld() != bench.anchor().getWorld() || player.isDead() || player.isInsideVehicle()
+                || player.getEyeLocation().distanceSquared(bench.at(0, 1, 0)) > 36
+                || plugin.combat().tagged(player) || plugin.sabers().busy(player)
+                || TutorialInventory.active(player) || ParkourInventory.stored(player)) return false;
+        if (player.getGameMode() == GameMode.CREATIVE && StaffMode.active(player)) return true;
+        if (player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE) return false;
+        var clans = Bukkit.getServicesManager().load(ClanService.class);
+        return List.of(bench.anchor(), bench.other()).stream().allMatch(block ->
+                plugin.territories().interactions(block.getLocation())
+                && (clans == null || clans.canEdit(player, block.getLocation())));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void use(PlayerInteractEvent event) {
-        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND
-                || event.getClickedBlock() == null || !station(event.getClickedBlock())
-                || event.useInteractedBlock() == Event.Result.DENY) return;
+        if (event.getHand() != EquipmentSlot.HAND || event.getClickedBlock() == null) return;
+        var action = event.getAction();
+        if (action != org.bukkit.event.block.Action.LEFT_CLICK_BLOCK
+                && action != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) return;
+        var bench = blocks.resolve(event.getClickedBlock());
+        if (bench == null) return;
+        boolean right = action == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK;
+        var player = event.getPlayer();
+        if (!right && !component(id(player.getInventory().getItemInMainHand()))) return;
+        if (event.useInteractedBlock() == Event.Result.DENY) return;
         event.setCancelled(true);
-        open(event.getPlayer(), event.getClickedBlock());
+        fit(player, bench);
     }
 
-    public void open(Player player, Block block) {
-        if (!allowed(player, block)) {
-            player.sendMessage(text("unsafe"));
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void interact(PlayerInteractEntityEvent event) { rightClick(event); }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void interactAt(PlayerInteractAtEntityEvent event) { rightClick(event); }
+
+    private void rightClick(PlayerInteractEntityEvent event) {
+        var target = targets.get(event.getRightClicked().getUniqueId());
+        if (target == null) return;
+        if (!event.isCancelled() && event.getHand() == EquipmentSlot.HAND) {
+            var player = event.getPlayer();
+            int tick = Bukkit.getCurrentTick();
+            if (!Objects.equals(lastRightClick.put(player.getUniqueId(), tick), tick)) activate(player, target);
+        }
+        event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void attack(EntityDamageByEntityEvent event) {
+        var target = targets.get(event.getEntity().getUniqueId());
+        if (target == null) return;
+        if (!event.isCancelled() && event.getDamager() instanceof Player player) activate(player, target);
+        event.setCancelled(true);
+    }
+
+    private void activate(Player player, SaberWorkbenchDisplay.Target target) {
+        var bench = target.bench();
+        if (!bench.equals(blocks.resolve(bench.anchor())) || !allowed(player, bench)) {
+            notice(player, "unsafe");
             return;
         }
-        var menu = new Menu(player, block);
-        menu.inventory = Bukkit.createInventory(menu, SIZE, title(menu));
-        render(menu);
-        if (player.openInventory(menu.inventory) != null) menus.put(player.getUniqueId(), menu);
-    }
-
-    private Component title(Menu menu) {
-        return text(menu.library ? "library-title" : "title");
-    }
-
-    private void button(Menu menu, int slot, Material material, String key, Component... lore) {
-        var icon = new ItemStack(material);
-        icon.editMeta(meta -> {
-            meta.displayName(text(key));
-            if (lore.length > 0) meta.lore(List.of(lore));
-        });
-        menu.inventory.setItem(slot, MenuItems.control(icon, "saber-workbench"));
+        var draft = drafts.get(bench.anchor());
+        if (target.action() == Action.FIT) {
+            fit(player, bench);
+            return;
+        }
+        if (draft == null || !draft.player.equals(player)) return;
+        switch (target.action()) {
+            case DESIGN -> select(draft, target.design());
+            case PREVIOUS -> page(draft, -1);
+            case NEXT -> page(draft, 1);
+            case CONFIRM -> assemble(draft);
+            case REMOVE_HILT, REMOVE_CRYSTAL, RETURN_ALL -> {
+                if (!player.getInventory().getItemInMainHand().isEmpty()) notice(player, "empty-hand");
+                else if (target.action() == Action.RETURN_ALL) release(draft);
+                else remove(draft, target.action() == Action.REMOVE_HILT);
+            }
+            case FIT -> throw new IllegalStateException("Fit handled separately");
+        }
     }
 
     private String id(ItemStack item) { return plugin.items().identify(item); }
 
-    private SaberDesigns.Design installedSaber(Menu menu) { return designs.design(id(menu.inputs.get(SABER))); }
-
-    private String fittedHilt(Menu menu) {
-        var saber = installedSaber(menu);
-        return saber == null ? id(menu.inputs.get(HILT)) : saber.hilt();
+    private boolean component(String id) {
+        return id != null && (SaberDesigns.HILTS.contains(id) || designs.crystal(id) || designs.design(id) != null);
     }
 
-    private String fittedCrystal(Menu menu) {
-        String loose = id(menu.inputs.get(CRYSTAL));
-        var saber = installedSaber(menu);
-        return loose != null || saber == null ? loose
-                : EnchantmentService.fittedKyber(menu.inputs.get(SABER), saber.crystal());
-    }
-
-    private List<SaberDesigns.Design> choices(Menu menu) {
-        return EnchantmentService.isStarterSaber(menu.inputs.get(SABER)) ? List.of()
-                : designs.choices(fittedHilt(menu), fittedCrystal(menu));
-    }
-
-    private void inputChanged(Menu menu) {
-        saveInputs(menu);
-        var options = choices(menu);
-        String current = id(menu.inputs.get(SABER));
-        if (options.stream().anyMatch(option -> option.id().equals(menu.selected))) {
-            render(menu);
+    private void fit(Player player, Bench bench) {
+        if (!allowed(player, bench)) {
+            notice(player, "unsafe");
             return;
         }
-        menu.selected = options.stream().filter(design -> design.id().equals(current))
-                .findFirst().or(() -> options.stream().findFirst())
-                .map(SaberDesigns.Design::id).orElse(null);
-        menu.page = 0;
-        render(menu);
-    }
-
-    private void switchView(Menu menu, boolean library) {
-        if (!allowed(menu.owner, menu.station)) {
-            menu.owner.closeInventory();
+        Draft draft = drafts.get(bench.anchor());
+        if (draft != null && !draft.player.equals(player)) {
+            notice(player, "occupied");
             return;
         }
-        var old = menu.inventory;
-        boolean wasLibrary = menu.library;
-        menu.library = library;
-        menu.switching = true;
-        try {
-            menu.inventory = Bukkit.createInventory(menu, SIZE, title(menu));
-            render(menu);
-            if (menu.owner.openInventory(menu.inventory) == null) {
-                menu.inventory = old;
-                menu.library = wasLibrary;
-                if (menu.owner.getOpenInventory().getTopInventory() != old) release(menu);
-            }
-        } finally {
-            menu.switching = false;
-        }
-    }
-
-    private void render(Menu menu) {
-        menu.inventory.clear();
-        MenuItems.fill(menu.inventory);
-        if (menu.library) renderLibrary(menu);
-        else renderBench(menu);
-    }
-
-    private void renderBench(Menu menu) {
-        for (var entry : INPUT_LABELS.entrySet()) {
-            int slot = entry.getKey();
-            var input = menu.inputs.get(slot);
-            if (input != null) {
-                menu.inventory.setItem(slot, MenuItems.control(input.clone(), "saber-input"));
-            } else {
-                List<Component> hints = slot == CRYSTAL && fittedHilt(menu) != null
-                        ? List.of(colorHint(menu)) : List.of(text("shift-hint"));
-                button(menu, slot, Material.LIGHT_GRAY_STAINED_GLASS_PANE, entry.getValue(),
-                        hints.toArray(Component[]::new));
-            }
-        }
-        var options = choices(menu);
-        var selected = selected(menu, options);
-        boolean restyling = menu.inputs.containsKey(SABER);
-        var missing = showParts(menu, restyling);
-        String unavailable = restyling && EnchantmentService.isStarterSaber(menu.inputs.get(SABER)) ? "training"
-                : fittedHilt(menu) == null ? "waiting-hilt" : fittedCrystal(menu) == null ? "waiting-crystal" : "no-designs";
-        if (selected == null) {
-            var hints = fittedHilt(menu) == null ? List.<Component>of() : List.of(colorHint(menu));
-            button(menu, PREVIEW, Material.PAPER, unavailable, hints.toArray(Component[]::new));
-        } else {
-            var lore = List.of(text("inspect"), text("design-count", "count", Integer.toString(options.size())));
-            showDesign(menu, PREVIEW, selected, lore);
-        }
-
-        boolean fitted = restyling && selected != null && sameFit(menu.inputs.get(SABER), selected);
-        boolean ready = selected != null && missing.isEmpty() && !fitted;
-        button(menu, STATUS, ready ? Material.LIME_DYE : Material.GRAY_DYE, ready ? "ready" : "finish", text(selected == null ? unavailable : fitted ? "fitted"
-                        : missing.isEmpty() ? restyling ? "preserve" : "uses-parts" : "check-supply"));
-        button(menu, CLOSE, Material.BARRIER, "close");
-        button(menu, ENCHANT, Material.ENCHANTED_BOOK, "enchant", text("enchant-description"));
-        button(menu, LIBRARY, Material.COMPASS, "library", selected == null
-                ? text(unavailable) : text("design-count", "count", Integer.toString(options.size())));
-        if (selected == null) {
-            button(menu, CONFIRM, Material.GRAY_DYE, "finish", text(unavailable));
-        } else if (!missing.isEmpty()) {
-            button(menu, CONFIRM, Material.GRAY_DYE, "finish",
-                    text("needs", "parts", String.join(", ", missing)));
-        } else if (fitted) {
-            button(menu, CONFIRM, Material.GRAY_DYE, "finish", text("fitted"));
-        } else {
-            String action = restyling ? "apply" : "assemble";
-            button(menu, CONFIRM, Material.LIME_DYE, action, text(restyling ? "preserve" : "uses-parts"));
-        }
-    }
-
-    private List<String> showParts(Menu menu, boolean restyling) {
-        if (restyling) {
-            for (int slot : PART_SLOTS) button(menu, slot, Material.GRAY_DYE, "restyle-parts");
-            return List.of();
-        }
-        List<String> missing = new ArrayList<>();
-        var storage = menu.owner.getInventory().getStorageContents();
-        for (int index = 0; index < designs.parts().size(); index++) {
-            String part = designs.parts().get(index);
-            var icon = plugin.items().create(part);
-            boolean found = Arrays.stream(storage).anyMatch(stack -> part.equals(id(stack)));
-            if (!found) missing.add(plain(icon.effectiveName()));
-            icon.editMeta(meta -> meta.lore(List.of(text(found ? "part-ready" : "part-missing"))));
-            menu.inventory.setItem(PART_SLOTS[index], MenuItems.control(icon, "saber-material"));
-        }
-        return missing;
-    }
-
-    private Component colorHint(Menu menu) {
-        var colors = designs.supportedCrystals(fittedHilt(menu)).stream().map(id -> {
-            String color = id.substring(0, id.indexOf('_'));
-            return Character.toUpperCase(color.charAt(0)) + color.substring(1);
-        }).toList();
-        return text("compatible-colors", "colors", String.join(", ", colors));
-    }
-
-    private static String plain(Component component) {
-        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(component);
-    }
-
-    private static SaberDesigns.Design selected(Menu menu, List<SaberDesigns.Design> options) {
-        return options.stream().filter(option -> option.id().equals(menu.selected)).findFirst().orElse(null);
-    }
-
-    private void renderLibrary(Menu menu) {
-        var options = choices(menu);
-        int pages = Math.max(1, (options.size() + TILES.length - 1) / TILES.length);
-        menu.page = Math.clamp(menu.page, 0, pages - 1);
-        for (int index = 0; index < TILES.length; index++) {
-            int offset = menu.page * TILES.length + index;
-            if (offset >= options.size()) break;
-            var design = options.get(offset);
-            showDesign(menu, TILES[index], design, List.of(text(design.id().equals(menu.selected) ? "selected" : "fit")));
-        }
-        button(menu, 45, Material.ARROW, "previous", text("page", "index", (menu.page + 1) + " / " + pages));
-        button(menu, 47, Material.BARRIER, "back");
-        button(menu, 52, Material.ARROW, "next", text("page", "index", (menu.page + 1) + " / " + pages));
-    }
-
-    private void showDesign(Menu menu, int slot, SaberDesigns.Design design, List<Component> guidance) {
-        var item = plugin.items().create(design.id());
-        item.editMeta(meta -> {
-            var lore = new ArrayList<Component>();
-            lore.add(text("damage", "value", number(baseStat(meta, Attribute.ATTACK_DAMAGE, 1))));
-            lore.add(text("speed", "value", number(baseStat(meta, Attribute.ATTACK_SPEED, 4))));
-            lore.add(text("throw", "value", number(plugin.sabers().settings().throwCostPercent())));
-            lore.add(Component.empty());
-            lore.addAll(guidance);
-            meta.lore(lore);
-            if (menu.library) meta.setEnchantmentGlintOverride(design.id().equals(menu.selected));
-        });
-        menu.inventory.setItem(slot, MenuItems.control(item, "saber-preview"));
-    }
-
-    private static double baseStat(org.bukkit.inventory.meta.ItemMeta meta, Attribute attribute, double base) {
-        var modifiers = meta.getAttributeModifiers(attribute);
-        return modifiers == null ? base : base + modifiers.stream().mapToDouble(org.bukkit.attribute.AttributeModifier::getAmount).sum();
-    }
-
-    private static String number(double value) {
-        return String.format(Locale.ROOT, "%.1f", value);
-    }
-
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void click(InventoryClickEvent event) {
-        if (!(event.getWhoClicked() instanceof Player player)) return;
-        if (event.getView().getTopInventory().getHolder() instanceof Menu menu) {
-            int slot = event.getRawSlot();
-            if (!allowed(player, menu.station)) {
-                event.setCancelled(true);
-                later(menu, player::closeInventory);
-                return;
-            }
-            if (!menu.owner.equals(player)) {
-                event.setCancelled(true);
-                return;
-            }
-            if (event.isCancelled()) return;
-            if (event.getClickedInventory() instanceof PlayerInventory) {
-                if (event.isShiftClick()) {
-                    event.setCancelled(true);
-                    if (menu.library) return;
-                    var item = event.getCurrentItem();
-                    int input = inputSlot(item);
-                    if (insert(menu, input, item)) {
-                        event.setCurrentItem(remainder(item));
-                        inputChanged(menu);
-                    }
-                } else if (event.getAction() == InventoryAction.COLLECT_TO_CURSOR) event.setCancelled(true);
-                else if (!menu.library) later(menu, () -> render(menu));
-                return;
-            }
-            if (slot < 0) return;
-            event.setCancelled(true);
-            if (menu.library) {
-                if (event.getClick() == ClickType.LEFT) clickLibrary(menu, slot);
-                return;
-            }
-            if (INPUT_LABELS.containsKey(slot)) {
-                var cursor = event.getCursor();
-                if (event.isShiftClick()) {
-                    give(player, menu.inputs.remove(slot));
-                    inputChanged(menu);
-                } else if (event.getClick() == ClickType.LEFT || event.getClick() == ClickType.RIGHT) {
-                    if (cursor.isEmpty()) {
-                        var item = menu.inputs.remove(slot);
-                        if (item != null) player.setItemOnCursor(item);
-                        inputChanged(menu);
-                    } else if (inputSlot(cursor) == slot && insert(menu, slot, cursor)) {
-                        player.setItemOnCursor(remainder(cursor));
-                        inputChanged(menu);
-                    }
-                }
-                return;
-            }
-            if (event.getClick() != ClickType.LEFT) return;
-            if (slot == PREVIEW || slot == LIBRARY) {
-                if (!choices(menu).isEmpty()) later(menu, () -> {
-                    menu.owner.playSound(menu.owner, Sound.BLOCK_AMETHYST_BLOCK_CHIME, .35f, 1.5f);
-                    switchView(menu, true);
-                });
-            } else if (slot == CONFIRM) confirm(menu);
-            else if (slot == ENCHANT) later(menu, () -> openAnvil(menu));
-            else if (slot == CLOSE) later(menu, player::closeInventory);
+        var inventory = player.getInventory();
+        var held = inventory.getItemInMainHand();
+        String id = id(held);
+        if (!component(id)) {
+            if (!displays.containsKey(bench.anchor())) draw(bench);
+            notice(player, draft == null ? "hold-hilt" : "hold-part");
             return;
         }
-        var session = anvil(event.getView());
-        if (session != null && !allowed(player, session.station())) {
-            event.setCancelled(true);
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                if (anvil(player.getOpenInventory()) == session) player.closeInventory();
-            });
+        if (draft == null) {
+            var last = owners.get(player.getUniqueId());
+            if (last != null) release(last);
+            if (!recover(player)) {
+                notice(player, "waiting-parts");
+                return;
+            }
+            draft = new Draft(player, bench);
         }
-    }
 
-    private void clickLibrary(Menu menu, int slot) {
-        var options = choices(menu);
-        for (int index = 0; index < TILES.length; index++) {
-            if (TILES[index] != slot) continue;
-            int offset = menu.page * TILES.length + index;
-            if (offset >= options.size()) return;
-            menu.selected = options.get(offset).id();
-            later(menu, () -> {
-                menu.owner.playSound(menu.owner, Sound.BLOCK_AMETHYST_BLOCK_CHIME, .45f, 1.8f);
-                switchView(menu, false);
-            });
-            return;
-        }
-        if (slot == 45 && menu.page > 0) {
-            menu.page--;
-            render(menu);
-        } else if (slot == 52 && (menu.page + 1) * TILES.length < options.size()) {
-            menu.page++;
-            render(menu);
-        } else if (slot == 47) later(menu, () -> switchView(menu, false));
-    }
-
-    private void later(Menu menu, Runnable action) {
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            if (menus.get(menu.owner.getUniqueId()) == menu
-                    && menu.owner.getOpenInventory().getTopInventory() == menu.inventory) action.run();
-        });
-    }
-
-    private int inputSlot(ItemStack item) {
-        String id = id(item);
-        if (id == null) return -1;
-        if (SaberDesigns.HILTS.contains(id)) return HILT;
-        if (designs.crystal(id)) return CRYSTAL;
-        return designs.design(id) == null ? -1 : SABER;
-    }
-
-    private boolean insert(Menu menu, int slot, ItemStack item) {
-        if (slot < 0 || menu.inputs.containsKey(slot)
-                || slot == SABER && menu.inputs.containsKey(HILT)
-                || slot == HILT && menu.inputs.containsKey(SABER)) return false;
-        menu.inputs.put(slot, item.asOne());
-        return true;
-    }
-
-    private static ItemStack remainder(ItemStack item) {
-        return item.getAmount() == 1 ? null : item.asQuantity(item.getAmount() - 1);
-    }
-
-    private boolean sameFit(ItemStack input, SaberDesigns.Design design) {
-        return design.id().equals(id(input)) && design.crystal().equals(EnchantmentService.fittedKyber(input, design.crystal()));
-    }
-
-    private void confirm(Menu menu) {
-        var choices = choices(menu);
-        var design = selected(menu, choices);
-        if (design == null) return;
-        var original = menu.inputs.get(SABER);
-        var inventory = menu.owner.getInventory();
+        ItemStack hilt = draft.hilt;
+        ItemStack kyber = draft.crystal;
+        ItemStack saber = draft.saber;
         var storage = inventory.getStorageContents();
-        var target = plugin.items().create(design.id());
-        ItemStack returnedCrystal = null;
-        if (original == null) {
-            for (String part : designs.parts()) {
-                if (!consume(storage, part)) {
-                    menu.owner.sendMessage(text("missing-parts"));
-                    return;
-                }
+        int hand = inventory.getHeldItemSlot();
+        storage[hand] = remaining(held);
+        var returning = new ArrayList<ItemStack>(2);
+        if (designs.crystal(id)) {
+            String fitted = hiltId(draft);
+            if (fitted == null) {
+                notice(player, "hold-hilt");
+                return;
             }
+            if (designs.choices(fitted, id).isEmpty()) {
+                notice(player, "incompatible", "colors", colors(fitted));
+                return;
+            }
+            if (kyber != null) returning.add(kyber);
+            kyber = held.asOne();
         } else {
-            var source = designs.design(id(original));
-            if (sameFit(original, design)) return;
-            target = plugin.enchantments().restyleSaber(original, source.id(), design.id());
-            String previousCrystal = EnchantmentService.fittedKyber(original, source.crystal());
-            if (!previousCrystal.equals(design.crystal())) returnedCrystal = plugin.items().create(previousCrystal);
+            if (hilt != null) returning.add(hilt);
+            if (saber != null) returning.add(saber);
+            hilt = SaberDesigns.HILTS.contains(id) ? held.asOne() : null;
+            saber = hilt == null ? held.asOne() : null;
+            String fitted = hilt == null ? designs.design(id).hilt() : id;
+            if (kyber != null && designs.choices(fitted, id(kyber)).isEmpty()) {
+                returning.add(kyber);
+                kyber = null;
+            }
         }
-        if (!store(storage, target) || returnedCrystal != null && !store(storage, returnedCrystal)) {
-            menu.owner.sendMessage(text("no-space"));
+        if (returning.stream().anyMatch(item -> !store(storage, item))) {
+            notice(player, "no-space");
             return;
         }
         inventory.setStorageContents(storage);
-        menu.inputs.remove(SABER);
-        menu.inputs.remove(HILT);
-        if (original == null || returnedCrystal != null) menu.inputs.remove(CRYSTAL);
-        inputChanged(menu);
-        menu.owner.playSound(menu.owner, Sound.BLOCK_SMITHING_TABLE_USE, .8f, 1);
+        draft.hilt = hilt;
+        draft.crystal = kyber;
+        draft.saber = saber;
+        draft.selected = null;
+        draft.page = 0;
+        drafts.put(bench.anchor(), draft);
+        owners.put(player.getUniqueId(), draft);
+        save(player, draft.parts());
+        draw(bench);
+        player.playSound(player, Sound.BLOCK_AMETHYST_BLOCK_CHIME, .55f, 1.3f);
     }
 
-    private boolean consume(ItemStack[] storage, String part) {
-        for (int slot = 0; slot < storage.length; slot++) {
-            var stack = storage[slot];
-            if (!part.equals(id(stack))) continue;
-            storage[slot] = remainder(stack);
-            return true;
+    private String hiltId(Draft draft) {
+        return draft.saber == null ? id(draft.hilt) : designs.design(id(draft.saber)).hilt();
+    }
+
+    private String crystalId(Draft draft) {
+        if (draft.crystal != null) return id(draft.crystal);
+        return draft.saber == null ? null
+                : EnchantmentService.fittedKyber(draft.saber, designs.design(id(draft.saber)).crystal());
+    }
+
+    private List<SaberDesigns.Design> choices(Draft draft) {
+        return EnchantmentService.isStarterSaber(draft.saber) ? List.of()
+                : designs.choices(hiltId(draft), crystalId(draft));
+    }
+
+    private void select(Draft draft, String design) {
+        var options = choices(draft);
+        if (options.stream().noneMatch(option -> option.id().equals(design))) return;
+        draft.selected = design;
+        draw(draft.bench);
+        draft.player.playSound(draft.player, Sound.BLOCK_AMETHYST_BLOCK_CHIME, .4f, 1.6f);
+    }
+
+    private void page(Draft draft, int offset) {
+        int next = draft.page + offset;
+        if (next < 0 || next * PAGE_SIZE >= choices(draft).size()) return;
+        draft.page = next;
+        draft.selected = null;
+        draw(draft.bench);
+    }
+
+    private boolean sameFit(Draft draft, SaberDesigns.Design design) {
+        return draft.saber != null && design.id().equals(id(draft.saber))
+                && design.crystal().equals(EnchantmentService.fittedKyber(draft.saber, design.crystal()));
+    }
+
+    private void assemble(Draft draft) {
+        var design = choices(draft).stream().filter(option -> option.id().equals(draft.selected))
+                .findFirst().orElse(null);
+        if (design == null || sameFit(draft, design)) return;
+        var inventory = draft.player.getInventory();
+        var storage = inventory.getStorageContents();
+        ItemStack target;
+        if (draft.saber == null) {
+            if (!missing(draft).isEmpty()) {
+                notice(draft.player, "missing-parts", "parts", String.join(", ", missing(draft)));
+                draw(draft.bench);
+                return;
+            }
+            for (String part : designs.parts()) consume(storage, part);
+            target = plugin.items().create(design.id());
+        } else {
+            String sourceId = id(draft.saber);
+            String oldCrystal = EnchantmentService.fittedKyber(draft.saber, designs.design(sourceId).crystal());
+            target = plugin.enchantments().restyleSaber(draft.saber, sourceId, design.id());
+            String returned = !oldCrystal.equals(design.crystal()) ? oldCrystal : id(draft.crystal);
+            if (returned != null && !store(storage, plugin.items().create(returned))) {
+                notice(draft.player, "no-space");
+                return;
+            }
         }
-        return false;
+        if (!store(storage, target)) {
+            notice(draft.player, "no-space");
+            return;
+        }
+        inventory.setStorageContents(storage);
+        finish(draft, List.of());
+        notice(draft.player, "assembled", "saber", plain(target.effectiveName()));
+        draft.player.playSound(draft.player, Sound.BLOCK_SMITHING_TABLE_USE, .8f, 1);
+    }
+
+    private void remove(Draft draft, boolean removeHilt) {
+        var part = removeHilt ? draft.saber == null ? draft.hilt : draft.saber : draft.crystal;
+        if (part == null) return;
+        var inventory = draft.player.getInventory();
+        var storage = inventory.getStorageContents();
+        if (!store(storage, part, inventory.getHeldItemSlot())) {
+            notice(draft.player, "no-space");
+            return;
+        }
+        inventory.setStorageContents(storage);
+        if (removeHilt) {
+            draft.hilt = null;
+            draft.saber = null;
+        } else draft.crystal = null;
+        draft.selected = null;
+        draft.page = 0;
+        if (draft.parts().isEmpty()) finish(draft, List.of());
+        else {
+            save(draft.player, draft.parts());
+            draw(draft.bench);
+        }
+    }
+
+    private static ItemStack remaining(ItemStack item) {
+        return item.getAmount() <= 1 ? null : item.asQuantity(item.getAmount() - 1);
+    }
+
+    private void consume(ItemStack[] storage, String id) {
+        for (int slot = 0; slot < storage.length; slot++) {
+            if (!id.equals(id(storage[slot]))) continue;
+            storage[slot] = remaining(storage[slot]);
+            return;
+        }
+        throw new IllegalStateException("Validated saber part disappeared");
     }
 
     private static boolean store(ItemStack[] storage, ItemStack item) {
+        return store(storage, item, -1);
+    }
+
+    private static boolean store(ItemStack[] storage, ItemStack item, int avoid) {
         for (int slot = 0; slot < storage.length; slot++) {
             var stack = storage[slot];
             if (stack != null && stack.isSimilar(item) && stack.getAmount() < stack.getMaxStackSize()) {
@@ -541,121 +385,205 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
             }
         }
         for (int slot = 0; slot < storage.length; slot++) {
-            if (storage[slot] == null || storage[slot].isEmpty()) {
+            if (slot != avoid && (storage[slot] == null || storage[slot].isEmpty())) {
                 storage[slot] = item;
                 return true;
             }
         }
-        return false;
+        if (avoid < 0 || storage[avoid] != null && !storage[avoid].isEmpty()) return false;
+        storage[avoid] = item;
+        return true;
     }
 
-    private void openAnvil(Menu menu) {
-        var player = menu.owner;
-        if (!allowed(player, menu.station)) {
-            player.closeInventory();
+    private List<String> missing(Draft draft) {
+        if (draft.saber != null) return List.of();
+        var storage = draft.player.getInventory().getStorageContents();
+        return designs.parts().stream().filter(part -> Arrays.stream(storage).noneMatch(stack -> part.equals(id(stack))))
+                .map(part -> plain(plugin.items().create(part).effectiveName())).toList();
+    }
+
+    private static String plain(Component component) {
+        return PlainTextComponentSerializer.plainText().serialize(component);
+    }
+
+    private String colors(String hilt) {
+        return String.join(", ", designs.supportedCrystals(hilt).stream().map(id -> id.split("_", 2)[0]).toList());
+    }
+
+    private void draw(Bench bench) {
+        hide(bench.anchor());
+        if (!bench.equals(blocks.resolve(bench.anchor()))) return;
+        var display = new SaberWorkbenchDisplay(plugin, bench, targets);
+        displays.put(bench.anchor(), display);
+        var draft = drafts.get(bench.anchor());
+        if (draft == null) {
+            display.prompt(null, text("fit-hilt"));
+            display.notice(null, text("click-hilt"));
             return;
         }
-        var view = MenuType.ANVIL.builder().location(menu.station.getLocation()).checkReachable(false)
-                .title(text("enchant-title")).build(player);
-        var saber = menu.inputs.remove(SABER);
-        var session = new AnvilSession(menu.station, view.getTopInventory());
-        anvils.put(player.getUniqueId(), session);
-        try {
-            view.open();
-        } finally {
-            if (anvil(player.getOpenInventory()) == session) view.getTopInventory().setFirstItem(saber);
+        var player = draft.player;
+        String hilt = hiltId(draft);
+        String crystal = crystalId(draft);
+        if (hilt == null) {
+            display.prompt(player, text("fit-hilt"));
+            if (draft.crystal != null) {
+                display.looseCrystal(draft.crystal);
+                display.action(player, 0, 1.27, .58, .56f, Action.REMOVE_CRYSTAL, text("remove-kyber"));
+            }
+            display.action(player, .73, 1.27, .58, .55f, Action.RETURN_ALL, text("return-all"));
+            return;
+        }
+        var fitted = plugin.items().create(hilt);
+        var tint = crystal == null ? null : COLORS.get(crystal);
+        if (tint != null) fitted.editMeta(meta -> {
+            var data = meta.getCustomModelDataComponent();
+            data.setFlags(List.of(true));
+            data.setColors(List.of(tint));
+            meta.setCustomModelDataComponent(data);
+        });
+        display.hilt(fitted);
+        var options = choices(draft);
+        if (options.isEmpty()) {
+            display.prompt(player, text(EnchantmentService.isStarterSaber(draft.saber) ? "training" : "fit-kyber"));
+            display.notice(player, text("compatible-colors", "colors", colors(hiltId(draft))));
+        } else {
+            int start = draft.page * PAGE_SIZE;
+            var page = options.subList(start, Math.min(start + PAGE_SIZE, options.size()));
+            for (int index = 0; index < page.size(); index++) {
+                var option = page.get(index);
+                var preview = plugin.items().create(option.id());
+                var variant = plugin.sabers().settings().variants().get(option.id());
+                var name = option.id().equals(draft.selected)
+                        ? text("selected", "saber", plain(preview.effectiveName())) : preview.effectiveName();
+                display.option(player, (index - (page.size() - 1) * .5) * 1.15, preview, variant, name, option.id());
+            }
+            if (draft.page > 0) display.action(player, -1.38, 2.06, .18, .48f, Action.PREVIOUS, text("previous"));
+            if (start + PAGE_SIZE < options.size()) {
+                display.action(player, 1.38, 2.06, .18, .48f, Action.NEXT, text("next"));
+            }
+            var chosen = options.stream().filter(option -> option.id().equals(draft.selected)).findFirst().orElse(null);
+            if (chosen == null) display.prompt(player, text("choose"));
+            else if (sameFit(draft, chosen)) display.prompt(player, text("already-fitted"));
             else {
-                anvils.remove(player.getUniqueId(), session);
-                if (saber != null && player.getOpenInventory().getTopInventory() == menu.inventory) {
-                    menu.inputs.put(SABER, saber);
-                    inputChanged(menu);
-                } else give(player, saber);
+                actualConfirm(display, draft);
             }
         }
-    }
-
-    private AnvilSession anvil(InventoryView view) {
-        var session = anvils.get(view.getPlayer().getUniqueId());
-        return session != null && session.inventory().equals(view.getTopInventory()) ? session : null;
-    }
-
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void drag(InventoryDragEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof Menu menu) {
-            if (event.getRawSlots().stream().anyMatch(slot -> slot < menu.inventory.getSize())) event.setCancelled(true);
+        display.action(player, -.73, 1.27, .58, .55f, Action.REMOVE_HILT,
+                text(draft.saber == null ? "remove-hilt" : "remove-saber"));
+        if (draft.crystal != null) {
+            display.action(player, 0, 1.27, .58, .56f, Action.REMOVE_CRYSTAL, text("remove-kyber"));
         }
-        var session = anvil(event.getView());
-        if (session != null && !allowed((Player) event.getWhoClicked(), session.station())) event.setCancelled(true);
+        display.action(player, .73, 1.27, .58, .55f, Action.RETURN_ALL, text("return-all"));
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void enchant(PrepareAnvilEvent event) {
-        var session = anvil(event.getView());
-        if (session == null) return;
-        var left = event.getInventory().getFirstItem();
-        var right = event.getInventory().getSecondItem();
-        boolean books = left != null && left.getType() == Material.ENCHANTED_BOOK
-                && right != null && right.getType() == Material.ENCHANTED_BOOK;
-        if (!allowed((Player) event.getView().getPlayer(), session.station()) || !plugin.sabers().isSaber(left) && !books) {
-            event.setResult(null);
+    private void actualConfirm(SaberWorkbenchDisplay display, Draft draft) {
+        draft.missing = missing(draft);
+        if (!draft.missing.isEmpty()) {
+            display.notice(draft.player, text("missing-parts", "parts", String.join(", ", draft.missing)));
+        }
+        display.action(draft.player, 0, 1.87, .04, .91f, Action.CONFIRM,
+                text(draft.saber == null ? "assemble" : "apply"));
+    }
+
+    private void hide(Block anchor) {
+        var current = displays.remove(anchor);
+        if (current != null) current.close();
+    }
+
+    private void refresh() {
+        for (var draft : List.copyOf(drafts.values())) {
+            if (!draft.bench.equals(blocks.resolve(draft.bench.anchor())) || !allowed(draft.player, draft.bench)) {
+                release(draft);
+            } else if (draft.selected != null && !draft.missing.equals(missing(draft))) draw(draft.bench);
+        }
+        for (var anchor : List.copyOf(displays.keySet())) {
+            if (!blocks.anchors().contains(anchor) || blocks.resolve(anchor) == null) hide(anchor);
+        }
+        for (var anchor : blocks.anchors()) {
+            if (displays.containsKey(anchor)) continue;
+            var bench = blocks.resolve(anchor);
+            if (bench != null) draw(bench);
+        }
+        for (var player : Bukkit.getOnlinePlayers()) {
+            if (!owners.containsKey(player.getUniqueId()) && !TutorialInventory.active(player)
+                    && !ParkourInventory.stored(player) && !StaffMode.active(player)
+                    && player.getPersistentDataContainer().has(HELD_INPUTS)) recover(player);
         }
     }
 
-    private static void give(Player player, ItemStack input) {
-        if (input == null) return;
-        player.getInventory().addItem(input).values().forEach(item -> {
-            var drop = player.getWorld().dropItemNaturally(player.getLocation(), item);
-            drop.setOwner(player.getUniqueId());
-        });
+    private void release(Draft draft) { finish(draft, draft.parts()); }
+
+    private void finish(Draft draft, List<ItemStack> refund) {
+        closeDraft(draft);
+        save(draft.player, refund);
+        if (!refund.isEmpty() && !recover(draft.player) && draft.player.isOnline()) notice(draft.player, "waiting-parts");
+        draw(draft.bench);
     }
 
-    @EventHandler
-    public void close(InventoryCloseEvent event) {
-        var session = anvil(event.getView());
-        if (session != null) anvils.remove(event.getPlayer().getUniqueId(), session);
-        if (event.getInventory().getHolder() instanceof Menu menu && !menu.switching) release(menu);
+    private void closeDraft(Draft draft) {
+        owners.remove(draft.player.getUniqueId(), draft);
+        drafts.remove(draft.bench.anchor(), draft);
     }
 
-    private void release(Menu menu) {
-        if (!menus.remove(menu.owner.getUniqueId(), menu)) return;
-        menu.inputs.values().forEach(item -> give(menu.owner, item));
-        menu.inputs.clear();
-        saveInputs(menu);
-    }
-
-    // A player-data save must contain both the inventory and the escrow it funded.
-    private static void saveInputs(Menu menu) {
-        var data = menu.owner.getPersistentDataContainer();
-        if (menu.inputs.isEmpty()) data.remove(HELD_INPUTS);
+    private static void save(Player player, List<ItemStack> items) {
+        var data = player.getPersistentDataContainer();
+        if (items.isEmpty()) data.remove(HELD_INPUTS);
         else data.set(HELD_INPUTS, PersistentDataType.BYTE_ARRAY,
-                ItemStack.serializeItemsAsBytes(menu.inputs.values().toArray(ItemStack[]::new)));
+                ItemStack.serializeItemsAsBytes(items.toArray(ItemStack[]::new)));
     }
 
-    @EventHandler
-    public void recover(PlayerJoinEvent event) {
-        var player = event.getPlayer();
+    /** Unreturned parts remain in the same player snapshot as their inventory. */
+    private boolean recover(Player player) {
         var data = player.getPersistentDataContainer();
         var saved = data.get(HELD_INPUTS, PersistentDataType.BYTE_ARRAY);
-        if (saved == null) return;
-        for (var input : ItemStack.deserializeItemsFromBytes(saved)) give(player, input);
-        data.remove(HELD_INPUTS);
+        if (saved == null) return true;
+        if (TutorialInventory.active(player) || ParkourInventory.stored(player) || StaffMode.active(player)) return false;
+        var storage = player.getInventory().getStorageContents();
+        var items = ItemStack.deserializeItemsFromBytes(saved);
+        List<ItemStack> waiting = new ArrayList<>();
+        for (var item : items) {
+            if (!store(storage, item)) waiting.add(item);
+        }
+        if (waiting.size() < items.length) {
+            player.getInventory().setStorageContents(storage);
+            save(player, waiting);
+        }
+        return waiting.isEmpty();
     }
+
+    private void leave(Player player) {
+        lastRightClick.remove(player.getUniqueId());
+        var draft = owners.get(player.getUniqueId());
+        if (draft != null) release(draft);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void join(PlayerJoinEvent event) { recover(event.getPlayer()); }
+
+    @EventHandler
+    public void quit(PlayerQuitEvent event) { leave(event.getPlayer()); }
+
+    @EventHandler
+    public void world(PlayerChangedWorldEvent event) { leave(event.getPlayer()); }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void death(PlayerDeathEvent event) {
-        var menu = menus.get(event.getEntity().getUniqueId());
-        if (menu == null || event.getKeepInventory()) return;
-        event.getDrops().addAll(menu.inputs.values());
-        menu.inputs.clear();
-        saveInputs(menu);
+        var draft = owners.get(event.getEntity().getUniqueId());
+        if (draft == null) return;
+        if (event.getKeepInventory()) release(draft);
+        else {
+            event.getDrops().addAll(draft.parts());
+            closeDraft(draft);
+            save(draft.player, List.of());
+            draw(draft.bench);
+        }
     }
 
     @Override public void close() {
-        for (var menu : List.copyOf(menus.values())) menu.owner.closeInventory();
-        for (var id : List.copyOf(anvils.keySet())) {
-            var player = Bukkit.getPlayer(id);
-            if (player != null) player.closeInventory();
-        }
+        task.cancel();
+        for (var draft : List.copyOf(drafts.values())) release(draft);
+        for (var anchor : List.copyOf(displays.keySet())) hide(anchor);
+        blocks.close();
         HandlerList.unregisterAll(this);
     }
 }

@@ -29,5 +29,5 @@ items:
     custom-model-data: 0
     item-model: mandomc:sabers/workbench
     lore:
-    - <gray>Craft, style and enchant your lightsabers.
-    - <yellow>Place and use to open the Saber Workbench.
+    - <gray>Assemble and restyle lightsabers in-world.
+    - <yellow>Place with two clear, supported blocks.

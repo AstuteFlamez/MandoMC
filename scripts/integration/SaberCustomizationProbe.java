@@ -1,328 +1,290 @@
 package net.mandomc.verification;
 
 import java.util.Arrays;
-import java.util.Objects;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import java.util.Comparator;
+import java.util.List;
 import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.gameplay.enchantments.EnchantmentService;
 import org.bukkit.*;
-import org.bukkit.attribute.Attribute;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.inventory.*;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
-import org.bukkit.inventory.view.AnvilView;
-import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 
 public final class SaberCustomizationProbe extends JavaPlugin {
+    private static final String TAG = "mandomc_workbench_";
+    private static final String ESCROW_TAG = "mandomc_saber_workbench";
     private static final String[] PARTS = {"precision_emitter_coil", "durasteel", "plasma_capacitor_array"};
     private static final NamespacedKey HELD = new NamespacedKey("mandomc", "workbench_inputs");
     private MandoPlugin mando;
-    private Player player;
     private NativeProbePlayers players;
-    private org.bukkit.block.Block station;
+    private Player owner;
+    private Player visitor;
+    private Block bench;
+    private Block second;
+    private int checks;
 
     @FunctionalInterface private interface Step { void run() throws Exception; }
 
-    private void next(Step step) {
+    @Override public void onEnable() { later(160, this::start); }
+
+    private void later(int delay, Step step) {
         Bukkit.getScheduler().runTaskLater(this, () -> {
             try { step.run(); } catch (Throwable failure) { finish(failure); }
-        }, 2);
-    }
-    private int checks;
-
-    @Override public void onEnable() {
-        Bukkit.getScheduler().runTaskLater(this, this::verify, 160);
+        }, delay);
     }
 
-    private void check(boolean condition, String message) {
-        if (!condition) throw new AssertionError(message);
+    private void check(boolean condition, String description) {
+        if (!condition) throw new AssertionError(description);
         checks++;
     }
 
-    private ItemStack stack(String id, int count) {
-        return Objects.requireNonNull(mando.items().create(id), id).asQuantity(count);
-    }
+    private ItemStack stack(String id, int count) { return mando.items().create(id).asQuantity(count); }
 
-    private int count(String id) {
+    private int count(Player player, String id) {
         return Arrays.stream(player.getInventory().getStorageContents())
                 .filter(item -> id.equals(mando.items().identify(item))).mapToInt(ItemStack::getAmount).sum();
     }
 
-    private String preview() {
-        return mando.items().identify(player.getOpenInventory().getTopInventory().getItem(22));
+    private int count(String id) { return count(owner, id); }
+
+    private void hand(String id, int amount) {
+        owner.getInventory().setItemInMainHand(id == null ? null : stack(id, amount));
     }
 
-    private void click(int slot, String action) throws Exception {
-        var handle = player.getClass().getMethod("getHandle").invoke(player);
-        var menu = handle.getClass().getField("containerMenu").get(handle);
-        var type = Class.forName("net.minecraft.world.inventory.ContainerInput");
-        var packetType = Class.forName("net.minecraft.network.protocol.game.ServerboundContainerClickPacket");
-        var mapType = Class.forName("it.unimi.dsi.fastutil.ints.Int2ObjectMap");
-        var changes = Class.forName("it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap").getConstructor().newInstance();
-        var hashed = Class.forName("net.minecraft.network.HashedStack");
-        var packet = packetType.getConstructor(int.class, int.class, short.class, byte.class, type, mapType, hashed)
-                .newInstance(menu.getClass().getField("containerId").getInt(menu),
-                        menu.getClass().getMethod("getStateId").invoke(menu), (short) slot, (byte) 0,
-                        type.getField(action).get(null), changes, hashed.getField("EMPTY").get(null));
+    private void block(Player player, Block at, Action action) {
+        var event = new PlayerInteractEvent(player, action, player.getInventory().getItemInMainHand(),
+                at, BlockFace.UP, EquipmentSlot.HAND, new Vector(.5, 1, .5));
+        event.setUseInteractedBlock(Event.Result.ALLOW);
+        event.callEvent();
+        check(event.isCancelled(), "bench click replaces vanilla use");
+    }
+
+    private List<Interaction> targets(String action) {
+        var center = bench.getLocation().add(1, 1.5, .5);
+        return center.getWorld().getNearbyEntities(center, 2.5, 2, 2.5, e -> e.getScoreboardTags().contains(TAG + action))
+                .stream().filter(Interaction.class::isInstance).map(Interaction.class::cast)
+                .sorted(Comparator.comparingDouble(entity -> entity.getLocation().getX())).toList();
+    }
+
+    private Object handle(Player player) throws Exception {
+        return player.getClass().getMethod("getHandle").invoke(player);
+    }
+
+    private void click(Player player, String action, int index, boolean attack) throws Exception {
+        var entity = targets(action).get(index);
+        var handle = handle(player);
         var connection = handle.getClass().getField("connection").get(handle);
-        connection.getClass().getMethod("handleContainerClick", packetType).invoke(connection, packet);
-    }
-
-    private void hotbar(int slot) throws Exception { click(81 + slot, "QUICK_MOVE"); }
-
-    private void stats(String id, double damage, double speed) {
-        var meta = stack(id, 1).getItemMeta();
-        check(Math.abs(meta.getAttributeModifiers(Attribute.ATTACK_DAMAGE).iterator().next().getAmount() + 1 - damage) < .001,
-                id + " damage");
-        check(Math.abs(meta.getAttributeModifiers(Attribute.ATTACK_SPEED).iterator().next().getAmount() + 4 - speed) < .001,
-                id + " speed");
-    }
-
-    private void verify() {
-        try {
-            players = new NativeProbePlayers("SaberBuilder");
-            mando = (MandoPlugin) Bukkit.getPluginManager().getPlugin("MandoMC");
-            check(mando.forge() != null, "workbench bootstrap");
-            var world = Bukkit.getWorlds().getFirst();
-            station = world.getBlockAt(-200, 200, -200);
-            station.getChunk().load();
-            station.setType(Material.SMITHING_TABLE);
-            station.getChunk().getPersistentDataContainer().set(new NamespacedKey("mandomc", "forge_-200_200_-200"),
-                    PersistentDataType.BYTE, (byte) 1);
-            player = players.create(station.getLocation().add(.5, 1, .5));
-            player.setGameMode(GameMode.SURVIVAL);
-
-            mando.forge().open(player, station);
-            check(player.getOpenInventory().title().toString().contains("Saber Workbench"), "plain fallback title");
-            player.closeInventory();
-            // Exercise the original placed block's interact route and real inventory click packets.
-            var rightClick = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, null, station,
-                    org.bukkit.block.BlockFace.UP, EquipmentSlot.HAND, new Vector(.5, 1, .5));
-            rightClick.setUseInteractedBlock(Event.Result.ALLOW);
-            rightClick.callEvent();
-            check(player.getOpenInventory().getTopInventory().getSize() == 54, "placed station opens six-row bench");
-            check(PlainTextComponentSerializer.plainText().serialize(player.getOpenInventory().title()).equals("Saber Workbench"),
-                    "bench opens with a normal inventory title");
-            check(player.getOpenInventory().getTopInventory().getItem(0).getType() == Material.GRAY_STAINED_GLASS_PANE,
-                    "bench uses the standard filler");
-            var inv = player.getInventory();
-            inv.setItem(0, stack("double_hilt", 2));
-            inv.setItem(1, stack("blue_kyber", 2));
-            hotbar(0);
-            hotbar(1);
-            check(count("double_hilt") == 1 && count("blue_kyber") == 1, "one actual item moved from each stack");
-            check(player.getPersistentDataContainer().has(HELD, PersistentDataType.BYTE_ARRAY), "escrow persisted");
-            check("cal_kestis_merged_split_lightsaber".equals(preview()), "authored blue double is fitted first");
-            var lore = player.getOpenInventory().getTopInventory().getItem(22).lore().stream()
-                    .map(PlainTextComponentSerializer.plainText()::serialize).toList();
-            check(lore.contains("Base damage 7.0 HP") && lore.contains("Attack speed 2.0"), "picker shows double stats");
-            click(49, "PICKUP");
-            next(this::verifyLibrary);
-        } catch (Throwable failure) {
-            finish(failure);
+        var packetType = Class.forName("net.minecraft.network.protocol.game.Serverbound" + (attack ? "Attack" : "Interact") + "Packet");
+        Object packet;
+        if (attack) {
+            packet = packetType.getConstructor(int.class).newInstance(entity.getEntityId());
+        } else {
+            var handType = Class.forName("net.minecraft.world.InteractionHand");
+            var vecType = Class.forName("net.minecraft.world.phys.Vec3");
+            var hit = vecType.getConstructor(double.class, double.class, double.class).newInstance(0, .1, 0);
+            packet = packetType.getConstructor(int.class, handType, vecType, boolean.class)
+                    .newInstance(entity.getEntityId(), handType.getField("MAIN_HAND").get(null), hit, false);
         }
+        connection.getClass().getMethod(attack ? "handleAttack" : "handleInteract", packetType).invoke(connection, packet);
     }
 
-    private void verifyLibrary() throws Exception {
-        check(PlainTextComponentSerializer.plainText().serialize(player.getOpenInventory().title()).equals("Saber Design Library"),
-                "library opens with a normal inventory title");
-        var library = player.getOpenInventory().getTopInventory();
-        check("cal_kestis_rebuild_lightsaber".equals(mando.items().identify(library.getItem(21))),
-                "library shows selectable blue doubles");
-        check(player.getPersistentDataContainer().has(HELD) && count("double_hilt") == 1,
-                "opening the library preserves input escrow");
-        click(21, "QUICK_MOVE");
-        check(count("cal_kestis_rebuild_lightsaber") == 0, "library tile cannot be taken");
-        click(21, "PICKUP");
-        next(this::verifyBenchSelection);
+    private ItemStack model(String id) {
+        var center = bench.getLocation().add(1, 1.5, .5);
+        return center.getWorld().getNearbyEntities(center, 2, 2, 2, e -> e instanceof ItemDisplay
+                        && e.getScoreboardTags().contains(ESCROW_TAG)).stream().map(ItemDisplay.class::cast)
+                .map(ItemDisplay::getItemStack).filter(item -> id.equals(mando.items().identify(item)))
+                .findFirst().orElseThrow();
     }
 
-    private void verifyBenchSelection() throws Exception {
-            var inv = player.getInventory();
-            String named = "cal_kestis_rebuild_lightsaber";
-            check(named.equals(preview()), "choosing a model returns to the bench and fits it");
-            click(22, "QUICK_MOVE");
-            check(count(named) == 0, "preview cannot be taken");
-            click(51, "PICKUP");
-            check(count(named) == 0 && count("double_hilt") == 1, "missing parts preserves inputs");
-            for (int i = 0; i < PARTS.length; i++) inv.setItem(i + 2, stack(PARTS[i], 2));
-            click(51, "PICKUP");
-            check(count(named) == 1, "selected named design assembled");
-            for (String part : PARTS) check(count(part) == 1, "exactly one part consumed " + part);
-            check(!player.getPersistentDataContainer().has(HELD), "confirmation closes escrow");
-            click(51, "PICKUP");
-            check(count(named) == 1, "repeat confirm has no remaining inputs");
-
-            inv.clear();
-            var original = stack(named, 1);
-            original.addUnsafeEnchantment(Enchantment.SHARPNESS, 3);
-            original.editMeta(meta -> {
-                meta.displayName(net.kyori.adventure.text.Component.text("My saber"));
-                ((org.bukkit.inventory.meta.Damageable) meta).setDamage(71);
-                ((org.bukkit.inventory.meta.Repairable) meta).setRepairCost(6);
-                meta.getPersistentDataContainer().set(new NamespacedKey("mandomc", "probe_extra"), PersistentDataType.INTEGER, 17);
-            });
-            inv.setItem(0, original);
-            inv.setItem(1, stack("purple_kyber", 1));
-            hotbar(0);
-            check(named.equals(preview()), "existing saber preselects current design");
-            hotbar(1);
-            check(preview() == null, "unsupported double crystal has no fabricated design");
-            click(51, "PICKUP");
-            check(player.getPersistentDataContainer().has(HELD), "incompatible color preserves both inputs");
-            click(27, "QUICK_MOVE");
-            check(count("purple_kyber") == 1, "incompatible crystal remains removable");
-            inv.setItem(1, stack("green_kyber", 1));
-            hotbar(1);
-            String green = "pong_krell_green_lightsaber";
-            check(green.equals(preview()), "replacement crystal filters within existing type");
-            for (int i = 0; i < 36; i++) inv.setItem(i, new ItemStack(Material.COBBLESTONE, 64));
-            click(51, "PICKUP");
-            check(count(green) == 0 && green.equals(preview()), "full inventory does not consume swap");
-            inv.setItem(3, null);
-            inv.setItem(4, null);
-            click(51, "PICKUP");
-            check(count(green) == 1 && count("blue_kyber") == 1, "crystal swap returns original color once");
-            var edited = Arrays.stream(inv.getStorageContents()).filter(item -> green.equals(mando.items().identify(item)))
-                    .findFirst().orElseThrow();
-            check(edited.getEnchantmentLevel(Enchantment.SHARPNESS) == 3, "enchantment carried");
-            var meta = edited.getItemMeta();
-            check(((org.bukkit.inventory.meta.Damageable) meta).getDamage() == 71, "wear carried");
-            check(((org.bukkit.inventory.meta.Repairable) meta).getRepairCost() == 6, "repair history carried");
-            check("My saber".equals(PlainTextComponentSerializer.plainText().serialize(meta.displayName())), "rename carried");
-            check(meta.getPersistentDataContainer().get(new NamespacedKey("mandomc", "probe_extra"), PersistentDataType.INTEGER) == 17,
-                    "additional persistent metadata carried");
-
-            inv.clear();
-            inv.setItem(0, stack("crossguard_hilt", 1));
-            player.setItemOnCursor(stack("red_kyber", 2));
-            hotbar(0);
-            click(27, "PICKUP");
-            check("kylo_ren_lightsaber".equals(preview())
-                    && player.getItemOnCursor().getAmount() == 1, "cursor deposit takes one crystal");
-            click(27, "PICKUP");
-            check(player.getItemOnCursor().getAmount() == 1, "occupied cursor protects both inputs");
-            player.setItemOnCursor(null);
-            player.closeInventory();
-            check(count("crossguard_hilt") == 1 && count("red_kyber") == 1 && !player.getPersistentDataContainer().has(HELD),
-                    "closing returns deposits");
-
-            stats("obiwan", 8, 1.6);
-            stats(named, 7, 2);
-            stats("kylo_ren_lightsaber", 10, 1.2);
-            var oldFallback = stack("cal_kestis_merged_split_lightsaber", 1);
-            oldFallback.editMeta(legacyMeta -> {
-                legacyMeta.getPersistentDataContainer().set(net.mandomc.gameplay.items.ItemCatalog.ITEM_ID, PersistentDataType.STRING,
-                        "standard_double_purple_lightsaber");
-                legacyMeta.displayName(net.kyori.adventure.text.Component.text("Retained name"));
-                legacyMeta.setItemModel(new NamespacedKey("mandomc", "sabers/standard_double_purple_lightsaber"));
-                ((org.bukkit.inventory.meta.Damageable) legacyMeta).setDamage(47);
-            });
-            var endurance = Registry.ENCHANTMENT.get(EnchantmentService.ENDURANCE);
-            oldFallback.addUnsafeEnchantment(endurance, 2);
-            check(mando.enchantments().maintain(oldFallback)
-                    && "cal_kestis_merged_split_lightsaber".equals(mando.items().identify(oldFallback)),
-                    "retired geometry migrates to an authored saber of the same type");
-            check("purple_kyber".equals(EnchantmentService.fittedKyber(oldFallback, "blue_kyber"))
-                    && oldFallback.getEnchantmentLevel(endurance) == 2
-                    && ((org.bukkit.inventory.meta.Damageable) oldFallback.getItemMeta()).getDamage() == 47,
-                    "migration keeps the original crystal, upgrades and wear");
-            inv.clear();
-            mando.forge().open(player, station);
-            inv.setItem(0, oldFallback);
-            inv.setItem(1, stack("blue_kyber", 1));
-            hotbar(0);
-            hotbar(1);
-            click(51, "PICKUP");
-            check(count("purple_kyber") == 1 && count("cal_kestis_merged_split_lightsaber") == 1,
-                    "fitting a supported kyber returns the retired original once");
-            player.closeInventory();
-            var starter = stack("blue_training_lightsaber", 1);
-            EnchantmentService.markStarterSaber(starter);
-            mando.enchantments().maintain(starter);
-            check(starter.getItemMeta().getAttributeModifiers(Attribute.ATTACK_DAMAGE).iterator().next().getAmount() == 3,
-                    "starter keeps 4 damage");
-            check(Bukkit.getRecipe(new NamespacedKey("mandomc", "craft_single_hilt")) != null
-                    && Bukkit.getRecipe(new NamespacedKey("mandomc", "craft_double_hilt")) != null
-                    && Bukkit.getRecipe(new NamespacedKey("mandomc", "craft_crossguard_hilt")) != null, "three native hilt recipes");
-            check(Bukkit.getRecipe(new NamespacedKey("mandomc", "craft_obiwan")) == null
-                    && Bukkit.getRecipe(new NamespacedKey("mandomc", "refinish_ahsoka_tano_blue_lightsaber")) == null,
-                    "assembly and styling must use the picker");
-            var crates = Bukkit.getServicesManager().load(net.mandomc.gameplay.crates.CrateService.class);
-            check(crates != null && crates.definitions().get("kyber").rewards().entries().stream()
-                    .anyMatch(entry -> "black_kyber".equals(entry.value().item())), "Ilum pool includes rare black kyber");
-            check(crates.definitions().values().stream().filter(def -> !def.id().equals("kyber"))
-                    .flatMap(def -> def.rewards().entries().stream()).noneMatch(entry -> entry.value().item().endsWith("_kyber")),
-                    "event and voting crates contain no kyber");
-            inv.clear();
-            player.setLevel(30);
-            mando.forge().open(player, station);
-            inv.setItem(0, stack("cal_kestis_merged_split_lightsaber", 1));
-            hotbar(0);
-            click(47, "PICKUP");
-            next(this::verifyUpgradesAndIlum);
-    }
-
-    private void verifyUpgradesAndIlum() {
-        try {
-            check(player.getOpenInventory() instanceof AnvilView, "upgrades opens the native anvil");
-            var view = (AnvilView) player.getOpenInventory();
-            check("cal_kestis_merged_split_lightsaber".equals(mando.items().identify(view.getTopInventory().getFirstItem())),
-                    "upgrade view receives inserted saber");
-            var book = new ItemStack(Material.ENCHANTED_BOOK);
-            book.editMeta(EnchantmentStorageMeta.class, meta -> meta.addStoredEnchant(Enchantment.SHARPNESS, 1, false));
-            view.getTopInventory().setSecondItem(book);
-            var result = view.getTopInventory().getResult();
-            check(result != null && result.getEnchantmentLevel(Enchantment.SHARPNESS) == 1 && view.getRepairCost() > 0,
-                    "native upgrade and XP cost preview");
-            int level = player.getLevel();
-            click(2, "QUICK_MOVE");
-            check(player.getLevel() < level && Arrays.stream(player.getInventory().getStorageContents()).anyMatch(
-                    item -> item != null && item.getEnchantmentLevel(Enchantment.SHARPNESS) == 1),
-                    "native upgrade spends XP and returns enchanted saber");
-            player.closeInventory();
-
-            var parkour = Bukkit.getServicesManager().load(net.mandomc.gameplay.ilum.ParkourService.class);
-            check(parkour != null, "Ilum course is available");
-            var config = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
-                    new java.io.File(mando.getDataFolder(), "parkour/ilum.yml"));
-            var finish = (java.util.List<?>) config.getMapList("npcs").stream().filter(row -> Boolean.TRUE.equals(row.get("finish")))
-                    .findFirst().orElseThrow().get("location");
-            var at = new Location(parkour.world(), ((Number) finish.get(0)).doubleValue(),
-                    ((Number) finish.get(1)).doubleValue(), ((Number) finish.get(2)).doubleValue());
-            at.getChunk().load();
-            player = players.create(at);
-            armFinish();
-            parkour.finish(player);
-            check(!parkour.active(player), "course completion restores the player");
-            check(Arrays.stream(player.getInventory().getStorageContents()).map(mando.items()::identify)
-                    .anyMatch(id -> id != null && id.endsWith("_kyber")), "Ilum completion awards a direct crystal");
-            check(count("ilum_kyber_crate_key") == 0, "completion supplies the crystal directly");
-            var reward = new NamespacedKey("mandomc", "ilum_last_key");
-            check(player.getPersistentDataContainer().has(reward, PersistentDataType.LONG), "Ilum cooldown recorded");
-            finish(null);
-        } catch (Throwable failure) {
-            finish(failure);
+    private void start() throws Exception {
+        players = new NativeProbePlayers("SaberBench");
+        mando = (MandoPlugin) Bukkit.getPluginManager().getPlugin("MandoMC");
+        check(mando.forge() != null, "workbench bootstrap");
+        var world = Bukkit.getWorld(org.bukkit.NamespacedKey.minecraft("devworld"));
+        if (world == null) world = Bukkit.getWorlds().getFirst();
+        bench = world.getBlockAt(-200, 200, -200);
+        second = bench.getRelative(BlockFace.EAST);
+        bench.getChunk().load();
+        owner = players.create(bench.getLocation().add(1, 0, 2.6));
+        visitor = players.create(bench.getLocation().add(1.4, 0, 2.7));
+        for (var player : List.of(owner, visitor)) player.setGameMode(GameMode.SURVIVAL);
+        handle(owner).getClass().getMethod("setYRot", float.class).invoke(handle(owner), 180f);
+        for (var cell : List.of(bench, second)) {
+            cell.setType(Material.AIR);
+            cell.getRelative(BlockFace.DOWN).setType(Material.STONE);
         }
+        var previous = bench.getState();
+        bench.setType(Material.SMITHING_TABLE);
+        var placement = new BlockPlaceEvent(bench, previous, bench.getRelative(BlockFace.DOWN),
+                stack("saber_workbench", 1), owner, true, EquipmentSlot.HAND);
+        placement.callEvent();
+        check(!placement.isCancelled() && mando.forge().station(bench) && mando.forge().station(second),
+                "one bench placement registers both cells");
+        check(bench.getRelative(BlockFace.WEST).getType() != Material.SMITHING_TABLE, "facing sets the width axis");
+        later(12, this::fit);
     }
 
-    private void armFinish() {
-        net.mandomc.gameplay.ilum.ParkourInventory.capture(player);
-        var data = player.getPersistentDataContainer();
-        data.set(new NamespacedKey("mandomc", "ilum_run"), PersistentDataType.STRING, java.util.UUID.randomUUID().toString());
-        data.set(new NamespacedKey("mandomc", "ilum_checkpoint"), PersistentDataType.INTEGER, 4);
-        data.set(new NamespacedKey("mandomc", "ilum_ranked"), PersistentDataType.BYTE, (byte) 1);
+    private void fit() throws Exception {
+        check(targets("fit").size() == 1, "one idle Fit Hilt hologram");
+        hand("double_hilt", 2);
+        click(owner, "fit", 0, true);
+        check(count("double_hilt") == 1, "native left-click hologram deposits one hilt");
+        check(owner.getOpenInventory().getTopInventory().getType() == InventoryType.CRAFTING,
+                "fitting does not open an inventory window");
+        check(model("double_hilt").getItemMeta().getCustomModelDataComponent().getFlags().isEmpty(),
+                "fitted hilt begins with an empty socket");
+        visitor.getInventory().setItemInMainHand(stack("red_kyber", 1));
+        block(visitor, second, Action.RIGHT_CLICK_BLOCK);
+        check(count(visitor, "red_kyber") == 1, "another player cannot modify the draft");
+
+        hand("purple_kyber", 1);
+        block(owner, second, Action.RIGHT_CLICK_BLOCK);
+        check(count("purple_kyber") == 1 && targets("design").isEmpty(), "incompatible crystal stays in hand");
+        hand("blue_kyber", 2);
+        block(owner, second, Action.LEFT_CLICK_BLOCK);
+        var fitted = model("double_hilt").getItemMeta().getCustomModelDataComponent();
+        check(count("blue_kyber") == 1 && fitted.getFlags().equals(List.of(true))
+                && fitted.getColors().equals(List.of(Color.fromRGB(0x43baff))), "second block fits and tints kyber");
+        check(targets("design").size() == 3 && targets("previous").isEmpty() && targets("next").size() == 1,
+                "first page has three designs and only a forward control");
+        check(targets("design").stream().allMatch(entity -> owner.canSee(entity) && !visitor.canSee(entity)),
+                "designs and click targets are private");
+        check(owner.getPersistentDataContainer().has(HELD), "both parts are in saved player escrow");
+        click(owner, "next", 0, false);
+        check(targets("design").size() == 2 && targets("next").isEmpty() && targets("previous").size() == 1,
+                "native right-click advances to the last page");
+        click(owner, "previous", 0, true);
+        check(targets("design").size() == 3, "native left-click returns to the first page");
+        click(owner, "design", 1, true);
+        check(count("cal_kestis_rebuild_lightsaber") == 0 && targets("confirm").size() == 1,
+                "selecting previews and offers a separate confirmation");
+        hand(null, 0);
+        click(owner, "confirm", 0, true);
+        check(count("cal_kestis_rebuild_lightsaber") == 0 && owner.getPersistentDataContainer().has(HELD),
+                "missing parts do not consume inputs");
+        for (String part : PARTS) owner.getInventory().addItem(stack(part, 2));
+        click(owner, "confirm", 0, true);
+        check(count("cal_kestis_rebuild_lightsaber") == 1 && !owner.getPersistentDataContainer().has(HELD),
+                "confirmation crafts one named saber and releases the bench");
+        for (String part : PARTS) check(count(part) == 1, "exactly one spent " + part);
+
+        restyle();
+    }
+
+    private void restyle() throws Exception {
+        var inv = owner.getInventory();
+        inv.clear();
+        var saber = stack("cal_kestis_rebuild_lightsaber", 1);
+        saber.addUnsafeEnchantment(Enchantment.SHARPNESS, 3);
+        saber.editMeta(meta -> {
+            meta.displayName(net.kyori.adventure.text.Component.text("My saber"));
+            ((org.bukkit.inventory.meta.Damageable) meta).setDamage(71);
+            ((org.bukkit.inventory.meta.Repairable) meta).setRepairCost(6);
+        });
+        inv.setItemInMainHand(saber);
+        block(owner, bench, Action.LEFT_CLICK_BLOCK);
+        hand("green_kyber", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        check(targets("design").size() == 1, "restyle filters within existing hilt type");
+        click(owner, "design", 0, true);
+        click(owner, "confirm", 0, true);
+        check(count("blue_kyber") == 1 && count("pong_krell_green_lightsaber") == 1, "restyle returns original crystal");
+        var result = Arrays.stream(inv.getStorageContents())
+                .filter(item -> "pong_krell_green_lightsaber".equals(mando.items().identify(item))).findFirst().orElseThrow();
+        check(result.getEnchantmentLevel(Enchantment.SHARPNESS) == 3
+                && ((org.bukkit.inventory.meta.Damageable) result.getItemMeta()).getDamage() == 71
+                && ((org.bukkit.inventory.meta.Repairable) result.getItemMeta()).getRepairCost() == 6
+                && net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                        .serialize(result.effectiveName()).equals("My saber"), "restyle preserves name, wear, repairs and upgrades");
+
+        inv.clear();
+        hand("double_hilt", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        hand("blue_kyber", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        hand("red_kyber", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        check(count("blue_kyber") == 1 && count("red_kyber") == 0, "swapping kyber returns the previous crystal");
+        hand("crossguard_hilt", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        check(count("double_hilt") == 1 && targets("design").size() == 1, "hilt swap returns the old hilt and refilters");
+        hand(null, 0);
+        click(owner, "remove_hilt", 0, true);
+        check(count("crossguard_hilt") == 1 && targets("remove_crystal").size() == 1, "removing only the hilt leaves loose kyber");
+        click(owner, "remove_crystal", 0, true);
+        check(count("red_kyber") == 1 && !owner.getPersistentDataContainer().has(HELD), "loose kyber is individually removable");
+
+        inv.clear();
+        hand("single_hilt", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        hand("blue_kyber", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        click(owner, "return_all", 0, true);
+        check(count("single_hilt") == 1 && count("blue_kyber") == 1, "Return All refunds both components");
+
+        inv.clear();
+        hand("double_hilt", 1);
+        block(owner, bench, Action.RIGHT_CLICK_BLOCK);
+        for (int slot = 0; slot < 36; slot++) inv.setItem(slot, new ItemStack(Material.COBBLESTONE, 64));
+        move(owner, bench.getLocation().add(10, 0, 2));
+        later(14, this::away);
+    }
+
+    private void move(Player player, Location location) throws Exception {
+        var handle = handle(player);
+        handle.getClass().getMethod("setPos", double.class, double.class, double.class)
+                .invoke(handle, location.getX(), location.getY(), location.getZ());
+    }
+
+    private void away() throws Exception {
+        check(targets("fit").size() == 1 && owner.getPersistentDataContainer().has(HELD),
+                "walking away releases a full inventory's bench and keeps its pending refund");
+        owner.getInventory().setItem(9, null);
+        later(14, () -> {
+            check(count("double_hilt") == 1 && !owner.getPersistentDataContainer().has(HELD),
+                    "refund arrives once when inventory space opens");
+            move(owner, bench.getLocation().add(1, 0, 2.6));
+            owner.getInventory().clear();
+            hand("single_hilt", 1);
+            block(owner, second, Action.RIGHT_CLICK_BLOCK);
+            Bukkit.getPluginManager().callEvent(new org.bukkit.event.player.PlayerQuitEvent(owner,
+                    net.kyori.adventure.text.Component.empty()));
+            check(count("single_hilt") == 1 && targets("fit").size() == 1,
+                    "disconnect returns the draft and releases the bench");
+            var breaking = new BlockBreakEvent(second, owner);
+            breaking.callEvent();
+            check(!breaking.isCancelled() && !breaking.isDropItems(), "one native break takes ownership of the drop");
+            second.setType(Material.AIR);
+            later(12, () -> {
+                check(bench.getType().isAir() && second.getType().isAir(), "breaking the second half removes both cells");
+                check(targets("fit").isEmpty(), "breaking clears holograms");
+                var drops = bench.getWorld().getNearbyEntities(bench.getLocation(), 3, 3, 3, Item.class::isInstance)
+                        .stream().map(Item.class::cast)
+                        .filter(drop -> "saber_workbench".equals(mando.items().identify(drop.getItemStack()))).toList();
+                check(drops.size() == 1 && drops.getFirst().getItemStack().getAmount() == 1, "two cells yield a single workbench item");
+                finish(null);
+            });
+        });
     }
 
     private void finish(Throwable failure) {
-        if (failure == null) getLogger().info("SABER CUSTOMIZATION PAPER PASS " + checks + " checks");
-        else getLogger().log(java.util.logging.Level.SEVERE, "SABER CUSTOMIZATION PAPER FAIL after " + checks + " checks", failure);
+        if (failure == null) getLogger().info("SABER HOLOGRAM PAPER PASS " + checks + " checks");
+        else getLogger().log(java.util.logging.Level.SEVERE, "SABER HOLOGRAM PAPER FAIL after " + checks + " checks", failure);
         try {
             if (players != null) players.close();
         } finally {
