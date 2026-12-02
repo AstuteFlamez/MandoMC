@@ -36,6 +36,7 @@ drop-conditions:
   wild-adult: ' <gray>(wild adult)'
 progress-title: '<gold>Guide Progress'
 progress: '<gray>Discovered <aqua><count><gray>/<total>'
+biome-progress: '<gray>Discovered <aqua><count><gray> out of <aqua><total><gray> Mobs'
 page: '<gray>Page <white><page><gray>/<pages>'
 back: '<yellow>Back'
 previous: '<yellow>Previous Page'

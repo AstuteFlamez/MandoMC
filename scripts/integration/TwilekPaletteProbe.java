@@ -97,7 +97,7 @@ public final class TwilekPaletteProbe extends JavaPlugin {
         var pool = TwilekPalette.AVAILABLE.stream().map(TwilekPalette::id).toList();
         for (var guard : guards) {
             String id = guard.getPersistentDataContainer().get(PALETTE, PersistentDataType.STRING);
-            check(pool.contains(id), "Fresh guard chose an approved palette, got " + id);
+            check(id != null && pool.contains(id), "Fresh guard chose an approved palette, got " + id);
             rolled.add(id);
             assertModel(guard, id);
         }
@@ -144,6 +144,26 @@ public final class TwilekPaletteProbe extends JavaPlugin {
                     check(title().equals("All Mobs"), "Back returns to the source list");
                     check(player.getPersistentDataContainer().get(KNOWN, PersistentDataType.LIST.strings())
                             .equals(List.of("twilek_guard")), "All six appearances use a single discovery");
+                    retainedBiomeButton();
+                });
+            });
+        });
+    }
+
+    private void retainedBiomeButton() {
+        click(45);
+        later(2, () -> {
+            click(11);
+            later(2, () -> {
+                check(title().equals("Tatooine · Tactical Guide"), "Existing planet route is available");
+                check(player.getOpenInventory().getTopInventory().getItem(28).getType() == Material.GRASS_BLOCK,
+                        "Existing Biomes button keeps its icon");
+                click(28);
+                later(2, () -> {
+                    check(title().equals("Tatooine · Biomes"), "Existing Biomes route opens");
+                    check(lore(player.getOpenInventory().getTopInventory().getItem(10)).stream()
+                            .anyMatch(line -> line.contains(" out of ") && line.endsWith(" Mobs")),
+                            "Existing biome tooltip keeps its progress text");
                     prepareRestart();
                 });
             });
@@ -185,7 +205,7 @@ public final class TwilekPaletteProbe extends JavaPlugin {
             check(expected.equals(bone.getModel().getItemMeta().getItemModel()), "Bone " + part + " expected " + expected);
             var display = renderer.getRendered().get(part);
             if (display == null) display = renderer.getSpawnQueue().get(part);
-            check(display != null && display.getModel().values().stream().allMatch(data ->
+            check(display != null && !display.getModel().isEmpty() && display.getModel().values().stream().allMatch(data ->
                     expected.equals(data.getModel().get().getItemMeta().getItemModel())), "Renderer " + part);
         }
     }

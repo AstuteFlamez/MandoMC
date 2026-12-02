@@ -2,6 +2,9 @@ package net.mandomc.gameplay.tactical;
 
 import static net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -22,6 +25,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -43,6 +47,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class TacticalGuide implements Listener, AutoCloseable {
+    private static final String LANGUAGE = "language/tactical-guide.yml";
     private static final int GRID_WIDTH = 7;
     private static final int GRID_START = 10;
     private static final int PAGE_SIZE = 28;
@@ -99,10 +104,14 @@ public final class TacticalGuide implements Listener, AutoCloseable {
     }
 
     public TacticalGuide(JavaPlugin plugin, ConfigurationSection config, ConfigurationSection language,
-                         Function<Entity, String> mobType, ItemCatalog items, TacticalDrops drops) {
+                         Function<Entity, String> mobType, ItemCatalog items, TacticalDrops drops) throws IOException {
         this.plugin = plugin;
         catalog = TacticalCatalog.read(config);
         this.language = language;
+        try (var reader = new InputStreamReader(Objects.requireNonNull(plugin.getResource(LANGUAGE)),
+                StandardCharsets.UTF_8)) {
+            language.getRoot().setDefaults(YamlConfiguration.loadConfiguration(reader));
+        }
         this.mobType = mobType;
         this.items = items;
         this.drops = drops;
@@ -124,7 +133,7 @@ public final class TacticalGuide implements Listener, AutoCloseable {
     }
 
     private Component text(String key, TagResolver... placeholders) {
-        String template = Objects.requireNonNull(language.getString(key), "language/tactical-guide.yml: " + key);
+        String template = Objects.requireNonNull(language.getString(key), LANGUAGE + ": " + key);
         return MiniMessage.miniMessage().deserialize(template, placeholders).decoration(TextDecoration.ITALIC, false);
     }
 
@@ -198,7 +207,7 @@ public final class TacticalGuide implements Listener, AutoCloseable {
             else menu.button(slot, card.item(), card.action());
         }
         if (showBiomes) {
-            menu.button(gridSlot(BIOMES_GRID_INDEX), item(Material.COMPASS, text("biomes")),
+            menu.button(gridSlot(BIOMES_GRID_INDEX), item(Material.GRASS_BLOCK, text("biomes")),
                     () -> open(player, view.child(Screen.BIOMES, view.planet(), null)));
         }
         if (view.parent() != null) {
@@ -252,7 +261,7 @@ public final class TacticalGuide implements Listener, AutoCloseable {
                     if (!biome.planet().equals(view.planet())) continue;
                     var matches = entries.stream().filter(entry -> entry.biomes().contains(biome)).toList();
                     cards.add(new Card(icon(biome.icon(), text("category", unparsed("name", biome.name())),
-                            badge(biome.rarity(), "biome"), Component.empty(), progress(matches, known)),
+                            badge(biome.rarity(), "biome"), Component.empty(), progress("biome-progress", matches, known)),
                             () -> open(player, view.biome(biome))));
                 }
             }
@@ -328,8 +337,12 @@ public final class TacticalGuide implements Listener, AutoCloseable {
     }
 
     private Component progress(List<TacticalCatalog.Entry> entries, List<String> known) {
+        return progress("progress", entries, known);
+    }
+
+    private Component progress(String key, List<TacticalCatalog.Entry> entries, List<String> known) {
         long count = entries.stream().filter(entry -> known.contains(entry.id())).count();
-        return text("progress", unparsed("count", String.valueOf(count)),
+        return text(key, unparsed("count", String.valueOf(count)),
                 unparsed("total", String.valueOf(entries.size())));
     }
 
