@@ -1,5 +1,11 @@
 # Resume here
 
+## Twi’lek guard colors on local dev (2026-12-01)
+
+Twi’lek Guards in Mesa Outliers and Jabba’s Palace roll one of six approved palettes and save their look with the entity. Click the discovered Twi’lek Guard in `/tg` to see all six portraits in one gallery. Each palette shares the same discovery. [Tactical Guide](features/tactical-guide.md)
+
+Build `35fa420b1884` passed all 471 Java tests and the tooling suite. A Paper 26.3 rehearsal passed 405 spawn, renderer, and guide checks plus 16 after a restart. Minecraft’s model baker verified all six portrait bounds and the 24 world-model aliases. Local dev serves pack `38ae14667cff` and resumed Jabba’s Palace. Next, open the Twi’lek Guard gallery from a connected client.
+
 ## Tactical Guide lore badges on local dev (2026-12-01)
 
 The first tooltip line in `/tg` uses the legacy badge frame and lettering for Mob and Biome. Boss-tier entries display a single Mob badge. The full build passed 471 Java tests, the Minecraft 26.3 font loader accepted both glyphs, and the lore check confirmed the single Mob badge. Local dev restarted, served the verified pack `24dfaeab2974`, and answered both Tactical Guide command aliases. Next action is to hover a mob and a biome in a connected client.
