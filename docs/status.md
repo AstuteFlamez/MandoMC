@@ -1,5 +1,11 @@
 # Resume here
 
+## Mob faction combat on local dev (2026-12-01)
+
+Tuskens and massiffs, Hutt guards and the Rancor, bounty hunters, and Beskar Breakout's Mandalorian defenders attack nearby rivals. Boba Fett and Bossk fight on the Hutts' side. Jawa traders and passive wildlife stay neutral. [Mob faction combat](features/mob-faction-combat.md)
+
+All 471 Java tests passed, and the tooling suite ran 130 checks with seven environment skips. Two Paper 26.3 rehearsals each passed 32 assertions, with unprompted damage from all 12 combat mob types and peaceful coexistence for the allied and neutral mobs. Local dev loaded build `17f465e4db0a` and resumed Jabba's Palace with Beskar Breakout queued. Next, observe a patrol crossing paths with another faction in regular play.
+
 ## Seven-color Twi’lek discovery on local dev (2026-12-01)
 
 Mint is back in the guard spawn pool at equal odds with the six recolors. The Twi’lek Guard card opens a seven-color checklist even while locked. Each first encounter shows “Found [color] Twilek Guard” in that color. The seventh unlocks the main portrait, loot info, and guide progress credit.
