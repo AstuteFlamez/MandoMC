@@ -2,6 +2,8 @@ package net.mandomc.verification;
 
 import com.ticxo.modelengine.api.ModelEngineAPI;
 import com.ticxo.modelengine.api.model.render.DisplayRenderer;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -13,6 +15,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mandomc.gameplay.mobs.TwilekPalette;
+import net.mandomc.gameplay.tactical.TacticalGuide;
 import net.mandomc.integrations.mobs.MythicMobAccess;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -22,6 +25,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -39,9 +43,12 @@ public final class TwilekPaletteProbe extends JavaPlugin {
     private static final List<Integer> PALETTE_SLOTS = List.of(10, 12, 14, 16, 20, 22, 24);
     private final List<LivingEntity> guards = new ArrayList<>();
     private final List<LivingEntity> knownColors = new ArrayList<>();
+    private final List<Component> announcements = new ArrayList<>();
     private MythicMobAccess mythic;
     private NativeProbePlayers actors;
     private Player player;
+    private Player recipient;
+    private TacticalGuide guide;
     private Location at;
     private ArmorStand decor;
     private int checks;
@@ -51,7 +58,10 @@ public final class TwilekPaletteProbe extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        if (Bukkit.getPort() != 25597) throw new IllegalStateException("Disposable loopback fixture only");
+        int fixturePort = Integer.getInteger("mandomc.twilek.probe.port", 25597);
+        if (!Bukkit.getIp().equals("127.0.0.1") || fixturePort == 25565 || Bukkit.getPort() != fixturePort) {
+            throw new IllegalStateException("Disposable loopback fixture only");
+        }
         later(110, this::start);
     }
 
@@ -61,6 +71,9 @@ public final class TwilekPaletteProbe extends JavaPlugin {
                 step.run();
             } catch (Throwable failure) {
                 getLogger().log(java.util.logging.Level.SEVERE, "TWILEK PALETTES FAILED", failure);
+                guards.forEach(mythic::remove);
+                if (decor != null) decor.remove();
+                if (actors != null) actors.close();
                 Bukkit.shutdown();
             }
         }, ticks);
@@ -86,6 +99,26 @@ public final class TwilekPaletteProbe extends JavaPlugin {
         player = actors.create(at);
         player.setGameMode(GameMode.SURVIVAL);
         player.setGravity(false);
+        guide = HandlerList.getRegisteredListeners(Objects.requireNonNull(Bukkit.getPluginManager().getPlugin("MandoMC")))
+                .stream().map(registration -> registration.getListener())
+                .filter(TacticalGuide.class::isInstance).map(TacticalGuide.class::cast).findFirst().orElseThrow();
+        // Use real player data and game state while observing Adventure messages before network encoding.
+        recipient = (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[] {Player.class},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("sendMessage") && args.length == 1
+                            && args[0] instanceof Component component) {
+                        announcements.add(component);
+                        return null;
+                    }
+                    try {
+                        return method.invoke(player, args);
+                    } catch (InvocationTargetException failure) {
+                        throw failure.getCause();
+                    }
+                });
+        // Rehearsals may have been stopped before cleanup in this disposable test chunk.
+        at.getWorld().getNearbyEntitiesByType(LivingEntity.class, at, 16).stream()
+                .filter(entity -> TwilekPalette.MOB.equals(mythic.type(entity))).forEach(mythic::remove);
         for (int i = 0; i < 24; i++) {
             spawnGuard(at.clone().add(1 + i % 5, 0, 3 + i / 5));
         }
@@ -193,16 +226,22 @@ public final class TwilekPaletteProbe extends JavaPlugin {
         encounterColor(0);
         check(guideMessages().isEmpty(), "Repeated color does not announce or count again");
         check(!outsider.getPersistentDataContainer().has(KNOWN), "Discoveries are per player");
+        Bukkit.getPluginManager().callEvent(new PlayerInteractEntityEvent(outsider, knownColors.getFirst()));
+        check(List.of("twilek_guard/original_mint").equals(
+                outsider.getPersistentDataContainer().get(KNOWN, PersistentDataType.LIST.strings())),
+                "Ordinary right-click registers the encountered guard color");
         var recorded = player.getPersistentDataContainer().get(KNOWN, PersistentDataType.LIST.strings());
         check(recorded.size() == 8 && recorded.contains("tusken_melee"), "Six distinct colors preserve other discoveries");
     }
 
     private void encounterColor(int index) {
-        Bukkit.getPluginManager().callEvent(new PlayerInteractEntityEvent(player, knownColors.get(index)));
+        guide.encounter(recipient, knownColors.get(index));
     }
 
-    private List<Component> guideMessages() throws Exception {
-        return actors.drain(player).stream().filter(line -> PLAIN.serialize(line).startsWith("Tactical Guide")).toList();
+    private List<Component> guideMessages() {
+        var messages = List.copyOf(announcements);
+        announcements.clear();
+        return messages;
     }
 
     private void assertFound(Component message, int index) {

@@ -1,5 +1,11 @@
 # Resume here
 
+## Seven-color Twi’lek discovery on local dev (2026-12-01)
+
+Mint is back in the guard spawn pool at equal odds with the six recolors. The Twi’lek Guard card opens a seven-color checklist even while locked. Each first encounter shows “Found [color] Twilek Guard” in that color. The seventh unlocks the main portrait, loot info, and guide progress credit.
+
+Build `990497e50208` passed all 471 Java tests. A Paper 26.3 rehearsal passed 569 spawn, renderer, announcement, and unlock checks plus 33 after restart. Local dev loaded the tested build, served pack `38ae14667cff`, and resumed Jabba’s Palace. Next, encounter Mint and check its announcement from a connected client. [Tactical Guide](features/tactical-guide.md)
+
 ## Twi’lek guard colors on local dev (2026-12-01)
 
 Twi’lek Guards in Mesa Outliers and Jabba’s Palace roll one of six approved palettes and save their look with the entity. Click the discovered Twi’lek Guard in `/tg` to see all six portraits in one gallery. Each palette shares the same discovery. [Tactical Guide](features/tactical-guide.md)
