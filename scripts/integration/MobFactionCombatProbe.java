@@ -112,16 +112,21 @@ public final class MobFactionCombatProbe extends JavaPlugin implements Listener 
     }
 
     private Location arena(int index) {
-        int x = 710 + index % 5 * 128;
-        int z = 710 + index / 5 * 128;
-        for (int dx = -20; dx <= 20; dx++) {
-            for (int dz = -20; dz <= 20; dz++) {
-                var block = world.getBlockAt(x + dx, 300, z + dz);
-                block.getChunk().addPluginChunkTicket(this);
-                block.setType(Material.SANDSTONE, false);
+        int x = 720 + index % 4 * 48;
+        int y = 300 - index / 4 * 48;
+        int z = 720;
+        int size = 11;
+        for (int cx = (x - size) >> 4; cx <= (x + size) >> 4; cx++) {
+            for (int cz = (z - size) >> 4; cz <= (z + size) >> 4; cz++) {
+                world.addPluginChunkTicket(cx, cz, this);
             }
         }
-        return new Location(world, x + .5, 301, z + .5);
+        for (int dx = -size; dx <= size; dx++) {
+            for (int dz = -size; dz <= size; dz++) {
+                world.getBlockAt(x + dx, y, z + dz).setType(Material.SANDSTONE, false);
+            }
+        }
+        return new Location(world, x + .5, y + 1, z + .5);
     }
 
     private Mob spawn(String type, Location at, boolean ai) throws Exception {
