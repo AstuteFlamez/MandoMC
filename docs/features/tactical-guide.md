@@ -8,6 +8,8 @@ Status — implemented on `bilal/tactical-guide`
 
 An undiscovered slot shows a location hint, such as “Found on Tatooine in the Dune Sea and nearby badlands”. A discovered slot shows a scaled head portrait, the mob’s name, encounter tier, location and a short description. Mob and biome tooltips begin with their rarity and type badges. Discovered mobs also show the quantity range and chance of getting each drop. Adult and wilderness requirements appear on the applicable rows.
 
+Boss-tier entries show a single Mob badge. The Mob and Biome badges reuse the Weapon frame and letter pixels from the legacy item labels.
+
 ## Rules
 
 - Right-click a mob or its ModelEngine hitbox, deal damage to it or take damage from it to discover it. WeaponMechanics hits count.
