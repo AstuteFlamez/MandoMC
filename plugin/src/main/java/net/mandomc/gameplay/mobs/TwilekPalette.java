@@ -7,13 +7,13 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.persistence.PersistentDataType;
 
 public enum TwilekPalette {
-    ORIGINAL_MINT("original_mint"),
-    CERULEAN_BLUE("cerulean_blue"),
-    LAGOON_TEAL("lagoon_teal"),
-    AMBER_ORANGE("amber_orange"),
-    GOLD_AND_RUST("gold_and_rust"),
-    LAVENDER("lavender"),
-    WARM_SAND("warm_sand");
+    ORIGINAL_MINT("original_mint", 0x50C876),
+    CERULEAN_BLUE("cerulean_blue", 0x477DB9),
+    LAGOON_TEAL("lagoon_teal", 0x469491),
+    AMBER_ORANGE("amber_orange", 0xD48247),
+    GOLD_AND_RUST("gold_and_rust", 0xDCBA5A),
+    LAVENDER("lavender", 0x9B85B6),
+    WARM_SAND("warm_sand", 0xCEB5A0);
 
     public static final String MOB = "TwilekGuard";
     public static final String MODEL = "twilek_guard";
@@ -21,13 +21,19 @@ public enum TwilekPalette {
     private static final NamespacedKey PALETTE = new NamespacedKey("mandomc", "twilek_palette");
 
     private final String id;
+    private final int rgb;
 
-    TwilekPalette(String id) {
+    TwilekPalette(String id, int rgb) {
         this.id = id;
+        this.rgb = rgb;
     }
 
     public String id() {
         return id;
+    }
+
+    public int rgb() {
+        return rgb;
     }
 
     public NamespacedKey portrait() {

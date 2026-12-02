@@ -9,6 +9,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mandomc.gameplay.mobs.TwilekPalette;
 import net.mandomc.integrations.mobs.MythicMobAccess;
@@ -155,8 +157,9 @@ public final class TwilekPaletteProbe extends JavaPlugin {
             assertGallery(6);
             encounterColor(6);
             var messages = guideMessages();
-            check(messages.size() == 2 && messages.getLast().endsWith("Discovered Twi'lek Guard"),
+            check(messages.size() == 2 && PLAIN.serialize(messages.getLast()).endsWith("Discovered Twi'lek Guard"),
                     "Seventh color announces the main entry exactly once");
+            assertFound(messages.getFirst(), 6);
             encounterColor(6);
             check(guideMessages().isEmpty(), "Repeated encounter announces nothing after completion");
             click(27);
@@ -180,8 +183,12 @@ public final class TwilekPaletteProbe extends JavaPlugin {
         for (int i = 0; i < 6; i++) {
             encounterColor(i);
             var messages = guideMessages();
-            check(messages.size() == 1 && messages.getFirst().contains("Twi’lek color"),
-                    "Only the encountered color announces before completion");
+            var recorded = player.getPersistentDataContainer().get(KNOWN, PersistentDataType.LIST.strings());
+            check(recorded.contains("twilek_guard/" + TwilekPalette.AVAILABLE.get(i).id()),
+                    "Encounter registers its specific color");
+            check(messages.size() == 1, "Only the encountered color announces before completion: "
+                    + messages.stream().map(PLAIN::serialize).toList());
+            assertFound(messages.getFirst(), i);
         }
         encounterColor(0);
         check(guideMessages().isEmpty(), "Repeated color does not announce or count again");
@@ -194,8 +201,17 @@ public final class TwilekPaletteProbe extends JavaPlugin {
         Bukkit.getPluginManager().callEvent(new PlayerInteractEntityEvent(player, knownColors.get(index)));
     }
 
-    private List<String> guideMessages() throws Exception {
-        return actors.drain(player).stream().map(PLAIN::serialize).filter(line -> line.startsWith("Tactical Guide")).toList();
+    private List<Component> guideMessages() throws Exception {
+        return actors.drain(player).stream().filter(line -> PLAIN.serialize(line).startsWith("Tactical Guide")).toList();
+    }
+
+    private void assertFound(Component message, int index) {
+        var palette = TwilekPalette.AVAILABLE.get(index);
+        var portrait = player.getOpenInventory().getTopInventory().getItem(PALETTE_SLOTS.get(index));
+        String phrase = "Found " + name(portrait) + " Twilek Guard";
+        var expected = Component.text(phrase, TextColor.color(palette.rgb()));
+        check(message.contains(expected, (actual, target) -> Objects.equals(actual.color(), target.color())
+                && PLAIN.serialize(actual).equals(PLAIN.serialize(target))), "Found message uses the exact palette color");
     }
 
     private void assertLocked(int slot, int count) {

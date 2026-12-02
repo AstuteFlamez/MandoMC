@@ -10,6 +10,8 @@ An undiscovered slot shows a location hint, such as “Found on Tatooine in the 
 
 Click the Twi’lek Guard card at any time to track its Color Variants gallery. Each encounter reveals that color’s portrait. Collect Original Mint, Cerulean Blue, Lagoon Teal, Amber Orange, Gold and Rust, Lavender, and Warm Sand to unlock the main entry and its loot information. The old single guard discovery did not record a color, so individual encounters count from this update onward.
 
+The first encounter with each color announces “Found [color] Twilek Guard” in that palette’s color. The seventh also announces that the main guard entry is discovered.
+
 Boss-tier entries show a single Mob badge. The Mob and Biome badges reuse the Weapon frame and letter pixels from the legacy item labels.
 
 ## Rules

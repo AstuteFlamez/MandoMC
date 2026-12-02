@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -156,7 +157,9 @@ public final class TacticalGuide implements Listener, AutoCloseable {
         known.add(discovery);
         player.getPersistentDataContainer().set(discoveries, PersistentDataType.LIST.strings(), known);
         if (palette != null) {
-            player.sendMessage(text("variants.discovered", component("color", paletteName(palette))));
+            var name = paletteName(palette);
+            var found = text("variants.found", component("color", name)).color(name.color());
+            player.sendMessage(text("variants.discovered", component("found", found)));
         }
         if (discovered(entry, known)) player.sendMessage(text("discovered", unparsed("mob", entry.name())));
     }
@@ -333,7 +336,7 @@ public final class TacticalGuide implements Listener, AutoCloseable {
     }
 
     private Component paletteName(TwilekPalette palette) {
-        return text("variants.names." + palette.id());
+        return text("variants.names." + palette.id()).color(TextColor.color(palette.rgb()));
     }
 
     private Component paletteProgress(TacticalCatalog.Entry entry, List<String> known) {
