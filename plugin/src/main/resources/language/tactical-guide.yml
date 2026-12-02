@@ -17,7 +17,7 @@ variants:
   discovered: '<aqua>Tactical Guide <dark_gray>» <found>'
   found: 'Found <color> Twilek Guard'
   names:
-    original_mint: 'Original Mint'
+    original_mint: 'Mint'
     cerulean_blue: 'Cerulean Blue'
     lagoon_teal: 'Lagoon Teal'
     amber_orange: 'Amber Orange'

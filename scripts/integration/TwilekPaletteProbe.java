@@ -125,7 +125,7 @@ public final class TwilekPaletteProbe extends JavaPlugin {
 
         check(TwilekPalette.AVAILABLE.size() == 7, "Seven discoverable colors");
         check(TwilekPalette.ORIGINAL_MINT.portrait().equals(new NamespacedKey("mandomc", "tactical/twilek_guard")),
-                "Original Mint reuses the original portrait");
+                "Mint reuses the original portrait");
         player.getPersistentDataContainer().set(KNOWN, PersistentDataType.LIST.strings(),
                 List.of("twilek_guard", "tusken_melee"));
         check(Bukkit.dispatchCommand(player, "tg"), "Tactical Guide opens");
@@ -209,6 +209,9 @@ public final class TwilekPaletteProbe extends JavaPlugin {
         var palette = TwilekPalette.AVAILABLE.get(index);
         var portrait = player.getOpenInventory().getTopInventory().getItem(PALETTE_SLOTS.get(index));
         String phrase = "Found " + name(portrait) + " Twilek Guard";
+        if (palette == TwilekPalette.ORIGINAL_MINT) {
+            check(phrase.equals("Found Mint Twilek Guard"), "Mint uses its short display name");
+        }
         var expected = Component.text(phrase, TextColor.color(palette.rgb()));
         check(message.contains(expected, (actual, target) -> Objects.equals(actual.color(), target.color())
                 && PLAIN.serialize(actual).equals(PLAIN.serialize(target))), "Found message uses the exact palette color");
