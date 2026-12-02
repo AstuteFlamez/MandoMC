@@ -1,5 +1,9 @@
 # Resume here
 
+## Tactical Guide lore badges on local dev (2026-12-01)
+
+The first tooltip line in `/tg` uses the legacy badge frame and lettering for Mob and Biome. Boss-tier entries display a single Mob badge. The full build passed 471 Java tests, the Minecraft 26.3 font loader accepted both glyphs, and the lore check confirmed the single Mob badge. Local dev restarted, served the verified pack `24dfaeab2974`, and answered both Tactical Guide command aliases. Next action is to hover a mob and a biome in a connected client.
+
 ## Staff mode across server restarts (2026-12-01)
 
 Staff who are online during a server restart resume staff mode with their current gear, location and game mode. `/staff off` returns them to their original Survival inventory and location. An ordinary logout ends staff mode.
