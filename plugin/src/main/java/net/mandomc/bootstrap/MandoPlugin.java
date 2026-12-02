@@ -326,14 +326,20 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
                 getLogger().info("Jabba generic guard drops ready; dungeon spawning is not enabled.");
             }
             var guideMobs = new net.mandomc.integrations.mobs.MythicMobAccess();
+            new net.mandomc.integrations.models.TwilekModels(this, guideMobs::type);
             var mobConfig = loadFeature("mobs/spawning.yml");
             var spawnerConfig = loadFeature("mobs/spawners.yml");
             var guideDrops = new net.mandomc.gameplay.tactical.TacticalDrops(mobConfig,
                     hideConfig.getConfigurationSection("drops"), loadFeature("mobs/drops/dewback.yml"),
                     loadFeature("mobs/drops/massiff.yml"), spawnerConfig, jabbaDrops,
                     guideMobs.dropDefinitions("Bossk"), bosskConfig.getBoolean("enabled", false));
+            var tacticalLanguage = loadFeature("language/tactical-guide.yml");
+            try (var defaults = new java.io.InputStreamReader(Objects.requireNonNull(getResource("language/tactical-guide.yml")),
+                    java.nio.charset.StandardCharsets.UTF_8)) {
+                tacticalLanguage.setDefaults(YamlConfiguration.loadConfiguration(defaults));
+            }
             tacticalGuide = new net.mandomc.gameplay.tactical.TacticalGuide(this, loadFeature("mobs/tactical-guide.yml"),
-                    loadFeature("language/tactical-guide.yml"), guideMobs::type, items, guideDrops);
+                    tacticalLanguage, guideMobs::type, items, guideDrops);
             new net.mandomc.integrations.models.TacticalModelClicks(this, tacticalGuide::encounter);
             mobExperience = new net.mandomc.gameplay.mobs.MobExperience(this, loadFeature("mobs/experience.yml"),
                     tacticalGuide::combat);

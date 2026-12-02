@@ -7,6 +7,16 @@ entry: '<gold><name>'
 undiscovered: '<gray>[Undiscovered]'
 location: '<gray>Found on <white><planet> <gray>in <white><location>'
 description: '<gray><description>'
+variants:
+  title: '<mob> · Color Variants'
+  open: '<yellow>Click to view <count> color variants'
+  names:
+    cerulean_blue: '<#477DB9>Cerulean Blue'
+    lagoon_teal: '<#469491>Lagoon Teal'
+    amber_orange: '<#D48247>Amber Orange'
+    gold_and_rust: '<#DCBA5A>Gold and Rust'
+    lavender: '<#9B85B6>Lavender'
+    warm_sand: '<#CEB5A0>Warm Sand'
 rarity:
   common: '<white>đ'
   uncommon: '<white>Ė'

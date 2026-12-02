@@ -129,3 +129,5 @@ Admin enchanting: `/enchant <enchantment> <level> [player]` edits the held compa
 ## Tactical Guide
 
 Use `/tacticalguide` or `/tg` to browse mob discoveries by planet and group. Right-click a mob or encounter it in combat to reveal its entry. Undiscovered entries show where to look.
+
+Click the discovered **Twi'lek Guard** card to see its six color variants. An encounter with any guard unlocks the gallery.

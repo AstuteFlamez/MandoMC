@@ -8,6 +8,8 @@ Status — implemented on `bilal/tactical-guide`
 
 An undiscovered slot shows a location hint, such as “Found on Tatooine in the Dune Sea and nearby badlands”. A discovered slot shows a scaled head portrait, the mob’s name, encounter tier, location and a short description. Mob and biome tooltips begin with their rarity and type badges. Discovered mobs also show the quantity range and chance of getting each drop. Adult and wilderness requirements appear on the applicable rows.
 
+Click the discovered Twi’lek Guard card to open its Color Variants gallery. The six portraits show Cerulean Blue, Lagoon Teal, Amber Orange, Gold and Rust, Lavender, and Warm Sand. One encounter unlocks the guard and its gallery, with the usual loot and habitat information on the main card.
+
 ## Rules
 
 - Right-click a mob or its ModelEngine hitbox, deal damage to it or take damage from it to discover it. WeaponMechanics hits count.
@@ -20,6 +22,8 @@ The guide has 16 entries. Tatooine has Creatures, Tusken Raiders, Wanderers, Hut
 
 Roaming Gamorreans appear in groups of two to four in Jundland Canyons. Roaming Twi’leks appear in groups of two to three in Mesa Outliers. Roaming Quarren appear in groups of two to three in Red Sand Basin. The same three guard types still appear during Jabba’s Palace. Gamorreans are less frequent in the wilderness than Twi’leks and Quarren.
 
+Each MythicMobs Twi’lek Guard independently rolls one of the six palettes at equal odds. The guard saves its palette with its entity and reapplies it when ModelEngine restores the model. The decorative Tatooine Twi’lek uses its original appearance.
+
 Gray Jawa wanderers appear in groups of two to four in Mandalore Wastelands. They buy salvage and share the brown wanderer’s combat and loot rules. The guide counts only the wilderness gray variant. Beskar Caves covers the mine below the central Mandalore plateau.
 
 ## Ownership and configuration
@@ -27,6 +31,8 @@ Gray Jawa wanderers appear in groups of two to four in Mandalore Wastelands. The
 `mobs/tactical-guide.yml` maps stable entry IDs to MythicMobs types and defines each planet, group, location hint and encounter tier. Tiers are editorial, based on the configured ways to encounter the mobs. Sorting runs Common, Uncommon, Rare and Boss, then alphabetically within each tier. Keep entry IDs stable when changing player-facing labels or moving spawn locations. Language is in `language/tactical-guide.yml`. Configuration changes apply on restart. The regional encounter cadence, odds and group sizes live in `mobs/biome-encounters.yml`. Mandalore’s datapack registers `mandalore:wastelands` and `mandalore:beskar_caves`. On load, eligible existing chunks adopt those biome keys in small batches. The Hyperdrive and warp menus show the same biome names as the guide.
 
 MandoMC owns the catalogue, menu and discovery state. MythicMobs owns mob identity and lifecycle. ModelEngine supplies interactions with the visible mob models. The resource pack uses the existing head geometry and textures, with centered inventory transforms sized independently from the world rigs.
+
+The guard palette changes the head, torso and arm item models on the existing `twilek_guard` rig. The colored portraits inherit the guide’s existing head model and inventory transform. The approved pixel ramps and canon references are recorded in `resource-pack/twilek-palettes.json`. Regenerate the atlas and model aliases with `python scripts/build-twilek-palettes.py` using Pillow.
 
 ## Verification
 

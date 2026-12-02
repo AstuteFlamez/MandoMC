@@ -1,0 +1,6 @@
+{
+  "parent": "mandomc:tactical/twilek_guard",
+  "textures": {
+    "0": "mandomc:item/mob_variants/twilek_guard/warm_sand"
+  }
+}

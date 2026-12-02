@@ -15,6 +15,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.mandomc.gameplay.items.ItemCatalog;
 import net.mandomc.gameplay.items.ItemTooltip;
+import net.mandomc.gameplay.mobs.TwilekPalette;
 import net.mandomc.gameplay.ui.MenuItems;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -71,7 +72,7 @@ public final class TacticalGuide implements Listener, AutoCloseable {
         }
     }
 
-    private record Card(ItemStack item, View destination) {}
+    private record Card(ItemStack item, Runnable action) {}
 
     private static final View HOME = new View(Screen.PLANETS, null, null, null, 0, null);
 
@@ -80,7 +81,11 @@ public final class TacticalGuide implements Listener, AutoCloseable {
         private final Inventory inventory;
 
         private Menu(Component title) {
-            inventory = Bukkit.createInventory(this, 54, title);
+            this(title, 54);
+        }
+
+        private Menu(Component title, int size) {
+            inventory = Bukkit.createInventory(this, size, title);
         }
 
         @Override public Inventory getInventory() {
@@ -172,7 +177,7 @@ public final class TacticalGuide implements Listener, AutoCloseable {
         List<String> known = known(player);
         List<TacticalCatalog.Entry> entries = catalog.entries(view.planet(), view.group());
         if (view.biome() != null) entries = entries.stream().filter(entry -> entry.biomes().contains(view.biome())).toList();
-        List<Card> cards = cards(view, entries, known);
+        List<Card> cards = cards(player, view, entries, known);
         boolean showBiomes = view.screen() == Screen.GROUPS && !biomeNames(view.planet().id()).isEmpty();
         int pageSize = showBiomes ? PAGE_SIZE - 1 : PAGE_SIZE;
         int pages = Math.max(1, (cards.size() + pageSize - 1) / pageSize);
@@ -189,8 +194,8 @@ public final class TacticalGuide implements Listener, AutoCloseable {
             int index = i - start;
             if (showBiomes && index >= BIOMES_GRID_INDEX) index++;
             int slot = gridSlot(index);
-            if (card.destination() == null) menu.inventory.setItem(slot, card.item());
-            else menu.button(slot, card.item(), () -> open(player, card.destination()));
+            if (card.action() == null) menu.inventory.setItem(slot, card.item());
+            else menu.button(slot, card.item(), card.action());
         }
         if (showBiomes) {
             menu.button(gridSlot(BIOMES_GRID_INDEX), item(Material.COMPASS, text("biomes")),
@@ -219,17 +224,17 @@ public final class TacticalGuide implements Listener, AutoCloseable {
         return GRID_START + index / GRID_WIDTH * 9 + index % GRID_WIDTH;
     }
 
-    private List<Card> cards(View view, List<TacticalCatalog.Entry> entries, List<String> known) {
+    private List<Card> cards(Player player, View view, List<TacticalCatalog.Entry> entries, List<String> known) {
         var cards = new ArrayList<Card>();
         switch (view.screen()) {
             case PLANETS -> {
                 cards.add(new Card(item(Material.BOOK, text("all-title"), progress(entries, known)),
-                        view.child(Screen.MOBS, null, null)));
+                        () -> open(player, view.child(Screen.MOBS, null, null))));
                 for (var planet : catalog.planets()) {
                     var matches = catalog.entries(planet, null);
                     if (!matches.isEmpty()) {
                         cards.add(new Card(icon(planet.icon(), text("category", unparsed("name", planet.name())),
-                                progress(matches, known)), view.child(Screen.GROUPS, planet, null)));
+                                progress(matches, known)), () -> open(player, view.child(Screen.GROUPS, planet, null))));
                     }
                 }
             }
@@ -238,7 +243,7 @@ public final class TacticalGuide implements Listener, AutoCloseable {
                     var matches = catalog.entries(view.planet(), group);
                     if (!matches.isEmpty()) {
                         cards.add(new Card(icon(group.icon(), text("category", unparsed("name", group.name())),
-                                progress(matches, known)), view.child(Screen.MOBS, view.planet(), group)));
+                                progress(matches, known)), () -> open(player, view.child(Screen.MOBS, view.planet(), group))));
                     }
                 }
             }
@@ -247,11 +252,17 @@ public final class TacticalGuide implements Listener, AutoCloseable {
                     if (!biome.planet().equals(view.planet())) continue;
                     var matches = entries.stream().filter(entry -> entry.biomes().contains(biome)).toList();
                     cards.add(new Card(icon(biome.icon(), text("category", unparsed("name", biome.name())),
-                            badge(biome.rarity(), "biome"), Component.empty(), progress(matches, known)), view.biome(biome)));
+                            badge(biome.rarity(), "biome"), Component.empty(), progress(matches, known)),
+                            () -> open(player, view.biome(biome))));
                 }
             }
             case MOBS -> {
-                for (var entry : entries) cards.add(new Card(mobCard(entry, known.contains(entry.id())), null));
+                for (var entry : entries) {
+                    boolean discovered = known.contains(entry.id());
+                    Runnable action = discovered && TwilekPalette.MOB.equals(entry.mob())
+                            ? () -> openTwilekPalettes(player, view, entry) : null;
+                    cards.add(new Card(mobCard(entry, discovered), action));
+                }
             }
         }
         return cards;
@@ -275,7 +286,26 @@ public final class TacticalGuide implements Listener, AutoCloseable {
                 lore.add(row.condition().isEmpty() ? line : line.append(text("drop-conditions." + row.condition())));
             }
         }
-        return icon(entry.portrait(), text("entry", unparsed("name", entry.name())), lore.toArray(Component[]::new));
+        var portrait = entry.portrait();
+        if (TwilekPalette.MOB.equals(entry.mob())) {
+            lore.add(Component.empty());
+            lore.add(text("variants.open", unparsed("count", String.valueOf(TwilekPalette.AVAILABLE.size()))));
+            portrait = TwilekPalette.AVAILABLE.getFirst().portrait();
+        }
+        return icon(portrait, text("entry", unparsed("name", entry.name())), lore.toArray(Component[]::new));
+    }
+
+    private void openTwilekPalettes(Player player, View parent, TacticalCatalog.Entry entry) {
+        var menu = new Menu(text("variants.title", unparsed("mob", entry.name())), 36);
+        for (int i = 0; i < TwilekPalette.AVAILABLE.size(); i++) {
+            var palette = TwilekPalette.AVAILABLE.get(i);
+            int slot = 11 + (i / 3) * 9 + (i % 3) * 2;
+            menu.inventory.setItem(slot, icon(palette.portrait(), text("variants.names." + palette.id())));
+        }
+        menu.button(27, item(Material.ARROW, text("back")), () -> open(player, parent));
+        menu.button(35, item(Material.BARRIER, text("close")), player::closeInventory);
+        MenuItems.fill(menu.inventory);
+        player.openInventory(menu.inventory);
     }
 
     private Component dropName(String id) {
