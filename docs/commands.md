@@ -130,4 +130,4 @@ Admin enchanting: `/enchant <enchantment> <level> [player]` edits the held compa
 
 Use `/tacticalguide` or `/tg` to browse mob discoveries by planet and group. Right-click a mob or encounter it in combat to reveal its entry. Undiscovered entries show where to look.
 
-Click the discovered **Twi'lek Guard** card to see its six color variants. An encounter with any guard unlocks the gallery.
+Click the **Twi'lek Guard** card to track all seven color variants. Each color unlocks on encounter. Finding all seven unlocks the main guard entry and its loot information.

@@ -11,7 +11,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** Applies a saved guard palette to each new instance of the existing ModelEngine rig. */
@@ -20,12 +19,10 @@ public final class TwilekModels implements Listener {
 
     private final JavaPlugin plugin;
     private final Function<Entity, String> mobType;
-    private final NamespacedKey paletteKey;
 
     public TwilekModels(JavaPlugin plugin, Function<Entity, String> mobType) {
         this.plugin = plugin;
         this.mobType = mobType;
-        paletteKey = new NamespacedKey(plugin, "twilek_palette");
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
@@ -41,10 +38,7 @@ public final class TwilekModels implements Listener {
     private void apply(LivingEntity entity, ActiveModel model) {
         if (!entity.isValid() || entity.isDead() || model.isRemoved() || model.isDestroyed()
                 || !TwilekPalette.MOB.equals(mobType.apply(entity))) return;
-        var data = entity.getPersistentDataContainer();
-        String savedId = data.get(paletteKey, PersistentDataType.STRING);
-        var palette = TwilekPalette.restoreOrRoll(savedId);
-        if (!palette.id().equals(savedId)) data.set(paletteKey, PersistentDataType.STRING, palette.id());
+        var palette = TwilekPalette.forGuard(entity);
 
         // ModelEngine consumes and clears item changes on the model worker.
         model.getModeledEntity().registerTickTask(ModeledEntity.Phase.PRE_MODEL_TICK, current -> {
@@ -57,8 +51,9 @@ public final class TwilekModels implements Listener {
 
     private static void applyItems(ActiveModel model, TwilekPalette palette) {
         for (String part : SKINNED_PARTS) {
-            var replacement = new NamespacedKey("mandomc", "mob_variants/" + TwilekPalette.MODEL
-                    + "/" + palette.id() + "/" + part);
+            var replacement = palette == TwilekPalette.ORIGINAL_MINT
+                    ? new NamespacedKey("modelengine", TwilekPalette.MODEL + "/" + part)
+                    : new NamespacedKey("mandomc", "mob_variants/" + TwilekPalette.MODEL + "/" + palette.id() + "/" + part);
             model.getBone(part).ifPresent(bone -> bone.getModels().forEachMutating(item -> {
                 var meta = item.getItemMeta();
                 if (replacement.equals(meta.getItemModel())) return false;

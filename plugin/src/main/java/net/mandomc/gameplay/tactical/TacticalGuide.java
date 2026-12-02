@@ -1,5 +1,6 @@
 package net.mandomc.gameplay.tactical;
 
+import static net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.component;
 import static net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed;
 
 import java.io.IOException;
@@ -52,6 +53,7 @@ public final class TacticalGuide implements Listener, AutoCloseable {
     private static final int GRID_START = 10;
     private static final int PAGE_SIZE = 28;
     private static final int BIOMES_GRID_INDEX = GRID_WIDTH * 2;
+    private static final List<Integer> TWILEK_PALETTE_SLOTS = List.of(10, 12, 14, 16, 20, 22, 24);
     private final JavaPlugin plugin;
     private final TacticalCatalog catalog;
     private final ConfigurationSection language;
@@ -143,15 +145,20 @@ public final class TacticalGuide implements Listener, AutoCloseable {
     }
 
     public void encounter(Player player, Entity entity) {
-        if (!(entity instanceof LivingEntity) || entity instanceof Player || !player.isOnline()
+        if (!(entity instanceof LivingEntity mob) || entity instanceof Player || !player.isOnline()
                 || (player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE)) return;
         var entry = catalog.byMob().get(mobType.apply(entity));
         if (entry == null) return;
+        TwilekPalette palette = TwilekPalette.MOB.equals(entry.mob()) ? TwilekPalette.forGuard(mob) : null;
+        String discovery = palette == null ? entry.id() : paletteDiscovery(entry, palette);
         var known = new ArrayList<>(known(player));
-        if (known.contains(entry.id())) return;
-        known.add(entry.id());
+        if (known.contains(discovery)) return;
+        known.add(discovery);
         player.getPersistentDataContainer().set(discoveries, PersistentDataType.LIST.strings(), known);
-        player.sendMessage(text("discovered", unparsed("mob", entry.name())));
+        if (palette != null) {
+            player.sendMessage(text("variants.discovered", component("color", paletteName(palette))));
+        }
+        if (discovered(entry, known)) player.sendMessage(text("discovered", unparsed("mob", entry.name())));
     }
 
     public void combat(Entity attacker, Entity victim) {
@@ -267,21 +274,26 @@ public final class TacticalGuide implements Listener, AutoCloseable {
             }
             case MOBS -> {
                 for (var entry : entries) {
-                    boolean discovered = known.contains(entry.id());
-                    Runnable action = discovered && TwilekPalette.MOB.equals(entry.mob())
+                    Runnable action = TwilekPalette.MOB.equals(entry.mob())
                             ? () -> openTwilekPalettes(player, view, entry) : null;
-                    cards.add(new Card(mobCard(entry, discovered), action));
+                    cards.add(new Card(mobCard(entry, known), action));
                 }
             }
         }
         return cards;
     }
 
-    private ItemStack mobCard(TacticalCatalog.Entry entry, boolean discovered) {
+    private ItemStack mobCard(TacticalCatalog.Entry entry, List<String> known) {
         var location = text("location", unparsed("planet", entry.planet().name()),
                 unparsed("location", entry.location()));
         var badge = badge(entry.rarity(), "mob");
-        if (!discovered) return item(Material.GRAY_DYE, text("undiscovered"), badge, Component.empty(), location);
+        boolean twilek = TwilekPalette.MOB.equals(entry.mob());
+        if (!discovered(entry, known)) {
+            if (twilek) return item(Material.GRAY_DYE, text("variants.locked", unparsed("mob", entry.name())),
+                    badge, Component.empty(), location, Component.empty(), paletteProgress(entry, known),
+                    text("variants.requirement"), text("variants.open-gallery"));
+            return item(Material.GRAY_DYE, text("undiscovered"), badge, Component.empty(), location);
+        }
         var lore = new ArrayList<>(List.of(badge, Component.empty(),
                 text("description", unparsed("description", entry.description())), location));
         var rows = drops.forMob(entry.mob());
@@ -290,31 +302,56 @@ public final class TacticalGuide implements Listener, AutoCloseable {
             lore.add(text("drops-title"));
             for (var row : rows) {
                 String amount = row.min() == row.max() ? String.valueOf(row.min()) : row.min() + "–" + row.max();
-                var line = text("drop", net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.component("item", dropName(row.item())),
+                var line = text("drop", component("item", dropName(row.item())),
                         unparsed("amount", amount), unparsed("chance", ItemTooltip.number(row.chance() * 100)));
                 lore.add(row.condition().isEmpty() ? line : line.append(text("drop-conditions." + row.condition())));
             }
         }
-        var portrait = entry.portrait();
-        if (TwilekPalette.MOB.equals(entry.mob())) {
+        if (twilek) {
             lore.add(Component.empty());
-            lore.add(text("variants.open", unparsed("count", String.valueOf(TwilekPalette.AVAILABLE.size()))));
-            portrait = TwilekPalette.AVAILABLE.getFirst().portrait();
+            lore.add(paletteProgress(entry, known));
+            lore.add(text("variants.open-gallery"));
         }
-        return icon(portrait, text("entry", unparsed("name", entry.name())), lore.toArray(Component[]::new));
+        return icon(entry.portrait(), text("entry", unparsed("name", entry.name())), lore.toArray(Component[]::new));
     }
 
     private void openTwilekPalettes(Player player, View parent, TacticalCatalog.Entry entry) {
         var menu = new Menu(text("variants.title", unparsed("mob", entry.name())), 36);
+        var known = known(player);
         for (int i = 0; i < TwilekPalette.AVAILABLE.size(); i++) {
             var palette = TwilekPalette.AVAILABLE.get(i);
-            int slot = 11 + (i / 3) * 9 + (i % 3) * 2;
-            menu.inventory.setItem(slot, icon(palette.portrait(), text("variants.names." + palette.id())));
+            var name = paletteName(palette);
+            var card = known.contains(paletteDiscovery(entry, palette)) ? icon(palette.portrait(), name)
+                    : item(Material.GRAY_DYE, name, text("variants.color-locked"));
+            menu.inventory.setItem(TWILEK_PALETTE_SLOTS.get(i), card);
         }
         menu.button(27, item(Material.ARROW, text("back")), () -> open(player, parent));
+        menu.inventory.setItem(31, item(Material.MAP, text("progress-title"), paletteProgress(entry, known)));
         menu.button(35, item(Material.BARRIER, text("close")), player::closeInventory);
         MenuItems.fill(menu.inventory);
         player.openInventory(menu.inventory);
+    }
+
+    private Component paletteName(TwilekPalette palette) {
+        return text("variants.names." + palette.id());
+    }
+
+    private Component paletteProgress(TacticalCatalog.Entry entry, List<String> known) {
+        return text("variants.progress", unparsed("count", String.valueOf(paletteCount(entry, known))),
+                unparsed("total", String.valueOf(TwilekPalette.AVAILABLE.size())));
+    }
+
+    private static String paletteDiscovery(TacticalCatalog.Entry entry, TwilekPalette palette) {
+        return entry.id() + "/" + palette.id();
+    }
+
+    private static long paletteCount(TacticalCatalog.Entry entry, List<String> known) {
+        return TwilekPalette.AVAILABLE.stream().filter(palette -> known.contains(paletteDiscovery(entry, palette))).count();
+    }
+
+    private static boolean discovered(TacticalCatalog.Entry entry, List<String> known) {
+        return TwilekPalette.MOB.equals(entry.mob()) ? paletteCount(entry, known) == TwilekPalette.AVAILABLE.size()
+                : known.contains(entry.id());
     }
 
     private Component dropName(String id) {
@@ -341,7 +378,7 @@ public final class TacticalGuide implements Listener, AutoCloseable {
     }
 
     private Component progress(String key, List<TacticalCatalog.Entry> entries, List<String> known) {
-        long count = entries.stream().filter(entry -> known.contains(entry.id())).count();
+        long count = entries.stream().filter(entry -> discovered(entry, known)).count();
         return text(key, unparsed("count", String.valueOf(count)),
                 unparsed("total", String.valueOf(entries.size())));
     }
