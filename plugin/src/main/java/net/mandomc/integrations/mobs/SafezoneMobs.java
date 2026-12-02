@@ -5,13 +5,21 @@ import java.util.*;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
+import org.bukkit.event.entity.EntityCombustByEntityEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import net.mandomc.gameplay.territory.TerritoryService;
 
-/** Pinned Mythic API adapter: remove protected targets from skill snapshots and threat tables. */
+/** Keeps protected targets out of native targeting, Mythic skills and threat tables. */
 public final class SafezoneMobs implements Listener {
+    private final MythicMobAccess mobs;
+
     @SuppressWarnings("unchecked")
-    public SafezoneMobs(JavaPlugin plugin, Object vendor, Object api, Method active, Class<?> activeType) throws ReflectiveOperationException {
+    public SafezoneMobs(JavaPlugin plugin, Object vendor, Object api, Method active, Class<?> activeType,
+                        MythicMobAccess mobs) throws ReflectiveOperationException {
+        this.mobs = mobs;
+        Bukkit.getPluginManager().registerEvents(this, plugin);
         var loader = vendor.getClass().getClassLoader();
         var abstractEntity = Class.forName("io.lumine.mythic.api.adapters.AbstractEntity", true, loader);
         var bukkit = abstractEntity.getMethod("getBukkitEntity");
@@ -37,7 +45,7 @@ public final class SafezoneMobs implements Listener {
                     var allowed = new ArrayList<Object>(); boolean blocked = false;
                     for (var target : original) {
                         var entity = (Entity) bukkit.invoke(target);
-                        if (entity instanceof Player player && (!territory.combat(player.getLocation()) || !territory.combat(actor.getLocation()))) blocked = true;
+                        if (blockedTarget(actor, entity, territory)) blocked = true;
                         else allowed.add(target);
                     }
                     if (blocked) {
@@ -62,11 +70,39 @@ public final class SafezoneMobs implements Listener {
                     var threat = table.invoke(mob);
                     for (var target : new ArrayList<>((Collection<?>) all.invoke(threat))) {
                         var victim = (Entity) bukkit.invoke(target);
-                        if (victim instanceof Player && (!territory.combat(victim.getLocation()) || !territory.combat(entity.getLocation())))
+                        if (blockedTarget(entity, victim, territory))
                             forget.invoke(threat, target);
                     }
                 } catch (ReflectiveOperationException error) { throw new IllegalStateException("Cannot clear protected Mythic threat", error); }
             }
         }, 1, 5);
+    }
+
+    private boolean blockedTarget(Entity actor, Entity target, TerritoryService territory) {
+        if (target == null || actor.equals(target)) return false;
+        if (mobs.blocksFactionHit(actor, target)) return true;
+        return (target instanceof Player || mobs.rivals(actor, target))
+                && (!territory.combat(target.getLocation()) || !territory.combat(actor.getLocation()));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void target(EntityTargetLivingEntityEvent event) {
+        var territory = Bukkit.getServicesManager().load(TerritoryService.class);
+        if (territory != null && blockedTarget(event.getEntity(), event.getTarget(), territory)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void damage(EntityDamageByEntityEvent event) {
+        var actor = event.getDamageSource().getCausingEntity();
+        if (mobs.blocksFactionHit(actor == null ? event.getDamager() : actor, event.getEntity())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void ignite(EntityCombustByEntityEvent event) {
+        if (mobs.blocksFactionHit(event.getCombuster(), event.getEntity())) event.setCancelled(true);
     }
 }

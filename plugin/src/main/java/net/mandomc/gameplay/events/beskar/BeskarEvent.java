@@ -73,7 +73,7 @@ public final class BeskarEvent implements ManagedEvent, EventMining, Listener {
         bossFloor = config.contains("boss-floor") ? point(config.getIntegerList("boss-floor"), 0) : new Pos(11, 0, 0);
         if (!walkway.contains(bossFloor)) throw new IllegalArgumentException("Invalid Beskar boss floor");
         mobs = new MythicMobAccess();
-        combat = new BeskarCombat(config, territory::combat);
+        combat = new BeskarCombat(config, territory::combat, mobs::rivals);
         Objects.requireNonNull(items.create("beskar_scrap"),"Missing Beskar catalog scrap");
         marker=new NamespacedKey(plugin,"beskar_generation_v1");directory=plugin.getDataFolder().toPath().resolve("data/beskar-events");Files.createDirectories(directory);
         try(var files=Files.list(directory)){files.filter(p->p.getFileName().toString().endsWith(".yml")).sorted().forEach(recovery::add);}

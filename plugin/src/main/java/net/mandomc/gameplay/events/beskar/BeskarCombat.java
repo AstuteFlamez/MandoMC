@@ -1,17 +1,19 @@
 package net.mandomc.gameplay.events.beskar;
 
 import java.util.*;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import net.mandomc.integrations.weapons.BeskarArsenal;
 import org.bukkit.*;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
-/** A mine defender locks onto one player for the duration of each animation. */
+/** A mine defender locks onto one opponent for the duration of each animation. */
 final class BeskarCombat {
     private enum Attack {
         WESTAR("attack1", "Westar35", 14, 4, 72), JET_SHOT("attack2", "Westar35", 20, 1, 72),
@@ -42,31 +44,34 @@ final class BeskarCombat {
         int seenAt;
         Attack attack;
         String plantedClip;
-        Player target;
+        LivingEntity target;
         Guard(Mob mob, String rig) { this.mob = mob; this.rig = rig; }
     }
     private static final class Dart {
         final Mob caster;
-        final Player target;
+        final LivingEntity target;
         final BirdFlight bird;
         Location pos;
         Vector direction;
         int life;
-        Dart(Mob caster, Player target, BirdFlight bird, Location pos, Vector direction) {
+        Dart(Mob caster, LivingEntity target, BirdFlight bird, Location pos, Vector direction) {
             this.caster = caster; this.target = target; this.bird = bird; this.pos = pos; this.direction = direction;
         }
     }
-    private record Reel(Mob caster, Player target, Vector offset, int expires) {}
+    private record Reel(Mob caster, LivingEntity target, Vector offset, int expires) {}
     private final Map<UUID, Reel> reels = new HashMap<>();
     private final Map<UUID, Guard> guards = new LinkedHashMap<>();
     private final List<Dart> darts = new ArrayList<>();
     private final BeskarArsenal weapons = new BeskarArsenal();
     private final Predicate<Location> allowed;
+    private final BiPredicate<Mob, LivingEntity> rivals;
     private final double birdDamage, range, hookRange, pull, flameReach, flameDamage, bladeReach, bladeDamage;
     private int tick;
 
-    BeskarCombat(ConfigurationSection config, Predicate<Location> allowed) throws ReflectiveOperationException {
+    BeskarCombat(ConfigurationSection config, Predicate<Location> allowed,
+                 BiPredicate<Mob, LivingEntity> rivals) throws ReflectiveOperationException {
         this.allowed = allowed;
+        this.rivals = rivals;
         birdDamage = config.getDouble("whistling-bird-damage", 4);
         range = config.getDouble("target-range", 25);
         hookRange = config.getDouble("grapple-range", 36);
@@ -103,15 +108,27 @@ final class BeskarCombat {
         reels.values().removeIf(this::reelIn);
     }
 
-    private boolean eligible(Player p, Mob mob, double reach) {
-        return p != null && p.isOnline() && !p.isDead() && p.getWorld() == mob.getWorld()
-                && (p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE)
-                && p.getLocation().distanceSquared(mob.getLocation()) <= reach * reach && allowed.test(p.getLocation());
+    private boolean eligible(LivingEntity target, Mob mob, double reach) {
+        if (target == null || !target.isValid() || target.isDead() || target.getWorld() != mob.getWorld()
+                || target.getLocation().distanceSquared(mob.getLocation()) > reach * reach
+                || !allowed.test(target.getLocation())) return false;
+        if (target instanceof Player player) {
+            return player.isOnline() && (player.getGameMode() == GameMode.SURVIVAL
+                    || player.getGameMode() == GameMode.ADVENTURE);
+        }
+        return rivals.test(mob, target);
     }
 
-    private List<Player> visible(Mob mob, double reach) {
-        return mob.getWorld().getPlayers().stream().filter(p -> eligible(p, mob, reach) && mob.hasLineOfSight(p))
-                .sorted(Comparator.comparingDouble(p -> p.getLocation().distanceSquared(mob.getLocation()))).toList();
+    private List<LivingEntity> visible(Mob mob, double reach) {
+        var nearest = Comparator.comparingDouble((LivingEntity target) ->
+                target.getLocation().distanceSquared(mob.getLocation()));
+        List<LivingEntity> players = mob.getWorld().getPlayers().stream()
+                .filter(player -> eligible(player, mob, reach) && mob.hasLineOfSight(player))
+                .map(LivingEntity.class::cast).sorted(nearest).toList();
+        if (!players.isEmpty()) return players;
+        return mob.getWorld().getNearbyLivingEntities(mob.getLocation(), reach).stream()
+                .filter(target -> !(target instanceof Player) && eligible(target, mob, reach) && mob.hasLineOfSight(target))
+                .sorted(nearest).toList();
     }
 
     void onPlayerHit(Mob mob, Player attacker) {
@@ -179,8 +196,8 @@ final class BeskarCombat {
                 && !eligible(guard.target, mob, bladeReach)) {
             guard.target = visible(mob, bladeReach).stream().findFirst().orElse(guard.target);
         }
-        Player player = guard.target;
-        guard.lastSeen = player.getLocation();
+        LivingEntity opponent = guard.target;
+        guard.lastSeen = opponent.getLocation();
         guard.seenAt = tick;
         double distance = guard.lastSeen.distance(mob.getLocation());
         track(guard, guard.lastSeen, guard.attack == null && distance > 8);
@@ -193,27 +210,27 @@ final class BeskarCombat {
             guard.attack = null;
             return;
         }
-        var aim = chest(player);
+        var aim = chest(opponent);
         if (tick - guard.started < attack.windup + guard.fired * 4) return;
         if (attack == Attack.BIRDS) {
-            var players = visible(mob, range);
-            if (!players.isEmpty()) {
+            var opponents = visible(mob, range);
+            if (!opponents.isEmpty()) {
                 mob.getWorld().playSound(mob.getEyeLocation(), Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1, 1.8f);
                 var wrist = weapons.gauntlet(mob);
                 double phase = (tick * 0.37) % Math.TAU;
                 int winding = (guard.turn / BOSS.size() % 2 == 0) ? 1 : -1;
                 for (int i = 0; i < BirdFlight.COUNT; i++) {
-                    Player target = players.get(i % players.size());
+                    LivingEntity target = opponents.get(i % opponents.size());
                     launch(mob, target, wrist, new BirdFlight(wrist.toVector(), chest(target).toVector(), i, phase, winding));
                 }
             }
         } else if (attack == Attack.HOOK) {
             mob.getWorld().playSound(mob.getEyeLocation(), Sound.ITEM_CROSSBOW_SHOOT, 1, 0.8f);
-            launch(mob, player, weapons.gauntlet(mob), null);
+            launch(mob, opponent, weapons.gauntlet(mob), null);
         } else if (attack == Attack.VIBROBLADE) {
             mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 1.1f);
             if (distance <= bladeReach)
-                player.damage(bladeDamage, DamageSource.builder(DamageType.MOB_ATTACK).withDirectEntity(mob).build());
+                opponent.damage(bladeDamage, DamageSource.builder(DamageType.MOB_ATTACK).withDirectEntity(mob).build());
         } else if (attack == Attack.FLAME) {
             spray(guard, aim);
         } else if (attack == Attack.DODGE_LEFT || attack == Attack.DODGE_RIGHT) {
@@ -264,21 +281,23 @@ final class BeskarCombat {
             world.spawnParticle(Particle.LARGE_SMOKE, at, 1, 0.06, 0.06, 0.06, 0.005);
         }
         if (guard.fired % 3 != 0 || reach < 0.01) return;
-        for (Player p : world.getNearbyPlayers(wrist, flameReach + 1)) {
-            if (!eligible(p, mob, range) || !mob.hasLineOfSight(p)) continue;
-            var box = p.getBoundingBox().expand(0.18);
+        for (var target : world.getNearbyLivingEntities(wrist, flameReach + 1)) {
+            if (!eligible(target, mob, range) || !mob.hasLineOfSight(target)) continue;
+            var box = target.getBoundingBox().expand(0.18);
             if (box.contains(wrist.toVector()) || box.rayTrace(wrist.toVector(), direction, reach) != null)
-                p.damage(flameDamage, DamageSource.builder(DamageType.IN_FIRE).withDirectEntity(mob).build());
+                target.damage(flameDamage, DamageSource.builder(DamageType.IN_FIRE).withDirectEntity(mob).build());
         }
     }
 
-    private void launch(Mob mob, Player player, Location wrist, BirdFlight bird) {
-        var direction = chest(player).subtract(wrist).toVector();
+    private void launch(Mob mob, LivingEntity target, Location wrist, BirdFlight bird) {
+        var direction = chest(target).subtract(wrist).toVector();
         if (direction.lengthSquared() < 0.001) return;
-        darts.add(new Dart(mob, player, bird, wrist.clone(), direction.normalize()));
+        darts.add(new Dart(mob, target, bird, wrist.clone(), direction.normalize()));
     }
 
-    private static Location chest(Player p) { return p.getLocation().add(0, p.getHeight() * 0.62, 0); }
+    private static Location chest(LivingEntity target) {
+        return target.getLocation().add(0, target.getHeight() * 0.62, 0);
+    }
 
     private boolean advance(Dart d) {
         boolean hook = d.bird == null;
@@ -336,7 +355,7 @@ final class BeskarCombat {
         return false;
     }
 
-    private void latch(Mob caster, Player target) {
+    private void latch(Mob caster, LivingEntity target) {
         Location boss = caster.getLocation();
         Vector offset = target.getLocation().toVector().subtract(boss.toVector());
         if (offset.lengthSquared() <= 4 || target.isInsideVehicle()) return;
@@ -350,7 +369,7 @@ final class BeskarCombat {
 
     private boolean reelIn(Reel reel) {
         Mob caster = reel.caster();
-        Player target = reel.target();
+        LivingEntity target = reel.target();
         if (tick > reel.expires() || !caster.isValid() || caster.isDead() || target.isInsideVehicle()
                 || !eligible(target, caster, hookRange) || !allowed.test(caster.getLocation())
                 || !caster.hasLineOfSight(target)) return true;
@@ -382,7 +401,7 @@ final class BeskarCombat {
         return false;
     }
 
-    private boolean clearStep(Player target, Location feet, Vector velocity) {
+    private boolean clearStep(LivingEntity target, Location feet, Vector velocity) {
         int samples = (int) Math.ceil(velocity.length() / 0.25);
         for (int i = 1; i <= samples; i++) {
             Location next = feet.clone().add(velocity.clone().multiply((double) i / samples));

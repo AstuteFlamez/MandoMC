@@ -23,6 +23,10 @@ BobaFett:
     KnockbackResistance: 0.9
   DamageModifiers:
     - FALL 0
+  AITargetSelectors:
+    - clear
+    - players
+    - specificfaction{f=Tusken,BeskarDefenders}
   Modules:
     ThreatTable: true
   Skills:

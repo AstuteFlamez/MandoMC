@@ -37,6 +37,7 @@ Spin_Attack:
     - delay 10
     - sound{s=item.axe.scrape;v=2;p=1;c=MASTER} @self
     - skill{s=JabbaSpinHit} @PlayersInRadius{r=4}
+    - skill{s=JabbaSpinHit} @MIR{r=4;t=TuskenRaiderSniper,TuskenRaiderMelee,Massiff,DinDjarin,BeskarGunslinger,BeskarSentry}
 
 quarren_attack:
   Cooldown: 2.5to4.5

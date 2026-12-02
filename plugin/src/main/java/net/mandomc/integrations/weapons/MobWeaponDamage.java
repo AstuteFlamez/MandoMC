@@ -25,8 +25,13 @@ public final class MobWeaponDamage implements Listener {
         Bukkit.getPluginManager().registerEvent(eventType, this, EventPriority.HIGH, (listener, event) -> {
             try {
                 var shooter = (LivingEntity) shooterMethod.invoke(event);
-                if (shooter == null || !mobs.managed(shooter)) return;
+                if (shooter == null) return;
                 var victim = (LivingEntity) victimMethod.invoke(event);
+                if (mobs.blocksFactionHit(shooter, victim)) {
+                    ((Cancellable) event).setCancelled(true);
+                    return;
+                }
+                if (!mobs.managed(shooter)) return;
                 if (!protection.allowed(shooter.getLocation()) || !protection.allowed(victim.getLocation())) {
                     ((Cancellable) event).setCancelled(true);
                     return;

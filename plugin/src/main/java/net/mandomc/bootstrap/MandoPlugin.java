@@ -286,7 +286,7 @@ public final class MandoPlugin extends JavaPlugin implements Listener {
                 var rancorMobs=new net.mandomc.integrations.mobs.MythicMobAccess();
                 rancorSlam=new net.mandomc.gameplay.mobs.RancorSlam(this,
                         net.mandomc.gameplay.mobs.RancorSlamSettings.read(rancorConfig.getConfigurationSection("slam")),
-                        rancorMobs::type,boundaryProtection::allowed,root);
+                        rancorMobs::type,rancorMobs::rivals,boundaryProtection::allowed,root);
             }
             var vehicleProtection = new net.mandomc.integrations.regions.VehicleProtection();
             explosions = new net.mandomc.gameplay.explosions.TemporaryExplosions(this,
