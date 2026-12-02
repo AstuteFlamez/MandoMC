@@ -21,7 +21,7 @@ rarity:
   common: '<white>đ'
   uncommon: '<white>Ė'
   rare: '<white>ĕ'
-  boss: '<white><font:mandomc:tactical></font>'
+  boss: ''
 badge-mob: '<white><font:mandomc:tactical></font>'
 badge-biome: '<white><font:mandomc:tactical></font>'
 biomes: '<aqua>Biomes'

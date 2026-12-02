@@ -10,6 +10,8 @@ An undiscovered slot shows a location hint, such as “Found on Tatooine in the 
 
 Click the discovered Twi’lek Guard card to open its Color Variants gallery. The six portraits show Cerulean Blue, Lagoon Teal, Amber Orange, Gold and Rust, Lavender, and Warm Sand. One encounter unlocks the guard and its gallery, with the usual loot and habitat information on the main card.
 
+Boss-tier entries show a single Mob badge. The Mob and Biome badges reuse the Weapon frame and letter pixels from the legacy item labels.
+
 ## Rules
 
 - Right-click a mob or its ModelEngine hitbox, deal damage to it or take damage from it to discover it. WeaponMechanics hits count.
