@@ -1,5 +1,11 @@
 # Resume here
 
+## Paper 26.3 production cutover (2026-12-08)
+
+The production promotion includes dev Tatooine and an all-player gameplay reset. The stopped production archive was extracted on PebbleHost and verified across 15 world and plugin directories. A separate 7.41 GB manual server backup completed. The replacement terrain carries 98,901 verified wilderness originals.
+
+The merged release passed its server checks. A full-size rehearsal then found a 25-second main-thread pause while publishing the prepared chunk set. The startup change retains an immutable terrain lookup using a hash table with buckets. Verify the full-map startup and the exact release marker when activating production.
+
 ## Paper 26.3 production candidate (2026-12-08)
 
 The candidate integrates the local dev branch with the production history, the running crate and clan changes, the blaster gauntlet artwork, and the four Tatooine biome definitions. Its 565 gameplay classes match the running dev instructions. All 2,315 resource-pack entries match dev after decoding PNGs and comparing JSON values.

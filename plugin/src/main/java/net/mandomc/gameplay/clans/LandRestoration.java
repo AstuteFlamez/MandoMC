@@ -157,7 +157,10 @@ public final class LandRestoration implements AutoCloseable, org.bukkit.event.Li
     public boolean prepare(World world, int x, int z, Map<Integer,String> originals) {
         return prepare(world,x,z);
     }
-    public void preparedScope(Set<ClanState.Chunk> chunks) { preparedScope = Set.copyOf(chunks); }
+    public void preparedScope(Set<ClanState.Chunk> chunks) {
+        // Adjacent terrain coordinates form long probe chains in Set.copyOf's flat table.
+        preparedScope = Collections.unmodifiableSet(new HashSet<>(chunks));
+    }
     public boolean supported(ClanState.Chunk chunk) { return preparedScope.contains(chunk); }
     public boolean failed() { return failed; }
     public Path baselinePath(ClanState.Chunk chunk) { return path(chunk); }
