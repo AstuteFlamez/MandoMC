@@ -114,6 +114,9 @@ class GalleryBlasterModels(unittest.TestCase):
                     for key, value in textures.items():
                         if ":" in value:
                             namespace, sprite = value.split(":")
-                            original = (ASSETS / namespace / "textures" / (sprite + ".png")).read_bytes()
+                            if value == "modelengine:entity/models/din_djarin":
+                                original = (ASSETS.parents[1] / "artwork/blasters/first_person_gauntlet.png").read_bytes()
+                            else:
+                                original = (ASSETS / namespace / "textures" / (sprite + ".png")).read_bytes()
                             name = f"assets/mandomc/textures/item/blasters/frames/{gun}/support_{side}_{key}.png"
                             self.assertEqual(generated[name], poses.marked_texture(original, marker))
