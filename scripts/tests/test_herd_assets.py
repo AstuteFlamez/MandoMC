@@ -94,7 +94,13 @@ class HerdAssetsTests(unittest.TestCase):
                 next(c for c in data['elements'] if c['name'] == 'saddle_seat')['from'][0] -= 1
                 data['textures'][1]['source'] = 'obsolete artwork'
                 target.write_text(json.dumps(data))
+                atlas = Path(f'resource-pack/src/assets/modelengine/textures/entity/models/{name}_saddle.png')
+                # Verify generation independently of the platform's PNG encoder.
+                module.rebuild(name, root)
+                with Image.open(ROOT/atlas) as expected, Image.open(root/atlas) as actual:
+                    self.assertEqual(expected.size, actual.size)
+                    self.assertEqual(expected.convert('RGBA').tobytes(), actual.convert('RGBA').tobytes())
+                (root/atlas).write_bytes((ROOT/atlas).read_bytes())
                 module.rebuild(name, root)
                 self.assertEqual(source.read_bytes(), target.read_bytes())
-                atlas = Path(f'resource-pack/src/assets/modelengine/textures/entity/models/{name}_saddle.png')
                 self.assertEqual((ROOT/atlas).read_bytes(), (root/atlas).read_bytes())

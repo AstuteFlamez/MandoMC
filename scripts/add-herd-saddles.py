@@ -188,8 +188,18 @@ def rebuild(species, root=ROOT):
     old = set(node.get('children', []))
     data['elements'] = [e for e in data['elements'] if e['uuid'] not in old and not e['name'].startswith('saddle_')]
     atlas, face_map = texture_and_faces(spec)
-    encoded = BytesIO(); atlas.save(encoded, format='PNG', optimize=False)
     texture_name = species+'_saddle.png'
+    destination = root / 'resource-pack/src/assets/modelengine/textures/entity/models' / texture_name
+    # Retain the shipped PNG encoding when the regenerated artwork is identical.
+    png = None
+    if destination.is_file():
+        with Image.open(destination) as previous:
+            if previous.size == atlas.size and previous.convert('RGBA').tobytes() == atlas.convert('RGBA').tobytes():
+                png = destination.read_bytes()
+    if png is None:
+        encoded = BytesIO()
+        atlas.save(encoded, format='PNG', optimize=False)
+        png = encoded.getvalue()
     texture = next((t for t in data['textures'] if t.get('name') in ('herd_saddle.png', texture_name)), None)
     if texture is None:
         texture = copy.deepcopy(data['textures'][0]); data['textures'].append(texture)
@@ -197,7 +207,7 @@ def rebuild(species, root=ROOT):
     texture.update(name=texture_name, id=str(index), uuid=identity(species, 'texture'),
                    width=ATLAS_SIZE, height=ATLAS_SIZE, uv_width=ATLAS_SIZE, uv_height=ATLAS_SIZE,
                    namespace='modelengine', folder='entity/models',
-                   source='data:image/png;base64,'+base64.b64encode(encoded.getvalue()).decode())
+                   source='data:image/png;base64,'+base64.b64encode(png).decode())
     texture.pop('path', None)
     node['children'] = []
     for name, material, start, end in spec['pieces']:
@@ -215,8 +225,7 @@ def rebuild(species, root=ROOT):
         else:
             body['children'].append(mount)
     path.write_text(json.dumps(data, separators=(',', ':'))+'\n')
-    destination = root / 'resource-pack/src/assets/modelengine/textures/entity/models' / texture_name
-    destination.parent.mkdir(parents=True, exist_ok=True); destination.write_bytes(encoded.getvalue())
+    destination.parent.mkdir(parents=True, exist_ok=True); destination.write_bytes(png)
     return path, destination
 
 
