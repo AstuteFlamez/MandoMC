@@ -203,7 +203,8 @@ def payload(root=ROOT):
         if root.resolve() not in source.resolve().parents:
             raise ValueError('Source must be inside the checkout')
         datapack = (target.startswith(('dev_world/datapacks/mandomc-jetpack/',
-                                      'dev_world/datapacks/mandomc-mandalore/'))
+                                      'dev_world/datapacks/mandomc-mandalore/',
+                                      'dev_world/datapacks/tatooine-biomes/'))
                     and item['source'] == 'server/' + target.removeprefix('dev_world/')
                     and (target.endswith('.json') or target.endswith('/pack.mcmeta')))
         if not (target in {'plugins/update/MandoMC.jar', 'plugins/update/MandoAccess.jar',

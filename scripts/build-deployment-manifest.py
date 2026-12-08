@@ -53,7 +53,7 @@ def entries():
         else:
             folder = 'weapons/mandomc'
         files[f'plugins/WeaponMechanics/{folder}/{source.name}'] = str(source.relative_to(ROOT))
-    for pack in ('mandomc-jetpack', 'mandomc-mandalore'):
+    for pack in ('mandomc-jetpack', 'mandomc-mandalore', 'tatooine-biomes'):
         base = ROOT / 'server/datapacks' / pack
         for source in sorted(base.rglob('*')):
             if source.is_file():

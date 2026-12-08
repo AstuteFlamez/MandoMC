@@ -46,6 +46,26 @@
       "target": "dev_world/datapacks/mandomc-mandalore/pack.mcmeta"
     },
     {
+      "source": "server/datapacks/tatooine-biomes/data/tatooine/worldgen/biome/dune_sea.json",
+      "target": "dev_world/datapacks/tatooine-biomes/data/tatooine/worldgen/biome/dune_sea.json"
+    },
+    {
+      "source": "server/datapacks/tatooine-biomes/data/tatooine/worldgen/biome/jundland_canyons.json",
+      "target": "dev_world/datapacks/tatooine-biomes/data/tatooine/worldgen/biome/jundland_canyons.json"
+    },
+    {
+      "source": "server/datapacks/tatooine-biomes/data/tatooine/worldgen/biome/mesa_outliers.json",
+      "target": "dev_world/datapacks/tatooine-biomes/data/tatooine/worldgen/biome/mesa_outliers.json"
+    },
+    {
+      "source": "server/datapacks/tatooine-biomes/data/tatooine/worldgen/biome/red_sand_basin.json",
+      "target": "dev_world/datapacks/tatooine-biomes/data/tatooine/worldgen/biome/red_sand_basin.json"
+    },
+    {
+      "source": "server/datapacks/tatooine-biomes/pack.mcmeta",
+      "target": "dev_world/datapacks/tatooine-biomes/pack.mcmeta"
+    },
+    {
       "source": "server/config/common/coreprotect.yml",
       "target": "plugins/CoreProtect/config.yml"
     },

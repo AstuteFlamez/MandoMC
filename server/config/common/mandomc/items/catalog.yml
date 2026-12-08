@@ -7,8 +7,8 @@ rarities:
   legendary: ē
   mythic: Ĕ
 categories:
-  blocks: "<font:mandomc:item_categories></font>"
-  enchantment: "<font:mandomc:enchantment></font>"
+  blocks: <font:mandomc:item_categories></font>
+  enchantment: <font:mandomc:enchantment></font>
   armor: ĉ
   weapons: Đ
   materials: Č
