@@ -82,7 +82,10 @@ def marked_mesh(assets, layer, hand, name, identifier):
         if ":" not in value:
             continue
         namespace, sprite = value.split(":")
-        tex = (assets/namespace/"textures"/(sprite+".png")).read_bytes()
+        texture = assets / namespace / "textures" / (sprite + ".png")
+        if value == "modelengine:entity/models/din_djarin":
+            texture = assets.parents[1] / "artwork/blasters/first_person_gauntlet.png"
+        tex = texture.read_bytes()
         marker = name + "_" + key
         layer["textures"][key] = "mandomc:" + marker
         yield "assets/mandomc/textures/" + marker + ".png", marked_texture(tex, identifier)
