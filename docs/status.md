@@ -1,5 +1,11 @@
 # Resume here
 
+## Saber Workbench hologram on local dev (2026-12-08)
+
+The fitting and design screens use hand-drawn 128×128 art with translucent bands behind the labels. The design screen displays larger saber previews. All 78 preview models clear the labels and navigation row.
+
+Local `dev` integrated the change at `ae2b106d3059` and passed 471 Java tests and the resource-pack build. The workbench classes match the candidate that passed 90 Paper checks and rendered in a connected Minecraft 26.3 client. The local server restarted, served verified pack `22a348ae5ca0`, and resumed Jabba’s Palace. GitHub `dev` still targets 26.1.2 and lacks the in-world workbench. Next action is to test the hologram on the running local server.
+
 ## Mob faction combat on local dev (2026-12-01)
 
 Tuskens and massiffs, Hutt guards and the Rancor, bounty hunters, and Beskar Breakout's Mandalorian defenders attack nearby rivals. Boba Fett and Bossk fight on the Hutts' side. Jawa traders and passive wildlife stay neutral. [Mob faction combat](features/mob-faction-combat.md)
