@@ -10,6 +10,8 @@ import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.gameplay.saber.SaberWorkbenchBlocks.Bench;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
@@ -27,10 +29,14 @@ final class SaberWorkbenchDisplay implements AutoCloseable {
 
     record Target(Bench bench, Action action, String design) { }
 
+    private static final NamespacedKey DESIGN_SCREEN = new NamespacedKey("mandomc", "sabers/workbench_hologram");
+    private static final NamespacedKey FIT_SCREEN = new NamespacedKey("mandomc", "sabers/workbench_hologram_fit");
     private static final double DISPLAY_DEPTH = .42;
+    private static final double SCREEN_DEPTH = DISPLAY_DEPTH - .10;
     private static final double BROWSE_ROW = 1.95;
-    private static final double PARTS_ROW = 1.16;
+    private static final double PARTS_ROW = 1.40;
     private static final double OPTION_SPACING = 1.52;
+    private static final double PREVIEW_LENGTH = .62;
 
     private final MandoPlugin plugin;
     private final Bench bench;
@@ -43,12 +49,23 @@ final class SaberWorkbenchDisplay implements AutoCloseable {
         this.targets = targets;
     }
 
+    void screen(Player owner, boolean browsing) {
+        var stack = new ItemStack(Material.PAPER);
+        stack.editMeta(meta -> meta.setItemModel(browsing ? DESIGN_SCREEN : FIT_SCREEN));
+        var scale = new Vector3f(browsing ? 6.20f : 4.60f);
+        // ItemDisplay turns the item around before drawing. Point the screen face toward the labels.
+        var rotation = new Quaternionf().rotationY((float) Math.PI);
+        var transform = new Transformation(new Vector3f(), rotation, scale, new Quaternionf());
+        item(owner, front(bench.at(0, browsing ? 2.77 : 1.76, SCREEN_DEPTH)), stack,
+                ItemDisplay.ItemDisplayTransform.NONE, transform);
+    }
+
     void prompt(Player owner, Component title) {
         control(owner, 0, BROWSE_ROW, title, .82f, 86, 1.22f, Action.FIT);
     }
 
     void fitHint(Player owner, Component message) {
-        label(owner, bench.at(0, 1.58, DISPLAY_DEPTH), message, .62f, 220);
+        label(owner, bench.at(0, 1.65, DISPLAY_DEPTH), message, .62f, 220);
     }
 
     void hilt(ItemStack item) {
@@ -67,7 +84,7 @@ final class SaberWorkbenchDisplay implements AutoCloseable {
 
     void option(Player owner, int index, int pageSize, ItemStack item, SaberVariant variant, Component title, String id) {
         double x = (index - (pageSize - 1) * .5) * OPTION_SPACING;
-        float scale = (float) (.52 / (2 * variant.halfLength()));
+        float scale = (float) (PREVIEW_LENGTH / (2 * variant.halfLength()));
         var rotation = new Quaternionf().rotationZ(-.85f);
         var offset = rotation.transform(variant.center().mul(-scale));
         var transform = new Transformation(offset, rotation, new Vector3f(scale), new Quaternionf());
@@ -106,6 +123,7 @@ final class SaberWorkbenchDisplay implements AutoCloseable {
             entity.setBillboard(Display.Billboard.FIXED);
             entity.setLineWidth(lineWidth);
             entity.setShadowed(true);
+            entity.setBrightness(new Display.Brightness(15, 15));
             entity.setDefaultBackground(false);
             entity.setBackgroundColor(Color.fromARGB(0));
             entity.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(scale),

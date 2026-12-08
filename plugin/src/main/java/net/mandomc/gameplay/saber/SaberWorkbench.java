@@ -425,6 +425,7 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         displays.put(bench.anchor(), display);
         var draft = drafts.get(bench.anchor());
         if (draft == null) {
+            display.screen(null, false);
             display.prompt(null, text("fit-hilt"));
             display.fitHint(null, text("click-hilt"));
             return;
@@ -433,6 +434,7 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         String hilt = hiltId(draft);
         String crystal = crystalId(draft);
         if (hilt == null) {
+            display.screen(player, false);
             display.prompt(player, text("fit-hilt"));
             if (draft.crystal != null) {
                 display.looseCrystal(draft.crystal);
@@ -451,6 +453,7 @@ public final class SaberWorkbench implements Listener, AutoCloseable {
         });
         display.hilt(fitted);
         var options = choices(draft);
+        display.screen(player, !options.isEmpty());
         if (options.isEmpty()) {
             display.prompt(player, text(EnchantmentService.isStarterSaber(draft.saber) ? "training" : "fit-kyber"));
             display.fitHint(player, text("compatible-colors", Placeholder.component("colors", kyberNames(hilt))));

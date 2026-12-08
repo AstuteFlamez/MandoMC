@@ -38,6 +38,8 @@ import org.bukkit.util.Vector;
 public final class SaberCustomizationProbe extends JavaPlugin {
     private static final String TAG = "mandomc_workbench_";
     private static final String ESCROW_TAG = "mandomc_saber_workbench";
+    private static final NamespacedKey DESIGN_SCREEN = new NamespacedKey("mandomc", "sabers/workbench_hologram");
+    private static final NamespacedKey FIT_SCREEN = new NamespacedKey("mandomc", "sabers/workbench_hologram_fit");
     private static final NamespacedKey HELD = new NamespacedKey("mandomc", "workbench_inputs");
     private static final NamespacedKey STAFF_HELD = new NamespacedKey("mandomc", "workbench_staff_inputs");
     private MandoPlugin mando;
@@ -99,6 +101,23 @@ public final class SaberCustomizationProbe extends JavaPlugin {
                 .sorted(Comparator.comparingDouble(entity -> entity.getLocation().getX())).toList();
     }
 
+    private List<ItemDisplay> screens() {
+        var center = bench.getLocation().add(1, 2, .5);
+        return center.getWorld().getNearbyEntitiesByType(ItemDisplay.class, center, 2.5, 2, 2.5,
+                item -> item.getScoreboardTags().contains(ESCROW_TAG)
+                        && (DESIGN_SCREEN.equals(screenModel(item)) || FIT_SCREEN.equals(screenModel(item))))
+                .stream().toList();
+    }
+
+    private static NamespacedKey screenModel(ItemDisplay item) {
+        return item.getItemStack().getItemMeta().getItemModel();
+    }
+
+    private static boolean uniformScreenScale(ItemDisplay item) {
+        var scale = item.getTransformation().getScale();
+        return scale.x == scale.y && scale.y == scale.z;
+    }
+
     private void checkKyberColors(String sentence, Map<String, Integer> colors) {
         var plain = PlainTextComponentSerializer.plainText();
         var hint = labels().stream().map(TextDisplay::text)
@@ -127,7 +146,8 @@ public final class SaberCustomizationProbe extends JavaPlugin {
         var modelCenter = bench.getLocation().add(1, 2.73, .5);
         var previews = modelCenter.getWorld().getNearbyEntities(modelCenter, 3, .7, 1,
                         e -> e instanceof ItemDisplay && e.getScoreboardTags().contains(ESCROW_TAG))
-                .stream().map(ItemDisplay.class::cast).toList();
+                .stream().map(ItemDisplay.class::cast)
+                .filter(item -> item.getItemDisplayTransform() == ItemDisplay.ItemDisplayTransform.FIXED).toList();
         check(previews.size() == 3, "all three saber models share their own row");
         check(previews.stream().allMatch(preview -> {
             var at = preview.getLocation();
@@ -220,8 +240,16 @@ public final class SaberCustomizationProbe extends JavaPlugin {
 
     private void fit() throws Exception {
         check(targets("fit").size() == 1, "one idle Fit Hilt hologram");
+        var idleScreens = screens();
+        check(idleScreens.size() == 1 && idleScreens.getFirst().isVisibleByDefault(), "idle screen is public");
+        check(FIT_SCREEN.equals(screenModel(idleScreens.getFirst())) && uniformScreenScale(idleScreens.getFirst()),
+                "the idle panel uses the native fitting shape at uniform scale");
         hand("double_hilt", 2);
         click(owner, "fit", 0, true);
+        var fittingScreens = screens();
+        check(!idleScreens.getFirst().isValid() && fittingScreens.size() == 1
+                        && owner.canSee(fittingScreens.getFirst()) && !visitor.canSee(fittingScreens.getFirst()),
+                "fitting replaces the public screen with a private screen");
         check(count("double_hilt") == 1, "native left-click hologram deposits one hilt");
         check(owner.getOpenInventory().getTopInventory().getType() == InventoryType.CRAFTING,
                 "fitting does not open an inventory window");
@@ -245,6 +273,14 @@ public final class SaberCustomizationProbe extends JavaPlugin {
                 "first page has three designs and only a forward control");
         check(targets("design").stream().allMatch(entity -> owner.canSee(entity) && !visitor.canSee(entity)),
                 "designs and click targets are private");
+        var browseScreens = screens();
+        check(!fittingScreens.getFirst().isValid() && browseScreens.size() == 1
+                        && browseScreens.getFirst().getTransformation().getScale().y
+                           > fittingScreens.getFirst().getTransformation().getScale().y
+                        && browseScreens.getFirst().getLocation().getZ() < labels().getFirst().getLocation().getZ(),
+                "the browsing screen grows behind the private labels");
+        check(DESIGN_SCREEN.equals(screenModel(browseScreens.getFirst())) && uniformScreenScale(browseScreens.getFirst()),
+                "the browser uses its own panel shape at uniform scale");
         check(owner.getPersistentDataContainer().has(HELD), "both parts are in saved player escrow");
         alignedLabels();
         click(owner, "next", 0, false);
@@ -445,6 +481,7 @@ public final class SaberCustomizationProbe extends JavaPlugin {
             later(12, () -> {
                 check(bench.getType().isAir() && second.getType().isAir(), "breaking the second half removes both cells");
                 check(targets("fit").isEmpty(), "breaking clears holograms");
+                check(screens().isEmpty(), "breaking removes the screen");
                 var drops = workbenchDrops();
                 check(drops.size() == 1 && drops.getFirst().getItemStack().getAmount() == 1, "two cells yield a single workbench item");
                 finish(null);

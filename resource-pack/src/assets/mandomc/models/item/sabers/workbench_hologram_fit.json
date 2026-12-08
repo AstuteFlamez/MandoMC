@@ -1,0 +1,14 @@
+{
+  "parent": "mandomc:item/sabers/workbench_hologram",
+  "elements": [
+    {
+      "from": [1.5, 5.5, 8],
+      "to": [14.5, 10.5, 8],
+      "shade_direction_override": "up",
+      "light_emission": 15,
+      "faces": {
+        "south": {"uv": [1.5, 10.5, 14.5, 15.5], "texture": "#screen"}
+      }
+    }
+  ]
+}
