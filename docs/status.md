@@ -1,5 +1,13 @@
 # Resume here
 
+## Paper 26.3 production candidate (2026-12-08)
+
+The candidate integrates the local dev branch with the production history, the running crate and clan changes, the blaster gauntlet artwork, and the four Tatooine biome definitions. Its 565 gameplay classes match the running dev instructions. All 2,315 resource-pack entries match dev after decoding PNGs and comparing JSON values.
+
+The build passed 472 Java tests. The tooling suite ran 132 tests with seven environment skips. A private Paper 26.3 build 262 rehearsal using dev Tatooine and a copy of production Naboo passed access, arrival, clans, crates, voting, and M4-ND startup at `3ea37bfa2cef`. The guide loaded 493 approved sources. Production still serves 26.1.2. The four verified 26.3 runtime binaries are in private inactive staging on PebbleHost.
+
+Production's Tatooine has air beneath the candidate's cantina spawn and sandstone at its spaceport arrival. The next step is to settle the Tatooine migration and public source publication before activating the upgrade.
+
 ## Saber Workbench hologram on local dev (2026-12-08)
 
 The fitting and design screens use hand-drawn 128×128 art with translucent bands behind the labels. The design screen displays larger saber previews. All 78 preview models clear the labels and navigation row.
