@@ -83,11 +83,15 @@ worlds:
     pvp: true
     difficulty: normal
     spawn:
-      x: -122.95567934671374
+      x: -0.04432065328626322
       y: 70.0
-      z: -118.82338196932402
-      yaw: 5.0999756
-      pitch: -0.90000015
+      z: -0.17661803067598214
+      yaw: 180.0
+      pitch: 0.0
+    border:
+      center-x: 0.0
+      center-z: 0.0
+      size: 5000.0
   mandalore:
     key: minecraft:mandalore_review
     aliases:

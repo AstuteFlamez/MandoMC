@@ -14,14 +14,14 @@
       "material": "STICK",
       "item-model": "mandomc:planets/tatooine",
       "slot": 43,
-      "description": "<green>Desert survival\n<gray>Resources: Agrinium & Durasteel caves; brown Jawa buyers\n<gray>Bases: Claim in Wilderness\n<gray>Danger: PvP and hostile mobs\n<gray>Activities: Jabba’s Palace: shared dungeon loot"
+      "description": "<green>Desert survival\n<gray>Resources: Coal, Agrinium, Electrum & Durasteel in caves\n<gray>Bases: Claim in Wilderness\n<gray>Danger: PvP and hostile mobs\n<gray>Activities: Jabba’s Palace: shared dungeon loot"
     },
     "mandalore": {
       "name": "<gray>Mandalore",
       "material": "STICK",
       "item-model": "mandomc:planets/mandalore",
       "slot": 32,
-      "description": "<green>Contested mining\n<gray>Resources: Beskar only during Beskar Breakout\n<gray>Bases: Build on Tatooine\n<gray>Danger: Expect PvP competition\n<gray>Activities: Beskar Breakout: 10 ore nodes",
+      "description": "<green>Contested mining\n<gray>Resources: Beskar only during Beskar Breakout\n<gray>Bases: Clan bases on Tatooine; mines are Warzone\n<gray>Danger: Expect PvP competition\n<gray>Activities: Beskar Breakout: 10 ore nodes",
       "badges": "<white>Ēġ"
     }
   }

@@ -5,3 +5,5 @@ inactive-seconds: 604800
 reclamation-delay-seconds: 86400
 restore-blocks-per-step: 24
 friendly-fire: false
+claimable-worlds:
+  - minecraft:tatooine_review

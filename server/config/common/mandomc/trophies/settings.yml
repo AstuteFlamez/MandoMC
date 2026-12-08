@@ -1,21 +1,39 @@
 schema-version: 1
 maximum-records: 4096
-decoration-break-ticks: 12
-machine-break-ticks: 20
 text:
-  space: '<red>The skull needs one clear block, with no one standing inside it.'
-  support: '<red>Place the skull on the top of a full, sturdy block.'
-  denied: '<red>You cannot place or recover a trophy here.'
-  pending: '<yellow>Your trophy is saved. Make room in your inventory to collect it.'
-  save-failed: '<red>The trophy could not be saved. Its custody is retained safely; please contact staff.'
+  space: <red>The skull needs one clear block, with no one standing inside it.
+  support: <red>Place the skull on the top of a full, sturdy block.
+  denied: <red>You cannot place or recover a trophy here.
+  busy: <yellow>Your trophy is still being saved. Try again in a moment.
+  placing: <gray>Placing <item>…
+  placed: <gold><item> placed. Break it to recover your trophy.
+  returned: <gold><item> has been returned.
+  pending: <yellow>Your trophy is saved. Make room in your inventory to collect it.
+  save-failed: <red>The trophy could not be saved. Its custody is retained safely; please contact staff.
+sign-text:
+  space: <red>The whole sign needs clear space, with no one standing inside it.
+  support: <red>Choose a block face for your sign.
+  denied: <red>You cannot place or recover a sign here.
+  busy: <yellow>Your sign is still being saved. Try again in a moment.
+  placing: <gray>Placing your sign…
+  placed: <gold>Sign placed. Break any part to recover it.
+  returned: <gold>Your sign has been returned.
+  pending: <yellow>Your sign is saved. Make room in your inventory to collect it.
+  save-failed: <red>The sign could not be saved. Its custody is retained safely; please contact staff.
 barrel-text:
   space: '<red>The barrel needs two clear blocks above the surface.'
   denied: '<red>You cannot place or recover the barrel here.'
+  busy: '<yellow>This spot is already in use.'
+  placed: '<gold><item> placed. Break either half to recover it.'
   pending: '<yellow>Make room in your inventory to collect your barrel.'
 
 station-text:
   space: '<red>This component needs a clear block.'
   denied: '<red>You cannot install this component here.'
+  busy: '<yellow>This spot is in use.'
+  placed: '<aqua><item> installed.'
+decoration-break-ticks: 12
+machine-break-ticks: 20
 
 cannon-text:
   territory: "<red>The entire E-Web pad and its floor must be in buildable Wilderness or your clan's territory."
