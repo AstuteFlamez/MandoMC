@@ -150,7 +150,7 @@ knowledge:
     tags: koth hill key keys rewards reward loot
     facts: KOTH is on Hoth. Hold the hill continuously for three minutes. A clan retains progress while an eligible member
       remains. One random eligible winning member inside receives a physical KOTH key, including when playing unaffiliated.
-      Full inventories can collect it with /crates claim. The KOTH Crate contains blasters, vehicles, and enchantment books.
+      Full inventories can collect it with /crates claim. The Imperial Crate contains blasters, vehicles, and enchantment books.
       Use /events for the schedule and /crates preview koth for current rewards.
     answer: Win KOTH on Hoth for a chance at a KOTH key. Check /crates preview koth for the current rewards, traveler.
   sabers:
@@ -168,7 +168,7 @@ knowledge:
       then apply the style to get the original crystal back. Restyling keeps the saber's name, wear and enchantments.
       Ordinary anvils apply enchantment books. Sharpness increases melee and throw damage, Endurance reduces
       charge consumed, and Recovery speeds continuous charge regeneration. Endurance and Recovery have three levels and
-      can be found at enchanting tables and in Voting and KOTH crates. Mending I is a KOTH reward.
+      can be found at enchanting tables and in the Camtono and Imperial crates. Mending I is a KOTH reward.
     answer: Apply enchantment books at an anvil. Sharpness increases damage,
       Endurance saves charge and Recovery refills it faster.
   travel:
@@ -193,7 +193,7 @@ knowledge:
     tags: money credit credits balance pay auction auctionhouse earning earn currency
     facts: Use /balance to view credits, /pay to send credits and /ah for player trading. Sell spare items to brown Jawas on Tatooine or gray Jawas
       on Batuu. Each optional tutorial section grants 500 credits only on its first completion. Genuinely new players begin
-      with 2500 credits once. Voting grants 500 credits and a Voting Crate key per configured accepted vote.
+      with 2500 credits once. Voting grants 500 credits and a Camtono Crate key per configured accepted vote.
     answer: Check /balance for your credits. Jawas buy spare items, and /ah handles player trading. Each tutorial
       section pays 500 credits on its first completion.
   tutorial:
@@ -205,7 +205,7 @@ knowledge:
       Use /tutorial leave whenever you wish to leave.
   jetpack:
     tags: jetpack enchant enchantment book books coal thrust flight flying
-    facts: Jetpack I is an enchanted book from Boba Fett or the KOTH crate. At an Agrinium Anvil, combine two Jetpack I books
+    facts: Jetpack I is an enchanted book from Boba Fett or the Imperial crate. At an Agrinium Anvil, combine two Jetpack I books
       into Jetpack II or apply a book to a chestplate. Normal anvil XP costs apply. Double sneak toggles thrust while worn;
       hotbar coal supplies fuel. I gives 0.1 seconds per coal, II gives 0.2 seconds.
     answer: Apply a Jetpack book to your chestplate at an Agrinium Anvil. Two Jetpack I books combine into II. Wear it, keep

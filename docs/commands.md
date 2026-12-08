@@ -111,7 +111,9 @@ Quantity update: `/mmc give <item> [quantity]` and `/mmc give <player> <item> [q
 
 `/c` (`/clan`, `/cl`) opens your roster and clan information. `/c info <clan>` opens another clan’s roster and land count. `/c help` lists management commands. Clan names use 3–16 letters, digits or underscores. Both leaders run `/c ally <clan>` within five minutes when the two rosters have exactly four players between them. An allied pair shares four member slots. Either leader can use `/c unally <clan>` to end the alliance.
 
-`/crates preview koth`, `/crates keys`, `/crates open koth` and `/crates claim` use the shared crate engine. [Native clans](features/native-clans.md)
+`/crates preview imperial`, `/crates keys`, `/crates open imperial` and `/crates claim` use the shared crate engine. [Native clans](features/native-clans.md)
+
+`/setcrate camtono` or `/setcrate imperial` starts administrator placement. Aim at solid ground, right-click to place, or left-click to exit. Imperial needs two adjacent supported blocks. Left-click a placed crate to preview its rewards. Right-click to spend a matching key and open it. [Modeled crates](features/crate-models.md)
 
 ## Private messages
 

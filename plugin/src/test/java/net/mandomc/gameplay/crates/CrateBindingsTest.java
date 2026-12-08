@@ -51,6 +51,22 @@ public class CrateBindingsTest {
         assertThrows(IllegalArgumentException.class, () -> next.bind("kyber", point));
     }
 
+    @Test public void firstModeledPlacementRetiresLegacyBindingsAndRetainsLaterModels() throws Exception {
+        Path file = directory.resolve("bindings.yml");
+        var oldVote = new CrateBindings.Point("minecraft:spawnworld", 6, 96, -4);
+        var camtono = new CrateBindings.Point("minecraft:spawnworld", 12, 96, -8, 90);
+        var second = new CrateBindings.Point("minecraft:spawnworld", 8, 96, -10, 180);
+        var original = CrateBindings.load(file, defaults()).bind("vote", oldVote);
+        original.bind("vote", camtono).bind("vote", second).save();
+        var restored = CrateBindings.load(file, defaults());
+        assertEquals(List.of(camtono, second), restored.points("vote"));
+        assertEquals(1, restored.maps("kyber").size());
+        assertEquals(List.of(oldVote), original.points("vote"));
+        assertThrows(IllegalArgumentException.class, () -> restored.bind("koth", camtono));
+        assertThrows(IllegalArgumentException.class,
+                () -> new CrateBindings.Point("minecraft:spawnworld", 1, 90, 1, 45));
+    }
+
     @Test public void brokenExistingStateFailsInsteadOfResettingToDefaults() throws Exception {
         Path file = directory.resolve("bindings.yml");
         Files.writeString(file, "schema-version: 9\ncrates: {}\n");

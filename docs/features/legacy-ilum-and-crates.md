@@ -88,7 +88,7 @@ items and gray filler panes are protected against ordinary, shift, number-key an
 
 `/crates key give <crate> <online-player> [1–64]` grants keys to an online player, queueing physical keys
 safely if the player's inventory is unavailable. `/crates keys` reports usable keys. Administrators can
-bind an existing container with `/crates setblock <crate>`; its existing contents are preserved.
+bind an existing Kyber container with `/crates setblock kyber`. The Camtono and Imperial crates use `/setcrate camtono` or `/setcrate imperial` for placement.
 
 ## Implementation and deployment
 

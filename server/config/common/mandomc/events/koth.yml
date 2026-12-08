@@ -26,6 +26,6 @@ messages:
   waiting: <gold>KOTH <gray>— Hold the canyon!
   contested: <red>KOTH <gray>— Clear the canyon to take control!
   progress: <gold>KOTH <gray>— <yellow><player> <white><seconds>s remaining
-  reward: <gold><clan> won KOTH! <yellow><recipient> received one KOTH Crate Key.
-    <gray>/crates open koth
+  reward: <gold><clan> won KOTH! <yellow><recipient> received one Imperial Crate Key.
+    <gray>/crates open imperial
 clan-rewards-version: 1

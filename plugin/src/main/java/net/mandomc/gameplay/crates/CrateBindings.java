@@ -16,12 +16,21 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 /** Server-owned container locations survive source/config deployments. Snapshots are immutable. */
 public final class CrateBindings {
-    public record Point(String world, int x, int y, int z) {
+    public record Point(String world, int x, int y, int z, Integer yaw) {
+        public Point(String world, int x, int y, int z) { this(world, x, y, z, null); }
         public Point {
             if (world == null || !world.matches("[a-z0-9_.-]+:[a-z0-9_./-]+"))
                 throw new IllegalArgumentException("Invalid crate world key");
+            if (yaw != null && (yaw < 0 || yaw >= 360 || yaw % 90 != 0))
+                throw new IllegalArgumentException("Invalid crate yaw");
         }
-        Map<String, Object> map() { return Map.of("world", world, "x", x, "y", y, "z", z); }
+        Map<String, Object> map() {
+            if (yaw == null) return Map.of("world", world, "x", x, "y", y, "z", z);
+            return Map.of("world", world, "x", x, "y", y, "z", z, "yaw", yaw);
+        }
+        boolean sameLocation(Point other) {
+            return world.equals(other.world) && x == other.x && y == other.y && z == other.z;
+        }
     }
     private final Path file;
     private final Map<String, List<Point>> positions;
@@ -49,7 +58,8 @@ public final class CrateBindings {
             String path = source == defaults ? id + ".blocks" : id;
             for (var entry : source.getMapList(path)) {
                 var point = new Point(String.valueOf(entry.get("world")), integer(entry.get("x")),
-                        integer(entry.get("y")), integer(entry.get("z")));
+                        integer(entry.get("y")), integer(entry.get("z")),
+                        entry.containsKey("yaw") ? integer(entry.get("yaw")) : null);
                 if (!points.contains(point)) points.add(point);
             }
             data.put(id, points);
@@ -68,13 +78,19 @@ public final class CrateBindings {
         return positions.getOrDefault(id, List.of()).stream().map(Point::map).toList();
     }
 
+    List<Point> points(String id) { return positions.getOrDefault(id, List.of()); }
+
     public CrateBindings bind(String id, Point point) {
         if (!id.matches("[a-z0-9_-]+")) throw new IllegalArgumentException("Invalid crate ID");
         for (var entry : positions.entrySet())
-            if (!entry.getKey().equals(id) && entry.getValue().contains(point))
+            if (!entry.getKey().equals(id) && entry.getValue().stream().anyMatch(point::sameLocation))
                 throw new IllegalArgumentException("That container is already bound to another crate.");
         var next = new LinkedHashMap<>(positions);
         var points = new ArrayList<>(positions.getOrDefault(id, List.of()));
+        if (point.yaw() != null) points.removeIf(existing -> existing.yaw() == null);
+        for (var existing : points)
+            if (existing.sameLocation(point) && !existing.equals(point))
+                throw new IllegalArgumentException("A crate is already bound at that location.");
         if (!points.contains(point)) points.add(point);
         next.put(id, List.copyOf(points));
         return new CrateBindings(file, next);
@@ -84,6 +100,7 @@ public final class CrateBindings {
     public void save() throws IOException {
         var yaml = new YamlConfiguration();
         yaml.set("schema-version", 1);
+        yaml.createSection("crates");
         positions.forEach((id, points) -> yaml.set("crates." + id, points.stream().map(Point::map).toList()));
         Files.createDirectories(file.getParent());
         Path temporary = Files.createTempFile(file.getParent(), "crate-blocks-", ".tmp");

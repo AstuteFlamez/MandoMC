@@ -3,13 +3,13 @@ items:
   koth_crate_key:
     material: TRIPWIRE_HOOK
     custom-model-data: 0
-    name: <gold>KOTH Crate Key
+    name: <gold>Imperial Crate Key
     rarity: epic
     category: keys
     lore:
     - <gray>Earned by winning King of the Hill.
     - ''
-    - <yellow>/crates open koth
+    - <yellow>/crates open imperial
     item-model: mandomc:legacy/wayfarer_crate_key
   black_kyber:
     material: AMETHYST_SHARD

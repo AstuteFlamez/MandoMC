@@ -1,0 +1,77 @@
+{
+  "textures": {
+    "crate": "mandomc:item/crates/camtono_crate",
+    "particle": "#crate"
+  },
+  "elements": [
+    {
+      "name": "Left shell",
+      "from": [
+        8,
+        8,
+        2
+      ],
+      "to": [
+        9,
+        17,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            15.3125,
+            0.125,
+            15.4375,
+            2.375
+          ],
+          "texture": "#crate"
+        },
+        "east": {
+          "uv": [
+            3.8125,
+            3.875,
+            5.3125,
+            6.125
+          ],
+          "texture": "#crate"
+        },
+        "south": {
+          "uv": [
+            15.3125,
+            0.125,
+            15.4375,
+            2.375
+          ],
+          "texture": "#crate"
+        },
+        "west": {
+          "uv": [
+            5.4375,
+            3.875,
+            6.9375,
+            6.125
+          ],
+          "texture": "#crate"
+        },
+        "up": {
+          "uv": [
+            7.0625,
+            3.875,
+            7.1875,
+            6.875
+          ],
+          "texture": "#crate"
+        },
+        "down": {
+          "uv": [
+            7.0625,
+            3.875,
+            7.1875,
+            6.875
+          ],
+          "texture": "#crate"
+        }
+      }
+    }
+  ]
+}

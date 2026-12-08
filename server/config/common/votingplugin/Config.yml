@@ -16,7 +16,7 @@ Format:
   Commands:
     Vote:
       Text:
-      - '&b&lᴍᴀɴᴅᴏᴍᴄ &8» &7Each vote gives &f500 credits &7and &f1 Voting Crate key&7.'
+      - '&b&lᴍᴀɴᴅᴏᴍᴄ &8» &7Each vote gives &f500 credits &7and &f1 Camtono Crate Key&7.'
       AutoInputSites: true
       OnlyShowSitesToVote: false
       Sites: '&b&lᴍᴀɴᴅᴏᴍᴄ &8» &f%SiteName% &8» &b%url%'

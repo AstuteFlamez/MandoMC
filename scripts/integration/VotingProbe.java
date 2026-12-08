@@ -4,7 +4,7 @@ import java.nio.file.*;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.persistence.PersistentDataType;
+
 import org.bukkit.plugin.java.JavaPlugin;
 import net.mandomc.bootstrap.MandoPlugin;
 
@@ -26,11 +26,13 @@ public final class VotingProbe extends JavaPlugin {
                 getLogger().info("VOTING PROBE READY");
                 Bukkit.getScheduler().runTaskTimer(this, () -> {
                     try {
-                        var credits=((MandoPlugin)Bukkit.getPluginManager().getPlugin("MandoMC")).credits();
-                        long balance=credits.ledger().balance(player.getUniqueId());
-                        int keys=player.getPersistentDataContainer().getOrDefault(new NamespacedKey("mandomc","crate_keys_vote"),PersistentDataType.INTEGER,0);
+                        var plugin=(MandoPlugin)Bukkit.getPluginManager().getPlugin("MandoMC");
+                        long balance=plugin.credits().ledger().balance(player.getUniqueId());
+                        var keys=java.util.Arrays.stream(player.getInventory().getStorageContents())
+                                .filter(item -> "vote_crate_key".equals(plugin.items().identify(item)))
+                                .mapToInt(org.bukkit.inventory.ItemStack::getAmount).sum();
                         if(balance==50000 && keys==1) {
-                            Files.writeString(Path.of("VOTING-PASSED.txt"),"Encrypted TCP vote awarded exactly 500 credits and one native vote key.");
+                            Files.writeString(Path.of("VOTING-PASSED.txt"),"Encrypted TCP vote awarded exactly 500 credits and one physical Camtono Crate Key.");
                             getLogger().info("VOTING END-TO-END PASSED");
                             Bukkit.getScheduler().cancelTasks(this);
                             actors.close();actors=null;

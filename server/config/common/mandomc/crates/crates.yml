@@ -31,7 +31,7 @@ crates:
       amount: 1
       weight: 1
   koth:
-    name: <gold>KOTH Crate
+    name: <gold>Imperial Crate
     key-item: koth_crate_key
     key-mode: physical
     blocks: []
@@ -79,9 +79,9 @@ crates:
       amount: 1
       weight: 4
   vote:
-    name: <aqua>Voting Crate
+    name: <aqua>Camtono Crate
     key-item: vote_crate_key
-    key-mode: virtual
+    key-mode: physical
     blocks: []
     rewards:
     - item: agrinium_scrap
@@ -103,6 +103,14 @@ crates:
       amount: 1
       weight: 6
 messages:
+  modeled-hint: '<reset>{crate}<newline><gray>Requires <yellow>{key}<newline><gray>Left-click to preview <dark_gray>• <aqua>Right-click to open'
+  placement-start: '<gray>Aim at the floor to place {crate}<gray>. Right-click to place or left-click to exit.'
+  placement-usage: '<gray>/setcrate <white>camtono|imperial'
+  placement-blocked: '<yellow>The crate needs clear space on solid, editable ground.'
+  placement-cancelled: '<gray>Crate placement cancelled.'
+  placement-placed: '<aqua>Crate placed.'
+  placement-obstructed: '<red>The crate location was saved, but its footprint became obstructed.'
+  crate-busy: '<yellow>Someone is already opening this crate.'
   block-hint: '<gray>Left-click: Preview <dark_gray>• <aqua>Right-click: Open'
   denied: <red>You cannot manage crate keys.
   players-only: <gray>Use this command in game.
@@ -124,7 +132,7 @@ messages:
     left-click to preview, right-click to open.'
   keys: '<gray>{crate} keys: <aqua>{amount}'
   usage: <gray>/crates preview|open <crate> • /crates keys • /crates claim
-  admin-usage: <gray>/crates key give <crate> <player> [amount] • /crates setblock <crate>
+  admin-usage: <gray>/crates key give <crate> <player> [amount] • /setcrate camtono|imperial
   key-given: <aqua>Gave {amount} crate key(s) to {player}.
   offline: <yellow>That player must be online to receive keys.
   container: <yellow>Look at a chest, barrel, shulker box, or ender chest within five blocks.

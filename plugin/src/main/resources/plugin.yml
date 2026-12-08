@@ -54,6 +54,10 @@ commands:
     usage: /crates [preview|open|keys|claim|key|setblock]
     aliases: [crate]
     permission: mandomc.crates.play
+  setcrate:
+    description: Place a modeled crate using a live preview
+    usage: /setcrate <camtono|imperial>
+    permission: mandomc.crates.admin
   parkour:
     description: Enter the original Ilum trials
     usage: /parkour [start|leave|checkpoint|restart|status|top]

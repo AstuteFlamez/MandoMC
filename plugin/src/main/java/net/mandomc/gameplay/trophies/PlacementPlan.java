@@ -8,12 +8,12 @@ import org.bukkit.Location;
 import org.bukkit.World;
 
 /** Grid pose shared by the footprint check, the journal and the item display. */
-record PlacementPlan(Cell anchor, int yaw, Face face, int width, int height, int depth) {
+public record PlacementPlan(Cell anchor, int yaw, Face face, int width, int height, int depth) {
     PlacementPlan(Cell anchor, int yaw, Face face, int width, int height) {
         this(anchor, yaw, face, width, height, 1);
     }
 
-    List<Cell> cells() {
+    public List<Cell> cells() {
         var cells = new ArrayList<Cell>(width * height * depth);
         for (int y = 0; y < height; y++) {
             for (int offset = -(width / 2); offset < width - width / 2; offset++) {
@@ -27,7 +27,7 @@ record PlacementPlan(Cell anchor, int yaw, Face face, int width, int height, int
         return List.copyOf(cells);
     }
 
-    Location center(World world) {
+    public Location center(World world) {
         int extentX = yaw % 180 == 0 ? width : depth;
         int extentZ = yaw % 180 == 0 ? depth : width;
         return new Location(world, anchor.x() + (extentX % 2) * .5, anchor.y() + .5,

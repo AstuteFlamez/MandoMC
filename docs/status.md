@@ -28,6 +28,18 @@ Build `35fa420b1884` passed all 471 Java tests and the tooling suite. A Paper 26
 
 The first tooltip line in `/tg` uses the legacy badge frame and lettering for Mob and Biome. Boss-tier entries display a single Mob badge. The full build passed 471 Java tests, the Minecraft 26.3 font loader accepted both glyphs, and the lore check confirmed the single Mob badge. Local dev restarted, served the verified pack `24dfaeab2974`, and answered both Tactical Guide command aliases. Next action is to hover a mob and a biome in a connected client.
 
+## Camtono and Imperial crate placement and openings
+
+Administrators can place the Camtono and Imperial crates with `/setcrate camtono` or `/setcrate imperial`. The private placement preview uses the oversized-block controls and checks the full footprint. Players can preview by left-clicking and open by right-clicking. The physical crate shakes, displays the reward roulette, opens its flaps or lid, and sends the visual prize to the recipient before closing. Voting and King of the Hill award physical Camtono and Imperial Crate Keys. Both modeled crates require a matching item in the player’s inventory. Existing virtual balances convert to items on join or through `/crates claim` as space allows.
+
+The five roulette icons now face the opener in a spaced row. Paper 26.3 passed 55 play assertions and eight restart assertions, including spacing from the front and side and the winner settling at the center. Local dev restarted and verified the scoped build `8bcdc443c067`. Next action is to inspect both roulettes in the connected Minecraft client.
+
+## Camtono and Imperial crate artwork (2026-12-01)
+
+Reworked both 32× texture atlases in three passes for prop markings, material shading and wear, and pixel cleanup. The Camtono uses matte ivory and graphite markings. The Imperial crate uses orange latches and end braces, black vents, and a central warning panel. The Camtono fits within one block and the Imperial spans two blocks. See [crate models](features/crate-models.md).
+
+The diagonal touch-up cleaned up the Camtono stencils, Imperial X-braces, and hazard stripes. The Imperial stripe panel has directional shading, and the lid has a single offset service cover and restrained rail wear. The artwork pack built and Minecraft 26.3 baked all 120 closed-model faces. The geometry pass passed 471 Java tests.
+
 ## Staff mode across server restarts (2026-12-01)
 
 Staff who are online during a server restart resume staff mode with their current gear, location and game mode. `/staff off` returns them to their original Survival inventory and location. An ordinary logout ends staff mode.
