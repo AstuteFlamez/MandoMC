@@ -5,32 +5,33 @@ import static org.junit.Assert.*;
 import static net.mandomc.gameplay.tutorial.TutorialProgress.*;
 
 public class TutorialProgressTest {
-    @Test public void hubAllowsAnySectionButLaterActionsCannotSkipObjectives() {
-        for (var section : Section.values()) {
-            var progress = new TutorialProgress();
-            assertEquals(Step.HUB, progress.step()); assertFalse(progress.advance(Step.HUB));
-            assertTrue(progress.start(section)); assertEquals(section.first(), progress.step());
-            assertFalse(progress.start(Section.SHOPS)); assertFalse(progress.advance(Step.COMPLETE));
-            progress.hub(); assertTrue(progress.start(Section.SHOPS));
-        }
+    @Test public void sectionsStartDirectlyAndOnlyAdvanceAlongTheirOwnRoute() {
+        route(Section.SURVIVAL, Step.MINING, Step.SMELTING, Step.CRAFTING);
+        route(Section.CLANS, Step.MAP, Step.WILDERNESS, Step.CREATE, Step.CLAIM, Step.DISBAND);
+        route(Section.SHOPS, Step.SELL);
+        route(Section.BLASTER, Step.COMBAT);
+        route(Section.SABER, Step.SABER, Step.RECIPES);
+        route(Section.VEHICLES, Step.FUEL, Step.PLACE, Step.BOARD, Step.FLIGHT, Step.RIGHT,
+                Step.LEFT, Step.STOP, Step.TARGET, Step.LAND, Step.WARP);
     }
-    @Test public void threeDifferentTargetsMustDieBeforeRecipesAndSaber() {
-        var progress = new TutorialProgress(); progress.start(Section.COMBAT);
-        assertFalse(progress.kill(3)); assertFalse(progress.kill(3)); assertTrue(progress.kill(3));
-        assertEquals(Step.RECIPES, progress.step()); assertFalse(progress.kill(3));
-        assertTrue(progress.advance(Step.RECIPES)); assertEquals(Step.SABER, progress.step());
-        assertTrue(progress.advance(Step.SABER)); assertEquals(Step.COMPLETE, progress.step());
-    }
-    @Test public void eachSectionEndsWithoutStartingAnUnselectedLesson() {
-        for (var section : Section.values()) {
-            var progress = new TutorialProgress(); progress.start(section);
-            for (int i = 0; i < 20 && progress.step() != Step.COMPLETE; i++) assertTrue(progress.advance(progress.step()));
-            assertEquals(Step.COMPLETE, progress.step()); assertEquals(section, progress.section());
+    private void route(Section section, Step... steps) {
+        var progress = new TutorialProgress(section);
+        for (Step step : steps) {
+            assertEquals(step, progress.step());
             assertFalse(progress.advance(Step.COMPLETE));
+            assertTrue(progress.advance(step));
         }
+        assertEquals(Step.COMPLETE, progress.step());
+        assertFalse(progress.advance(Step.COMPLETE));
+    }
+    @Test public void thirdBlasterTargetFinishesOnlyThatLesson() {
+        var p = new TutorialProgress(Section.BLASTER);
+        assertFalse(p.kill(3)); assertFalse(p.kill(3)); assertTrue(p.kill(3));
+        assertEquals(Step.COMPLETE, p.step());
+        assertFalse(p.kill(3));
     }
     @Test public void airborneTimeRequiresPilotingAndDoesNotCountServerStalls() {
-        var p = new TutorialProgress(); p.start(Section.VEHICLES);
+        var p = new TutorialProgress(Section.VEHICLES); p.advance(Step.FUEL);
         assertFalse(p.fly(true, true, 250, 100)); p.advance(Step.PLACE); p.advance(Step.BOARD);
         assertFalse(p.fly(false, true, 200, 1000)); assertFalse(p.fly(true, false, 200, 1000));
         assertEquals(0, p.flightMillis()); assertFalse(p.fly(true, true, 60000, 1000));

@@ -1,0 +1,6 @@
+{
+  "parent": "modelengine:tiefighter/cockpit",
+  "textures": {
+    "0": "mandomc:item/vehicles/skins/sabine_wren"
+  }
+}

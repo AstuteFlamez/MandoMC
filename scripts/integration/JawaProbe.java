@@ -2,6 +2,7 @@ package net.mandomc.verification;
 
 import java.util.*;
 import net.mandomc.bootstrap.MandoPlugin;
+import net.mandomc.gameplay.jawa.JawaSellInventory;
 import net.mandomc.gameplay.credits.CreditLedger;
 import org.bukkit.*;
 import org.bukkit.entity.*;
@@ -23,7 +24,7 @@ public final class JawaProbe extends JavaPlugin {
     private List<Object> worldPlayers;private Map<UUID,Object> online;private MandoPlugin mando;private World world;
     private Player buyer;private LivingEntity gray;private List<LivingEntity> group;private Cow attacker;private int checks,shots;
     private int castTick;private final List<Integer> shotTicks=new ArrayList<>();private final List<Double> shotTimes=new ArrayList<>();
-    private InventoryView stale;private ItemStack bought;private long balance;private final Listener observer=new Listener(){};
+    private long balance;private final Listener observer=new Listener(){};
     @Override public void onEnable(){later(120,this::begin);}
     @SuppressWarnings("unchecked") private void begin()throws Exception {
         mando=(MandoPlugin)Bukkit.getPluginManager().getPlugin("MandoMC");check(mando.jawas()!=null,"Jawa service initialized with native credits");
@@ -54,12 +55,12 @@ public final class JawaProbe extends JavaPlugin {
             var home=new Location(Bukkit.getWorld(NamespacedKey.minecraft("spawnworld")),-32.5344406861867,96,-9.51074454608026);
             check(home.getWorld().getNearbyEntities(home,2,2,2).stream().anyMatch(e->mando.jawas().gray(e)&&e.isInvulnerable()),"test gray buyer exists at captured player position");
 
-            mando.credits().auctionTask(()->{mando.credits().ledger().adjust(buyer.getUniqueId(),"set",100000);return null;},(v,e)->{if(e!=null)fail(e);else later(1,this::buy);});
+            mando.credits().auctionTask(()->{mando.credits().ledger().adjust(buyer.getUniqueId(),"set",100000);return null;},(v,e)->{if(e!=null)fail(e);else later(1,this::brownSale);});
         });
     }
-    private void buy(){
-        mando.jawas().open(buyer,group.getFirst());stale=buyer.getOpenInventory();
-        check(stale.getTopInventory().getSize()==36,"brown supply menu opens");
+    private void brownSale(){
+        mando.jawas().open(buyer,group.getFirst());
+        check(buyer.getOpenInventory().getTopInventory().getHolder() instanceof JawaSellInventory.Tray,"brown Jawa directly opens a sell tray");
         check(!group.getFirst().hasAI(),"talking pauses Jawa navigation immediately");
         try {
             var second=actor(new Location(world,67.5,200,67.5));mando.jawas().open(second,group.getFirst());
@@ -69,34 +70,32 @@ public final class JawaProbe extends JavaPlugin {
             group.getFirst().getPersistentDataContainer().set(marker,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);group.getFirst().setAI(false);
             mando.jawas().loaded(new org.bukkit.event.world.EntitiesLoadEvent(group.getFirst().getLocation().getChunk(),List.of(group.getFirst())));
             check(group.getFirst().hasAI() && !group.getFirst().getPersistentDataContainer().has(marker),"saved conversation pause recovers after chunk/server reload");
-            mando.jawas().open(buyer,group.getFirst());stale=buyer.getOpenInventory();
+            mando.jawas().open(buyer,group.getFirst());
         }catch(Exception error){throw new IllegalStateException(error);}
-        check(stale.getTopInventory().getItem(29).getType()==Material.GRAY_STAINED_GLASS_PANE && stale.getTopInventory().getItem(29).getItemMeta().isHideTooltip(),"unused menu slots use protected hidden filler");
-        var preview=stale.getTopInventory().getItem(0);var offer=mando.jawas().category(group.getFirst()).offers().getFirst();
-        bought=new ItemStack(preview.getType(),offer.amount());balance=100000-offer.price();
-        var shift=new InventoryClickEvent(stale,InventoryType.SlotType.CONTAINER,0,ClickType.SHIFT_LEFT,InventoryAction.MOVE_TO_OTHER_INVENTORY);Bukkit.getPluginManager().callEvent(shift);check(shift.isCancelled(),"shift transfer cannot extract shop previews");
-        click(buyer,0);click(buyer,0);
+        buyer.getInventory().setItem(0,new ItemStack(Material.SAND,3));
+        depositSlot(0);click(buyer,31);click(buyer,31);
+        balance=100000+3*mando.jawas().sellPrices().centsPerItem("minecraft:sand");
         later(30,()->{
-            check(group.getFirst().hasAI(),"successful trade releases conversation movement pause");
-            check(mando.credits().ledger().balance(buyer.getUniqueId())==balance,"purchase debits exactly once despite rapid repeated click");
-            check(buyer.getInventory().containsAtLeast(bought,bought.getAmount()),"purchase delivers genuine stack without shop lore");
-            check(mando.credits().ledger().auctions().claims().values().stream().noneMatch(c->c.owner().equals(buyer.getUniqueId())),"delivered supply claim acknowledged");
-            var restarted=new CreditLedger(mando.getDataFolder().toPath().resolve("data/credits-data.yml"));check(restarted.balance(buyer.getUniqueId())==balance,"shop debit survives ledger restart");
+            check(group.getFirst().hasAI(),"confirmed sale releases conversation movement pause");
+            check(mando.credits().ledger().balance(buyer.getUniqueId())==balance,"brown buyer pays once for two rapid confirmations");
+            check(!buyer.getInventory().contains(Material.SAND),"sold sand leaves the player's inventory");
+            var restarted=new CreditLedger(mando.getDataFolder().toPath().resolve("data/credits-data.yml"));check(restarted.balance(buyer.getUniqueId())==balance,"sale payout survives a ledger restart");
             sell();
         });
     }
     private void sell(){
         buyer.getInventory().clear();buyer.getInventory().setItem(0,new ItemStack(Material.SAND,64));
-        mando.jawas().open(buyer,gray);check(buyer.getOpenInventory().getTopInventory().getSize()==36,"gray buyer opens deposit menu");depositSlot(0);click(buyer,31);
+        mando.jawas().open(buyer,gray);check(buyer.getOpenInventory().getTopInventory().getHolder() instanceof JawaSellInventory.Tray,"gray buyer opens deposit menu");depositSlot(0);click(buyer,31);
         later(30,()->{
             check(buyer.getInventory().isEmpty(),"sold bundle is removed exactly once");
-            check(mando.credits().ledger().balance(buyer.getUniqueId())==balance+200,"gray buyer pays existing credit account");balance+=200;
+            balance+=64*mando.jawas().sellPrices().centsPerItem("minecraft:sand");
+            check(mando.credits().ledger().balance(buyer.getUniqueId())==balance,"gray buyer pays the same per-item price");
             mando.jawas().open(buyer,gray);click(buyer,31);later(5,()->{
                 check(mando.credits().ledger().balance(buyer.getUniqueId())==balance,"missing bundle cannot create credits");
                 buyer.getInventory().setItem(0,new ItemStack(Material.IRON_INGOT,8));
                 mando.jawas().open(buyer,gray);
                 depositSlot(0);click(buyer,31);
-                later(5,()->{check(mando.credits().ledger().balance(buyer.getUniqueId())==balance,"plain iron cannot be sold through canonical resource buyback");buyer.closeInventory();aggression();});
+                later(30,()->{check(mando.credits().ledger().balance(buyer.getUniqueId())==balance+8*mando.jawas().sellPrices().centsPerItem("minecraft:iron_ingot"),"ordinary iron pays its quoted rate");aggression();});
             });
         });
     }
@@ -138,7 +137,7 @@ public final class JawaProbe extends JavaPlugin {
         check(guns>60&&guns<180,"actual Mythic death adapter preserves 12% blaster roll");check(cells>9500&&cells<10500,"actual Mythic death adapter averages ten cells through twenty 50% rolls");check(parts>=1000&&parts<=2000&&distinct.equals(pool),"actual deaths roll 1–2 genuine parts across the full electrical pool");
     }
     private Player actor(Location point)throws Exception{var p=nativeTestPlayer(world,point);actors.add(p);p.setGameMode(GameMode.SURVIVAL);var h=p.getClass().getMethod("getHandle").invoke(p);handles.put(p.getUniqueId(),h);worldPlayers.add(h);online.put(p.getUniqueId(),h);return p;}
-    private void click(Player player,int slot){if(!(player.getOpenInventory().getTopInventory().getHolder().getClass().getName().contains("JawaTraders")) && !(player.getOpenInventory().getTopInventory().getHolder() instanceof net.mandomc.gameplay.jawa.JawaSellInventory.Tray))return;var event=new InventoryClickEvent(player.getOpenInventory(),InventoryType.SlotType.CONTAINER,slot,ClickType.LEFT,InventoryAction.PICKUP_ALL);Bukkit.getPluginManager().callEvent(event);check(event.isCancelled(),"Jawa menu blocks inventory transfer");}
+    private void click(Player player,int slot){check(player.getOpenInventory().getTopInventory().getHolder() instanceof JawaSellInventory.Tray,"interaction targets a sell tray");var event=new InventoryClickEvent(player.getOpenInventory(),InventoryType.SlotType.CONTAINER,slot,ClickType.LEFT,InventoryAction.PICKUP_ALL);Bukkit.getPluginManager().callEvent(event);check(event.isCancelled(),"Jawa menu blocks inventory transfer");}
     private void depositSlot(int slot){
         var view=buyer.getOpenInventory();int raw=-1;for(int i=36;i<72;i++)if(view.convertSlot(i)==slot){raw=i;break;}
         var event=new InventoryClickEvent(view,InventoryType.SlotType.CONTAINER,raw,ClickType.SHIFT_LEFT,InventoryAction.MOVE_TO_OTHER_INVENTORY);Bukkit.getPluginManager().callEvent(event);check(event.isCancelled(),"deposit inventory controls transfers");

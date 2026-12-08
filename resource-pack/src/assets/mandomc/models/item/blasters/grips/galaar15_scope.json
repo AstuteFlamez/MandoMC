@@ -1,0 +1,22 @@
+{
+  "parent": "modelengine:din_djarin/right_arm",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        121,
+        0,
+        -30
+      ],
+      "translation": [
+        -6.678,
+        -1.895,
+        3.474
+      ],
+      "scale": [
+        0.76,
+        0.76,
+        0.76
+      ]
+    }
+  }
+}

@@ -414,7 +414,7 @@
       "name": "<green>Barrel Liner",
       "custom-model-data": 120,
       "rarity": "uncommon",
-      "category": "materials",
+      "category": "components",
       "lore": [
         "<gray>Standard liner that enhances",
         "<gray>weapon durability."
@@ -486,7 +486,7 @@
       "name": "<green>Precision Emitter Coil",
       "custom-model-data": 126,
       "rarity": "uncommon",
-      "category": "materials",
+      "category": "components",
       "lore": [
         "<gray>Designed for superior accuracy",
         "<gray>in energy projection."
@@ -556,7 +556,7 @@
       "name": "<aqua>Circuit Board",
       "custom-model-data": 133,
       "rarity": "uncommon",
-      "category": "materials",
+      "category": "components",
       "lore": [
         "<gray>Core component of electronic systems."
       ],
@@ -663,12 +663,12 @@
     },
     "hyperspace_coil_fragment": {
       "material": "ECHO_SHARD",
-      "name": "<light_purple>Hyperspace Coil Fragment",
+      "name": "<light_purple>Hyperdrive Coil Fragment",
       "custom-model-data": 144,
       "rarity": "epic",
       "category": "materials",
       "lore": [
-        "<gray>Fragment of a hyperspace drive component."
+        "<gray>A broken piece of a hyperdrive coil."
       ],
       "item-model": "mandomc:legacy/hyperspace_coil_fragment"
     },
@@ -957,66 +957,6 @@
       ],
       "item-model": "mandomc:legacy/rhydonium_canister"
     },
-    "straight_hilt": {
-      "material": "ECHO_SHARD",
-      "name": "<gray>Straight Hilt",
-      "custom-model-data": 168,
-      "rarity": "uncommon",
-      "category": "components",
-      "lore": [
-        "<gray>A classic hilt design,",
-        "<gray>favored by Jedi for its balance."
-      ],
-      "item-model": "mandomc:legacy/straight_hilt"
-    },
-    "great_hilt": {
-      "material": "ECHO_SHARD",
-      "name": "<gray>Great Hilt",
-      "custom-model-data": 166,
-      "rarity": "uncommon",
-      "category": "components",
-      "lore": [
-        "<gray>A heavy, two-handed hilt",
-        "<gray>built for power and stability."
-      ],
-      "item-model": "mandomc:legacy/great_hilt"
-    },
-    "whip_hilt": {
-      "material": "ECHO_SHARD",
-      "name": "<gray>Whip Hilt",
-      "custom-model-data": 169,
-      "rarity": "uncommon",
-      "category": "components",
-      "lore": [
-        "<gray>A curved hilt favored by",
-        "<gray>unconventional duelists."
-      ],
-      "item-model": "mandomc:legacy/whip_hilt"
-    },
-    "pike_hilt": {
-      "material": "ECHO_SHARD",
-      "name": "<gray>Pike Hilt",
-      "custom-model-data": 167,
-      "rarity": "uncommon",
-      "category": "components",
-      "lore": [
-        "<gray>An extended hilt for defensive",
-        "<gray>and long-reaching strikes."
-      ],
-      "item-model": "mandomc:legacy/pike_hilt"
-    },
-    "fang_hilt": {
-      "material": "ECHO_SHARD",
-      "name": "<gray>Fang Hilt",
-      "custom-model-data": 165,
-      "rarity": "uncommon",
-      "category": "components",
-      "lore": [
-        "<gray>A compact, aggressive hilt",
-        "<gray>designed for swift strikes."
-      ],
-      "item-model": "mandomc:legacy/fang_hilt"
-    },
     "keycard": {
       "material": "ECHO_SHARD",
       "name": "<aqua>Keycard",
@@ -1030,7 +970,7 @@
     },
     "vote_crate_key": {
       "material": "ECHO_SHARD",
-      "name": "<green>Vote Crate Key",
+      "name": "<green>Camtono Crate Key",
       "custom-model-data": 403,
       "rarity": "common",
       "category": "keys",
@@ -1058,7 +998,7 @@
       "rarity": "epic",
       "category": "keys",
       "lore": [
-        "<gray>Carried across hyperspace lanes,",
+        "<gray>Carried along interstellar trade routes,",
         "<gray>holding valuable cargo access."
       ],
       "item-model": "mandomc:legacy/voyager_crate_key"

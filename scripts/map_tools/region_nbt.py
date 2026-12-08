@@ -30,7 +30,9 @@ def write_records(path,items):
  path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(header+body)
 
 def block_name(p):
- name=str(p['Name']).removeprefix('minecraft:');props=p.get('Properties',{})
+ if isinstance(p,T.String):return str(p).removeprefix('minecraft:')
+ key='Name' if 'Name' in p else ('id' if 'id' in p else '')
+ name=str(p[key]).removeprefix('minecraft:');props=p.get('Properties',p.get('properties',{}))
  return name+('['+','.join(k+'='+str(val) for k,val in sorted(props.items()))+']' if props else '')
 
 def unpack(state):

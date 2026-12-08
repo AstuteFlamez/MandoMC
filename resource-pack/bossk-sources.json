@@ -29,13 +29,13 @@
       "source": "assets/minecraft/textures/custom/projectiles/dioxis_grenade.png",
       "sha256": "ab7c2387fe8bebe6872062e589ebf209140554fe27aba9078608648ba9599699",
       "destination": "resource-pack/src/assets/mandomc/textures/item/projectiles/dioxis_grenade.png",
-      "changes": "Copied unchanged."
+      "changes": "Replaced with a hand-drawn atlas based on the supplied canister reference."
     },
     {
       "source": "assets/minecraft/models/item/projectiles/dioxis_grenade.json",
       "sha256": "563a6154c56af5682f8dc464b36a3ff9ead670894fd15451f8128b403fe9ae7c",
       "destination": "resource-pack/src/assets/mandomc/models/item/projectiles/dioxis_grenade.json",
-      "changes": "Namespaced references; original geometry, texture and display poses retained."
+      "changes": "The original projectile was superseded by a stepped cuboid canister used in hand and in flight."
     },
     {
       "source": "assets/minecraft/sounds/mobs/bossk_trophy.ogg",
@@ -65,13 +65,13 @@
       "source": "assets/minecraft/models/item/grenades/dioxis_grenade.json",
       "sha256": "756bc0eb0fbaf10d0026f476682612a4ea6a96a8fb46b4e84d0bb481e9526846",
       "destination": "resource-pack/src/assets/mandomc/models/item/grenades/dioxis_grenade.json",
-      "changes": "Namespaced textures; original inventory/hand grenade geometry and display transforms retained."
+      "changes": "Namespaced generated model for the inventory icon. Hand and world views use the canister model."
     },
     {
       "source": "assets/minecraft/textures/custom/grenades/dioxis_grenade.png",
       "sha256": "16a80835164b7296cb41208d19a47b79848cbd703c46df812ebb181295d4dc76",
       "destination": "resource-pack/src/assets/mandomc/textures/item/grenades/dioxis_grenade.png",
-      "changes": "Copied unchanged."
+      "changes": "The original icon was superseded by a native 32×32 canister sprite drawn from the supplied reference."
     }
   ]
 }

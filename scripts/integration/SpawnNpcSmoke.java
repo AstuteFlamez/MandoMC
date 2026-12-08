@@ -18,7 +18,7 @@ public final class SpawnNpcSmoke extends JavaPlugin {
  private void save(String name,String text){try{Files.createDirectories(getDataFolder().toPath());Files.writeString(getDataFolder().toPath().resolve(name+".txt"),text+"\n"+String.join("\n",evidence));}catch(Exception e){throw new RuntimeException(e);}}
  private void begin(){
   var guides=Bukkit.getServicesManager().load(TravelGuides.class);massiffs=Bukkit.getServicesManager().load(AmbientMassiffs.class);
-  check(guides!=null&&massiffs!=null,"Native NPC services loaded");check(guides.bodies().size()==2&&guides.titles().size()==2,"Exactly two guides");
+  check(guides!=null&&massiffs!=null,"Native NPC services loaded");check(guides.bodies().containsKey("rebel_pilot"),"Pilot is present");
   check(Bukkit.getServicesManager().load(DecorService.class).bases().size()==9,"Nine scenery anchors retained");
   var world=Bukkit.getWorld(NamespacedKey.minecraft("spawnworld"));
   check(world.getEntities().stream().filter(e->e.getPersistentDataContainer().has(TravelGuides.MARKER,PersistentDataType.STRING)).count()==4,"Exactly four guide-owned body/title entities");
@@ -27,7 +27,7 @@ public final class SpawnNpcSmoke extends JavaPlugin {
   check(guides.bodies().get("cassian_andor").getLocation().distanceSquared(new Location(world,-4.382061352772387,93,-14.50740707472801))<1e-12,"Immutable Cassian anchor");
   for(var row:guides.bodies().entrySet()){var b=row.getValue();check(b.isImmovable()&&b.isInvulnerable()&&!b.hasGravity()&&!b.isCollidable()&&!b.isPersistent(),"Stationary protected guide");evidence.add(row.getKey()+" uuid="+b.getUniqueId()+" location="+b.getLocation());}
   for(var t:guides.titles().values())check(t.getBackgroundColor().getAlpha()==0&&!t.isDefaultBackground(),"Transparent guide title");
-  check(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(guides.titles().get("rebel_pilot").text()).equals("Click to Travel"),"Exact pilot title");
+  check(!guides.titles().containsKey("rebel_pilot"),"Pilot uses the flight school sign");
   task=Bukkit.getScheduler().runTaskTimer(this,()->{try{sample();}catch(Throwable e){failed(e);}},1,5);
  }
  private void sample(){

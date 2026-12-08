@@ -1,0 +1,10 @@
+{
+  "parent": "mandomc:item/crates/imperial_crate",
+  "textures": {
+    "crate": {
+      "sprite": "mandomc:item/placement/blue/crates/imperial_crate_crate",
+      "force_translucent": true
+    },
+    "particle": "#crate"
+  }
+}

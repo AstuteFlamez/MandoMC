@@ -1,0 +1,39 @@
+{
+  "parent": "mandomc:item/blasters/westar35",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        7,
+        -2,
+        0
+      ],
+      "translation": [
+        -9.17,
+        3.308,
+        -2.154
+      ],
+      "scale": [
+        1.18,
+        1.18,
+        1.18
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        7,
+        -2,
+        0
+      ],
+      "translation": [
+        -9.17,
+        3.308,
+        -2.154
+      ],
+      "scale": [
+        1.18,
+        1.18,
+        1.18
+      ]
+    }
+  }
+}

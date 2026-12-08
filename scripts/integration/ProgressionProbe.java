@@ -187,6 +187,45 @@ public final class ProgressionProbe extends JavaPlugin implements Listener {
         Bukkit.getPluginManager().callEvent(crafter);check(crafter.isCancelled(),"automated vanilla armor craft denied");
         crafter=new CrafterCraftEvent(block,(CraftingRecipe)Bukkit.getRecipe(new NamespacedKey("mandomc","craft_durasteel_helmet")),mando.items().create("durasteel_helmet"));
         Bukkit.getPluginManager().callEvent(crafter);check(!crafter.isCancelled(),"automated custom armor craft allowed");
+        pickaxeRepairs(view, inv);
+    }
+
+    private void pickaxeRepairs(InventoryView view, CraftingInventory inventory) {
+        var pick = mando.items().create("agrinium_pickaxe");
+        pick.editMeta(Damageable.class, meta -> meta.setDamage(200));
+        pick.addUnsafeEnchantment(Enchantment.EFFICIENCY, 2);
+        var nativeResult = new ItemStack(Material.IRON_PICKAXE);
+        nativeResult.editMeta(Damageable.class, meta -> meta.setDamage(138));
+        var matrix = new ItemStack[9];
+        matrix[0] = pick;
+        matrix[1] = pick.clone();
+        inventory.setMatrix(matrix);
+        inventory.setResult(nativeResult.clone());
+        mando.rules().craft(new PrepareItemCraftEvent(inventory, view, true));
+        var manual = inventory.getResult();
+        check("agrinium_pickaxe".equals(mando.items().identify(manual))
+                && ((Damageable) manual.getItemMeta()).getDamage() == 138 && manual.getEnchantments().isEmpty(),
+                "crafting repairs preserve the Agrinium pickaxe with the native wear and enchantment removal");
+
+        var position = block.getRelative(4, 0, 0);
+        var previous = position.getState();
+        position.setType(Material.CRAFTER, false);
+        var crafter = (org.bukkit.block.Crafter) position.getState(false);
+        var recipe = (CraftingRecipe) Bukkit.getRecipe(NamespacedKey.minecraft("repair_item"));
+        try {
+            crafter.getInventory().setContents(matrix);
+            var event = new CrafterCraftEvent(position, recipe, nativeResult.clone());
+            Bukkit.getPluginManager().callEvent(event);
+            check(!event.isCancelled() && manual.equals(event.getResult()),
+                    "automatic repairs preserve the same Agrinium pickaxe identity and wear as manual repairs");
+            crafter.getInventory().setItem(1, nativeResult.clone());
+            var mixed = new CrafterCraftEvent(position, recipe, nativeResult.clone());
+            Bukkit.getPluginManager().callEvent(mixed);
+            check(mixed.isCancelled(), "automated repair rejects mixing an Agrinium and plain pickaxe");
+        } finally {
+            crafter.getInventory().clear();
+            previous.update(true, false);
+        }
     }
     private void guide() throws Exception {
         var viewer=new TestPlayer("ProgressionGuide");

@@ -1,28 +1,31 @@
 # Legacy CyclerRifle tuning retained for the player item; mob shot damage is in mobs.yml.
 CyclerRifle:
   Info:
+    Dual_Wield:
+      Whitelist: false
+      Weapons: []
     Weapon_Item:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 7
       Item_Model: "mandomc:blasters/cycler"
-      Name: "<light_purple><bold><italic>Cycler Rifle"
+      Name: "<green>Cycler Rifle"
       Lore:
-        - "<white>ĕĐ"
+        - "<white>ĖĐ"
         - ""
         - "<gray>Tusken slugthrower prized for its range and power."
         - "<gray>Single-shot and deadly at long distances."
         - ""
-        - "<yellow><!italic>[<key:key.drop>] Reload"
+        - "<gray>Damage <white>9 HP per bolt"
+        - "<gray>Fire rate <white>1.11 shots/s"
+        - "<gray>Accuracy <white>1.2 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>6"
         - ""
-        - "<gray>Takes <red>Standard Plasma Cells<gray>."
+        - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
       Hide_Flags: true
       Attributes:
         - "movement_speed -0.022"
       Deny_Use_In_Crafting: true
-    Weapon_Info_Display:
-      Action_Bar:
-        Message: "<light_purple>Cycler Rifle<firearm_state> <gray>«<red><ammo_left><gray>»<gold><reload>"
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=0.85, listeners=Source{}}"
     Weapon_Equip_Delay: 35
@@ -46,9 +49,10 @@ CyclerRifle:
 
   Shoot:
     Trigger:
-      Main_Hand: "RIGHT_CLICK"
+      Main_Hand: "LEFT_CLICK"
+      Off_Hand: "LEFT_CLICK"
     Projectile_Speed: 120
-    Fully_Automatic_Shots_Per_Second: 1
+    Delay_Between_Shots: 18
     Spread:
       Base_Spread: 1.2
       Modify_Spread_When:
@@ -68,26 +72,13 @@ CyclerRifle:
     Mechanics:
       - "CustomSound{sound=mandomc:shoot.cycler, volume=0.4, noise=0.1}"
 
-  Reload:
-    Trigger:
-      Main_Hand: "DROP_ITEM"
-    Magazine_Size: 1
-    Reload_Duration: 75
-    Start_Mechanics:
-      - "CustomSound{sound=mandomc:reload.start, volume=0.6, noise=0.1}"
-    Finish_Mechanics:
-      - "CustomSound{sound=mandomc:reload.complete, volume=0.6, noise=0.1}"
-    Ammo:
-      Out_Of_Ammo_Mechanics:
-        - "Message{message=<red><bold>ᴍᴀɴᴅᴏᴍᴄ</bold></red> <dark_gray>» <red>Out of plasma cells!}"
-      Ammos:
-        - Standard_Plasma_Cells
   Damage:
     Base_Damage: 15
     Armor_Damage: 1
 
   Scope:
     Trigger:
-      Main_Hand: "LEFT_CLICK"
+      Main_Hand: "RIGHT_CLICK"
+      Off_Hand: "RIGHT_CLICK"
     Zoom_Amount: 2.0
     Shoot_Delay_After_Scope: 10

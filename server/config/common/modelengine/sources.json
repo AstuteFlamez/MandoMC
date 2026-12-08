@@ -17,13 +17,13 @@
       "source": "ModelEngine/blueprints/Bantha.bbmodel",
       "sha256": "2aa084cca1b9cdf29340b97a8b3791df9bc91d6c2f11eb3986e5e13e8019d4e7",
       "destination": "server/config/common/modelengine/blueprints/bantha.bbmodel",
-      "changes": "Normalize model ID; remove local texture path metadata; preserve embedded textures, geometry and animation. Add separate saddle geometry and a body-parented driver locator; reuse the original Bantha atlas for brown leather. Original cubes, texture UVs and animation keyframes remain unchanged."
+      "changes": "Normalize model ID; remove local texture path metadata; preserve embedded textures, geometry and animation. Add separate saddle geometry and a body-parented driver locator; revise the equipped saddle to nine solid cuboids with a species-specific leather/cloth atlas at two native pixels per model unit. Preserve the original saddle bone and mount locator UUIDs, origins and animated parent. Regenerate existing saddles deterministically with scripts/add-herd-saddles.py. Original cubes, texture UVs and animation keyframes remain unchanged."
     },
     {
       "source": "ModelEngine/blueprints/Dewback.bbmodel",
       "sha256": "3ed9cf7d45c806ccaeb8e456f263e179370cd9867ce4952e374652508a5f9f92",
       "destination": "server/config/common/modelengine/blueprints/dewback.bbmodel",
-      "changes": "Normalize model ID; remove local texture path metadata; preserve embedded textures, geometry and animation. Add separate saddle geometry and a body-parented driver locator; reuse the original Bantha atlas for brown leather. Original cubes, texture UVs and animation keyframes remain unchanged. User requested larger body collision: expand only the hidden hitbox cube from head-only bounds to [-13,0,-34]..[13,36,22]; visible cubes, UVs and keyframes unchanged."
+      "changes": "Normalize model ID; remove local texture path metadata; preserve embedded textures, geometry and animation. Add separate saddle geometry and a body-parented driver locator; revise the equipped saddle to nine solid cuboids with a species-specific leather/cloth atlas at two native pixels per model unit. Preserve the original saddle bone and mount locator UUIDs, origins and animated parent. Regenerate existing saddles deterministically with scripts/add-herd-saddles.py. Original cubes, texture UVs and animation keyframes remain unchanged. User requested larger body collision: expand only the hidden hitbox cube from head-only bounds to [-13,0,-34]..[13,36,22]; visible cubes, UVs and keyframes unchanged."
     },
     {
       "source": "ModelEngine/blueprints/massiff.bbmodel",
@@ -71,13 +71,31 @@
       "source": "ModelEngine/blueprints/jawa_brown.bbmodel",
       "sha256": "71d5da87d77f2ac89ed3381a08395ef5a91b3e59c56a1b183eeb3844f7b8604d",
       "destination": "server/config/common/modelengine/blueprints/jawa_brown.bbmodel",
-      "changes": "Preserve original rig, embedded texture and keyframes. Strip local texture paths; enable animation override; attack/death finish once."
+      "changes": "Preserve original rig, embedded texture and keyframes. Strip local texture paths; enable animation override; attack/death finish once. Add a main hitbox that covers the body and hood."
     },
     {
       "source": "ModelEngine/blueprints/jawa_black.bbmodel",
       "sha256": "a6d5c0f86e0f5dc4831f374bde97690c4d3ee3b9710c4d078a7e8ef40382a125",
       "destination": "server/config/common/modelengine/blueprints/jawa_black.bbmodel",
       "changes": "Rebuilt with the working brown Jawa geometry, full bone hierarchy and unchanged animations. Preserve original gray robe atlas; use the brown face atlas on the restored face bone only. Runtime face-only red tint and full brightness produce red eyes without tinting the gray hood."
+    },
+    {
+      "source": "din_djarin.bbmodel",
+      "sha256": "e8b6b0e27aabfe056dccea593a813f25244ca74f75f530211c58549ae10582a1",
+      "destination": "server/config/common/modelengine/blueprints/din_djarin.bbmodel",
+      "changes": "Embed the supplied matching PNG and remove the local texture path. Attack animations return to locomotion. Enable Override on every animation. Replace the baked hook with an empty wrist socket for the particle tether. Keep the arm windup and recoil. Bake the slung Amban rotation into its resting bone and compensate the draw and death tracks. Use the same sling pose through idle, walk, pistol and gauntlet moves. Merge the supplied three-cube vibroblade and its melee motion onto this rig. Hide it outside melee, retain the slung rifle through the strike, and add its painted UVs to both the shared atlas and the equipped silver beskar atlas."
+    },
+    {
+      "source": "mandalorian_j.bbmodel",
+      "sha256": "6a2999a95de28b7f3ac8da31ed5dece750b4db78afa4e70ba5cb5e28581a99b8",
+      "destination": "server/config/common/modelengine/blueprints/mandalorian_j.bbmodel",
+      "changes": "Embed the supplied matching PNG and remove the local texture path. Attack animations return to locomotion. Enable Override on every animation."
+    },
+    {
+      "source": "mandalorian_c.bbmodel",
+      "sha256": "5f24e40a6944515feb380fb7aa80c191dafdccb9f107cf67de9032312ac9717f",
+      "destination": "server/config/common/modelengine/blueprints/mandalorian_c.bbmodel",
+      "changes": "Embed the supplied matching PNG and remove the local texture path. Attack animations return to locomotion. Enable Override on every animation."
     }
   ]
 }

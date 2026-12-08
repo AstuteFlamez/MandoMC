@@ -11,13 +11,24 @@ public class TutorialRewardTest {
         var file = Files.createTempDirectory("tutorial-sections").resolve("credits.yml");
         var player = UUID.randomUUID(); var other = UUID.randomUUID(); var ledger = new CreditLedger(file);
         for (var section : TutorialProgress.Section.values()) {
-            assertTrue(ledger.rewardTutorialSection(player, section.name(), 50000));
-            assertFalse(ledger.rewardTutorialSection(player, section.name(), 50000));
+            assertTrue(ledger.rewardTutorialSection(player, section.receipt(), 50000));
+            assertFalse(ledger.rewardTutorialSection(player, section.receipt(), 50000));
         }
-        assertEquals(250000, ledger.balance(player)); ledger.transfer(player, other, 10000);
+        assertEquals(300000, ledger.balance(player)); ledger.transfer(player, other, 10000);
         ledger = new CreditLedger(file);
-        for (var section : TutorialProgress.Section.values()) assertFalse(ledger.rewardTutorialSection(player, section.name(), 50000));
-        assertEquals(240000, ledger.balance(player));
+        for (var section : TutorialProgress.Section.values()) assertFalse(ledger.rewardTutorialSection(player, section.receipt(), 50000));
+        assertEquals(290000, ledger.balance(player));
+    }
+    @Test public void existingCombatAndVehicleReceiptsStillCoverTheirNewRoutes() throws Exception {
+        var ledger = new CreditLedger(Files.createTempDirectory("legacy-tutorial").resolve("credits.yml"));
+        var player = UUID.randomUUID();
+        assertTrue(ledger.rewardTutorialSection(player, "COMBAT", 50000));
+        assertTrue(ledger.rewardTutorialSection(player, "VEHICLES", 50000));
+        assertEquals(4, TutorialProgress.Section.BLASTER.bit());
+        assertEquals(16, TutorialProgress.Section.VEHICLES.bit());
+        assertFalse(ledger.rewardTutorialSection(player, TutorialProgress.Section.BLASTER.receipt(), 50000));
+        assertFalse(ledger.rewardTutorialSection(player, TutorialProgress.Section.VEHICLES.receipt(), 50000));
+        assertTrue(ledger.rewardTutorialSection(player, TutorialProgress.Section.SABER.receipt(), 50000));
     }
     @Test public void failedSectionWriteDoesNotConsumeItsReceipt() throws Exception {
         var file = Files.createTempDirectory("section-failure").resolve("credits.yml"); var player = UUID.randomUUID();

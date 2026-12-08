@@ -1,0 +1,29 @@
+schema-version: 1
+items:
+  single_hilt:
+    material: ECHO_SHARD
+    name: "<gray>Single Hilt"
+    custom-model-data: 0
+    item-model: mandomc:sabers/single_hilt
+    rarity: uncommon
+    category: components
+    lore:
+      - "<gray>Build a single-blade lightsaber at a Saber Workbench."
+  double_hilt:
+    material: ECHO_SHARD
+    name: "<gray>Double Hilt"
+    custom-model-data: 0
+    item-model: mandomc:sabers/double_hilt
+    rarity: uncommon
+    category: components
+    lore:
+      - "<gray>Build a double-blade lightsaber at a Saber Workbench."
+  crossguard_hilt:
+    material: ECHO_SHARD
+    name: "<gray>Crossguard Hilt"
+    custom-model-data: 0
+    item-model: mandomc:sabers/crossguard_hilt
+    rarity: uncommon
+    category: components
+    lore:
+      - "<gray>Build a crossguard lightsaber at a Saber Workbench."

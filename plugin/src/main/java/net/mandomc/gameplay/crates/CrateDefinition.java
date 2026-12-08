@@ -10,6 +10,11 @@ public record CrateDefinition(String id, String name, String keyItem, boolean vi
         if (section == null || !id.matches("[a-z0-9_]+")) throw new IllegalArgumentException("Invalid crate " + id);
         String key = section.getString("key-item", "");
         String name = section.getString("name", "");
+        name = switch (id) {
+            case "vote" -> name.equals("<aqua>Voting Crate") ? "<aqua>Camtono Crate" : name;
+            case "koth" -> name.equals("<gold>KOTH Crate") ? "<gold>Imperial Crate" : name;
+            default -> name;
+        };
         String mode = section.getString("key-mode", "physical");
         if (!key.matches("[a-z0-9_]+") || name.isBlank() || !java.util.Set.of("physical", "virtual").contains(mode)) {
             throw new IllegalArgumentException("crates.yml: invalid key/name for " + id);
@@ -25,6 +30,7 @@ public record CrateDefinition(String id, String name, String keyItem, boolean vi
             rewards.add(new WeightedPool.Entry<>(new Reward(item, amount.intValue()), weight.intValue()));
         }
         if (rewards.size() > 28) throw new IllegalArgumentException("Crate preview supports up to 28 rewards");
-        return new CrateDefinition(id, name, key, mode.equals("virtual"), new WeightedPool<>(rewards));
+        return new CrateDefinition(id, name, key, mode.equals("virtual") && CrateModel.byId(id) == null,
+                new WeightedPool<>(rewards));
     }
 }

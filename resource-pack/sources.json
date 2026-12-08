@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "minecraftVersion": "26.1.2",
+  "minecraftVersion": "26.3",
   "resourceFormat": [
-    84,
-    0
+    97,
+    1
   ],
   "legacySource": {
     "repository": "https://github.com/AstuteFlamez/MandoPack",

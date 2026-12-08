@@ -57,7 +57,9 @@ Five recovered ModelEngine blueprints are tracked under server/config/common/mod
 Gaffi Stick: the player item reuses the existing generated melee Tusken stick geometry and its embedded-model texture, with item display poses under `mandomc:melee/gaffi_stick`. No new artwork or shader overrides; client item poses await playtesting.
 
 ## Legacy transport models
-The vehicle slice adds the original speederbike, X-wing, TIE fighter and U-wing fixed models, inventory icons and engine sounds. Provenance is in `vehicle-sources.json` and `server/config/common/modelengine/vehicle-sources.json`. The current ModelEngine generator's output is imported alongside creature models by `scripts/import-mob-models.py`; alternate skins and fuel assets are excluded. The speeder's embedded texture is explicitly namespaced to `modelengine`, matching the generated model reference.
+The vehicle slice adds the original speederbike, X-wing, TIE fighter and U-wing fixed models, inventory icons and engine sounds. Provenance is in `vehicle-sources.json` and `server/config/common/modelengine/vehicle-sources.json`. The current ModelEngine generator's output is imported alongside creature models by `scripts/import-mob-models.py`. The speeder's embedded texture is explicitly namespaced to `modelengine`, matching the generated model reference.
+
+Scout White and Blue Squadron use hand-selected pixel palettes on the existing speederbike and X-wing UV layouts. Their textures live under `mandomc/textures/item/vehicles/skins`. Aliases inherit the deployed bone geometry and inventory preview geometry from the factory models. [Vehicle skins](../docs/features/vehicle-skins.md)
 
 ## Galaxy warp icons
 Legacy Earth, Hoth and spawn icons are recovered unchanged under `mandomc:planets/earth`, `mandomc:planets/hoth` and `mandomc:planets/batuu`. The original spawn entry used the Naboo texture; that same artwork represents the renamed Batuu entry. `planet-sources.json` records exact texture hashes and mappings. Only these namespaced item models are added; ordinary sticks are untouched. The six-row warp layout is configured in warps.yml, with Earth placed separately in the Unknown Regions by the user.
@@ -96,3 +98,19 @@ Naboo's current development delivery composes the latest published main pack wit
 its three already-approved Naboo files, preserving every main-pack entry. Its
 local verified pin prevents subsequent main-only releases from silently removing
 the local-feature icon before source integration.
+
+## Player blaster models
+
+Use the equipped weapon bone and its texture from the corresponding mob rig. The E-11 keeps its standalone mesh. The SE-14C uses the Quarren blaster, A280 the Twi’lek rifle, EE-3 Boba Fett’s rifle, Relby V-10 Bossk’s rifle, Cycler the ranged Tusken rifle and ionization blaster the brown Jawa’s gun. WESTAR-35 uses the gunslinger’s right blaster, GALAAR-15 the sentry’s blaster, and IB-94 and Amban use Din’s blaster and rifle.
+
+Fit the GUI transform to the projected bounds of each mesh with uniform scale, a centered silhouette and the muzzle facing right. Aim and sprint inherit the base icon. In first person, match the grip to the wrist on each side, keep the sight on the crosshair and pivot sprint around the palm. Confirm the transition while moving. Check the front and rear sight against a target in both hands. A slight roll on the Jawa exposes the shape of its upper tube. Keep the Cycler stock beside the wrist. The E-11 shows its receiver at idle and tucks muzzle-down during sprint. The GALAAR and SE-14C raise their muzzles during sprint. The SE-14C uses a one-handed pistol silhouette. The Jawa lowers its muzzle across the view. The Cycler uses the Amban’s cross-body sprint angle and gauntlet pose. Align each rifle’s trigger grip to the same point in the palm.
+
+Size third-person weapons against the mob’s authored weapon bone and a standing player. The Cycler spans 25 model units, A280 24.7, Relby 25.7, EE-3 18 and Amban 28.5. The WESTAR spans 10 units and the GALAAR 12.5. The E-11 keeps its compact 10.1-unit silhouette. The SE-14C spans 11.3, the IB-94 8.2 and the Jawa 10.8. The Jawa’s rendered length is about 0.63 blocks at vanilla player scale. [Jawa prop replica reference](https://propstore.com/product/star-wars-a-new-hope-1977/jawa-blaster-prop-replica/)
+
+Seat the grip in either palm. Short weapons follow the swinging forearm with a slight forward tilt. Angle a long barrel forward enough to clear the floor at full size. Check the muzzle against the player’s soles side-on, then check both F5 cameras, both main-hand preferences and the actual offhand.
+
+The GALAAR, Cycler, A280, Jawa ionization blaster, EE-3, Relby V-10 and Amban each bring the opposite gauntlet under their fore-end during sprint. The sleeve extends below the frame and follows the same sprint blend in either main-hand setting. A real offhand item takes priority. The first-person support mesh is visible only to the wielder.
+
+The firing view uses the existing first-person gun and gauntlet meshes. The 26.3 item vertex shader samples the client’s fractional game time each rendered frame. The pack builder derives its transform table and private first-person texture markers from the authored artwork. A view-only item-model component and tint carry the pose and shot timing. Bracing reduces the kick to 45% of hip fire. WeaponMechanics renders projectiles on an invisible armor stand’s head. The red bolt selects its new mesh in that context, while the vehicle cannon display keeps its calibrated projectile axis.
+
+The SE-14C and Jawa ion recordings come from the Parzivail Modding Team’s Galaxies pack. The local-development IB-94 uses the two firing tracks supplied by Craig Gulliver for his Mandalorian prop. Source links and license details ship in `src/credits.txt`.

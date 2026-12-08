@@ -51,7 +51,15 @@ public record JawaSettings(List<String> worlds, int interval, int cap, int minim
     private static List<Offer> offers(ConfigurationSection root,String path) {
         var section=Objects.requireNonNull(root.getConfigurationSection(path),path); var result=new ArrayList<Offer>();
         for(String key:section.getKeys(false)) {
-            var row=Objects.requireNonNull(section.getConfigurationSection(key)); String item=row.getString("item","");
+            var row=section.getConfigurationSection(key);
+            if (row == null && path.equals("shop.purchases")) {
+                String credits = section.getString(key, "");
+                if (!key.matches("(?:minecraft:)?[a-z0-9_]+") || !credits.matches("[1-9][0-9]*"))
+                    throw new IllegalArgumentException(path + "." + key + ": expected a positive whole-credit price");
+                result.add(new Offer(key, key, 1, CreditLedger.amount(credits)));
+                continue;
+            }
+            Objects.requireNonNull(row, path + "." + key); String item=row.getString("item","");
             int count=row.getInt("amount"); long price=CreditLedger.amount(row.getString("price",""));
             if(!key.matches("[a-z0-9_]+") || !item.matches("[a-z0-9_:]+") || count<1 || count>64 || price<1)
                 throw new IllegalArgumentException(path+"."+key+": invalid offer");

@@ -1,0 +1,6 @@
+{
+  "parent": "modelengine:xwing/front_leg",
+  "textures": {
+    "0": "mandomc:item/vehicles/skins/blue_squadron"
+  }
+}

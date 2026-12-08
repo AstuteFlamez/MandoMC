@@ -10,7 +10,7 @@ Preserve the supplied legacy models, textures, keyframes, stats, voices and weap
 
 Each ranged animation emits the original six shots: pairs scheduled at ticks 10–11, 14–15 and 18–19 (the pinned scheduler can deliver these one or two ticks later). Movement is planted for the full 46-tick shooting animation, then native AI automatically resumes. Each guard independently rolls a 2.5–4.5-second cooldown; a five-tick eligibility check starts the next burst. A separate 5–35-tick spawn/load wait prevents groups spawned together sharing their first firing beat. Twi'leks randomly choose between their two clips. Shot damage comes from the original player weapon config (SE-14C base 9 with distance falloff; A280 base 3); no Tusken-specific NPC damage scaling is applied.
 
-Retain 25% single-axe loot for Gamorreans and 20% single-weapon loot for ranged guards. Each ranged death also rolls three independent 50% chances for one Standard Plasma Cell. Mythic's death list owns the final item drop; removal/despawn does not roll loot. Drop items use the current catalog/vendor factories. No console commands or duplicate Mythic weapon drop declarations remain.
+Retain 25% single-axe loot for Gamorreans and 20% single-weapon loot for ranged guards. Mythic's death list owns the final item drop; removal/despawn does not roll loot. Drop items use the current catalog/vendor factories. No console commands or duplicate Mythic weapon drop declarations remain.
 
 ## Smallest playable version
 Only `GamorreanGuard`, `QuarrenGuard`, `TwilekGuard`, their assets and weapons. Admin test commands: `/mm mobs spawn GamorreanGuard`, `/mm mobs spawn QuarrenGuard`, `/mm mobs spawn TwilekGuard`. Items: `/mmc give gamorrean_axe`, `/mmc give se14c`, `/mmc give a280`.
@@ -27,7 +27,7 @@ Compatibility changes: explicit player AI; no random zombie equipment, item pick
 | --- | --- | --- |
 | `mobs/drops/jabba.yml: enabled` | Enables only the death-loot adapter, true | Restart |
 | `drops.<mob>.weapon`, `weapon-chance` | Catalog weapon; 0.25 axe / 0.20 blaster | Restart |
-| `drops.<mob>.ammo`, `ammo-chance`, `ammo-rolls` | Catalog cell; 0.5 and 3 for ranged guards, 0 rolls for axe guard | Restart |
+| `drops.<mob>.ammo`, `ammo-chance`, `ammo-rolls` | All guards have zero ammunition rolls | Restart |
 | Mythic `Health`, `Armor`, `LevelModifiers`, `Skills` | Original mob baseline described above | Mythic config reload; use fresh mobs |
 | WeaponMechanics configs | Original SE-14C / A280 tuning | Vendor reload; fresh items |
 

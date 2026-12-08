@@ -12,7 +12,9 @@ public record JabbaDropsSettings(Map<String, Drop> mobs) {
     private static final java.util.Set<String> GUARDS = java.util.Set.of(
             "GamorreanGuard", "QuarrenGuard", "TwilekGuard");
 
-    public record Extra(String item, double chance) { }
+    public record Extra(String item, double chance, boolean countsAsEquipment) {
+        public Extra(String item, double chance) { this(item, chance, true); }
+    }
     public record Salvage(List<String> pool, int minimum, int maximum) {
         public Salvage { pool = List.copyOf(pool); }
     }
@@ -42,7 +44,7 @@ public record JabbaDropsSettings(Map<String, Drop> mobs) {
             for (var extra : extras) {
                 if (random.nextDouble() >= extra.chance()) continue;
                 result.add(extra.item());
-                hasEquipment = true;
+                if (extra.countsAsEquipment()) hasEquipment = true;
             }
             if (guaranteeEquipment && !hasEquipment) result.add(weapon);
             return List.copyOf(result);
@@ -55,7 +57,8 @@ public record JabbaDropsSettings(Map<String, Drop> mobs) {
 
     public static JabbaDropsSettings read(ConfigurationSection config) {
         var section = config.getConfigurationSection("drops");
-        if (config.getInt("schema-version") != 1 || section == null || (!section.getKeys(false).containsAll(GUARDS) || !java.util.Set.of("GamorreanGuard", "QuarrenGuard", "TwilekGuard", "BobaFett", "JawaBrown").containsAll(section.getKeys(false)))) {
+        if (config.getInt("schema-version") != 1 || section == null || (!section.getKeys(false).containsAll(GUARDS) || !java.util.Set.of("GamorreanGuard", "QuarrenGuard", "TwilekGuard", "BobaFett", "JawaBrown",
+                "BeskarGunslinger", "BeskarSentry", "DinDjarin").containsAll(section.getKeys(false)))) {
             throw new IllegalArgumentException("mobs/drops/jabba.yml: expected schema 1 and all three generic guard drops and optional BobaFett");
         }
         var result = new LinkedHashMap<String, Drop>();
@@ -75,12 +78,16 @@ public record JabbaDropsSettings(Map<String, Drop> mobs) {
                 throw new IllegalArgumentException("mobs/drops/jabba.yml: invalid items, chances (0–1) or ammo-rolls (0–64) for " + mob);
             }
             var extras = new ArrayList<Extra>();
-            var equipment = rule.getConfigurationSection("equipment");
-            if (equipment != null) for (String item : equipment.getKeys(false)) {
-                double probability = equipment.getDouble(item, Double.NaN);
-                if (!item.matches("[a-z0-9_]+") || !chance(probability))
-                    throw new IllegalArgumentException("mobs/drops/jabba.yml: invalid equipment drop " + item);
-                extras.add(new Extra(item, probability));
+            for (String group : List.of("equipment", "bonus-drops")) {
+                if (!rule.contains(group)) continue;
+                var entries = rule.getConfigurationSection(group);
+                if (entries == null) throw new IllegalArgumentException("mobs/drops/jabba.yml: expected " + mob + "." + group + " section");
+                for (String item : entries.getKeys(false)) {
+                    double probability = entries.getDouble(item, Double.NaN);
+                    if (!item.matches("[a-z0-9_]+") || !chance(probability))
+                        throw new IllegalArgumentException("mobs/drops/jabba.yml: invalid " + group + " item " + item);
+                    extras.add(new Extra(item, probability, group.equals("equipment")));
+                }
             }
             var pool = rule.getStringList("salvage.pool");
             int minimum = rule.getInt("salvage.minimum", 0), maximum = rule.getInt("salvage.maximum", 0);

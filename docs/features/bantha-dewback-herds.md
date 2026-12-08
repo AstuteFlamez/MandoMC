@@ -65,9 +65,7 @@ saddle. PreventOtherDrops is false for these two horses because Mythic otherwise
 equipped saddle. All other species retain their existing pipeline.
 
 Each original blueprint gains a body-parented saddle and driver locator. Existing cube UVs,
-textures and keyframes remain unchanged. The saddle texture reuses the existing brown atlas.
-The pack overlay adds only five files over the actual published pack; every existing entry,
-including current fonts, credits, Rancor trophy and scenery, remains byte-identical.
+textures and keyframes remain unchanged. Each saddle now has its own native-pixel leather and cloth atlas. The scoped pack overlay replaces only saddle assets and preserves unrelated entries.
 
 ## Parameters
 `mobs/herd.yml` schema 1: `bantha-food: HAY_BLOCK`, `dewback-food: CACTUS`,
@@ -158,3 +156,37 @@ restart and175 read-only live assertions preserve the gray7/decor9/boards2/froze
 All473 unrelated JAR entries and the current pack/Dewback blueprint remain unchanged. KOTH
 was restored, the checker JAR removed and the coordinated window released. Client appearance
 and feel remain the next playtest.
+
+## Equipped saddle artwork (2026-11-29)
+
+Both saddles use nine mostly axis-aligned solids: a cloth blanket, seat, two side bolsters,
+rear cantle, two drapes and two long straps. Bantha's blanket spans its shaggy back; Dewback's
+sits lower and closer to its narrower body. Shared warm leather, oxblood cloth and brass
+use fourteen colors, crisp seams and buckle highlights painted at two native texture pixels
+per Blockbench unit. Each face has its own proportionally sized UV island.
+
+`python scripts/add-herd-saddles.py` replaces existing saddle-owned geometry and reproduces
+both 256×256 PNGs and embedded blueprint textures deterministically. Re-bake the two
+blueprints with licensed ModelEngine, then run `python scripts/import-herd-models.py
+GENERATED_RESOURCE_PACK` and `python scripts/build-resource-pack.py`. The importer checks
+all authored texels, updates only the two saddle models/items and atlases, and removes the
+obsolete shared saddle atlas. Original animal geometry, UVs, keyframes, saddle bone and
+mount locator UUIDs/origins remain unchanged.
+
+The disposable `HerdSaddleArtProbe` requires the isolated `saddle_art` world. On Paper 26.3
+and ModelEngine 4.1.1 it passed eighteen equipment, locator, rider and removal checks and
+recorded eighty-one native poses. `HerdClientBake` bakes the built ZIP with Minecraft 26.3's
+actual CuboidModel/FaceBakery; `HerdRiderBake` captures the actual seated PlayerModel.
+`scripts/render-herd-saddles.py --baked BAKED_DIR --poses POSES_JSON --output REVIEW_DIR`
+produces side/above views at the same physical scale, a rider fit view and a walk GIF.
+These are offline geometry reviews, not connected-client screenshots. Reviewed walk frames
+keep the saddle attached, with the rider seated and straps clear of moving legs. The next
+visual check is an authenticated Minecraft client ride with each animal.
+
+The local art rollout installed the two reviewed blueprints and scoped pack `dc6fcabb1b68`.
+It changed two saddle model JSONs, added the two species atlases and removed the obsolete
+shared atlas; all 2,033 unrelated existing pack entries stayed byte-identical. Backups,
+baseline checks and one normal restart protected the running world and plugin. The
+served ZIP, retained gameplay JAR and exact runtime saddle bakes verified after activation,
+and the previous event schedule was restored. The final integrated build passed 450 Java
+tests and the exact-build guide check; 123 tooling tests passed with seven environment skips.

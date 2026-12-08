@@ -1,0 +1,10 @@
+{
+  "parent": "mandomc:item/crates/camtono_crate",
+  "textures": {
+    "crate": {
+      "sprite": "mandomc:item/placement/blue/crates/camtono_crate_crate",
+      "force_translucent": true
+    },
+    "particle": "#crate"
+  }
+}

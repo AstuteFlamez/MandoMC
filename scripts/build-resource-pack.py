@@ -147,6 +147,8 @@ def check_item_models(value):
 
 
 def main():
+    from blaster_poses import frames, shader_table
+
     manifest = read_json(PACK / 'sources.json')
     paper = read_json(ROOT / 'server/paper.lock.json')
     metadata = read_json(SOURCE / 'pack.mcmeta')['pack']
@@ -195,22 +197,31 @@ def main():
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = output.with_suffix('.zip.tmp')
     with zipfile.ZipFile(temporary, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
-        for path in files:
-            info = zipfile.ZipInfo(path.relative_to(SOURCE).as_posix(), (1980, 1, 1, 0, 0, 0))
+        def write(name, data):
+            info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.create_system = 3
             info.external_attr = 0o100644 << 16
-            archive.writestr(info, packed_bytes(path), compresslevel=9)
+            archive.writestr(info, data, compresslevel=9)
+
+        for path in files:
+            write(path.relative_to(SOURCE).as_posix(), packed_bytes(path))
+        for endpoint in sorted((SOURCE / "assets/mandomc/items/blasters").glob("*_scope.json")):
+            gun = endpoint.stem.removesuffix("_scope")
+            for name, model in frames(SOURCE, gun):
+                write(name, model if isinstance(model, bytes) else json.dumps(model, separators=(',', ':')).encode())
+        write("assets/mandomc/shaders/include/blaster_poses.glsl", shader_table(SOURCE))
+        file_count = len(archive.infolist())
     temporary.replace(output)
     data = output.read_bytes()
     hashes = {name: hashlib.new(name, data).hexdigest() for name in ('sha1', 'sha256')}
     report = {
         'schemaVersion': 1, 'minecraftVersion': manifest['minecraftVersion'],
-        'resourceFormat': manifest['resourceFormat'], 'files': len(files),
+        'resourceFormat': manifest['resourceFormat'], 'files': file_count,
         'bytes': len(data), **hashes,
     }
     output.with_suffix('.json').write_text(json.dumps(report, indent=2) + '\n')
-    print(f'Built {output.relative_to(ROOT)} ({len(files)} files, {len(data)} bytes)')
+    print(f'Built {output.relative_to(ROOT)} ({file_count} files, {len(data)} bytes)')
     print(f'SHA-1: {hashes["sha1"]}\nSHA-256: {hashes["sha256"]}')
 
 

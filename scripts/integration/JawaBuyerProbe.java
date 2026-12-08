@@ -7,6 +7,7 @@ import net.mandomc.gameplay.jawa.JawaSellInventory;
 import org.bukkit.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.inventory.*;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -17,7 +18,7 @@ import io.lumine.mythic.bukkit.MythicBukkit;
 public final class JawaBuyerProbe extends JavaPlugin {
     private final List<Player> actors=new ArrayList<>();private final Map<UUID,Object> handles=new HashMap<>();
     private List<Object> worldPlayers;private Map<UUID,Object> online;private MandoPlugin mando;private World world;private Player buyer;
-    private LivingEntity gray;private Chunk chunk,homeChunk;private JawaSellInventory trays;private ItemStack treasure;private long balance;private int checks;
+    private LivingEntity gray,brown;private Chunk chunk,homeChunk;private JawaSellInventory trays;private ItemStack treasure;private long balance;private int checks;
     private final NamespacedKey journal=new NamespacedKey("mandomc","jawa_sell_custody_v1");
     @Override public void onEnable(){later(120,this::begin);}
     @SuppressWarnings("unchecked") private void begin()throws Exception {
@@ -31,7 +32,9 @@ public final class JawaBuyerProbe extends JavaPlugin {
         gray=(LivingEntity)MythicBukkit.inst().getAPIHelper().spawnMythicMob("JawaGray",new Location(world,67.5,200,69.5),1);gray.setGravity(false);gray.setAI(false);
         var f=mando.jawas().getClass().getDeclaredField("buyer");f.setAccessible(true);trays=(JawaSellInventory)f.get(mando.jawas());
         treasure=new ItemStack(Material.DIAMOND,4);var meta=treasure.getItemMeta();meta.displayName(net.kyori.adventure.text.Component.text("Keep this metadata"));meta.lore(List.of(net.kyori.adventure.text.Component.text("Not for sale")));treasure.setItemMeta(meta);
-        later(20,()->{appearance();open();mixed();});
+        brown=(LivingEntity)MythicBukkit.inst().getAPIHelper().spawnMythicMob("JawaBrown",new Location(world,69.5,200,67.5),1);
+        brown.setGravity(false);
+        later(20,()->{appearance();checkEntryPoints();});
     }
     private void appearance(){
         var model=ModelEngineAPI.getModeledEntity(gray).getModel("jawa_black").orElseThrow();
@@ -45,13 +48,37 @@ public final class JawaBuyerProbe extends JavaPlugin {
         check(repaired.getBone("face").orElseThrow().getDefaultTint().asRGB()==0xFF0000,"existing anchored buyer also reloads repaired red-eye rig");
         check(model.getBlueprint().getAnimations().keySet().containsAll(Set.of("idle","walk","attack","death")),"gray retains complete brown animation set");
     }
+    private void checkEntryPoints() {
+        interact(brown);
+        later(2,()->{
+            var tray = top().getHolder();
+            check(tray instanceof JawaSellInventory.Tray && !brown.hasAI(),"right-click opens the brown sell tray directly and pauses navigation");
+            check(top().getItem(28).getType()==Material.GRAY_STAINED_GLASS_PANE,"the former Back control is a filler");
+            click(28,ClickType.LEFT);
+            later(10,()->{
+                check(top().getHolder()==tray && !brown.hasAI(),"the former Back slot leaves the same tray open and the Jawa waiting across idle checks");
+                buyer.closeInventory();
+                check(brown.hasAI(),"closing the brown sell tray restores its AI");
+                interact(gray);
+                later(2,()->{
+                    check(top().getHolder() instanceof JawaSellInventory.Tray,"right-click opens the gray sell tray directly");
+                    mixed();
+                });
+            });
+        });
+    }
+    private void interact(LivingEntity jawa) {
+        var event=new PlayerInteractEntityEvent(buyer,jawa,EquipmentSlot.HAND);
+        Bukkit.getPluginManager().callEvent(event);
+        check(event.isCancelled(),"the Jawa handles the interaction");
+    }
     private void open(){mando.jawas().open(buyer,gray);check(top().getHolder() instanceof JawaSellInventory.Tray,"gray buyer opens its deposit inventory");}
     private Inventory top(){return buyer.getOpenInventory().getTopInventory();}
     private void mixed(){
         check(top().getSize()==36,"buyer tray uses 27 input slots and one control row");
         for(int i=0;i<27;i++)check(top().getItem(i)==null,"input slot starts empty "+i);
         check(top().getItem(27).getType()==Material.BOOK&&top().getItem(27).getItemMeta().lore().size()>=8,"info item explains placement, sale, returns and cancellation");
-        check(top().getItem(28).getType()==Material.GRAY_STAINED_GLASS_PANE&&top().getItem(28).getItemMeta().isHideTooltip(),"unused control slots have protected filler");
+        check(top().getItem(29).getType()==Material.GRAY_STAINED_GLASS_PANE&&top().getItem(29).getItemMeta().isHideTooltip(),"unused control slots have protected filler");
         buyer.getInventory().setItem(0,new ItemStack(Material.SAND,32));var hide=mando.items().create("bantha_hide");hide.setAmount(3);buyer.getInventory().setItem(1,hide);buyer.getInventory().setItem(2,treasure.clone());
         shift(0);shift(1);shift(2);check(countTop(Material.SAND)==32&&countTop(Material.DIAMOND)==4,"shift-click accepts any item into the input area");
         check(buyer.getPersistentDataContainer().has(journal),"deposit is held in durable player custody");
@@ -60,7 +87,11 @@ public final class JawaBuyerProbe extends JavaPlugin {
         var drag=new InventoryDragEvent(buyer.getOpenInventory(),new ItemStack(Material.AIR),buyer.getItemOnCursor().clone(),false,Map.of(4,one(hide),5,one(hide)));Bukkit.getPluginManager().callEvent(drag);
         check(drag.isCancelled()&&buyer.getItemOnCursor().isEmpty()&&countTopCustom("bantha_hide")==3,"drag distributes exact custom stacks without duplication");
         var title=net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(top().getItem(31).getItemMeta().displayName());
-        check(title.contains("4.00"),"quote totals partial bundles across input slots");
+        var rates=mando.jawas().sellPrices();
+        balance=32*rates.centsPerItem("minecraft:sand")+3*rates.centsPerItem("bantha_hide")
+                +4*rates.centsPerItem("minecraft:diamond");
+        check(title.endsWith("$"+String.format(Locale.US,"%,d",balance/100)),
+                "the quote totals the configured prices and displays whole credits");
         click(2,ClickType.LEFT);var held=buyer.getItemOnCursor().clone();
         var blocked=new InventoryDragEvent(buyer.getOpenInventory(),new ItemStack(Material.AIR),held,false,Map.of(27,held));Bukkit.getPluginManager().callEvent(blocked);
         check(blocked.isCancelled()&&buyer.getItemOnCursor().isSimilar(held)&&top().getItem(27).getType()==Material.BOOK,"drag cannot overwrite the info item or consume cursor items");click(2,ClickType.LEFT);
@@ -68,19 +99,16 @@ public final class JawaBuyerProbe extends JavaPlugin {
         later(35,this::mixedDone);
     }
     private void mixedDone(){
-        balance=400;check(mando.credits().ledger().balance(buyer.getUniqueId())==balance,"mixed tray pays exactly once for accepted quantities");
+        check(mando.credits().ledger().balance(buyer.getUniqueId())==balance,"mixed tray pays exactly once for accepted quantities");
         check(count(Material.SAND)==0&&countCustom("bantha_hide")==0,"only accepted stacks leave player custody");
-        check(count(Material.DIAMOND)==4&&buyer.getInventory().containsAtLeast(treasure,4),"unsellable items return with exact name and lore");
+        check(count(Material.DIAMOND)==0,"all four diamonds sold at the configured diamond rate");
         check(!buyer.getPersistentDataContainer().has(journal),"finished mixed tray clears custody receipt");
         check(mando.credits().ledger().auctions().claims().values().stream().noneMatch(c->c.owner().equals(buyer.getUniqueId())),"sale creates no dangling item claims");
-        open();shift(slot(Material.DIAMOND));click(31,ClickType.LEFT);later(10,()->{
-            check(count(Material.DIAMOND)==4&&mando.credits().ledger().balance(buyer.getUniqueId())==balance,"unsupported-only tray returns everything and pays nothing");
-            partial();
-        });
+        partial();
     }
     private void partial(){
         buyer.getInventory().setItem(0,new ItemStack(Material.SAND,1));open();shift(0);click(31,ClickType.LEFT);
-        later(30,()->{balance+=3;check(mando.credits().ledger().balance(buyer.getUniqueId())==balance,"one item can sell at the proportional rate with integer-cent rounding");cancel();});
+        later(30,()->{balance+=100;check(mando.credits().ledger().balance(buyer.getUniqueId())==balance,"one item sells for a whole credit");cancel();});
     }
     private void cancel(){
         buyer.getInventory().clear();var hide=mando.items().create("bantha_hide");hide.setAmount(5);buyer.getInventory().setItem(0,hide);buyer.getInventory().setItem(1,treasure.clone());
@@ -92,7 +120,7 @@ public final class JawaBuyerProbe extends JavaPlugin {
     private void overflow(){
         buyer.getInventory().clear();buyer.getInventory().setItem(0,treasure.clone());open();shift(0);
         for(int i=0;i<36;i++)buyer.getInventory().setItem(i,new ItemStack(Material.STONE,64));buyer.closeInventory();
-        check(buyer.getPersistentDataContainer().has(journal)&&count(Material.DIAMOND)==0,"full inventory retains an unsellable return in saved custody");
+        check(buyer.getPersistentDataContainer().has(journal)&&count(Material.DIAMOND)==0,"full inventory retains a cancelled deposit in saved custody");
         mando.jawas().open(buyer,gray);check(!(top().getHolder() instanceof JawaSellInventory.Tray)&&buyer.getPersistentDataContainer().has(journal),"full inventory cannot overwrite pending returns with a new tray");
         buyer.getInventory().setItem(0,null);open();check(count(Material.DIAMOND)==4&&buyer.getInventory().containsAtLeast(treasure,4),"making room and reopening recovers original metadata");buyer.closeInventory();
         recovery();
@@ -117,7 +145,7 @@ public final class JawaBuyerProbe extends JavaPlugin {
     private interface Check{void run()throws Exception;}
     private void later(long ticks,Check action){Bukkit.getScheduler().runTaskLater(this,()->{try{action.run();}catch(Throwable error){getLogger().log(java.util.logging.Level.SEVERE,"JAWA BUYER PROBE FAILED",error);cleanup();}},ticks);}
     private void check(boolean value,String text){if(!value)throw new AssertionError(text);checks++;getLogger().info("PASS "+text);}
-    private void cleanup(){Bukkit.getScheduler().cancelTasks(this);if(buyer!=null){buyer.closeInventory();buyer.getInventory().clear();buyer.setItemOnCursor(null);}if(gray!=null)gray.remove();if(worldPlayers!=null)handles.values().forEach(worldPlayers::remove);if(online!=null)handles.keySet().forEach(online::remove);if(chunk!=null)chunk.removePluginChunkTicket(this);if(homeChunk!=null)homeChunk.removePluginChunkTicket(this);}
+    private void cleanup(){Bukkit.getScheduler().cancelTasks(this);if(buyer!=null){buyer.closeInventory();buyer.getInventory().clear();buyer.setItemOnCursor(null);}if(gray!=null)gray.remove();if(brown!=null)brown.remove();if(worldPlayers!=null)handles.values().forEach(worldPlayers::remove);if(online!=null)handles.keySet().forEach(online::remove);if(chunk!=null)chunk.removePluginChunkTicket(this);if(homeChunk!=null)homeChunk.removePluginChunkTicket(this);}
     @Override public void onDisable(){cleanup();}
     private Player nativeTestPlayer(World world, Location location) throws Exception {
         // An unregistered real CraftPlayer supplies attribution, with no login, player-list entry or saved gear.

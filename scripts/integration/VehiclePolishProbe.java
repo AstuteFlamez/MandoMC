@@ -140,7 +140,7 @@ public final class VehiclePolishProbe extends JavaPlugin {
         check(
                 plugin.vehicles().mount(gunner, id, VehicleModels.Seat.GUNNER),
                 "unrelated gunner allowed");
-        check(!shoot(gunner).isCancelled(), "U-wing gunner firing allowed");
+        check(shoot(gunner).isCancelled(), "U-wing gunner cannot fire a handheld blaster");
         var manager =
                 ModelEngineAPI.getModeledEntity(entity)
                         .getModels()

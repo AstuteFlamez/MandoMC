@@ -1,5 +1,5 @@
 schema-version: 1
-# Enable only after importing SpawnWorld and installing the WorldGuard regions.
+# First arrivals use the cantina in vehicles/navigation.yml.
 arrival:
   enabled: true
-  spawn-world: minecraft:spawnworld
+  spawn-world: minecraft:tatooine_review

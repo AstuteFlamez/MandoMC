@@ -3,7 +3,6 @@ package net.mandomc.integrations.mobs;
 import java.util.List;
 import net.mandomc.gameplay.items.ItemCatalog;
 import net.mandomc.gameplay.trophies.RancorTrophies;
-import net.mandomc.integrations.regions.NativeTerritoryAccess;
 import org.bukkit.*;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.*;
@@ -15,13 +14,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class RancorTrophyDrops implements Listener {
     @SuppressWarnings("unchecked")
     public RancorTrophyDrops(JavaPlugin plugin,ItemCatalog items)throws ReflectiveOperationException {
-        try{new RancorTrophies(plugin,items,(player,location)->{
-            var territory=NativeTerritoryAccess.current();
-            if (territory == null) return false;
-            if (player.getGameMode() == GameMode.CREATIVE && player.hasPermission("mandomc.territory.edit")) return true;
-            var clans = Bukkit.getServicesManager().load(net.mandomc.gameplay.clans.ClanService.class);
-            return territory.edits(location) && net.mandomc.gameplay.clans.ClanProtection.mayPlace(clans, player, location);
-        });}catch(Exception error){throw new IllegalStateException("Cannot initialize Rancor trophy custody",error);}
         var vendor=Bukkit.getPluginManager().getPlugin("MythicMobs");
         var type=(Class<? extends Event>)Class.forName("io.lumine.mythic.bukkit.events.MythicMobDeathEvent",true,vendor.getClass().getClassLoader());
         var mobType=type.getMethod("getMobType");var name=mobType.getReturnType().getMethod("getInternalName");

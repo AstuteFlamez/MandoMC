@@ -5,9 +5,12 @@
     "boba_fett",
     "bossk",
     "dewback",
+    "din_djarin",
     "gamorrean_guard",
     "jawa_black",
     "jawa_brown",
+    "mandalorian_c",
+    "mandalorian_j",
     "massiff",
     "melee_raider",
     "quarren_guard",
@@ -221,6 +224,46 @@
       "sha256": "b1f360dcaa0df37e538f1c486099a52c4818a76f60f7e8a0162c964f34eb2d75"
     },
     {
+      "path": "assets/modelengine/items/din_djarin/blaster.json",
+      "sha256": "15599b16c8124c8bf2d3b5d42994584a85f7cbddd7dacaf3e5cf76903bcce67d"
+    },
+    {
+      "path": "assets/modelengine/items/din_djarin/cape.json",
+      "sha256": "069b83479bf2d1a6a188322bd041daf894afb88b9dfe1f241abf22027d586599"
+    },
+    {
+      "path": "assets/modelengine/items/din_djarin/head.json",
+      "sha256": "f8894d3b8ffa55750982ff0dfde336a960ec2071659ffcce9f992febf608f869"
+    },
+    {
+      "path": "assets/modelengine/items/din_djarin/left_arm.json",
+      "sha256": "4e8ef970939f82ee59b836566130d225e87b01bc08bc876a4ab9a0bcef2e0519"
+    },
+    {
+      "path": "assets/modelengine/items/din_djarin/left_leg.json",
+      "sha256": "59f56427dea2dac93b44b3ee6bf37835c4cf992ecceee7a0791bac5f87a97b70"
+    },
+    {
+      "path": "assets/modelengine/items/din_djarin/rifle.json",
+      "sha256": "5a9cd94426e1d73ac1f75e5d9e95a265cabc3a2765756020bbd3749b59960f7e"
+    },
+    {
+      "path": "assets/modelengine/items/din_djarin/right_arm.json",
+      "sha256": "af42518e69dbbf26ed95e0ca5a55d96259db5071a0076e7965de3034caf50d6c"
+    },
+    {
+      "path": "assets/modelengine/items/din_djarin/right_leg.json",
+      "sha256": "e2f5b417ed0660376a763f99116b29d7dec3275e20219056cc2d0755d4b419f1"
+    },
+    {
+      "path": "assets/modelengine/items/din_djarin/torso.json",
+      "sha256": "63feed9fae18c8375ec20d0baefb3eaea37be0f0513f6ea1cafccefa9b15e039"
+    },
+    {
+      "path": "assets/modelengine/items/din_djarin/vibroblade.json",
+      "sha256": "ded549d36fe509d272fa17e45fbaf42b6d111f3bf3a53a65c8bff3d28e684c03"
+    },
+    {
       "path": "assets/modelengine/items/gamorrean_guard/axe.json",
       "sha256": "419dd6d5817e86243bb197e24d79446f5da94f9e5a7d22471276094124c12980"
     },
@@ -315,6 +358,90 @@
     {
       "path": "assets/modelengine/items/jawa_brown/tip.json",
       "sha256": "26b011906e89fcce00d27af681daee88a2422d03662ae6d7ea4f0dfab480eeae"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_c/blaster.json",
+      "sha256": "6af56ba54ea05d23ca6dbd6ba9ce6798100a214baba78bf4343cfddbca085a30"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_c/head.json",
+      "sha256": "d7b19620791199d49bbbcbdd4059dfe273a6f1c3b5207ff808c90d1445ad95e1"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_c/left_arm.json",
+      "sha256": "d346e6182668d47520a70e87ee9cd30323accc63a8383809bbef533f0d500118"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_c/left_leg.json",
+      "sha256": "b754e25b5d934f46f63f2f0be19b030150d6baff2de4bf5e891acf3758226b78"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_c/right_arm.json",
+      "sha256": "8a3594fca96cac1a49c1ce50847dd0c7b7c1b7720082710d02a23ad176949de3"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_c/right_leg.json",
+      "sha256": "8ae804f63e68c04d6345440ee7495522725c9f186fa691a54a13156096b237cd"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_c/torso.json",
+      "sha256": "cd7e4c76131d027ead2c5de26ec0951d708e0b92d5e7adcf3f1805052ca72bb8"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_c/visor.json",
+      "sha256": "4160833ef5e84c46da6c578bb9f61a06e7fda9089d19b0b5266d44efef0ccc13"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_j/head.json",
+      "sha256": "f468ca2953a224681261b0ba9d23a9905b7c63125e728bf4b6d5a61f69e8b6f6"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_j/left_arm.json",
+      "sha256": "a6fd730ef010cc7a21549367493d0ce1c5df7f7bd7974601840cae835c0f10a2"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_j/left_blaster.json",
+      "sha256": "7257583ca8df505e4b110de2e14506c1360791fa1f79a730b45d8476c444ea39"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_j/left_flame.json",
+      "sha256": "9bc925efa219bfe2665e429c27303c14d26291a9be7612c7cfb5c220cf5f7b60"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_j/left_leg.json",
+      "sha256": "111bdf2267e1a3b9b863af07ff6a08362247965136563e3778871795784c40e7"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_j/left_nozzle.json",
+      "sha256": "a47f51b960d2d57400f90f49830eded3e543a14a47fc336515c2c4456010482e"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_j/right_arm.json",
+      "sha256": "3759ad92f07c4653010fdac2f94df88fac5279c12237fedec44b6e5d16f7d336"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_j/right_blaster.json",
+      "sha256": "6c946cec856427cc151c8febe78f9266507206984172950bb74717d554b54a18"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_j/right_flame.json",
+      "sha256": "1c5f30b66af5be84de42caa8163636601782db500a45aeed70879bcc45631cdb"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_j/right_leg.json",
+      "sha256": "7d40d783a660516544a885bcfb8ffed5e79bbe325a77c7eaff3351de1d56c67d"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_j/right_nozzle.json",
+      "sha256": "7dcfb2abb2c9761c35abcc3512254f04a8c336b3b4b1a2a879ceb48ee97537e2"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_j/torso.json",
+      "sha256": "166a47b29297216d42f5771182d5b5c304f3efeb124306df79869eb6a77ac287"
+    },
+    {
+      "path": "assets/modelengine/items/mandalorian_j/visor.json",
+      "sha256": "14edff809b5e4e1264df5b9aafaba2feba141a74d643856d80dfb63bd32ef7a2"
     },
     {
       "path": "assets/modelengine/items/massiff/body.json",
@@ -670,7 +797,7 @@
     },
     {
       "path": "assets/modelengine/models/bantha/saddle.json",
-      "sha256": "63f5c344225da6c453f7c10c42b9b879ac521ce7f8334bc2c19c1f6bfb3e927e"
+      "sha256": "f5e8a2cdf7e08645c9d6689f1dd128e8d84dc0a98a752764fbf86def951d510e"
     },
     {
       "path": "assets/modelengine/models/bantha/tail.json",
@@ -898,11 +1025,51 @@
     },
     {
       "path": "assets/modelengine/models/dewback/saddle.json",
-      "sha256": "4310df6661a9547b27e056b1a794798eb23dd6606f211bcaed10f16149b6f0c1"
+      "sha256": "f8e5324f6c27ccb335bdcb5aa76edacba6793be2ff342894974fc2822c0effff"
     },
     {
       "path": "assets/modelengine/models/dewback/top_jaw.json",
       "sha256": "bcaf35d2438f26eea03a419182a98e5d86538dc7f9e93732d48f03a5e14bb9d0"
+    },
+    {
+      "path": "assets/modelengine/models/din_djarin/blaster.json",
+      "sha256": "d59eb192efdf950bf430bafaa781048072cff71da5d19b744abf175ade610d2f"
+    },
+    {
+      "path": "assets/modelengine/models/din_djarin/cape.json",
+      "sha256": "e8f2b4478df98a2d95248f149dbb80ca2443f6168d5af17692ea0f2f068684a9"
+    },
+    {
+      "path": "assets/modelengine/models/din_djarin/head.json",
+      "sha256": "90e3ed16597f0bcfe1362fc97bac4e5d74a8f6c8fae0af52e441709686e12f8d"
+    },
+    {
+      "path": "assets/modelengine/models/din_djarin/left_arm.json",
+      "sha256": "01eca93e40d6791c82f5c72909a2eaca0253653deb29e770662d653d39bac45b"
+    },
+    {
+      "path": "assets/modelengine/models/din_djarin/left_leg.json",
+      "sha256": "23d7f3cb91937ae86e4b10e35b3b1958ecc49dabe0db45512b0d8b8db7422e54"
+    },
+    {
+      "path": "assets/modelengine/models/din_djarin/rifle.json",
+      "sha256": "485845699f7571e3c4c86f1ef36ebc2243ff9c4c36f72c3d3052b9ec1d630705"
+    },
+    {
+      "path": "assets/modelengine/models/din_djarin/right_arm.json",
+      "sha256": "3b449961ff67c0ee5bfa9e382abd2d49f6be75482b830de68e4da0748ac16541"
+    },
+    {
+      "path": "assets/modelengine/models/din_djarin/right_leg.json",
+      "sha256": "e795dd8a266506f572762209dd071b6728d54b5e1b91e64f441868aa7b70c0eb"
+    },
+    {
+      "path": "assets/modelengine/models/din_djarin/torso.json",
+      "sha256": "f77f439e9ac7cf2cbf62fb18120f521c3331cef3ce5ad8eae74b46c36efa1c48"
+    },
+    {
+      "path": "assets/modelengine/models/din_djarin/vibroblade.json",
+      "sha256": "c5ab77110abfbfe3911070785fc27004229668d923fbb421a9c2cbd2d091c617"
     },
     {
       "path": "assets/modelengine/models/gamorrean_guard/axe.json",
@@ -999,6 +1166,90 @@
     {
       "path": "assets/modelengine/models/jawa_brown/tip.json",
       "sha256": "cd167a379b0db7087eb09c722e3b6d75832dea6d8eeff705535d109ed82bf13a"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_c/blaster.json",
+      "sha256": "722e4ecf1aff763855363ccd96b60df863ae35061dc2b7310e614ad64cbe69f4"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_c/head.json",
+      "sha256": "a4cdd1ea1ff160202409919079dc946fe8ad78e7ce41beb3435f03a3f62e967d"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_c/left_arm.json",
+      "sha256": "f49895104a54c38d352b906f53abfc9229a484df25094609a9d66daa42659066"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_c/left_leg.json",
+      "sha256": "592ce4deb7d6ca3411883de6975da230065e0bf34650b39e6bde7ae2c8bbe461"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_c/right_arm.json",
+      "sha256": "4f4345e7e4dba8e6b7fc36972c4d46b2ee2c93ebfa165cd506fd0c6c713e7d9f"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_c/right_leg.json",
+      "sha256": "5b777d7bf1dc544b0f15c1c0c5c0fb44609d18c7856b4a4a4dd1b99fce0e4026"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_c/torso.json",
+      "sha256": "879c3b000267170a546b3b4d6c4c3b431f9d3c5bd55d67004d54b27588b584cc"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_c/visor.json",
+      "sha256": "c1dddb945d415b6cf0cea15504cba25b2e37bfc3897b16d34f061ce259a3d00d"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_j/head.json",
+      "sha256": "60c0d98be0a2e32a9c596fe22fefe66c09aef74171b6222287777dc5a69fab87"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_j/left_arm.json",
+      "sha256": "971d83ac342df1c7a3557ce6f40d950022638ca4c610ad9752d6c1d2fe77b5cf"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_j/left_blaster.json",
+      "sha256": "123d0898b8c25dc5b08e1b88e0d5e8c0f4a3dc61adc1a7ba03d7cd64bde99b56"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_j/left_flame.json",
+      "sha256": "4a4b803a77e81f5276e1f828fb22d05f9b954bd6002e3fd8aa08f67900ec5249"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_j/left_leg.json",
+      "sha256": "e96d8931f8d0385553df3bde600d126d16459d1d0a685699bbdfe3ce3b240887"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_j/left_nozzle.json",
+      "sha256": "7c0cff0a8f9a536a29b3d4cec81ea1dd1fa3889550138a9a44a47afaa267cfcc"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_j/right_arm.json",
+      "sha256": "a70c7feeab7eedda92cd91bb30244dac3b22eb45f3a9e37e784e28f0e54610af"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_j/right_blaster.json",
+      "sha256": "60b2320d326cdab3b583df290cd089c176e3f329fdd750dfe4d5a9d43d96f851"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_j/right_flame.json",
+      "sha256": "55b3ff9c19a7ca103509747c8fd82a6a3449942bd05c118f2cc0425ef7a571d0"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_j/right_leg.json",
+      "sha256": "7593fda8fc0f429d149c36f8c2a935e0b1f111b28b51c0033c8b04d65ebbb0cc"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_j/right_nozzle.json",
+      "sha256": "83acfd5826f632fdb14534bb4abbb5f1df25ba2f618f9e663517fb28c6622b91"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_j/torso.json",
+      "sha256": "356fb888dd03c1ab6c6b46851e313d6ed6e4e805487679426b2be7d77727878d"
+    },
+    {
+      "path": "assets/modelengine/models/mandalorian_j/visor.json",
+      "sha256": "eff04535a9ef6ee6c9c0e2bd79282664b7e67689a37ad83db6f8b549f4c1b0e5"
     },
     {
       "path": "assets/modelengine/models/massiff/body.json",
@@ -1321,6 +1572,10 @@
       "sha256": "408e6873ace2e126e39b7dfb382b807454538b37434e117319ce0b5e0768aba7"
     },
     {
+      "path": "assets/modelengine/textures/entity/models/bantha_saddle.png",
+      "sha256": "b5be40660773fd9c1d4ff4fb901cf138ebba82a759ebd6e95ee413a2e0fd8159"
+    },
+    {
       "path": "assets/modelengine/textures/entity/models/boba_fett.png",
       "sha256": "5f2a3508d0a4f62015b3aa5586168edac993ed9c149a235cb1255519a4f6e2ef"
     },
@@ -1331,6 +1586,14 @@
     {
       "path": "assets/modelengine/textures/entity/models/dewback.png",
       "sha256": "d7338b073aa839987ba16c210421c9a918c238d7cbb017080c707363437ee8bd"
+    },
+    {
+      "path": "assets/modelengine/textures/entity/models/dewback_saddle.png",
+      "sha256": "fa489286787816df4c1b3f35a5ad9874a2828a437bfdda6a2dbf91539ada06ea"
+    },
+    {
+      "path": "assets/modelengine/textures/entity/models/din_djarin.png",
+      "sha256": "9058fad6671802bc658f3ad7d8c833abb83cf9e37ddb57f4f5c9e0af745932a4"
     },
     {
       "path": "assets/modelengine/textures/entity/models/gamorrean_guard.png",
@@ -1349,8 +1612,12 @@
       "sha256": "7762f2fd5e10a72275f5b0c5e579710f23911428206d390044612939c328c66f"
     },
     {
-      "path": "assets/modelengine/textures/entity/models/herd_saddle.png",
-      "sha256": "408e6873ace2e126e39b7dfb382b807454538b37434e117319ce0b5e0768aba7"
+      "path": "assets/modelengine/textures/entity/models/mandalorian_c.png",
+      "sha256": "81a1ea595e22aae9611f6429bc530084a4e9be1f6088d579fdc59ba8a9efafc7"
+    },
+    {
+      "path": "assets/modelengine/textures/entity/models/mandalorian_j.png",
+      "sha256": "8779177f5fd69d8545fe0d04ecec736c91b8abef16b3ef404d8187dc09e52232"
     },
     {
       "path": "assets/modelengine/textures/entity/models/massiff.png",

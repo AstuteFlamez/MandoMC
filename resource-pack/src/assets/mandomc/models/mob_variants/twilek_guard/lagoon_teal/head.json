@@ -1,0 +1,6 @@
+{
+  "parent": "modelengine:twilek_guard/head",
+  "textures": {
+    "0": "mandomc:item/mob_variants/twilek_guard/lagoon_teal"
+  }
+}

@@ -5,6 +5,11 @@ biomes:
 - minecraft:desert
 - minecraft:badlands
 - minecraft:eroded_badlands
+custom-biomes:
+- tatooine:dune_sea
+- tatooine:jundland_canyons
+- tatooine:mesa_outliers
+- tatooine:red_sand_basin
 ground:
 - SAND
 - RED_SAND
@@ -17,6 +22,9 @@ ground:
 - BROWN_TERRACOTTA
 - RED_TERRACOTTA
 - LIGHT_GRAY_TERRACOTTA
+- BROWN_CONCRETE_POWDER
+- COARSE_DIRT
+- PACKED_MUD
 patrol:
   disengage-seconds: 30
   raiders-min: 2

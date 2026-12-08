@@ -18,7 +18,7 @@ public final class RepositorySnapshot {
             "arrival", "clans", "combat", "crates", "economy", "equipment", "events", "items", "leaderboards",
             "mobs", "parkour", "rules", "territory", "travel", "trophies", "tutorial", "vehicles", "worlds");
     private static final Set<String> CODE_AREAS = Set.of(
-            "arrival", "auction", "boba", "credits", "dungeon", "explosions", "leaderboards", "messaging",
+            "arrival", "auction", "blasters", "boba", "credits", "dungeon", "explosions", "leaderboards", "messaging",
             "territory", "trophies", "clans", "combat", "crates", "events", "herd", "ilum", "items", "jawa", "mining", "mobs",
             "progression", "enchantments", "spawners", "rules", "saber", "travel", "tutorial", "vehicles", "worlds");
     public record Source(String path, String sha256, int bytes) { }

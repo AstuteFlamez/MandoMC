@@ -1,33 +1,43 @@
 #!/usr/bin/env python3
-"""Import only the two generated herd model families and their new saddle texture."""
+"""Import only revised saddle bones and their authored atlases from the ModelEngine bake."""
 from pathlib import Path
 import argparse
 import hashlib
 import json
-import shutil
+from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
-p = argparse.ArgumentParser(description=__doc__); p.add_argument('generated', type=Path); a = p.parse_args()
+p = argparse.ArgumentParser(description=__doc__)
+p.add_argument('generated', type=Path)
+a = p.parse_args()
 source = a.generated / 'assets/modelengine'
 target = root / 'resource-pack/src/assets/modelengine'
-for kind in ['items', 'models']:
-    for species in ['bantha', 'dewback']:
-        src = source / kind / species
-        dst = target / kind / species
-        assert (src / 'saddle.json').is_file(), f'Missing generated {species} saddle {kind}'
-        previous = {path.relative_to(dst) for path in dst.rglob('*') if path.is_file()}
-        generated = {path.relative_to(src) for path in src.rglob('*') if path.is_file()}
-        assert previous <= generated, f'Generator unexpectedly removed existing {species} bones'
-        shutil.copytree(src, dst, dirs_exist_ok=True)
-        for path in dst.rglob('*.json'):
-            path.write_bytes(path.read_bytes().replace(b'\r\n', b'\n'))
-texture = Path('textures/entity/models/herd_saddle.png')
-(target / texture).parent.mkdir(parents=True, exist_ok=True)
-shutil.copy2(source / texture, target / texture)
-manifest = root / 'resource-pack/mob-models.json'
+owned = set()
+for species in ['bantha', 'dewback']:
+    for kind in ['items', 'models']:
+        path = Path(kind) / species / 'saddle.json'
+        data = (source/path).read_bytes().replace(b'\r\n', b'\n')
+        parsed = json.loads(data)
+        if kind == 'models':
+            assert len(parsed['elements']) == 9, 'Expected nine deliberately authored saddle solids'
+            assert f'modelengine:entity/models/{species}_saddle' in parsed['textures'].values()
+        (target/path).write_bytes(data)
+        owned.add('assets/modelengine/'+path.as_posix())
+    path = Path(f'textures/entity/models/{species}_saddle.png')
+    with Image.open(source/path) as baked, Image.open(target/path) as authored:
+        assert baked.size == authored.size and baked.convert('RGBA').tobytes() == authored.convert('RGBA').tobytes(), 'Bake must retain every authored native texel'
+    # Keep the author's deterministic PNG encoding; ImageIO re-encodes the same pixels.
+    owned.add('assets/modelengine/'+path.as_posix())
+obsolete = 'assets/modelengine/textures/entity/models/herd_saddle.png'
+# Remove only the superseded saddle atlas when no shipped resource still names it.
+assert not any('modelengine:entity/models/herd_saddle' in f.read_text()
+               for f in (root/'resource-pack/src').rglob('*.json'))
+(root/'resource-pack/src'/obsolete).unlink(missing_ok=True)
+manifest = root/'resource-pack/mob-models.json'
 data = json.loads(manifest.read_text())
-data['files'] = [{'path': str(path.relative_to(root / 'resource-pack/src')),
-                  'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}
-                 for path in sorted(target.rglob('*')) if path.is_file()]
-manifest.write_text(json.dumps(data, indent=2) + '\n')
-print('Imported Bantha/Dewback model families and the reused brown saddle atlas only.')
+files = {entry['path']:entry for entry in data['files'] if entry['path'] != obsolete}
+for path in owned:
+    files[path] = {'path':path, 'sha256':hashlib.sha256((root/'resource-pack/src'/path).read_bytes()).hexdigest()}
+data['files'] = [files[path] for path in sorted(files)]
+manifest.write_text(json.dumps(data, indent=2)+'\n')
+print('Imported only two saddle bones/items and two native-pixel atlases; all other model assets preserved.')

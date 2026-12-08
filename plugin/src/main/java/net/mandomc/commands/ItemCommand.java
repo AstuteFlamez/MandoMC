@@ -3,6 +3,7 @@ package net.mandomc.commands;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import net.mandomc.gameplay.trophies.RhydoniumBarrel;
 import java.util.Objects;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -36,6 +37,17 @@ public final class ItemCommand implements ItemBrowser.Feedback {
     }
 
     private void giveCommand(CommandSender sender, String[] args) {
+        int barrel = args.length >= 2 && RhydoniumBarrel.ITEM.equalsIgnoreCase(args[0]) ? 0
+                : args.length >= 3 && RhydoniumBarrel.ITEM.equalsIgnoreCase(args[1]) ? 1 : -1;
+        if (barrel >= 0 && args.length == barrel + 2) {
+            int state = RhydoniumBarrel.STATES.indexOf(args[barrel + 1].toLowerCase(Locale.ROOT));
+            if (state >= 0) {
+                Player target = barrel == 0 ? sender instanceof Player p ? p : null : Bukkit.getPlayerExact(args[0]);
+                if (target == null) message(sender, "player-required", "", "");
+                else grant(sender, target, RhydoniumBarrel.ITEM, 1, state * 125);
+                return;
+            }
+        }
         if (args.length == 0) {
             if (sender instanceof Player player) browser.open(player, player);
             else message(sender, "player-required", "", "");
@@ -99,6 +111,9 @@ public final class ItemCommand implements ItemBrowser.Feedback {
         grant(sender, target, id, stack ? null : Integer.valueOf(1));
     }
     private void grant(CommandSender sender, Player target, String id, Integer requested) {
+        grant(sender, target, id, requested, 0);
+    }
+    private void grant(CommandSender sender, Player target, String id, Integer requested, int fuel) {
         if (!sender.hasPermission("mandomc.items.give")) { message(sender, "denied", "", ""); return; }
         if (!target.isOnline()) { message(sender, "player-required", "", ""); return; }
         var generated = new ArrayList<ItemStack>(); int amount;
@@ -109,6 +124,7 @@ public final class ItemCommand implements ItemBrowser.Feedback {
             int remaining = amount;
             while (remaining > 0) {
                 if (!generated.isEmpty()) item = Objects.requireNonNull(catalog.create(id));
+                if (fuel > 0) RhydoniumBarrel.fill(item, fuel);
                 int units = Math.min(remaining, Math.min(item.getMaxStackSize(), target.getInventory().getMaxStackSize()));
                 if (units < 1) throw new IllegalStateException("Invalid item stack limit");
                 item.setAmount(units); generated.add(item); remaining -= units;
@@ -148,6 +164,9 @@ public final class ItemCommand implements ItemBrowser.Feedback {
             if (Bukkit.getPlayerExact(args[0]) != null) options.addAll(catalog.ids());
             if (catalog.ids().contains(args[0].toLowerCase(Locale.ROOT))) options.addAll(List.of("1", "16", "64", "128"));
         } else if (args.length == 3 && Bukkit.getPlayerExact(args[0]) != null) options.addAll(List.of("1", "16", "64", "128"));
+        if (args.length == 2 && RhydoniumBarrel.ITEM.equalsIgnoreCase(args[0])
+                || args.length == 3 && Bukkit.getPlayerExact(args[0]) != null && RhydoniumBarrel.ITEM.equalsIgnoreCase(args[1]))
+            options.addAll(RhydoniumBarrel.STATES);
         String prefix = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);
         return options.stream().filter(s -> s.toLowerCase(Locale.ROOT).startsWith(prefix)).distinct().sorted().toList();
     }

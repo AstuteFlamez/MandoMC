@@ -23,3 +23,9 @@ The 32-by-32 Tatooine atlas has 79 safezone, 169 warzone and 776 wilderness chun
 
 ## Deferred
 No further palace wall sculpting. No new mob types, loot changes, public warp migration or wilderness-cave changes are included.
+
+## Aquifers on the 5,000-block wilderness map
+
+Tatooine's cave network has 74 water aquifers. Each has a reachable bank with a 36-block clay deposit. Dig clay without Silk Touch for four clay balls per block. The Plastoid recipe uses two clay balls, one sand and one coal.
+
+The R8 terrain update added water to 37 existing cave basins and placed clay at those pools and the 37 earlier aquifers. It also updated the 233 affected clan restoration originals. The terrain and cave survey are private world data. Use `scripts/tatooine-aquifers.py stage` with the R7 runtime, a fresh staging directory and the private survey, then `apply` on the stopped server. After Paper completes its frozen-land check, run `verify` against the same runtime and staging directory. Each mode accepts `--help`.

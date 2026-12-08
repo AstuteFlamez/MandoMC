@@ -23,6 +23,9 @@ public record HandbookDefinition(String title,String author,List<Page> pages,Lis
         int expected=config.getInt("page-count",-1);
         if(expected<1||expected>100||pages.size()!=expected)
             throw new IllegalArgumentException("language/handbook.yml: page-count must match 1..100 feature pages");
+        // Existing installations may still supply the retired clan page in their language file.
+        pages.removeIf(page -> page.id().equals("raids_warpoints"));
+        if (pages.isEmpty()) throw new IllegalArgumentException("language/handbook.yml: no current feature pages");
         return new HandbookDefinition(title,author,pages,config.getStringList("lore"));
     }
     private static String required(Map<?,?> map,String key) {

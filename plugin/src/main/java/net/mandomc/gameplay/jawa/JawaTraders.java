@@ -5,11 +5,9 @@ import java.util.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.commands.RootCommand;
 import net.mandomc.gameplay.credits.CreditLedger;
-import net.mandomc.gameplay.ui.MenuItems;
 import net.mandomc.integrations.mobs.JawaMobs;
 import net.mandomc.integrations.models.ModelFacing;
 import org.bukkit.*;
@@ -23,7 +21,7 @@ import org.bukkit.inventory.*;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
 
-/** Encounter placement, neutral group policy and NPC shops. Mythic owns rig, locomotion and the blaster attack pose. */
+/** Trader groups, neutral group policy and NPC shops. Mythic owns rig, locomotion and the blaster attack pose. */
 public final class JawaTraders implements Listener, AutoCloseable {
     private final MandoPlugin plugin;
     private final YamlConfiguration config;
@@ -32,6 +30,7 @@ public final class JawaTraders implements Listener, AutoCloseable {
     private final ModelFacing facing;
     private final net.mandomc.integrations.models.GrayJawaModels grayModels;
     private final JawaSellInventory buyer;
+    private final JawaSellPrices sellPrices;
     private final JawaCategoryGroups categoryGroups;
     private final Set<String> pendingGroups=new HashSet<>(), failedGroups=new HashSet<>();
     private final Map<UUID,Mob> combatants=new HashMap<>();
@@ -47,21 +46,11 @@ public final class JawaTraders implements Listener, AutoCloseable {
     private record Conversation(Mob entity, boolean hadAI, Set<UUID> viewers) { }
     private final Map<UUID,Conversation> conversations=new HashMap<>();
     private final Random random=new Random();
-    private final BukkitTask population, idle, grayLook;
+    private final BukkitTask idle, grayLook;
     private final Map<UUID,UUID> grayLookTargets = new HashMap<>();
-    private boolean healthy=true;
     private boolean placing;
     private boolean reconcileScheduled;
     private int clock;
-    private static final class Menu implements InventoryHolder {
-        final UUID viewer, jawa; final boolean buying; final Inventory inventory;
-        final Map<Integer,JawaSettings.Offer> offers=new HashMap<>();
-        Menu(Player player,Entity entity,boolean buying,Component title) {
-            viewer=player.getUniqueId();jawa=entity.getUniqueId();this.buying=buying;
-            inventory=Bukkit.createInventory(this,36,title);MenuItems.fill(inventory);
-        }
-        @Override public Inventory getInventory(){return inventory;}
-    }
     public JawaTraders(MandoPlugin plugin,YamlConfiguration config,RootCommand root) throws Exception {
         this.plugin=plugin;this.config=config;
         try(var reader=new java.io.InputStreamReader(Objects.requireNonNull(plugin.getResource("mobs/jawas.yml")),java.nio.charset.StandardCharsets.UTF_8)) {
@@ -73,10 +62,21 @@ public final class JawaTraders implements Listener, AutoCloseable {
         categoryGroups=new JawaCategoryGroups(plugin.getDataFolder().toPath().resolve("data/jawa-category-groups.yml"));
         attackClock=new JawaAttackClock(JawaAttackClock.Settings.read(Objects.requireNonNull(config.getConfigurationSection("combat-timing"))),random);
         group=new NamespacedKey(plugin,"jawa_group_v1");born=new NamespacedKey(plugin,"jawa_born_v1");npc=new NamespacedKey(plugin,"jawa_npc_v1");paused=new NamespacedKey(plugin,"jawa_conversation_ai_v1");categoryKey=new NamespacedKey(plugin,"jawa_category_v1");
-        for(String key:List.of("brown-title","gray-title","buy-price","sell-price","buy-hint","sell-hint","balance","too-far","angry","missing-items","inventory-full","placed","usage"))
+        for(String key:List.of("buyer-name","gray-title","too-far","angry","placed","usage"))
             if(!config.isString("text."+key))throw new IllegalArgumentException("mobs/jawas.yml: missing text."+key);
         for(var offer:settings.supplies()) item(offer);
-        for(var offer:settings.purchases()) item(offer);
+        var catalogIds = plugin.items().ids();
+        for (var offer : settings.purchases()) {
+            if (offer.item().startsWith("minecraft:")) {
+                Material material = Material.matchMaterial(offer.item());
+                if (material == null || !material.isItem() || material.isAir() || offer.amount() > material.getMaxStackSize())
+                    throw new IllegalArgumentException("Invalid Jawa buyback: " + offer.item());
+            } else if (!catalogIds.contains(offer.item())) {
+                throw new IllegalArgumentException("Unknown Jawa buyback: " + offer.item());
+            } else if (offer.amount() > 1 && !plugin.items().external(offer.item())) {
+                item(offer);
+            }
+        }
         for(var offer:settings.basicComponents()) item(offer);
         for(var offer:settings.advancedComponents()) item(offer);
         var npcs=config.getConfigurationSection("npcs");boolean changed=false;
@@ -86,25 +86,31 @@ public final class JawaTraders implements Listener, AutoCloseable {
         if(changed)config.save(new File(plugin.getDataFolder(),"mobs/jawas.yml"));
         ionization=new JawaIonization(plugin,Objects.requireNonNull(config.getConfigurationSection("ionization")));
         ionizationHits=new net.mandomc.integrations.weapons.IonizationHits(plugin,ionization);
-        buyer=new JawaSellInventory(plugin,config,settings,this::canTrade);
+        sellPrices = new JawaSellPrices(settings.purchases(),
+                CreditLedger.amount(config.getString("shop.default-sell-price", "1")));
+        buyer=new JawaSellInventory(plugin,config,sellPrices,this::canTrade);
         Bukkit.getPluginManager().registerEvents(this,plugin);
         for(var world:Bukkit.getWorlds()) removeOrphans(world.getEntities());
         root.register("jawa","mandomc.admin.status",this::command,(s,a)->a.length==1?List.of("gray","brown","remove","status","models"):List.of());
-        population=Bukkit.getScheduler().runTaskTimer(plugin,this::population,100,settings.interval()*20L);
         idle=Bukkit.getScheduler().runTaskTimer(plugin,this::idle,100,5);
         grayLook=Bukkit.getScheduler().runTaskTimer(plugin,this::grayLook,102,2);
         attackTask=Bukkit.getScheduler().runTaskTimer(plugin,this::combatTick,100,1);
         Bukkit.getScheduler().runTaskLater(plugin,this::reconcileGroups,2);
     }
     public JawaSettings settings(){return settings;}
-    private Component text(String key,String... values) {
-        var tags=new ArrayList<net.kyori.adventure.text.minimessage.tag.resolver.TagResolver>();
-        for(int i=0;i<values.length;i+=2)tags.add(Placeholder.unparsed(values[i],values[i+1]));
-        return MiniMessage.miniMessage().deserialize(Objects.requireNonNull(config.getString("text."+key),key),
-                tags.toArray(net.kyori.adventure.text.minimessage.tag.resolver.TagResolver[]::new)).decoration(TextDecoration.ITALIC,false);
+    public JawaSellPrices sellPrices() { return sellPrices; }
+    private Component text(String key) {
+        return MiniMessage.miniMessage().deserialize(Objects.requireNonNull(config.getString("text."+key), key))
+                .decoration(TextDecoration.ITALIC, false);
     }
     private void send(Player player,String key){player.sendMessage(text(key));}
-    public boolean brown(Entity entity){return entity!=null && vendor.access().type(entity).equals("JawaBrown");}
+    public boolean brown(Entity entity) {
+        return entity != null && JawaMobs.BROWN.equals(vendor.access().type(entity));
+    }
+
+    public boolean roaming(Entity entity) {
+        return entity != null && JawaMobs.roamingType(vendor.access().type(entity));
+    }
     public boolean gray(Entity entity){return entity!=null && vendor.access().type(entity).equals("JawaGray");}
     private ItemStack item(JawaSettings.Offer offer) {
         ItemStack result;
@@ -135,7 +141,7 @@ public final class JawaTraders implements Listener, AutoCloseable {
     private List<LivingEntity> groupMembers(String id) {
         var members=new ArrayList<LivingEntity>();
         for(var world:Bukkit.getWorlds())for(var entity:world.getLivingEntities())
-            if(id.equals(entity.getPersistentDataContainer().get(group,PersistentDataType.STRING)) && brown(entity))members.add(entity);
+            if(id.equals(entity.getPersistentDataContainer().get(group,PersistentDataType.STRING)) && roaming(entity))members.add(entity);
         return members;
     }
     private void ensureGroup(String id) {
@@ -153,15 +159,13 @@ public final class JawaTraders implements Listener, AutoCloseable {
             for(var entity:groupMembers(id)) {
                 String assigned=categoryGroups.category(id,entity.getUniqueId());
                 if(assigned==null){ensureGroup(id);continue;}
-                String previous=entity.getPersistentDataContainer().get(categoryKey,PersistentDataType.STRING);
                 entity.getPersistentDataContainer().set(categoryKey,PersistentDataType.STRING,assigned);
-                if(!Objects.equals(previous,assigned))endConversation(entity.getUniqueId());
             }
         });
     }
     private void reconcileGroups() {
         var groups=new HashSet<String>();
-        for(var world:Bukkit.getWorlds())for(var entity:world.getLivingEntities())if(brown(entity)) {
+        for(var world:Bukkit.getWorlds())for(var entity:world.getLivingEntities())if(roaming(entity)) {
             stock(entity);
             if(entity instanceof Mob mob)combatants.put(entity.getUniqueId(),mob);
             String id=entity.getPersistentDataContainer().get(group,PersistentDataType.STRING);if(id!=null)groups.add(id);
@@ -185,47 +189,28 @@ public final class JawaTraders implements Listener, AutoCloseable {
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void spawned(CreatureSpawnEvent event) {
         if(event.getEntityType()!=EntityType.PIG)return;
-        var entity=event.getEntity();Bukkit.getScheduler().runTask(plugin,()->{if(entity.isValid() && brown(entity) && entity instanceof Mob mob)combatants.put(entity.getUniqueId(),mob);});
+        var entity=event.getEntity();Bukkit.getScheduler().runTask(plugin,()->{if(entity.isValid() && roaming(entity) && entity instanceof Mob mob)combatants.put(entity.getUniqueId(),mob);});
     }
     public void openTutorialBuyer(Player player, LivingEntity entity) {
         if (plugin.tutorial() != null && plugin.tutorial().selling(player) && gray(entity)) buyer.open(player, entity);
     }
     public void open(Player player,LivingEntity entity) {
-        if (net.mandomc.gameplay.admin.StaffMode.active(player)) return;
         if (plugin.tutorial() != null && net.mandomc.gameplay.tutorial.TutorialInventory.active(player)) {
             plugin.tutorial().jawa(player, entity); return;
         }
-        boolean buying=brown(entity);
-        if(!buying && !gray(entity))return;
-        if(!canTrade(player,entity))return;
-        String anchor=entity.getPersistentDataContainer().get(npc,PersistentDataType.STRING);
-        var category=buying?null:settings.category(config.getString("npcs."+anchor+".category",settings.categories().getFirst().id()));
-        var menu=new Menu(player,entity,true,buying?text("brown-title"):text("gray-buy-title","category",category.name()));
-        var offers=buying?stock(entity):category.offers();
-        for(int i=0;i<offers.size();i++) {
-            var offer=offers.get(i);var preview=item(offer);if(!buying)preview.setAmount(1);var meta=preview.getItemMeta();
-            var lore=new ArrayList<Component>(meta.hasLore()?meta.lore():List.of());lore.add(Component.empty());
-            lore.add(text("buy-price","amount",buying?String.valueOf(offer.amount()):"1","price",CreditLedger.format(buying?offer.price():JawaPurchase.unitPrice(offer))));
-            lore.add(text(buying?"buy-hint":"gray-buy-hint"));meta.lore(lore);preview.setItemMeta(meta);
-            menu.inventory.setItem(i,preview);menu.offers.put(i,offer);
-        }
-        var info=new ItemStack(Material.BOOK);var infoMeta=info.getItemMeta();
-        infoMeta.displayName(buying?text("category-title"):text("gray-buy-title","category",category.name()));
-        infoMeta.lore(List.of(text(buying?"category-info":"gray-stock-info")));info.setItemMeta(infoMeta);menu.inventory.setItem(30,info);
-        var balance=new ItemStack(Material.GOLD_NUGGET);var meta=balance.getItemMeta();
-        meta.displayName(text("balance","balance",CreditLedger.format(plugin.credits().ledger().balance(player.getUniqueId()))));balance.setItemMeta(meta);
-        menu.inventory.setItem(31,balance);
-        if(!buying){var sell=new ItemStack(Material.EMERALD);sell.editMeta(m->m.displayName(text("gray-sell")));menu.inventory.setItem(32,sell);}
-        player.openInventory(menu.inventory);
-        if(buying && player.getOpenInventory().getTopInventory().getHolder()==menu && entity instanceof Mob mob) {
-            var conversation=conversations.computeIfAbsent(entity.getUniqueId(),id->{
-                mob.getPersistentDataContainer().set(paused,PersistentDataType.BYTE,(byte)(mob.hasAI()?1:0));
-                return new Conversation(mob,mob.hasAI(),new HashSet<>());
-            });
-            conversation.viewers().add(player.getUniqueId());
-            mob.getPathfinder().stopPathfinding();mob.setAI(false);mob.setVelocity(new org.bukkit.util.Vector());
-            facing.face(mob,player.getEyeLocation(),15);
-        }
+        if (net.mandomc.gameplay.admin.StaffMode.active(player)) return;
+        boolean roaming = roaming(entity);
+        if (!roaming && !gray(entity)) return;
+        if (buyer.open(player, entity) && roaming && entity instanceof Mob mob) pause(player, mob);
+    }
+    private void pause(Player player, Mob mob) {
+        var conversation=conversations.computeIfAbsent(mob.getUniqueId(),id->{
+            mob.getPersistentDataContainer().set(paused,PersistentDataType.BYTE,(byte)(mob.hasAI()?1:0));
+            return new Conversation(mob,mob.hasAI(),new HashSet<>());
+        });
+        conversation.viewers().add(player.getUniqueId());
+        mob.getPathfinder().stopPathfinding();mob.setAI(false);mob.setVelocity(new org.bukkit.util.Vector());
+        facing.face(mob,player.getEyeLocation(),15);
     }
     private void resume(UUID id) {
         var conversation=conversations.remove(id);
@@ -238,14 +223,17 @@ public final class JawaTraders implements Listener, AutoCloseable {
         var conversation=conversations.get(id);
         if(conversation!=null)for(UUID viewer:List.copyOf(conversation.viewers())) {
             var player=Bukkit.getPlayer(viewer);
-            if(player!=null && player.getOpenInventory().getTopInventory().getHolder() instanceof Menu menu && menu.jawa.equals(id))player.closeInventory();
+            if(player!=null && id.equals(trader(player.getOpenInventory().getTopInventory()))) player.closeInventory();
         }
         resume(id);
     }
+    private static UUID trader(Inventory inventory) {
+        return inventory.getHolder() instanceof JawaSellInventory.Tray tray ? tray.jawa : null;
+    }
     @EventHandler public void closed(InventoryCloseEvent event) {
-        if(!(event.getInventory().getHolder() instanceof Menu menu))return;
-        var conversation=conversations.get(menu.jawa);
-        if(conversation!=null){conversation.viewers().remove(event.getPlayer().getUniqueId());if(conversation.viewers().isEmpty())resume(menu.jawa);}
+        UUID id = trader(event.getInventory());
+        var conversation=conversations.get(id);
+        if(conversation!=null){conversation.viewers().remove(event.getPlayer().getUniqueId());if(conversation.viewers().isEmpty())resume(id);}
     }
     @EventHandler public void quit(PlayerQuitEvent event) {
         for(UUID id:List.copyOf(conversations.keySet())) {
@@ -255,140 +243,85 @@ public final class JawaTraders implements Listener, AutoCloseable {
     }
     @EventHandler public void died(EntityDeathEvent event){endConversation(event.getEntity().getUniqueId());}
     private boolean canTrade(Player player,LivingEntity entity) {
+        if (!player.isOnline() || player.isDead()) return false;
         if(!entity.isValid() || entity.isDead() || player.getWorld()!=entity.getWorld() || player.getLocation().distanceSquared(entity.getLocation())>36) {
             send(player,"too-far");return false;
         }
-        if(plugin.combat().tagged(player) || entity instanceof Mob mob && (brown(entity)?vendor.target(mob):mob.getTarget())!=null){send(player,"angry");return false;}
+        if(plugin.combat().tagged(player) || entity instanceof Mob mob && (roaming(entity)?vendor.target(mob):mob.getTarget())!=null){send(player,"angry");return false;}
         return true;
     }
     @EventHandler(priority=EventPriority.HIGHEST)
     public void interact(PlayerInteractEntityEvent event) {
-        if(!brown(event.getRightClicked()) && !gray(event.getRightClicked()))return;
+        if (net.mandomc.gameplay.tutorial.TutorialInventory.active(event.getPlayer())) return;
+        if(!roaming(event.getRightClicked()) && !gray(event.getRightClicked()))return;
         event.setCancelled(true);
         if(event.getHand()==EquipmentSlot.HAND && event.getRightClicked() instanceof LivingEntity entity)
             Bukkit.getScheduler().runTask(plugin,()->open(event.getPlayer(),entity));
     }
     @EventHandler(priority=EventPriority.HIGHEST)
-    public void click(InventoryClickEvent event) {
-        if(!(event.getView().getTopInventory().getHolder() instanceof Menu menu))return;
-        event.setCancelled(true);
-        if(!(event.getWhoClicked() instanceof Player player) || !menu.viewer.equals(player.getUniqueId())
-                || event.getRawSlot()<0 || event.getRawSlot()>=36
-                || event.getClick()!=ClickType.LEFT && event.getClick()!=ClickType.SHIFT_LEFT)return;
-        if(event.getRawSlot()==32 && Bukkit.getEntity(menu.jawa) instanceof LivingEntity gray && gray(gray)) {
-            Bukkit.getScheduler().runTask(plugin,()->{if(player.isOnline() && player.getOpenInventory().getTopInventory()==menu.inventory)buyer.open(player,gray);});return;
-        }
-        var offer=menu.offers.get(event.getRawSlot());if(offer==null)return;
-        if(!(Bukkit.getEntity(menu.jawa) instanceof LivingEntity jawa) || (!brown(jawa)&&!gray(jawa)) || !canTrade(player,jawa))return;
-        var stack=item(offer);
-        long price=offer.price();
-        if(gray(jawa)) {
-            int amount=event.getClick()==ClickType.SHIFT_LEFT?stack.getMaxStackSize():1;
-            stack.setAmount(amount);price=JawaPurchase.price(offer,amount);
-        } else if(event.getClick()!=ClickType.LEFT)return;
-        if(!menu.buying && !player.getInventory().containsAtLeast(stack,stack.getAmount())){send(player,"missing-items");return;}
-        if(menu.buying && !fits(player,stack)){send(player,"inventory-full");return;}
-        // Auction escrow handles serialization, save failures, disconnects and claims after restart.
-        plugin.credits().auctions().supply(player,stack,price,menu.buying,()->{
-            if(player.isOnline() && player.getOpenInventory().getTopInventory()==menu.inventory) {
-                var balance=menu.inventory.getItem(31);
-                balance.editMeta(meta->meta.displayName(text("balance","balance",CreditLedger.format(plugin.credits().ledger().balance(player.getUniqueId())))));
-            }
-        });
-    }
-    private boolean fits(Player player,ItemStack stack) {
-        int room=0;
-        for(var slot:player.getInventory().getStorageContents()) {
-            if(slot==null || slot.isEmpty())room+=stack.getMaxStackSize();
-            else if(slot.isSimilar(stack))room+=Math.max(0,slot.getMaxStackSize()-slot.getAmount());
-        }
-        return room>=stack.getAmount();
-    }
-    @EventHandler(priority=EventPriority.HIGHEST)
-    public void drag(InventoryDragEvent event){if(event.getView().getTopInventory().getHolder() instanceof Menu)event.setCancelled(true);}
-    @EventHandler(priority=EventPriority.HIGHEST)
     public void damage(EntityDamageEvent event){if(gray(event.getEntity()))event.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void protect(EntityDamageByEntityEvent event) {
-        Entity source=event.getDamager();if(source instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter)source=shooter;
-        if((brown(source)||brown(event.getEntity())) && (!plugin.territories().combat(source.getLocation()) || !plugin.territories().combat(event.getEntity().getLocation())))event.setCancelled(true);
+        Entity source=attacker(event);
+        if((roaming(source)||roaming(event.getEntity())) && (!plugin.territories().combat(source.getLocation()) || !plugin.territories().combat(event.getEntity().getLocation())))event.setCancelled(true);
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void retaliate(EntityDamageByEntityEvent event) {
-        if(!brown(event.getEntity()) || event.getFinalDamage()<=0)return;
-        Entity source=event.getDamager();if(source instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter)source=shooter;
-        if(!(source instanceof LivingEntity attacker) || brown(attacker) || gray(attacker))return;
+        if(!roaming(event.getEntity()) || event.getFinalDamage()<=0)return;
+        Entity source=attacker(event);
+        if(!(source instanceof LivingEntity attacker) || roaming(attacker) || gray(attacker))return;
         String id=event.getEntity().getPersistentDataContainer().get(group,PersistentDataType.STRING);
         var members=new ArrayList<LivingEntity>();members.add((LivingEntity)event.getEntity());
         if(id!=null)for(var entity:event.getEntity().getNearbyEntities(32,16,32))
-            if(entity instanceof LivingEntity living && brown(entity) && id.equals(entity.getPersistentDataContainer().get(group,PersistentDataType.STRING)))members.add(living);
+            if(entity instanceof LivingEntity living && roaming(entity) && id.equals(entity.getPersistentDataContainer().get(group,PersistentDataType.STRING)))members.add(living);
         for(var member:members){endConversation(member.getUniqueId());vendor.retaliate(member,attacker);if(member instanceof Mob mob)mob.setTarget(attacker);}
-        for(var player:event.getEntity().getWorld().getPlayers())
-            if(player.getOpenInventory().getTopInventory().getHolder() instanceof Menu menu && members.stream().anyMatch(m->m.getUniqueId().equals(menu.jawa)))player.closeInventory();
+    }
+
+    private static Entity attacker(EntityDamageByEntityEvent event) {
+        Entity source = event.getDamageSource().getCausingEntity();
+        if (source == null) source = event.getDamager();
+        if (source instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter) return shooter;
+        return source;
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void targeting(EntityTargetLivingEntityEvent event) {
-        if(gray(event.getEntity()) || brown(event.getEntity()) && event.getTarget()!=null &&
+        if(gray(event.getEntity()) || roaming(event.getEntity()) && event.getTarget()!=null &&
                 (!plugin.territories().combat(event.getEntity().getLocation()) || !plugin.territories().combat(event.getTarget().getLocation())
-                || brown(event.getTarget()) || gray(event.getTarget())))event.setCancelled(true);
+                || roaming(event.getTarget()) || gray(event.getTarget())))event.setCancelled(true);
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
-    public void breed(EntityBreedEvent event){if(brown(event.getMother())||gray(event.getMother())||brown(event.getFather())||gray(event.getFather()))event.setCancelled(true);}
+    public void breed(EntityBreedEvent event){if(roaming(event.getMother())||gray(event.getMother())||roaming(event.getFather())||gray(event.getFather()))event.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
-    public void mount(EntityMountEvent event){if(brown(event.getMount())||gray(event.getMount()))event.setCancelled(true);}
-    private List<LivingEntity> browns(World world){return world.getLivingEntities().stream().filter(this::brown).toList();}
+    public void mount(EntityMountEvent event){if(roaming(event.getMount())||gray(event.getMount()))event.setCancelled(true);}
+    public Long groupSpawnTime(LivingEntity entity) {
+        return entity.getPersistentDataContainer().get(born, PersistentDataType.LONG);
+    }
+
     public List<LivingEntity> spawnGroup(List<Location> sites) {
+        return spawnGroup(sites, JawaMobs.BROWN);
+    }
+
+    public List<LivingEntity> spawnGroup(List<Location> sites, String type) {
+        if (!JawaMobs.roamingType(type)) throw new IllegalArgumentException("Unknown roaming Jawa type " + type);
         if(sites.isEmpty() || sites.size()>settings.categories().size())throw new IllegalArgumentException("Jawa group must have 1–"+settings.categories().size()+" members for distinct categories");
         String id=UUID.randomUUID().toString();var created=new ArrayList<LivingEntity>();
         var pool=new ArrayList<>(settings.categories());Collections.shuffle(pool,random);
         try {
             for(var site:sites) {
-                var entity=vendor.access().spawn("JawaBrown",site,1);
-                if(entity==null || !entity.isValid())throw new IllegalStateException("Jawa spawn denied");
-                stock(entity);created.add(entity);entity.getPersistentDataContainer().set(group,PersistentDataType.STRING,id);
+                var entity=vendor.access().spawn(type,site,1);
+                if (entity == null || !entity.isValid()) {
+                    created.forEach(vendor.access()::remove);
+                    return List.of();
+                }
+                created.add(entity);
+                stock(entity);
+                entity.getPersistentDataContainer().set(group,PersistentDataType.STRING,id);
                 entity.getPersistentDataContainer().set(born,PersistentDataType.LONG,System.currentTimeMillis());
                 entity.getPersistentDataContainer().set(categoryKey,PersistentDataType.STRING,pool.get(created.size()-1).id());
                 if(entity instanceof Mob mob)combatants.put(entity.getUniqueId(),mob);
             }
             ensureGroup(id);return List.copyOf(created);
         }catch(RuntimeException error){created.forEach(vendor.access()::remove);throw error;}
-    }
-    private Location surface(World world,int x,int z) {
-        if(!world.isChunkLoaded(Math.floorDiv(x,16),Math.floorDiv(z,16)))return null;
-        var floor=world.getHighestBlockAt(x,z,HeightMap.MOTION_BLOCKING_NO_LEAVES);
-        if(!Set.of(Material.SAND,Material.SANDSTONE,Material.SMOOTH_SANDSTONE,Material.RED_SAND,Material.TERRACOTTA).contains(floor.getType()))return null;
-        var site=floor.getLocation().add(.5,1,.5);
-        if(!site.getBlock().isPassable() || !site.clone().add(0,1,0).getBlock().isPassable()
-                || !world.getWorldBorder().isInside(site) || !plugin.territories().edits(site) || !plugin.territories().spawning(site))return null;
-        if(world.getPlayers().stream().filter(p->p.getGameMode()!=GameMode.SPECTATOR).anyMatch(p->p.getLocation().distanceSquared(site)<settings.minDistance()*settings.minDistance()))return null;
-        return site;
-    }
-    private void population() {
-        if(!healthy)return;
-        try {
-            for(String key:settings.worlds()) {
-                var world=Bukkit.getWorld(NamespacedKey.fromString(key));if(world==null)continue;
-                var current=browns(world);
-                for(var entity:current) {
-                    long created=entity.getPersistentDataContainer().getOrDefault(born,PersistentDataType.LONG,System.currentTimeMillis());
-                    if(System.currentTimeMillis()-created>settings.lifetime()*1000L && world.getPlayers().stream().noneMatch(p->p.getLocation().distanceSquared(entity.getLocation())<48*48))vendor.access().remove(entity);
-                }
-                current=browns(world);int size=random.nextInt(settings.minimum(),settings.maximum()+1);
-                if(current.size()+size>settings.cap())continue;
-                var players=world.getPlayers().stream().filter(p->p.getGameMode()!=GameMode.SPECTATOR).toList();if(players.isEmpty())continue;
-                var player=players.get(random.nextInt(players.size()));
-                for(int attempt=0;attempt<16;attempt++) {
-                    double angle=random.nextDouble()*Math.PI*2,distance=random.nextDouble(settings.minDistance(),settings.maxDistance());
-                    int x=(int)Math.floor(player.getX()+Math.cos(angle)*distance),z=(int)Math.floor(player.getZ()+Math.sin(angle)*distance);
-                    var center=surface(world,x,z);if(center==null)continue;
-                    if(current.stream().anyMatch(e->e.getLocation().distanceSquared(center)<32*32))continue;
-                    var sites=new ArrayList<Location>();sites.add(center);
-                    for(int j=1;j<size;j++){var site=surface(world,x+j*2,z+(j%2)*2);if(site!=null)sites.add(site);}
-                    if(sites.size()!=size)continue;
-                    spawnGroup(sites);break;
-                }
-            }
-        }catch(RuntimeException error){healthy=false;plugin.getLogger().log(java.util.logging.Level.SEVERE,"Jawa spawning stopped; repair configuration before restarting",error);}
     }
     /** A removed/replaced distant NPC may only become available when its chunk loads again. */
     private void removeOrphans(List<Entity> entities) {
@@ -439,7 +372,7 @@ public final class JawaTraders implements Listener, AutoCloseable {
             var conversation=conversations.get(id);
             if(!conversation.entity().isValid() || conversation.entity().isDead()){endConversation(id);continue;}
             conversation.viewers().removeIf(viewer->{var player=Bukkit.getPlayer(viewer);return player==null || !player.isOnline()
-                    || !(player.getOpenInventory().getTopInventory().getHolder() instanceof Menu menu) || !menu.jawa.equals(id);});
+                    || !id.equals(trader(player.getOpenInventory().getTopInventory()));});
             if(conversation.viewers().isEmpty()){resume(id);continue;}
             var mob=conversation.entity();mob.getPathfinder().stopPathfinding();mob.setAI(false);mob.setVelocity(new org.bukkit.util.Vector());
             var player=Bukkit.getPlayer(conversation.viewers().iterator().next());
@@ -457,27 +390,25 @@ public final class JawaTraders implements Listener, AutoCloseable {
                 entity.getPersistentDataContainer().set(npc,PersistentDataType.STRING,id);vendor.access().persist(entity);anchors.put(id,entity.getUniqueId());
             }
             grayModels.ensure(entity,clock*5L);
-            String categoryId=config.getString("npcs."+id+".category",settings.categories().getFirst().id());
             var title=shopTitles.get(id);
             if(title==null || !title.isValid()){
                 double extra=0;
                 for(String other:entries.getKeys(false))if(other.compareTo(id)<0){var near=anchor(other);if(near!=null && near.getWorld()==home.getWorld() && Math.abs(near.getY()-home.getY())<.5 && Math.pow(near.getX()-home.getX(),2)+Math.pow(near.getZ()-home.getZ(),2)<4)extra+=.4;}
                 title=home.getWorld().spawn(home.clone().add(0,2.1+extra,0),TextDisplay.class,t->{t.setPersistent(false);t.setInvulnerable(true);t.setBillboard(Display.Billboard.CENTER);t.setViewRange(.5f);t.setLineWidth(180);t.setSeeThrough(false);t.setShadowed(true);});shopTitles.put(id,title);
             }
-            title.text(text("gray-name","category",settings.category(categoryId).name()));
+            title.text(text("buyer-name"));
             entity.setInvulnerable(true);entity.setCollidable(false);entity.setSilent(true);entity.setRemoveWhenFarAway(false);
             if(entity instanceof Mob mob){mob.setAI(false);mob.setTarget(null);}
             if(entity.getWorld()!=home.getWorld() || entity.getLocation().distanceSquared(home)>.01)entity.teleport(home);
         }
-        for(var player:Bukkit.getOnlinePlayers())if(player.getOpenInventory().getTopInventory().getHolder() instanceof Menu menu) {
-            var source=Bukkit.getEntity(menu.jawa);
-            if(!(source instanceof LivingEntity living) || !source.isValid() || source.getWorld()!=player.getWorld()
-                    || source.getLocation().distanceSquared(player.getLocation())>36 || plugin.combat().tagged(player)
-                    || living instanceof Mob mob && (brown(living)?vendor.target(mob):mob.getTarget())!=null)player.closeInventory();
-        }
     }
     private void command(org.bukkit.command.CommandSender sender,String[] args) {
-        if(args.length==1 && args[0].equals("status")){sender.sendMessage(Component.text("Jawa spawning: "+healthy+"; gray NPCs: "+anchors.size()));return;}
+        if (args.length == 1 && args[0].equals("status")) {
+            var spawner = plugin.mobs();
+            boolean spawning = spawner != null && spawner.healthy() && settings.worlds().contains(spawner.settings().world());
+            sender.sendMessage(Component.text("Jawa spawning: " + spawning + "; gray NPCs: " + anchors.size()));
+            return;
+        }
         if(args.length==1 && args[0].equals("models")) {
             var entries=config.getConfigurationSection("npcs");
             if(entries!=null)for(String id:entries.getKeys(false)) {
@@ -491,7 +422,10 @@ public final class JawaTraders implements Listener, AutoCloseable {
         if(!(sender instanceof Player player))return;
         if(args.length==1 && args[0].equals("brown")){
             var site=player.getLocation().add(player.getLocation().getDirection().setY(0).normalize().multiply(3));
-            spawnGroup(List.of(site,site.clone().add(2,0,0)));return;
+            if (spawnGroup(List.of(site, site.clone().add(2, 0, 0))).isEmpty()) {
+                player.sendMessage(Component.text("Jawa group spawn denied."));
+            }
+            return;
         }
         if(args.length==2 && args[1].matches("[a-z0-9_]{1,32}") && Set.of("gray","remove").contains(args[0])) {
             if(placing){send(player,"saving");return;}
@@ -520,9 +454,8 @@ public final class JawaTraders implements Listener, AutoCloseable {
     }
     @Override public void close() {
         shopTitles.values().forEach(Entity::remove);shopTitles.clear();
-        population.cancel();idle.cancel();attackTask.cancel();grayLook.cancel();grayLookTargets.clear();grayModels.close();attackClock.clear();combatants.clear();ionizationHits.close();ionization.close();buyer.close();
+        idle.cancel();attackTask.cancel();grayLook.cancel();grayLookTargets.clear();grayModels.close();attackClock.clear();combatants.clear();ionizationHits.close();ionization.close();buyer.close();
         for(UUID id:List.copyOf(conversations.keySet()))endConversation(id);
         HandlerList.unregisterAll(this);
-        for(var player:Bukkit.getOnlinePlayers())if(player.getOpenInventory().getTopInventory().getHolder() instanceof Menu)player.closeInventory();
     }
 }

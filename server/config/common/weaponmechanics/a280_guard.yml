@@ -1,28 +1,32 @@
 # Guard-only damage profile. Player gun and dropped weapon retain their original vendor ID.
 TwilekA280:
   Info:
+    Dual_Wield:
+      Whitelist: false
+      Weapons: []
     Weapon_Item:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 1
       Item_Model: "mandomc:blasters/a280"
-      Name: "<light_purple>A280 Blaster Rifle"
+      Name: "<aqua>A280 Blaster Rifle"
       Lore:
-        - "<white>ĒĐ"
+        - "<white>ĕĐ"
         - ""
         - "<gray>Standard-issue Rebel Alliance blaster rifle."
-        - "<gray>Capable of semi and fully-automatic fire."
+        - "<gray>Fires a three-shot burst."
         - ""
-        - "<yellow><!italic>[<key:key.drop>] Reload"
+        - "<gray>Damage <white>4.5 HP per bolt"
+        - "<gray>Fire rate <white>3-shot burst · 0.15s between bolts"
+        - "<gray>Trigger delay <white>0.4s"
+        - "<gray>Accuracy <white>2.5 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>24"
         - ""
-        - "<gray>Takes <red>Standard Plasma Cells<gray>."
+        - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
       Hide_Flags: true
       Attributes:
         - "movement_speed -0.0100"
       Deny_Use_In_Crafting: true
-    Weapon_Info_Display:
-      Action_Bar:
-        Message: "<light_purple>A280<firearm_state> <gray>«<red><ammo_left><gray>»<aqua><reload>"
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=1.2, listeners=Source{}}"
     Weapon_Equip_Delay: 20
@@ -45,14 +49,16 @@ TwilekA280:
 
   Shoot:
     Trigger:
-      Main_Hand: "RIGHT_CLICK"
-      Off_Hand: "RIGHT_CLICK"
+      Main_Hand: "LEFT_CLICK"
+      Off_Hand: "LEFT_CLICK"
       Circumstance:
         Swimming: "DENY"
         Sprinting: "DENY"
-        Dual_Wielding: "DENY"
     Projectile_Speed: 100
-    Fully_Automatic_Shots_Per_Second: 8
+    Delay_Between_Shots: 8
+    Burst:
+      Shots_Per_Burst: 3
+      Ticks_Between_Each_Shot: 3
     Spread:
       Base_Spread: 2.5
       Modify_Spread_When:
@@ -72,31 +78,14 @@ TwilekA280:
     Mechanics:
       - "CustomSound{sound=mandomc:shoot.a280, volume=5, noise=0.1}"
 
-  Reload:
-    Trigger:
-      Main_Hand: "DROP_ITEM"
-      Off_Hand: "DROP_ITEM"
-    Magazine_Size: 40
-    Reload_Duration: 50
-    Start_Mechanics:
-      - "CustomSound{sound=mandomc:reload.start, volume=0.6, noise=0.1}"
-    Finish_Mechanics:
-      - "CustomSound{sound=mandomc:reload.complete, volume=0.6, noise=0.1}"
-    Ammo:
-      Out_Of_Ammo_Mechanics:
-        - "Message{message=<red><bold>ᴍᴀɴᴅᴏᴍᴄ</bold></red> <dark_gray>» <red>Out of plasma cells!}"
-      Ammos:
-        - Standard_Plasma_Cells
-
-
   Damage:
     Base_Damage: 4.5
     Armor_Damage: 1
 
   Scope:
     Trigger:
-      Main_Hand: "LEFT_CLICK"
-      Off_Hand: "LEFT_CLICK"
+      Main_Hand: "RIGHT_CLICK"
+      Off_Hand: "RIGHT_CLICK"
     Zoom_Amount: 1.7
     Shoot_Delay_After_Scope: 10
     Mechanics:
@@ -105,30 +94,7 @@ TwilekA280:
       Mechanics:
         - "CustomSound{sound=mandomc:misc.zoomrifle, volume=0.5, noise=0.1}"
 
-  Firearm_Action:
-    Type: "SLIDE"
-    Open:
-      Time: 5
-      Mechanics:
-        - "Sound{sound=block.note_block.hat, volume=0.5, noise=0.1}"
-        - "Sound{sound=block.piston.contract, volume=0.5, noise=0.1, delayBeforePlay=2}"
-    Close:
-      Time: 5
-      Mechanics:
-        - "Sound{sound=block.piston.extend, volume=0.5, noise=0.1}"
-
   Show_Time:
-    Reload:
-      Item_Cooldown: true
-      Exp: true
-      Action_Bar: "<gray>Reloading <bar> <gray><time>s"
-      Action_Bar_Cancelled: "<red>Reload Cancelled"
-      Bar:
-        Left_Color: "<gray>"
-        Right_Color: "<aqua>"
-        Left_Symbol: "|"
-        Right_Symbol: "|"
-        Symbol_Amount: 30
     Weapon_Equip_Delay:
       Item_Cooldown: true
     Shoot_Delay_After_Scope:

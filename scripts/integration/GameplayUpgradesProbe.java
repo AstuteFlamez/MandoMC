@@ -6,6 +6,7 @@ import java.util.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mandomc.bootstrap.MandoPlugin;
+import net.mandomc.gameplay.jawa.JawaSellInventory;
 import net.mandomc.gameplay.items.*;
 import net.mandomc.gameplay.saber.*;
 import org.bukkit.*;
@@ -68,24 +69,25 @@ public final class GameplayUpgradesProbe extends JavaPlugin {
         for(String id:grayConfig.getConfigurationSection("npcs").getKeys(false)){categories.add(grayConfig.getString("npcs."+id+".category"));}
         check(categories.size()==7 && !categories.contains(null),"all saved anchors have distinct valid categories");
         var base=player.getLocation();base.clone().add(3,0,0).getChunk().load();browns=mando.jawas().spawnGroup(List.of(base.clone().add(3,0,0),base.clone().add(5,0,0)));
-        for(var jawa:browns){var first=mando.jawas().stock(jawa);for(int i=0;i<20;i++)check(first.equals(mando.jawas().stock(jawa)),"brown stock fixed across repeated interactions");check(first.containsAll(settings.basicComponents()),"all basic parts stocked");check(first.size()>=7 && first.size()<=9,"one to three advanced parts");check(jawa.getPersistentDataContainer().has(new NamespacedKey("mandomc","jawa_stock_v2"),PersistentDataType.STRING),"stock saved on native entity");}
+        for(var jawa:browns){
+            mando.jawas().open(player,jawa);
+            check(player.getOpenInventory().getTopInventory().getHolder() instanceof JawaSellInventory.Tray,"each brown Jawa opens a sell tray");
+            player.closeInventory();
+        }
         var at=mando.worlds().spawn("Batuu");for(String id:grayConfig.getConfigurationSection("npcs").getKeys(false)){
             var home=new Location(at.getWorld(),grayConfig.getDouble("npcs."+id+".x"),grayConfig.getDouble("npcs."+id+".y"),grayConfig.getDouble("npcs."+id+".z"));home.getChunk().load();}
         later(10,this::grayMenus);
     }
     private void grayMenus()throws Exception{
-        var grayConfig=org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.File(mando.getDataFolder(),"mobs/jawas.yml"));int count=0;
+        int count=0;
         for(var entity:mando.worlds().resolve("Batuu").getLivingEntities())if(mando.jawas().gray(entity)){
             player.teleport(entity.getLocation().clone().add(1,0,0));mando.jawas().open(player,entity);var menu=player.getOpenInventory().getTopInventory();
-            check(menu.getSize()==36 && menu.getItem(32).getType()==Material.EMERALD,"gray buy menu and Sell Goods control");
-            check(menu.getItem(0).getType()!=Material.GRAY_STAINED_GLASS_PANE,"gray stock visible");
-            String anchor=entity.getPersistentDataContainer().get(new NamespacedKey("mandomc","jawa_npc_v1"),PersistentDataType.STRING);
-            String name=mando.jawas().settings().category(grayConfig.getString("npcs."+anchor+".category")).name();
-            check(plain(player.getOpenInventory().title()).contains(name),"gray title matches category "+anchor);count++;
+            check(menu.getHolder() instanceof JawaSellInventory.Tray && menu.getItem(0)==null,"gray Jawa opens an empty sell tray");
+            count++;
         }
         check(count==7,"seven existing gray Jawas retained");
-        long labels=mando.worlds().resolve("Batuu").getEntitiesByClass(TextDisplay.class).stream().filter(t->mando.jawas().settings().categories().stream().anyMatch(c->plain(t.text()).equals(c.name()))).count();
-        check(labels==7,"seven readable floating category titles");
+        long labels=mando.worlds().resolve("Batuu").getEntitiesByClass(TextDisplay.class).stream().filter(t->plain(t.text()).equals("Sell Goods")).count();
+        check(labels==7,"seven visible sell labels");
         player.closeInventory();player.teleport(new Location(mando.worlds().resolve("DevWorld"),-201.5,200,-199.5));forge();
     }
     private void forge()throws Exception{
@@ -108,7 +110,7 @@ public final class GameplayUpgradesProbe extends JavaPlugin {
         actors.drain(player);check(actors.otherPackets(player).stream().anyMatch(s->s.contains("ShowDialog")),"M4-ND native private question dialog");
         mando.droid().ask(player,"What is the capital of France?");later(2,()->{
             check(actors.drain(player).stream().map(this::plain).anyMatch(s->s.contains("databanks")),"off-topic question refused locally");
-            mando.droid().ask(player,"Who are you and what do brown Jawas sell?");waitForAnswer(0);
+            mando.droid().ask(player,"Who are you and what can I sell to a brown Jawa?");waitForAnswer(0);
         });
     }
     private void waitForAnswer(int ticks)throws Exception{

@@ -191,7 +191,7 @@ public final class BarrelPreviewProbe extends JavaPlugin {
 
     private void confirmEdgeDenied() throws Exception {
         var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
-        var replies = actors.drain(owner).stream().map(plain::serialize).toList();
+        var replies = actors.drainActionBars(owner).stream().map(plain::serialize).toList();
         check(replies.stream().anyMatch(text -> text.contains("cannot place")) && entry() == null,
                 "shared footprint validator vetoed a claimed outer cell on the placement click: " + replies);
         owner.getInventory().setItemInMainHand(barrel.clone());

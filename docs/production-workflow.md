@@ -173,3 +173,9 @@ The build bundles verified public sources, including mob/weapon definitions, so 
 not depend on a fresh GitHub download. A normal production restart activates gameplay and
 knowledge together. Verify the exact-commit knowledge-ready marker and representative answers
 for changed content after restarting; staging an upload alone is not activation.
+
+## Pre-release world save and planned resets
+
+Before opening the finished world to players, stop Paper cleanly and archive the finished world with its dimensions. Record the release, dimension keys and archive checksum. Keep the original outside the active server directory and test loading a copy on a private server.
+
+For a planned world reset, stop Paper and back up the outgoing runtime. Stage a fresh copy of the verified original, replace the intended world terrain, entity and point-of-interest data together, and reconcile world-bound plugin state such as claims and pending block changes with the reset. Check spawn, NPC placements and wilderness terrain before reopening. Ordinary maintenance restarts use the current save.

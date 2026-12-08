@@ -1,0 +1,13 @@
+Precision_Power_Cells:
+  Symbol: ✦
+  Item_Ammo:
+    Bullet_Item:
+      Type: ECHO_SHARD
+      Name: "<gold>Precision Power Cells"
+      Custom_Model_Data: 20
+      Item_Model: "mandomc:ammo/precision_power_cells"
+      Lore:
+        - "<white>ĕģ"
+        - ""
+        - "<gray>Yellow blaster ammunition for the"
+        - "<gray>WESTAR-35 and GALAAR-15."

@@ -1,0 +1,23 @@
+{
+  "parent": "modelengine:rancor/head",
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        18,
+        106,
+        0
+      ],
+      "translation": [
+        -0.4652,
+        0.5013,
+        -1.5428
+      ],
+      "scale": [
+        0.4219,
+        0.4219,
+        0.4219
+      ]
+    }
+  }
+}

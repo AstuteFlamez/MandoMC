@@ -27,6 +27,36 @@ public class TrophyJournalTest {
         Files.delete(file);Files.createDirectory(file);Files.writeString(file.resolve("occupied"),"keep");
         assertThrows(Exception.class,()->journal.replace(entry,entry.placed()));assertEquals(entry,journal.at(entry.cell()));
     }
+    @Test public void successfulBreakRetiresPlacementAndCannotBeReplayedAfterRestart() throws Exception {
+        var path = Files.createTempDirectory("trophy-break").resolve("journal.yml");
+        var journal = new TrophyJournal(path, 20);
+        var prepared = entry();
+        var placed = prepared.placed();
+        journal.reserve(prepared);
+        assertThrows(IllegalStateException.class, () -> journal.breakPlaced(prepared));
+        journal.replace(prepared, placed);
+        var updated = journal.updateItem(placed, "ZGVm");
+        assertThrows(IllegalStateException.class, () -> journal.breakPlaced(placed));
+        journal.breakPlaced(updated);
+        var restored = new TrophyJournal(path, 20);
+        assertNull(restored.at(placed.cell()));
+        assertTrue(restored.entries().isEmpty());
+        assertThrows(IllegalStateException.class, () -> restored.breakPlaced(updated));
+    }
+    @Test public void changingAPlacedBarrelInvalidatesOldPickupAndKeepsLatestPayloadAfterRestart() throws Exception {
+        var file = Files.createTempDirectory("station-custody").resolve("journal.yml");
+        var journal = new TrophyJournal(file, 10);
+        var prepared = entry();
+        var placed = prepared.placed();
+        journal.reserve(prepared);
+        journal.replace(prepared, placed);
+        var filled = journal.updateItem(placed, java.util.Base64.getEncoder().encodeToString(new byte[]{42}));
+        assertThrows(IllegalStateException.class, () -> journal.replace(placed, placed.returning(placed.owner())));
+        var restored = new TrophyJournal(file, 10);
+        assertEquals(filled, restored.at(placed.cell()));
+        restored.replace(filled, filled.returning(filled.owner()));
+        assertEquals(filled.item(), restored.entries().get(filled.id()).item());
+    }
     @Test public void abortBeforeConsumptionAndReturnAfterConsumptionAreDifferentDurableStates()throws Exception {
         var file=Files.createTempDirectory("trophy").resolve("data.yml");var journal=new TrophyJournal(file,20);var entry=entry();journal.reserve(entry);journal.remove(entry);assertTrue(journal.entries().isEmpty());
         journal.reserve(entry);journal.replace(entry,entry.returning(entry.owner()));assertEquals(Phase.RETURNING,new TrophyJournal(file,20).entries().get(entry.id()).phase());
@@ -40,7 +70,7 @@ public class TrophyJournalTest {
     }
     @Test public void legacyFloorJournalKeepsYawAndMigratesWithoutChangingCustody()throws Exception {
         var file=Files.createTempDirectory("trophy").resolve("data.yml");var e=entry();var y=new org.bukkit.configuration.file.YamlConfiguration();y.set("schema-version",1);String p="entries."+e.id()+".";y.set(p+"owner",e.owner().toString());y.set(p+"world",e.cell().world());y.set(p+"x",e.cell().x());y.set(p+"y",e.cell().y());y.set(p+"z",e.cell().z());y.set(p+"yaw",e.yaw());y.set(p+"item",e.item());y.set(p+"phase","PLACED");Files.writeString(file,y.saveToString());
-        var journal=new TrophyJournal(file,20);var restored=journal.at(e.cell());assertEquals(Face.UP,restored.face());assertEquals(e.yaw(),restored.yaw());assertEquals(e.item(),restored.item());journal.replace(restored,restored.returning(e.owner()));assertEquals(Face.UP,new TrophyJournal(file,20).entries().get(e.id()).face());assertEquals(4,org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file.toFile()).getInt("schema-version"));
+        var journal=new TrophyJournal(file,20);var restored=journal.at(e.cell());assertEquals(Face.UP,restored.face());assertEquals(e.yaw(),restored.yaw());assertEquals(e.item(),restored.item());journal.replace(restored,restored.returning(e.owner()));assertEquals(Face.UP,new TrophyJournal(file,20).entries().get(e.id()).face());assertEquals(6,org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file.toFile()).getInt("schema-version"));
     }
     @Test public void allSixFacesPersistAndCannotChangeDuringCustodyTransfer()throws Exception {
         for(var face:Face.values()){
@@ -96,5 +126,86 @@ public class TrophyJournalTest {
         var yaml=org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file.toFile());
         yaml.set("schema-version",3);yaml.set("entries."+e.id()+".height",null);Files.writeString(file,yaml.saveToString());
         assertEquals(e,new TrophyJournal(file,20).at(e.cell()));
+    }
+    @Test public void cannonKeepsItsSweepAcrossChunkBoundariesAndRestart() throws Exception {
+        var path = Files.createTempDirectory("cannon").resolve("journal.yml");
+        var journal = new TrophyJournal(path, 20);
+        var anchor = new Cell("minecraft:devworld", 16, 80, 0);
+        var e = new Entry(UUID.randomUUID(), UUID.randomUUID(), anchor, 90, Face.UP, "YWJj", Phase.PREPARED, 2, 2, 2);
+        assertEquals(8, new HashSet<>(e.cells()).size());
+        assertEquals(4, e.cells().stream().filter(e::hasCarrier).count());
+        journal.reserve(e);
+        journal.replace(e, e.placed());
+        var restored = new TrophyJournal(path, 20);
+        var placed = restored.at(anchor);
+        for (var cell : e.cells()) {
+            assertEquals(placed, restored.at(cell));
+            assertEquals(cell.y() == anchor.y(), placed.hasCarrier(cell));
+            assertThrows(IllegalStateException.class, () -> restored.reserve(
+                    new Entry(UUID.randomUUID(), UUID.randomUUID(), cell, 0, "YWJj", Phase.PREPARED)));
+        }
+        restored.replace(placed, placed.returning(e.owner()));
+        for (var cell : e.cells()) assertNull(restored.at(cell));
+    }
+
+    @Test public void schemaFourBarrelsKeepTheirTwoCellColumn() throws Exception {
+        var path = Files.createTempDirectory("old-barrel").resolve("journal.yml");
+        var e = new Entry(UUID.randomUUID(), UUID.randomUUID(), new Cell("minecraft:devworld", 0, 5, 0),
+                0, Face.UP, "YWJj", Phase.PREPARED, 1, 2);
+        new TrophyJournal(path, 20).reserve(e);
+        var yaml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(path.toFile());
+        yaml.set("schema-version", 4);
+        yaml.set("entries." + e.id() + ".depth", null);
+        Files.writeString(path, yaml.saveToString());
+        var restored = new TrophyJournal(path, 20).at(e.cell());
+        assertEquals(e, restored);
+        assertEquals(2, restored.cells().stream().filter(restored::hasCarrier).count());
+    }
+
+    @Test public void destroyedCannonCannotBeRefundedOrRemoveItsReplacementAfterRestart() throws Exception {
+        var path = Files.createTempDirectory("cannon-loss").resolve("journal.yml");
+        var journal = new TrophyJournal(path, 20);
+        var point = new Cell("minecraft:devworld", 16, 80, 0);
+        var old = new Entry(UUID.randomUUID(), UUID.randomUUID(), point, 90, Face.UP, "YWJj", Phase.PREPARED, 2, 2, 2);
+        journal.reserve(old);
+        var placed = old.placed();
+        journal.replace(old, placed);
+        journal.replace(placed, placed.destroyed());
+
+        var restored = new TrophyJournal(path, 20);
+        var destroyed = restored.entries().get(old.id());
+        assertEquals(Phase.DESTROYED, destroyed.phase());
+        assertEquals(4, destroyed.cells().stream().filter(destroyed::hasCarrier)
+                .map(c -> List.of(c.x() >> 4, c.z() >> 4)).distinct().count());
+        for (var cell : destroyed.cells()) assertNull(restored.at(cell));
+        assertThrows(IllegalStateException.class, () -> restored.replace(destroyed, destroyed.returning(old.owner())));
+        assertThrows(IllegalStateException.class, () -> restored.returnCannon(placed, old.owner(), old.item()));
+        var replacement = new Entry(UUID.randomUUID(), UUID.randomUUID(), point, 0, Face.UP, "YWJj", Phase.PREPARED, 2, 2, 2);
+        restored.reserve(replacement);
+        restored.remove(destroyed);
+        var cleaned = new TrophyJournal(path, 20);
+        for (var cell : replacement.cells()) assertEquals(replacement, cleaned.at(cell));
+    }
+
+    @Test public void packingDamagedCannonAtomicallyRetainsRecipientAndNewItemBytes() throws Exception {
+        var path = Files.createTempDirectory("cannon-packing").resolve("journal.yml");
+        var journal = new TrophyJournal(path, 20);
+        var cannon = new Entry(UUID.randomUUID(), UUID.randomUUID(), new Cell("minecraft:devworld", 0, 70, 0),
+                0, Face.UP, "YWJj", Phase.PREPARED, 2, 2, 2);
+        journal.reserve(cannon);
+        var placed = cannon.placed();
+        journal.replace(cannon, placed);
+        var recipient = UUID.randomUUID();
+        var damagedItem = Base64.getEncoder().encodeToString(new byte[]{4, 2});
+        journal.returnCannon(placed, recipient, damagedItem);
+        var restored = new TrophyJournal(path, 20);
+        var pending = restored.entries().get(placed.id());
+        assertEquals(Phase.RETURNING, pending.phase());
+        assertEquals(recipient, pending.owner());
+        assertEquals(damagedItem, pending.item());
+        assertThrows(IllegalStateException.class, () -> restored.returnCannon(placed, recipient, cannon.item()));
+        assertThrows(IllegalStateException.class, () -> restored.replace(placed, placed.destroyed()));
+        restored.remove(pending);
+        assertTrue(new TrophyJournal(path, 20).entries().isEmpty());
     }
 }

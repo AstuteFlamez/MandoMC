@@ -17,7 +17,7 @@ import org.bukkit.util.BoundingBox;
  * Snapshot compression and atomic persistence use the shared IO worker. Only loaded chunks animate.
  * No inventories are copied: restoration cannot replenish looted containers.
  */
-public final class LandRestoration implements AutoCloseable {
+public final class LandRestoration implements AutoCloseable, org.bukkit.event.Listener {
     private static final class Land {
         final ClanState.Chunk chunk;
         final int minY, maxY;
@@ -36,8 +36,19 @@ public final class LandRestoration implements AutoCloseable {
     private final ExecutorService io;
     private final Path folder;
     private final OreTerrainOverlay ores;
-    private final long delay;
+    private final Set<Land> abandoned = new LinkedHashSet<>();
     private final int budget;
+    private final Set<ClanState.Chunk> oreQueue = new LinkedHashSet<>();
+    private boolean oreReading;
+    private final NeuraniumVeins populator = new NeuraniumVeins();
+    private void registerOreWorld(World world) {
+        if (world.getKey().toString().equals("minecraft:tatooine_review") && !world.getPopulators().contains(populator))
+            world.getPopulators().add(populator);
+    }
+    @org.bukkit.event.EventHandler public void worldLoad(org.bukkit.event.world.WorldInitEvent event) {
+        registerOreWorld(event.getWorld());
+    }
+    private static final NamespacedKey VEIN = new NamespacedKey("mandomc", "neuranium_vein_v1");
     private final Predicate<ClanState.Chunk> claimed;
     private final Map<ClanState.Chunk,Land> lands = new LinkedHashMap<>();
     private final BukkitTask task;
@@ -46,9 +57,9 @@ public final class LandRestoration implements AutoCloseable {
     private volatile boolean closed;
 
 
-    public LandRestoration(JavaPlugin plugin, ExecutorService io, long delay, int budget,
+    public LandRestoration(JavaPlugin plugin, ExecutorService io, int budget,
                            Predicate<ClanState.Chunk> claimed) throws Exception {
-        this.plugin=plugin; this.io=io; this.delay=delay; this.budget=budget; this.claimed=claimed;
+        this.plugin=plugin; this.io=io; this.budget=budget; this.claimed=claimed;
         folder=plugin.getDataFolder().toPath().resolve("data/land-baselines");
         var data=plugin.getDataFolder().toPath().resolve("data");
         var oreTerrain=data.resolve("planet-ore-terrain.yml");
@@ -64,12 +75,71 @@ public final class LandRestoration implements AutoCloseable {
                     land.staff.or(BitSet.valueOf(Base64.getDecoder().decode(lines[2])));
                     land.forced=lines.length>3&&Boolean.parseBoolean(lines[3]);
                 }
+                if (land.forced) {
+                    abandoned.add(land);
+                } else if (land.due != 0 || land.cursor != 0) {
+                    // Retire old wilderness deadlines, including partially applied resets.
+                    land.due = 0;
+                    land.cursor = 0;
+                    checkpoint(land);
+                }
                 land.ready=true; lands.put(land.chunk,land);
             }
         }
+        Bukkit.getPluginManager().registerEvents(this,plugin);
+        Bukkit.getWorlds().forEach(this::registerOreWorld);
+        for (var world : Bukkit.getWorlds()) for (var chunk : world.getLoadedChunks()) queueOre(chunk);
         task=Bukkit.getScheduler().runTaskTimer(plugin,()->{
             try{tick();}catch(RuntimeException error){failed=true;failure(error);}
         },5,5);
+    }
+    @org.bukkit.event.EventHandler public void oreLoad(org.bukkit.event.world.ChunkLoadEvent event) {
+        queueOre(event.getChunk());
+    }
+    private void queueOre(org.bukkit.Chunk chunk) {
+        var key = new ClanState.Chunk(chunk.getWorld().getKey().toString(), chunk.getX(), chunk.getZ());
+        if (NeuraniumVeins.eligible(key) && !chunk.getPersistentDataContainer().has(VEIN) && lands.containsKey(key))
+            oreQueue.add(key);
+    }
+    public boolean originalGround(Block block) {
+        var key = chunk(block);
+        var land = lands.get(key);
+        if (land == null || !land.ready) return false;
+        try {
+            var original = read(path(key),true);
+            int i = (block.getY() - original.minY)*256 + (block.getZ()&15)*16 + (block.getX()&15);
+            return i >= 0 && i < original.blocks.length && !land.staff.get(i)
+                    && original.blocks[i].equals(block.getBlockData().getAsString());
+        } catch (Exception error) { failure(error); return false; }
+    }
+    private void advanceOre() {
+        if (oreReading || oreQueue.isEmpty()) return;
+        var it = oreQueue.iterator(); var key = it.next(); it.remove();
+        World world = Bukkit.getWorld(NamespacedKey.fromString(key.world()));
+        if (world == null || !world.isChunkLoaded(key.x(),key.z()) || claimed.test(key)) return;
+        var center = world.getBlockAt(key.x()*16+8,world.getSeaLevel(),key.z()*16+8);
+        var territory = net.mandomc.integrations.regions.NativeTerritoryAccess.current();
+        if (territory == null || !territory.edits(center.getLocation())) return;
+        oreReading = true;
+        io.execute(() -> {
+            try {
+                var base = read(path(key), true);
+                var cells = NeuraniumVeins.select(key, base.minY, base.blocks);
+                if (closed) return;
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    oreReading = false;
+                    if (closed || !world.isChunkLoaded(key.x(),key.z()) || claimed.test(key) || restoring(key)) return;
+                    var chunk = world.getChunkAt(key.x(),key.z());
+                    if (chunk.getPersistentDataContainer().has(VEIN)) return;
+                    for (var cell : cells) {
+                        int i = cell.index();
+                        var block = world.getBlockAt(key.x()*16+(i&15),base.minY+i/256,key.z()*16+(i>>4&15));
+                        if (!lands.get(key).staff.get(i) && block.getType() == cell.before()) block.setType(cell.ore(),false);
+                    }
+                    chunk.getPersistentDataContainer().set(VEIN,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
+                });
+            } catch (Exception e) { failure(e); }
+        });
     }
     public static ClanState.Chunk chunk(Block block) {
         return new ClanState.Chunk(block.getWorld().getKey().toString(),block.getX()>>4,block.getZ()>>4);
@@ -123,30 +193,12 @@ public final class LandRestoration implements AutoCloseable {
         var land=lands.get(chunk); return land!=null && (land.cursor>0||land.forced);
     }
     public boolean hasBaseline(ClanState.Chunk chunk) { return lands.containsKey(chunk); }
-    public void touch(ClanState.Chunk chunk) {
-        var land=lands.get(chunk);
-        if (land==null || !land.ready || land.cursor>0 || land.forced) return;
-        land.due=System.currentTimeMillis()+delay; checkpoint(land);
-    }
-    public void inherit(ClanState.Chunk from,ClanState.Chunk to) {
-        var source=lands.get(from);var target=lands.get(to);
-        if(source!=null&&target!=null&&source.due>target.due){target.due=source.due;checkpoint(target);}
-    }
-    public void inherit(Set<ClanState.Chunk> chunks) {
-        var affected = chunks.stream().map(lands::get).filter(java.util.Objects::nonNull).toList();
-        long latest = affected.stream().mapToLong(land -> land.due).max().orElse(0);
-        for (var land : affected) {
-            if (land.due < latest) {
-                land.due = latest;
-                checkpoint(land);
-            }
-        }
-    }
-    public void release(ClanState.Chunk chunk, boolean immediate) {
-        var land=lands.get(chunk);
-        if (land==null) throw new IllegalStateException("Missing land baseline for "+chunk);
-        land.forced=immediate;
-        land.due=immediate?System.currentTimeMillis():System.currentTimeMillis()+delay;
+    public void restoreAbandoned(ClanState.Chunk chunk) {
+        var land = lands.get(chunk);
+        if (land == null) throw new IllegalStateException("Missing land baseline for " + chunk);
+        land.forced = true;
+        land.due = System.currentTimeMillis();
+        abandoned.add(land);
         checkpoint(land);
     }
     public void staffEdit(Block block) {
@@ -165,12 +217,13 @@ public final class LandRestoration implements AutoCloseable {
     }
     private void tick() {
         if(failed)return;
+        advanceOre();
         int remaining=budget;
         int scanBudget=4096;
-        long now=System.currentTimeMillis();
-        for(var land:List.copyOf(lands.values())) {
+        for(var iterator=abandoned.iterator();iterator.hasNext();) {
+            var land=iterator.next();
             if(remaining<=0||scanBudget<=0)break;
-            if(!land.ready||land.due==0||land.due>now||claimed.test(land.chunk))continue;
+            if(!land.ready||claimed.test(land.chunk))continue;
             World world=Bukkit.getWorld(NamespacedKey.fromString(land.chunk.world()));
             if(world==null||!world.isChunkLoaded(land.chunk.x(),land.chunk.z()))continue;
             if(land.blocks==null) {
@@ -178,6 +231,8 @@ public final class LandRestoration implements AutoCloseable {
                     land.loading=true;
                     io.execute(()->{try {
                         var loaded=read(path(land.chunk),true);
+                        for (var ore : NeuraniumVeins.select(land.chunk, loaded.minY, loaded.blocks))
+                            loaded.blocks[ore.index()] = ore.ore().getKey().toString();
                         if(!closed&&plugin.isEnabled())Bukkit.getScheduler().runTask(plugin,()->{land.blocks=loaded.blocks;land.loading=false;});
                     }catch(Exception error){failure(error);}});
                 }
@@ -202,7 +257,7 @@ public final class LandRestoration implements AutoCloseable {
             }
             if(land.cursor==land.blocks.length) {
                 // Keep the same immutable terrain baseline for future edits; staff exclusions survive.
-                land.cursor=0; land.due=0; land.forced=false; land.blocks=null; checkpoint(land);
+                land.cursor=0; land.due=0; land.forced=false; land.blocks=null; iterator.remove(); checkpoint(land);
             } else if(changed||scanned>1) checkpoint(land);
         }
     }
@@ -239,5 +294,6 @@ public final class LandRestoration implements AutoCloseable {
             ores.apply(chunk,min,blocks,land.staff);return land;
         }
     }
-    @Override public void close(){closed=true;task.cancel();}
+    @Override public void close(){closed=true;task.cancel();org.bukkit.event.HandlerList.unregisterAll(this);
+        Bukkit.getWorlds().forEach(w -> w.getPopulators().remove(populator));}
 }

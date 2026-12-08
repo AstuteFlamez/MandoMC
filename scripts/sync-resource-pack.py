@@ -25,13 +25,16 @@ def fetch(url, maximum):
     return data
 
 
-def verify_pack(data, manifest, version, resource_format, repository):
+def verify_pack(data, manifest, version, resource_format, repository, *, loopback_preview=False):
     if manifest['schemaVersion'] != 1 or manifest['minecraftVersion'] != version:
         raise ValueError('Pack manifest has the wrong schema or Minecraft version')
     if manifest['resourceFormat'] != resource_format:
         raise ValueError('Pack resource format differs from the local target')
     prefix = f'https://github.com/{repository}/releases/download/resource-pack-{version}-'
-    if not re.fullmatch(re.escape(prefix) + r'[0-9a-f]{12}/MandoMC\.zip', manifest['url']):
+    expected_url = re.escape(prefix) + r'[0-9a-f]{12}/MandoMC\.zip'
+    if loopback_preview:
+        expected_url = re.escape('http://127.0.0.1:25681/' + manifest['sha256'] + '.zip')
+    if not re.fullmatch(expected_url, manifest['url']):
         raise ValueError('Pack URL is not a versioned download in the configured repository')
     for algorithm, length in [('sha1', 40), ('sha256', 64)]:
         expected = manifest[algorithm]
@@ -143,7 +146,41 @@ def main():
     cache_manifest = cache_dir / 'current.json'
 
     pin = cache_dir / 'pinned.json'
-    if pin.is_file():
+    preview = cache_dir / 'loopback-preview.json'
+    if preview.is_file():
+        if 'server-ip=127.0.0.1' not in properties.splitlines():
+            raise ValueError('Loopback pack preview requires a loopback development server')
+        manifest = json.loads(preview.read_text())
+        digest = manifest['sha256']
+        if not re.fullmatch(r'[0-9a-f]{64}', digest):
+            raise ValueError('Invalid preview pack hash')
+        public = cache_dir / 'preview'
+        data = (public / (digest + '.zip')).read_bytes()
+        verify_pack(data, manifest, version, target['resourceFormat'], config['repository'], loopback_preview=True)
+        # Only serve the dedicated ZIP directory, including after a machine restart.
+        try:
+            served = fetch(manifest['url'], MAX_PACK_BYTES)
+        except urllib.error.URLError:
+            import subprocess
+            import time
+            process = subprocess.Popen([sys.executable, '-m', 'http.server', '25681', '--bind', '127.0.0.1',
+                                        '--directory', str(public.resolve())], stdin=subprocess.DEVNULL,
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            for _ in range(25):
+                time.sleep(0.1)
+                if process.poll() is not None:
+                    raise ValueError('Loopback pack server failed to start')
+                try:
+                    served = fetch(manifest['url'], MAX_PACK_BYTES)
+                    break
+                except urllib.error.URLError:
+                    continue
+            else:
+                process.terminate()
+                raise ValueError('Loopback pack server did not become ready')
+        if served != data:
+            raise ValueError('Loopback server is serving a different pack')
+    elif pin.is_file():
         manifest, data = pinned_pack(pin, cache_dir, config['repository'], version, args.offline)
         verify_pack(data, manifest, version, target['resourceFormat'], config['repository'])
         print(f'Using explicitly pinned development pack: {manifest["url"]}')

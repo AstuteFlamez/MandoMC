@@ -23,8 +23,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 /** A private display has no hitbox, interaction entity, barrier, or journal entry. */
-final class PlacementPreviews implements Listener, AutoCloseable {
-    record Target(PlacementPlan plan, NamespacedKey model, boolean allowed) {}
+public final class PlacementPreviews implements Listener, AutoCloseable {
+    public record Target(PlacementPlan plan, NamespacedKey model, boolean allowed) {}
     private record Shown(Target target, ItemDisplay display) {}
     private final JavaPlugin plugin;
     private final Function<Player, Target> resolve;
@@ -47,14 +47,14 @@ final class PlacementPreviews implements Listener, AutoCloseable {
         return false;
     }
 
-    PlacementPreviews(JavaPlugin plugin, Function<Player, Target> resolve) {
+    public PlacementPreviews(JavaPlugin plugin, Function<Player, Target> resolve) {
         this.plugin = plugin;
         this.resolve = resolve;
         Bukkit.getPluginManager().registerEvents(this, plugin);
         task = Bukkit.getScheduler().runTaskTimer(plugin, () -> Bukkit.getOnlinePlayers().forEach(this::refresh), 1, 2);
     }
 
-    static ItemStack visual(NamespacedKey model) {
+    public static ItemStack visual(NamespacedKey model) {
         var stack = ItemStack.of(Material.ECHO_SHARD);
         stack.editMeta(meta -> meta.setItemModel(model));
         return stack;
@@ -93,7 +93,7 @@ final class PlacementPreviews implements Listener, AutoCloseable {
         shown.put(player.getUniqueId(), new Shown(next, display));
     }
 
-    void clear(Player player) {
+    public void clear(Player player) {
         var previous = shown.remove(player.getUniqueId());
         if (previous != null) previous.display().remove();
     }

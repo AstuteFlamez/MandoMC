@@ -50,7 +50,7 @@ public final class KothEvent implements ManagedEvent, Listener {
         var service = clans();
         return KothPresentation.name(service == null ? null : service.member(player),
                 service == null || viewer == null ? null : service.member(viewer),
-                service == null ? null : service.state(), player.displayName(), System.currentTimeMillis());
+                player.displayName());
     }
     private void announce(String key, Player holder, String recipient) {
         var template = KothPresentation.template(language.getString(key), seconds(), recipient, true);

@@ -1,0 +1,90 @@
+AmbanRifle:
+  Info:
+    Dual_Wield:
+      Whitelist: false
+      Weapons: []
+    Weapon_Item:
+      Type: "DIAMOND_HOE"
+      Custom_Model_Data: 53
+      Item_Model: "mandomc:blasters/amban"
+      Name: "<gold>Amban Phase-Pulse Rifle"
+      Lore:
+        - "<white>ēĐ"
+        - ""
+        - "<gray>A fork-barreled rifle with a powerful single shot."
+        - ""
+        - "<gray>Damage <white>16 HP per bolt"
+        - "<gray>Fire rate <white>0.95 shots/s"
+        - "<gray>Accuracy <white>0.55 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>6"
+        - ""
+        - "<yellow><!italic>[<key:key.drop>] Vent"
+      Unbreakable: true
+      Hide_Flags: true
+      Attributes:
+        - "movement_speed -0.0019"
+      Deny_Use_In_Crafting: true
+    Weapon_Get_Mechanics:
+      - "Sound{sound=item.armor.equip_chain, pitch=0.75, listeners=Source{}}"
+    Weapon_Equip_Delay: 20
+    Cancel:
+      Drop_Item: true
+      Arm_Swing_Animation: true
+      Break_Blocks: true
+  Skin:
+    Default:
+      Custom_Model_Data: 53
+      Item_Model: "mandomc:blasters/amban"
+    Scope:
+      Custom_Model_Data: 1053
+      Item_Model: "mandomc:blasters/amban_scope"
+    Sprint:
+      Custom_Model_Data: 2053
+      Item_Model: "mandomc:blasters/amban_sprint"
+  Projectile: "redlaser"
+  Shoot:
+    Trigger:
+      Main_Hand: "LEFT_CLICK"
+      Off_Hand: "LEFT_CLICK"
+      Circumstance:
+        Swimming: "DENY"
+        Sprinting: "DENY"
+    Projectile_Speed: 120
+    Delay_Between_Shots: 21
+    Spread:
+      Base_Spread: 0.55
+      Modify_Spread_When:
+        Zooming: 50%
+        Sneaking: 50%
+        In_Midair: 150%
+    Recoil:
+      Mean_X: 0.0
+      Mean_Y: 0.6
+      Variance_X: 0.4
+      Variance_Y: 0.2
+      Speed: 1.8
+      Damping: 0.05
+      Damping_Recovery: 0.1
+      Smoothing: 0.25
+      Max_Accumulation: 6.0
+    Mechanics:
+      - "CustomSound{sound=mandomc:shoot.amban, volume=6, noise=0.1}"
+  Damage:
+    Base_Damage: 12
+    Armor_Damage: 1
+  Scope:
+    Trigger:
+      Main_Hand: "RIGHT_CLICK"
+      Off_Hand: "RIGHT_CLICK"
+    Zoom_Amount: 3
+    Shoot_Delay_After_Scope: 9
+    Mechanics:
+      - "CustomSound{sound=mandomc:misc.zoompistol, volume=0.5, noise=0.1, listeners=Source{}}"
+    Zoom_Off:
+      Mechanics:
+        - "CustomSound{sound=mandomc:misc.zoompistol, volume=0.5, noise=0.1, listeners=Source{}}"
+  Show_Time:
+    Weapon_Equip_Delay:
+      Item_Cooldown: true
+    Shoot_Delay_After_Scope:
+      Item_Cooldown: true

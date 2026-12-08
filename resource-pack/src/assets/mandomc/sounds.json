@@ -320,5 +320,46 @@
       }
     ],
     "subtitle": "Blaster fires"
+  },
+  "shoot.westar": {
+    "sounds": [
+      {
+        "name": "mandomc:shoot/westar"
+      }
+    ]
+  },
+  "shoot.pulsecannon": {
+    "sounds": [
+      {
+        "name": "mandomc:shoot/pulsecannon"
+      }
+    ]
+  },
+  "shoot.se14c": {
+    "sounds": [
+      "mandomc:shoot/se14c"
+    ]
+  },
+  "shoot.jawa_ion": {
+    "sounds": [
+      "mandomc:shoot/jawa_ion"
+    ]
+  },
+  "shoot.ib94": {
+    "sounds": [
+      "mandomc:shoot/ib94_a",
+      "mandomc:shoot/ib94_b"
+    ]
+  },
+  "shoot.amban": {
+    "sounds": [
+      "mandomc:shoot/amban_a",
+      "mandomc:shoot/amban_b"
+    ]
+  },
+  "shoot.relby_v10": {
+    "sounds": [
+      "mandomc:shoot/relby_v10"
+    ]
   }
 }

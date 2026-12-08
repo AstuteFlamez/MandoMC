@@ -1,7 +1,7 @@
 schema-version: 1
 clan-rewards-version: 1
 id: koth
-enabled: true
+enabled: false
 display-name: KOTH
 weight: 30
 cooldown-cycles: 1
@@ -18,10 +18,10 @@ rewards:
   enabled: true
   crate: koth
 messages:
-  start: '<gold><bold>KOTH</bold> has started on Hoth! Hold the canyon at -148, 27, 141. Use /warp hoth.'
+  start: '<gold><bold>KOTH</bold> has started on Hoth! Hold the canyon at -148, 27, 141.'
   capturing: '<yellow><player> is capturing the canyon!'
   winner: '<green><player> captured the canyon!'
-  reward: '<gold><clan> won KOTH! <yellow><recipient> received one KOTH Crate Key. <gray>/crates open koth'
+  reward: '<gold><clan> won KOTH! <yellow><recipient> received one Imperial Crate Key. <gray>/crates open imperial'
   timeout: '<yellow>KOTH ended with no winner.'
   stopped: '<yellow>KOTH was stopped.'
   waiting: '<gold>KOTH <gray>— Hold the canyon!'

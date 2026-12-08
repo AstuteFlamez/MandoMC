@@ -1,0 +1,6 @@
+{
+  "parent": "modelengine:xwing/left_top_wing",
+  "textures": {
+    "0": "mandomc:item/vehicles/skins/partisan_xwing"
+  }
+}

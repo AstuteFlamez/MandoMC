@@ -1,0 +1,18 @@
+schema-version: 1
+items:
+  e_web_cannon:
+    material: ECHO_SHARD
+    name: '<light_purple>E-Web Heavy Repeating Blaster'
+    rarity: epic
+    category: weapons
+    custom-model-data: 1
+    item-model: mandomc:cannon/e_web
+    lore:
+      - '<gray>Tripod-mounted heavy blaster with an independent power unit.'
+      - '<gray>Place on a flat 2×2 pad in Wilderness or your clan’s land.'
+      - '<gray>A smoking generator is damaged. At zero hull it explodes.'
+      - ''
+      - '<yellow>[<key:key.use>] Place / Operate with both hands empty'
+      - '<yellow>[<key:key.attack>] Fire while connected'
+      - '<yellow>[<key:key.sneak>] Release controls'
+      - '<yellow>[Hold <key:key.attack>] Recover an idle cannon with an empty hand'

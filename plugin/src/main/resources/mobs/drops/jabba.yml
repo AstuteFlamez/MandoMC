@@ -8,31 +8,23 @@ drops:
   QuarrenGuard:
     weapon: se14c
     weapon-chance: 0.2
-    ammo: standard_plasma_cells
-    ammo-chance: 0.5
-    ammo-rolls: 20
+    ammo-rolls: 0
   TwilekGuard:
     weapon: a280
     weapon-chance: 0.2
-    ammo: standard_plasma_cells
-    ammo-chance: 0.5
-    ammo-rolls: 20
+    ammo-rolls: 0
   BobaFett:
     weapon: ee3
     guarantee-equipment: true
     weapon-chance: 0.5
-    ammo: standard_plasma_cells
-    ammo-chance: 0.5
-    ammo-rolls: 20
+    ammo-rolls: 0
     equipment:
       boba_jetpack: 0.10
       boba_flamethrower: 0.15
   JawaBrown:
     weapon: jawa_ionization_blaster
     weapon-chance: 0.12
-    ammo: ionized_energy_cells
-    ammo-chance: 0.5
-    ammo-rolls: 20
+    ammo-rolls: 0
     salvage:
       minimum: 1
       maximum: 2
@@ -42,3 +34,21 @@ drops:
       - rough_power_cell
       - basic_emitter_coil
       - makeshift_recoil_buffer
+
+  BeskarGunslinger:
+    weapon: westar35
+    weapon-chance: 0.20
+    ammo-rolls: 0
+  BeskarSentry:
+    weapon: galaar15
+    weapon-chance: 0.20
+    ammo-rolls: 0
+  DinDjarin:
+    weapon: ib94
+    weapon-chance: 0.5
+    guarantee-equipment: true
+    equipment:
+      amban: 0.30
+    bonus-drops:
+      vibroblade: 0.25
+    ammo-rolls: 0

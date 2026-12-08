@@ -1,0 +1,99 @@
+{
+  "source-skin": [
+    "#288e5a",
+    "#3caf6c",
+    "#50c876",
+    "#66dc81"
+  ],
+  "source-markings": [
+    "#48507e",
+    "#576791",
+    "#6379a0"
+  ],
+  "palettes": {
+    "cerulean_blue": {
+      "skin": [
+        "#254a84",
+        "#33639d",
+        "#477db9",
+        "#6099d1"
+      ],
+      "markings": [
+        "#233d6b",
+        "#345484",
+        "#466e9f"
+      ],
+      "reference": "https://www.starwars.com/databank/aayla-secura/"
+    },
+    "lagoon_teal": {
+      "skin": [
+        "#285a59",
+        "#337777",
+        "#469491",
+        "#5eb2ac"
+      ],
+      "markings": [
+        "#254b53",
+        "#346571",
+        "#447e85"
+      ],
+      "reference": "https://starwars.run/characters/wellsley/"
+    },
+    "amber_orange": {
+      "skin": [
+        "#9a4c29",
+        "#bb6534",
+        "#d48247",
+        "#eaa260"
+      ],
+      "markings": [
+        "#6d3c2d",
+        "#8c4c33",
+        "#a65d3c"
+      ],
+      "reference": "https://www.starwars.com/databank/cham-syndulla"
+    },
+    "gold_and_rust": {
+      "skin": [
+        "#9c752d",
+        "#be9641",
+        "#dcba5a",
+        "#f0d27b"
+      ],
+      "markings": [
+        "#783d2c",
+        "#a14f34",
+        "#bc6846"
+      ],
+      "reference": "https://starwars.archivum.wiki/article/ayy_vida"
+    },
+    "lavender": {
+      "skin": [
+        "#68567f",
+        "#826b9c",
+        "#9b85b6",
+        "#b49fce"
+      ],
+      "markings": [
+        "#4d3c66",
+        "#634d81",
+        "#7b649b"
+      ],
+      "reference": "https://www.starwars.com/databank/xi-an"
+    },
+    "warm_sand": {
+      "skin": [
+        "#9d8071",
+        "#b69b88",
+        "#ceb5a0",
+        "#e1cdb5"
+      ],
+      "markings": [
+        "#806a67",
+        "#9a817b",
+        "#b0998c"
+      ],
+      "reference": "https://www.starwars.com/databank/bib-fortuna/"
+    }
+  }
+}

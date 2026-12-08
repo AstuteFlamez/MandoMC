@@ -1,14 +1,14 @@
 tutorial:
   - '<gold><bold>Welcome to MandoMC — Black Spire Outpost</bold></gold>'
   - '<gray>Batuu is the protected spawn hub.</gray>'
-  - '<yellow><click:run_command:/warp><hover:show_text:"Choose a planet">[Open Galaxy Map]</hover></click></yellow><gray> or type /warp to visit Tatooine or Hoth.</gray>'
+  - '<aqua>Pilot an X-wing or U-wing and choose Hyperdrive in /vehicle menu.</aqua>'
   - '<gray>Carried items drop on death. Type /tutorial to read this again.</gray>'
 unavailable: '<red>The arrival route is unavailable. Please contact a server administrator.</red>'
 players-only: '<gray>Use this command in game.</gray>'
 from-spawn: '<yellow>Transport departs from Black Spire Outpost.</yellow>'
 dismount: '<yellow>Dismount and leave passengers behind before travelling.</yellow>'
 departing: '<gold>Departing in {seconds} seconds. Stand still; movement or damage cancels departure.</gold>'
-cancelled: '<yellow>Departure cancelled. Type /warp to choose a destination.</yellow>'
+cancelled: '<yellow>Departure cancelled. Open the Hyperdrive menu in your starship.</yellow>'
 arrived: '<green>You have arrived.</green>'
 already-departing: '<yellow>Your shuttle is preparing. Stand still.</yellow>'
 
@@ -135,14 +135,45 @@ ranks:
   player-missing: '<red>Player not found. Use an exact known name or UUID.'
   unknown: '<red>Unknown rank. Use /mmc rank list.'
 vehicles:
+  hyperspace:
+    pilot-only: '<red>Only the seated pilot can open the Hyperdrive menu.'
+    combat-locked: '<red>The hyperdrive is locked during combat.'
+    insufficient-fuel: '<red>Need <units> more rhydonium.'
+    blocked: '<red>The landing zone or its approach is obstructed.'
+    arrived: '<gray>Arrived.'
+    interrupted: '<red>Jump interrupted. Fuel retained.'
+    recovery: '<red>Ship recovery is pending. Rejoin to return to your vehicle.'
+    controls: '<gray>Navigation controls return at touchdown.'
   recall-usage: '<yellow>Use /vehicle recall to return your deployed vehicle to your inventory.'
   recall-none: '<yellow>You have no deployed vehicle to recall.'
   recall-temporary: '<yellow>Leave staff mode or your tutorial before recalling your survival vehicle.'
-  menu-title: '<dark_gray>Vehicle seats'
+  menu-title: '<dark_gray>Vehicle controls'
+  summary:
+    health: '<#8dcfff>[Health] <#d1eaff><current> / <max> HP'
+    fuel: '<#8dcfff>[Fuel] <#d1eaff><current> / <max> Rhydonium'
+    speed: '<#8dcfff>[Max Speed] <#d1eaff><max> BPS'
+    seats: '<#8dcfff>[Seats] <#d1eaff><count>'
+    hyperdrive-yes: '<#8dcfff>[Hyperdrive] <#d1eaff>Yes'
+    hyperdrive-no: '<#8dcfff>[Hyperdrive] <#d1eaff>No'
+  skins:
+    title: '<dark_gray>Vehicle skins'
+    current: '<gray>Current skin: <white><skin>'
+    open: '<gradient:#d8a8de:#eacfea>Click to choose a skin</gradient>'
+    back: '<aqua>Back to vehicle controls'
+    equipped: '<green>Equipped'
+    equip: '<gray>Click to equip'
+    denied: '<red>You can only change skins on your own vehicle with skin access.'
+    factory: 'Factory'
+    scout_white: 'Scout White'
+    blue_squadron: 'Blue Squadron'
+    partisan_xwing: 'Partisan'
+    partisan_uwing: 'Partisan'
+    carson_teva: 'Carson Teva'
+    sabine_wren: 'Sabine Wren'
   pilot: '<yellow>Pilot seat (placer only)'
   passenger: '<yellow>Passenger seat'
   gunner: '<yellow>Gunner seat'
-  gunner-controls: '<yellow>Use your weapon to fire. Sneak to exit.'
+  gunner-controls: '<yellow>Gunner seated. Sneak to exit.'
   passenger-controls: '<yellow>Sneak to exit. Weapons cannot be fired from this seat.'
   owner-only: '<red>Only the player who placed this vehicle can pilot or pack it.'
   occupied: '<red>That seat is unavailable.'
@@ -153,7 +184,8 @@ vehicles:
   deployed: '<green>Vehicle deployed. Right-click it to choose a seat.'
   packed: '<green>Vehicle packed. Its remaining health is preserved.'
   packed-health: '<gray>Health: <health> / <max>'
-  cannon-controls: '<yellow>[<key:key.attack>] Fire cannons using ammunition from your inventory.'
+  packed-skin: '<gray>Selected Skin: <white><skin>'
+  cannon-controls: '<yellow>[<key:key.attack>] Fire vehicle cannons.'
   weapon-recharging: '<yellow>Cannons recharging: <seconds>s'
   weapon-ammo: '<red>Cannons need <ammo>.'
   repair-denied: '<red>Crouch nearby with a wrench. The vehicle must be landed, empty and out of combat.'
@@ -166,7 +198,7 @@ vehicles:
   inventory-full: '<red>Make room in your inventory before packing.'
   hud: '<gold><vehicle> <gray>• <red><health>/<max> HP'
   ground-controls: '<yellow>Use movement keys to drive, jump to hop, and sneak to exit.'
-  flight-controls: '<yellow>W starts thrust; S brakes; tap W again to boost. Look to steer, jump to climb, sneak to descend. Sneak on the ground to exit.'
+  flight-controls: '<yellow>W starts thrust; S brakes; tap W again to boost. Look to steer, jump to climb, sneak to descend. Sneak on the ground to exit. <aqua>/vehicle menu opens navigation.'
 boba-equipment:
   fuel: '<gray>Jetpack fuel: <yellow><seconds>s'
   warning: '<yellow>Jetpack fuel low: 5 seconds or less. Add coal to your hotbar.'
@@ -188,3 +220,21 @@ boba-equipment:
 
 private-messages:
   no-recent-target: '<red>Use /msg <player> <message> to start a conversation.'
+
+blaster-heat:
+  heating: '<#f2d1a0>Heating'
+  high: '<#ffad5a>High heat'
+  cooling: '<#91d9e8>Cooling'
+  venting: '<#69d6ed>Venting'
+  overheated: '<#ff9287>Overheated'
+  missed: '<#ff9287>Vent missed'
+  bonus: '<#ffd55a>Heat-free fire'
+  ready: '<#9ce1cf>Ready'
+  timing: '<#ff9287>Overheated <dark_gray>· <prompt>[<key:key.drop>]</prompt> <blue_window>Cool</blue_window> <dark_gray>/ <gold_window>Heat-free</gold_window>'
+
+e-web:
+  connected: "<gold>E-Web linked. <yellow>[<key:key.attack>] Fire   [<key:key.sneak>] Release"
+  released: "<gray>E-Web controls released."
+  occupied: "<yellow>Another gunner is operating this E-Web."
+  empty-hands: "<yellow>Empty both hands to operate the E-Web."
+  unavailable: "<yellow>Stand beside the E-Web in an area where you can operate it."

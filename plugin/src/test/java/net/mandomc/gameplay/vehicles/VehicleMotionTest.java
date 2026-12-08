@@ -19,13 +19,66 @@ public class VehicleMotionTest {
         return new VehicleMotion.Input(front, 0, jump, sneak, 0, 0);
     }
 
+    @Test public void emptyTanksBrakeAndAllowDescentAndDismount() {
+        var motion = new VehicleMotion();
+        var ship = definition("uwing");
+        for (int i = 0; i < 15; i++) motion.tick(ship, input(1,false,false), false, 0, true);
+        var empty = motion.tick(ship,input(1,true,false),false,0,false);
+        assertTrue(empty.y() < 0);
+        for (int i = 0; i < 100; i++) empty = motion.tick(ship,input(1,true,false),false,0,false);
+        assertEquals(0,empty.z(),0);
+        assertTrue(motion.tick(ship,input(0,false,true),true,0,false).dismount());
+        var bike = definition("speederbike");
+        assertEquals(0,motion.tick(bike,input(1,true,false),true,0,false).y(),0);
+    }
+
+    @Test public void groundHoldsTheHullLevelWhileAirborneDescentStillWorks() {
+        var ship = definition("xwing");
+        var motion = new VehicleMotion();
+        var noseDown = new VehicleMotion.Input(1, 1, false, false, 0, 30);
+        var parked = motion.tick(ship, noseDown, true, -.1);
+        assertEquals(0, parked.y(), 0);
+        assertEquals(0, parked.pitch(), 0);
+        assertEquals(0, parked.roll(), 0);
+        assertEquals(0, motion.tick(ship, noseDown, true, -.1, false).y(), 0);
+        assertTrue(motion.tick(ship, noseDown, false, 0).y() < 0);
+    }
+
+    @Test public void uwingCombinedBoostAndClimbRespectTheDisplayedMaximum() {
+        var ship = definition("uwing");
+        var motion = new VehicleMotion();
+        for (int i = 0; i < 60; i++) motion.tick(ship, input(1, false, false), false, 0);
+        motion.tick(ship, input(0, false, false), false, 0);
+        double fastest = 0;
+        for (int i = 0; i < 20; i++) {
+            var step = motion.tick(ship, new VehicleMotion.Input(1, 0, true, false, 0, -20), false, 0);
+            fastest = Math.max(fastest, 20 * Math.sqrt(step.x()*step.x() + step.y()*step.y() + step.z()*step.z()));
+        }
+        assertEquals(36, fastest, 1e-8);
+        assertEquals(fastest, ship.maxBps(), 1e-8);
+    }
+
+    @Test public void fuelCountsTravelAcrossCheckpointsAndStopsAtZero() {
+        var fuel = new VehicleFuel(2,0);
+        fuel.move(39.5,40);
+        assertEquals(2,fuel.units());
+        fuel = new VehicleFuel(fuel.units(),fuel.distance());
+        fuel.move(.5,40);
+        assertEquals(1,fuel.units());
+        fuel.move(0,40);
+        assertEquals(1,fuel.units());
+        fuel.move(200,40);
+        assertEquals(0,fuel.units());
+        assertEquals(0,fuel.distance(),0);
+    }
+
     @Test
     public void speederHealthUsesTheNewFiftyPointCap() {
         assertEquals(50, definition("speederbike").health(), 0);
     }
 
     @Test
-    public void flightLatchesThrustThenBrakesWithoutNeedingFuel() {
+    public void poweredFlightLatchesThrustThenBrakes() {
         var d = definition("xwing");
         var motion = new VehicleMotion();
         motion.tick(d, input(1, false, false), false, 0);
@@ -72,7 +125,7 @@ public class VehicleMotionTest {
         assertTrue(motion.tick(d, input(0, false, true), true, 0).dismount());
         step = motion.tick(d, input(0, false, false), true, 0);
         assertEquals(0, step.z(), 0);
-        assertEquals(-.04, step.y(), 0);
+        assertEquals(0, step.y(), 0);
         assertTrue(motion.tick(d, input(0, true, false), true, 0).y() > 0);
     }
 

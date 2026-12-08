@@ -6,8 +6,10 @@ import java.util.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.gameplay.items.ItemCatalog;
+import net.mandomc.gameplay.saber.SaberDesigns;
 import org.bukkit.*;
 import org.bukkit.attribute.*;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -27,15 +29,20 @@ public final class EnchantmentService implements Listener, AutoCloseable {
     public static final NamespacedKey ENDURANCE = new NamespacedKey("mandomc", "endurance");
     public static final NamespacedKey RECOVERY = new NamespacedKey("mandomc", "recovery");
     private static final NamespacedKey STARTER_SABER = new NamespacedKey("mandomc", "starter_saber");
+    private static final NamespacedKey ORIGINAL_KYBER = new NamespacedKey("mandomc", "retired_saber_kyber");
     private static final String ROW = "mandomc:enchantment-book";
+    private static final Component OLD_GREEN_SHOTO_NAME = MiniMessage.miniMessage()
+            .deserialize("<white><bold:false>Ahsoka Tano's Shoto Lightsaber (Green)")
+            .decoration(TextDecoration.ITALIC, false).compact();
     private final MandoPlugin plugin;
     private final ItemCatalog items;
     private final YamlConfiguration config;
+    private final SaberDesigns designs;
     private final Set<NamespacedKey> allowed;
     private final Set<NamespacedKey> removed;
     private final org.bukkit.scheduler.BukkitTask task;
-    public EnchantmentService(MandoPlugin plugin, ItemCatalog items, YamlConfiguration config) {
-        this.plugin = plugin; this.items = items; this.config = config;
+    public EnchantmentService(MandoPlugin plugin, ItemCatalog items, YamlConfiguration config, SaberDesigns designs) {
+        this.plugin = plugin; this.items = items; this.config = config; this.designs = designs;
         if (config.getInt("schema-version") != 1) throw new IllegalArgumentException("enchantments.yml: schema-version 1 required");
         allowed = keys(config.getStringList("table-pool")); removed = keys(config.getStringList("removed"));
         for (var key : allowed) if (Registry.ENCHANTMENT.get(key) == null)
@@ -119,11 +126,37 @@ public final class EnchantmentService implements Listener, AutoCloseable {
     public boolean maintain(ItemStack item) {
         if (item == null || item.isEmpty()) return false;
         var before = item.clone(); var meta = item.getItemMeta();
-        if ("saber_forge".equals(meta.getPersistentDataContainer().get(ItemCatalog.ITEM_ID, PersistentDataType.STRING))
+        String savedId = meta.getPersistentDataContainer().get(ItemCatalog.ITEM_ID, PersistentDataType.STRING);
+        if (SaberDesigns.retired(savedId) && item.getType() == Material.SHIELD) {
+            var target = designs.replacement(savedId);
+            String defaultName = SaberDesigns.retiredName(savedId);
+            boolean defaultDisplay = meta.displayName() != null && defaultName.equals(
+                    net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(meta.displayName()));
+            updateSaberStyle(meta, target.id(), defaultDisplay);
+            String originalCrystal = SaberDesigns.retiredCrystal(savedId);
+            if (!target.crystal().equals(originalCrystal)) {
+                meta.getPersistentDataContainer().set(ORIGINAL_KYBER, PersistentDataType.STRING, originalCrystal);
+            }
+            item.setItemMeta(meta);
+            meta = item.getItemMeta();
+            savedId = target.id();
+        }
+        if (savedId != null && SaberDesigns.HILTS.contains(savedId) && item.getType() == Material.ECHO_SHARD) {
+            meta.setItemModel(items.create(savedId).getItemMeta().getItemModel());
+        }
+        if (savedId != null && SaberDesigns.LEGACY_HILTS.contains(savedId) && item.getType() == Material.ECHO_SHARD) {
+            item.setItemMeta(items.create("single_hilt").getItemMeta());
+            return true;
+        }
+        if (("saber_forge".equals(savedId) || "saber_workbench".equals(savedId))
                 && item.getType() == Material.SMITHING_TABLE) {
             var replacement = items.create("saber_workbench").getItemMeta();
-            meta.getPersistentDataContainer().set(ItemCatalog.ITEM_ID, PersistentDataType.STRING, "saber_workbench");
-            meta.displayName(replacement.displayName()); meta.lore(replacement.lore());
+            if ("saber_forge".equals(savedId)) {
+                meta.getPersistentDataContainer().set(ItemCatalog.ITEM_ID, PersistentDataType.STRING, "saber_workbench");
+                meta.displayName(replacement.displayName());
+                meta.lore(replacement.lore());
+            }
+            meta.setItemModel(replacement.getItemModel());
         }
         for (var enchant : List.copyOf(meta.getEnchants().keySet())) if (removed.contains(enchant.getKey())) meta.removeEnchant(enchant);
         if (meta instanceof EnchantmentStorageMeta stored) {
@@ -148,28 +181,79 @@ public final class EnchantmentService implements Listener, AutoCloseable {
             meta.getPersistentDataContainer().remove(ItemCatalog.ITEM_ID);
         item.setItemMeta(meta);
     }
+    public static boolean isStarterSaber(ItemStack item) {
+        return item != null && item.getPersistentDataContainer().has(STARTER_SABER, PersistentDataType.BYTE);
+    }
+
     public static void markStarterSaber(ItemStack item) {
         item.editMeta(meta -> {
             meta.getPersistentDataContainer().set(STARTER_SABER, PersistentDataType.BYTE, (byte) 1);
-            restoreSaberAttributes(meta);
+            removeSaberModifiers(meta, Attribute.ATTACK_DAMAGE);
+            // The player supplies one base damage point.
+            meta.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(
+                    new NamespacedKey("mandomc", "item_damage"), 3,
+                    AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
         });
     }
 
-    private static void restoreSaberAttributes(org.bukkit.inventory.meta.ItemMeta meta) {
-        // The player supplies one base damage point. A starter saber adds three, like a wooden sword.
-        double damageBonus = meta.getPersistentDataContainer().has(STARTER_SABER) ? 3 : 7;
-        for (var attribute : List.of(Attribute.ATTACK_DAMAGE, Attribute.ATTACK_SPEED)) {
-            var mods = meta.getAttributeModifiers(attribute);
-            if (mods != null) for (var modifier : List.copyOf(mods)) if (modifier.getKey().getNamespace().equals("mandomc")
-                    && Set.of("item_damage", "item_speed", "forge_damage", "forge_speed").contains(modifier.getKey().getKey())) meta.removeAttributeModifier(attribute, modifier);
-            meta.addAttributeModifier(attribute, new AttributeModifier(new NamespacedKey("mandomc", attribute == Attribute.ATTACK_DAMAGE ? "item_damage" : "item_speed"),
-                    attribute == Attribute.ATTACK_DAMAGE ? damageBonus : -2.4, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+    private static void removeSaberModifiers(org.bukkit.inventory.meta.ItemMeta meta, Attribute attribute) {
+        var modifiers = meta.getAttributeModifiers(attribute);
+        if (modifiers == null) return;
+        for (var modifier : List.copyOf(modifiers)) {
+            if (modifier.getKey().getNamespace().equals("mandomc")
+                    && Set.of("item_damage", "item_speed", "forge_damage", "forge_speed").contains(modifier.getKey().getKey())) {
+                meta.removeAttributeModifier(attribute, modifier);
+            }
         }
+    }
+
+    private static void restoreSaberAttributes(org.bukkit.inventory.meta.ItemMeta meta,
+            org.bukkit.inventory.meta.ItemMeta template) {
+        for (var attribute : List.of(Attribute.ATTACK_DAMAGE, Attribute.ATTACK_SPEED)) {
+            removeSaberModifiers(meta, attribute);
+            var modifiers = template.getAttributeModifiers(attribute);
+            if (modifiers == null) continue;
+            for (var modifier : modifiers) meta.addAttributeModifier(attribute, modifier);
+        }
+    }
+
+    public static String fittedKyber(ItemStack saber, String defaultCrystal) {
+        return saber.getPersistentDataContainer().getOrDefault(ORIGINAL_KYBER, PersistentDataType.STRING, defaultCrystal);
+    }
+
+    public ItemStack restyleSaber(ItemStack input, String sourceId, String targetId) {
+        var oldStyle = items.create(sourceId).getItemMeta();
+        var result = input.clone();
+        migrateSaber(result);
+        var meta = result.getItemMeta();
+        updateSaberStyle(meta, targetId, Objects.equals(meta.displayName(), oldStyle.displayName()));
+        meta.getPersistentDataContainer().remove(ORIGINAL_KYBER);
+        result.setItemMeta(meta);
+        decorate(result);
+        return result;
+    }
+
+    private void updateSaberStyle(org.bukkit.inventory.meta.ItemMeta meta, String targetId, boolean defaultName) {
+        var style = items.create(targetId).getItemMeta();
+        meta.getPersistentDataContainer().set(ItemCatalog.ITEM_ID, PersistentDataType.STRING, targetId);
+        meta.setItemModel(style.getItemModel());
+        meta.setCustomModelDataComponent(style.getCustomModelDataComponent());
+        if (defaultName) meta.displayName(style.displayName());
+        meta.lore(style.lore());
+        restoreSaberAttributes(meta, style);
     }
 
     private void migrateSaber(ItemStack item) {
         var meta = item.getItemMeta();
-        restoreSaberAttributes(meta);
+        String id = items.identify(item);
+        var template = items.create(id);
+        if (isStarterSaber(item)) markStarterSaber(template);
+        var style = template.getItemMeta();
+        if ("ahsoka_tano_green_shoto_lightsaber".equals(id) && meta.displayName() != null
+                && OLD_GREEN_SHOTO_NAME.equals(meta.displayName().compact())) {
+            meta.displayName(style.displayName());
+        }
+        restoreSaberAttributes(meta, style);
         int damage = legacy(meta, "damage"), guard = legacy(meta, "guard"), recovery = Math.max(legacy(meta, "throw"), legacy(meta, "speed"));
         addLegacy(meta, Enchantment.SHARPNESS, damage); addLegacy(meta, Registry.ENCHANTMENT.get(ENDURANCE), guard); addLegacy(meta, Registry.ENCHANTMENT.get(RECOVERY), recovery);
         for (String track : List.of("damage", "guard", "throw", "speed")) meta.getPersistentDataContainer().remove(new NamespacedKey("mandomc", "forge_" + track));

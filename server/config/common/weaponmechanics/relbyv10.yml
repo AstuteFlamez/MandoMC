@@ -1,28 +1,31 @@
 RelbyV10:
   Info:
+    Dual_Wield:
+      Whitelist: false
+      Weapons: []
     Weapon_Item:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 20
       Item_Model: "mandomc:blasters/relbyv10"
-      Name: "<aqua>Relby V-10 Mortar Gun"
+      Name: "<light_purple>Relby V-10 Mortar Gun"
       Lore:
-        - "<white>ĕĐ"
+        - "<white>ĒĐ"
         - ""
         - "<gray>Trandoshan heavy mortar launcher used by bounty hunters."
         - "<gray>Fires heavy plasma bolts to flush out prey."
         - ""
-        - "<yellow><!italic>[<key:key.drop>] Reload"
+        - "<gray>Damage <white>8.5 HP per bolt"
+        - "<gray>Splash <white>5 HP max within 3 blocks"
+        - "<gray>Fire rate <white>1.33 shots/s"
+        - "<gray>Accuracy <white>3.4 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>9"
         - ""
-        - "<gray>Takes <red>Standard Plasma Cells<gray>."
+        - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
       Hide_Flags: true
       Attributes:
         - "movement_speed -0.0296"
       Deny_Use_In_Crafting: true
-
-    Weapon_Info_Display:
-      Action_Bar:
-        Message: "<aqua>Relby V-10<firearm_state> <gray>«<red><ammo_left><gray>»<aqua><reload>"
 
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=0.75, listeners=Source{}}"
@@ -49,13 +52,14 @@ RelbyV10:
 
   Shoot:
     Trigger:
-      Main_Hand: "RIGHT_CLICK"
+      Main_Hand: "LEFT_CLICK"
+      Off_Hand: "LEFT_CLICK"
 
     Projectile_Speed: 55   # ↓ slower → more mortar feel
-    Delay_Between_Shots: 17 # Approximately 1.2 shots/sec; current WM requires integer full-auto rates.
+    Delay_Between_Shots: 15
 
     Spread:
-      Base_Spread: 6.0
+      Base_Spread: 3.4
       Modify_Spread_When:
         Sneaking: 60%
         In_Midair: 180%
@@ -72,26 +76,7 @@ RelbyV10:
       Max_Accumulation: 12.0
 
     Mechanics:
-      - "CustomSound{sound=mandomc:shoot.a280, volume=5, noise=0.1}"
-
-  Reload:
-    Trigger:
-      Main_Hand: "DROP_ITEM"
-
-    Magazine_Size: 6
-    Reload_Duration: 80
-
-    Start_Mechanics:
-      - "CustomSound{sound=mandomc:reload.start, volume=0.5, noise=0.1}"
-
-    Finish_Mechanics:
-      - "CustomSound{sound=mandomc:reload.complete, volume=0.5, noise=0.1}"
-
-    Ammo:
-      Out_Of_Ammo_Mechanics:
-        - "Message{message=<red><bold>ᴍᴀɴᴅᴏᴍᴄ</bold></red> <dark_gray>» <red>Out of plasma cells!}"
-      Ammos:
-        - Standard_Plasma_Cells
+      - "CustomSound{sound=mandomc:shoot.relby_v10, volume=5, noise=0.1}"
 
   Damage:
     Base_Damage: 1
@@ -104,22 +89,10 @@ RelbyV10:
 
   Scope:
     Trigger:
-      Main_Hand: "LEFT_CLICK"
+      Main_Hand: "RIGHT_CLICK"
+      Off_Hand: "RIGHT_CLICK"
 
     Zoom_Amount: 1.2   # slight zoom (not a sniper)
-
-  Firearm_Action:
-    Type: "SLIDE"
-
-    Open:
-      Time: 10
-      Mechanics:
-        - "Sound{sound=block.piston.contract, volume=0.5, noise=0.1, listeners=Source{}}"
-
-    Close:
-      Time: 10
-      Mechanics:
-        - "Sound{sound=block.piston.extend, volume=0.5, noise=0.1, listeners=Source{}}"
 
   Trail:
     Distance_Between_Particles: 0.4
@@ -128,18 +101,6 @@ RelbyV10:
       - "Particle{particle=SMOKE}"
 
   Show_Time:
-    Reload:
-      Item_Cooldown: true
-      Exp: true
-      Action_Bar: "<gray>Reloading <bar> <gray><time>s"
-      Action_Bar_Cancelled: "<red>Reload Cancelled"
-      Bar:
-        Left_Color: "<gray>"
-        Right_Color: "<red>"
-        Left_Symbol: "|"
-        Right_Symbol: "|"
-        Symbol_Amount: 20
-
     Weapon_Equip_Delay:
       Item_Cooldown: true
 

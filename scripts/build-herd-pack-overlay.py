@@ -18,14 +18,19 @@ with zipfile.ZipFile(a.baseline) as z:
 entries = old.copy(); allowed = set()
 for kind in ['items', 'models']:
     for species in ['bantha', 'dewback']:
-        for path in (root / f'resource-pack/src/assets/modelengine/{kind}/{species}').rglob('*'):
-            if path.is_file():
-                name = path.relative_to(root / 'resource-pack/src').as_posix()
-                entries[name] = path.read_bytes(); allowed.add(name)
-name = 'assets/modelengine/textures/entity/models/herd_saddle.png'
-entries[name] = (root / 'resource-pack/src' / name).read_bytes(); allowed.add(name)
-changed = sorted(name for name in old if entries[name] != old[name]); added = sorted(set(entries)-set(old))
-assert set(changed) | set(added) <= allowed
+        name = f'assets/modelengine/{kind}/{species}/saddle.json'
+        entries[name] = (root / 'resource-pack/src' / name).read_bytes(); allowed.add(name)
+for species in ['bantha', 'dewback']:
+    name = f'assets/modelengine/textures/entity/models/{species}_saddle.png'
+    entries[name] = (root / 'resource-pack/src' / name).read_bytes(); allowed.add(name)
+obsolete = 'assets/modelengine/textures/entity/models/herd_saddle.png'
+assert not any('modelengine:entity/models/herd_saddle' in data.decode()
+               for name, data in entries.items() if name.endswith('.json'))
+entries.pop(obsolete, None); allowed.add(obsolete)
+removed = sorted(set(old)-set(entries))
+changed = sorted(name for name in old.keys() & entries.keys() if entries[name] != old[name])
+added = sorted(set(entries)-set(old))
+assert set(changed) | set(added) | set(removed) <= allowed
 assert all(entries[name] == data for name, data in old.items() if name not in allowed)
 assert all(f'assets/modelengine/{kind}/{species}/saddle.json' in entries
            for kind in ['items', 'models'] for species in ['bantha', 'dewback'])
@@ -41,11 +46,11 @@ with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         z.writestr(info, data)
 raw = archive.read_bytes(); digest = hashlib.sha256(raw).hexdigest()
 report = {**base, 'files': len(entries), 'bytes': len(raw), 'sha1': hashlib.sha1(raw).hexdigest(), 'sha256': digest,
-          'sourceBranch': 'bilal/bantha-dewback-babies', 'sourceWorkingTree': True, 'sourcePublished': False,
+          'sourceBranch': subprocess.check_output(['git','-C',str(root),'branch','--show-current'],text=True).strip(), 'sourceWorkingTree': True, 'sourcePublished': False,
           'sourceCommit': subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True).strip(),
-          'tagBasis': 'pack-sha256', 'baselineUrl': base['url'], 'changedEntries': changed, 'addedEntries': added,
-          'unrelatedEntriesByteIdentical': len(old)-len(changed),
-          'changes': 'Add separate Bantha/Dewback saddle bones and driver locators; retain all original cube UVs and keyframes. All unrelated current assets, fonts, trophy and scenery are byte-identical.',
+          'tagBasis': 'pack-sha256', 'baselineUrl': base['url'], 'changedEntries': changed, 'addedEntries': added, 'removedEntries': removed,
+          'unrelatedEntriesByteIdentical': len(old)-len(changed)-len(removed),
+          'changes': 'Replace only Bantha/Dewback saddle bones and native-pixel atlases. All unrelated pack entries remain byte-identical.',
           'url': f'https://github.com/AstuteFlamez/MandoMC/releases/download/resource-pack-26.1.2-{digest[:12]}/MandoMC.zip'}
 (a.output / 'MandoMC.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report,indent=2))

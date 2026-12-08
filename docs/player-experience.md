@@ -2,15 +2,19 @@
 Status: working design, not a finalized feature order.
 
 ## Confirmed foundation
-Players use Java Minecraft and a required resource pack. They form player groups, build in claimable wilderness on Tatooine and Hoth, and encounter PvP outside designated safe areas. Death drops carried items, weapons and armor. KOTH and Jabba are proven activities. A base can be vulnerable, including offline, to a rival group that has earned the required pairwise net-kill lead. Force powers and resource planets are deferred.
+Players use Java Minecraft and a required resource pack. They form player groups, build in claimable wilderness on Tatooine and Hoth, and encounter PvP outside designated safe areas. Death drops carried items, weapons and armor. KOTH and Jabba are proven activities. Clan claims protect bases and their storage while members are offline. Force powers and resource planets are deferred.
+
+## Inspecting items
+
+Hover over an item in your inventory or a container to see its rarity, category, description, and any applicable stats and controls. The layout also appears in Creative and staff mode. A blaster lists its damage and firing controls, a lightsaber lists its throw range, and a packed vehicle shows its capacity and movement controls. Shift-click transfers items as usual.
 
 ## Player-facing group identity
 Clans is the accepted name. `/c map` is the first native command, with `/clan map` and `/cl map` aliases.
 
-The user replaced the FactionsUUID direction on 2026-11-10: remove the vendor and implement clans in MandoMC. Native membership, four-player clans, four-chunk claims, clan homes, group-aware respawn, pairwise raiding and gradual land restoration are deployed and ready for client playtesting; see [native clans](features/native-clans.md). Mandalore's single spawn outpost is safezone, central caves and approaches are warzone, and the remaining land/builds are wilderness. All of Batuu is safezone. MandoMC now enforces zones natively, replacing WorldGuard. Entering a different zone shows a title: orange Safezone, dark red Warzone or gray Wilderness.
+The user replaced the FactionsUUID direction on 2026-11-10: remove the vendor and implement clans in MandoMC. Native membership, four-player clans, four-chunk claims, clan homes, group-aware respawn and gradual land restoration are deployed and ready for client playtesting; see [native clans](features/native-clans.md). Mandalore's single spawn outpost is safezone, central caves and approaches are warzone, and the remaining land/builds are wilderness. All of Batuu is safezone. MandoMC now enforces zones natively, replacing WorldGuard. Entering a different zone shows a title: orange Safezone, dark red Warzone or gray Wilderness.
 
 ## Confirmed first session and recovery
-New players arrive in SpawnWorld, an existing map file the user already has. The arrival slice uses a short replayable chat tutorial, shown after the required pack loads. Batuu stays the protected spawn hub. Players use /warp to visit Tatooine or Hoth. Each planet will have safe zones, warzones and claimable wilderness; the user will supply the boundaries. The standalone Survival/Earth route is retired.
+New players arrive inside the Mos Eisley cantina on Tatooine. Pilots use their starship to take the crew to a temporary landing zone on Tatooine or Mandalore, or to a suitable clan home. See [vehicle fuel and hyperdrives](features/vehicle-hyperspace.md).
 
 A solo player can create a group and claim a starter base on eligible land outside the spawn safe zone, without a credit requirement. A group creation cooldown of around three hours was suggested tentatively; neither the cooldown nor its duration is decided. Clans now have at most four players and four claims, with one full intervening chunk between rivals or static safezones/warzones, including diagonals.
 
@@ -18,7 +22,7 @@ Death loses only what the player carries. Respawn priority is group home, then a
 
 Combat blocks voluntary teleporting. Logging out while in combat causes death, with the normal carried-item loss. An uncancelled positive-damage player/mob or player/player hit refreshes a 15-second tag for involved players. Show the remaining time to one decimal on the scoreboard. Clean server shutdowns are exempt from logout punishment.
 
-The first join grants a stone pickaxe, axe, shovel and hoe, 64 Dewback Legs, 64 dirt, 16 grass blocks, one of each of the 11 vanilla saplings, a blue Training Lightsaber with four base melee damage, an E-11 and 64 standard plasma cells. The four Desert Robes pieces equip in empty armor slots. Any piece for an occupied slot goes into storage. Equipment is granted only once, not on subsequent joins or deaths. Genuinely new accounts start with 2,500 credits exactly once; returning balances are preserved.
+The first-join hotbar holds a blue Training Lightsaber (four base melee damage), a 74-Z Speeder Bike, an E-11, 64 Dewback Legs, a stone pickaxe, axe, shovel and hoe, and 64 standard plasma cells, in that order. The main inventory holds the handbook, 64 dirt, 16 grass blocks and one of each of the 11 vanilla saplings. The four Desert Robes pieces equip in empty armor slots. Any piece for an occupied slot goes into storage. Equipment is granted only once, not on subsequent joins or deaths. Genuinely new accounts start with 2,500 credits exactly once; returning balances are preserved.
 
 The first friends playtest should bring the in-scope gameplay systems together in a rough, integrated version. The development slices below are incremental building and checking steps toward that target. The precise content depth for each system still needs agreement; force powers and resource planets are excluded for now.
 
@@ -38,9 +42,9 @@ Resource planets are deferred. The initial supply loop must work with ordinary s
 Use [the feature brief](templates/feature.md). Record unresolved gameplay choices as unresolved; infrastructure work must not silently decide them.
 
 ## Proposed development slices
-The [build order](build-order.md) proposes: arrival/protection → combat → KOTH → Jabba → vehicles → crafting/progression → remaining equipment recipes → later raids (clan integration deferred). These are small internal checkpoints toward the integrated friends playtest, not separate launch promises. Both KOTH and Jabba remain in scope.
+The [build order](build-order.md) proposes: arrival/protection → combat → KOTH → Jabba → vehicles → crafting/progression → remaining equipment recipes. These are small internal checkpoints toward the integrated friends playtest, not separate launch promises. Both KOTH and Jabba remain in scope.
 
-Record pairwise kills when combat lands; enable explosive raiding only after claim and damage permissions have been verified. Begin with the [arrival/protection brief](features/arrival-and-protection.md). The order is an advisor recommendation awaiting review, not a new accepted gameplay decision.
+Begin with the [arrival/protection brief](features/arrival-and-protection.md). The order is an advisor recommendation awaiting review, not a new accepted gameplay decision.
 
 ## Next player decisions
 - Review the consolidated gameplay loop and proposed implementation order.
@@ -51,7 +55,7 @@ Clans naming is accepted; clan integration is deferred. Travel beyond the implem
 ## Vehicle baseline
 Aircraft carry players in the first integrated playtest; recovered built-in cannons use their configured ammunition. Speeders, aircraft, blasters and ammunition are part of the current all-equipment crafting direction. Preserve stable item identities and existing ownership as recipes land; do not add an initial purchase phase.
 
-Only the player who placed a vehicle can pilot it. Membership in the same group does not grant pilot access. Anyone, including an opposing player, may use an available passenger seat. The U-wing currently has one open-access gunner seat; it is the only role allowed to fire held blasters. Its actual passenger seats will be added later. Pilots and passengers cannot fire held blasters, and menus hide seat roles absent from the vehicle.
+Only the player who placed a vehicle can pilot it. Membership in the same group does not grant pilot access. Anyone, including an opposing player, may use an available passenger seat. The U-wing has one gunner and six passenger seats. Every rider stows personal ranged weapons while aboard. The pilot and gunner can operate the vehicle’s built-in cannons.
 
 Outside protected areas, enemies may destroy vehicles but cannot steal them by taking the pilot seat. Destruction permanently removes the vehicle; the player must obtain another. The placing player can pack a vehicle back into an inventory item only when it is stationary, empty and out of combat. Packing must not repair or duplicate it for free. Damage permission, piloting and other seat access are separate rules; do not infer one from another.
 
@@ -84,31 +88,20 @@ Jabba is one shared dungeon with PvP competition, opened through a server-wide s
 
 KOTH capture progress and victory belong to a player group; an unaffiliated solo player can compete as their own contestant. Players who die during either event may re-equip and return as often as they can while it remains active. Normal full-loot death and respawn priority apply.
 
-The user delegated the KOTH rules to a conventional model. Selected baseline: continuous capture, adapted to groups. The first eligible contestant to take control owns the timer. It continues while at least one member remains alive and eligible inside; it resets when that contestant is entirely cleared out. Enemy presence alone does not pause or reset the timer: opponents must kill or push the holders out. Each fresh capture starts from zero, with no accumulated score. Start with a configurable three-minute timer. KOTH awards one physical KOTH Crate Key to a random eligible winning clan member currently inside the hill, announcing both clan and recipient publicly. It uses the shared crate engine with finished equipment, vehicles, Jetpack I and rare Black Kyber rewards. Full inventories retain the key for `/crates claim`; older virtual KOTH keys remain usable.
+The user delegated the KOTH rules to a conventional model. Selected baseline: continuous capture, adapted to groups. The first eligible contestant to take control owns the timer. It continues while at least one member remains alive and eligible inside; it resets when that contestant is entirely cleared out. Enemy presence alone does not pause or reset the timer: opponents must kill or push the holders out. Each fresh capture starts from zero, with no accumulated score. Start with a configurable three-minute timer. KOTH awards one physical Imperial Crate Key to a random eligible winning clan member currently inside the hill, announcing both clan and recipient publicly. It uses the shared crate engine with finished equipment, vehicles, Jetpack I and rare Black Kyber rewards. Full inventories retain the key for `/crates claim`; older virtual Imperial keys convert to items on join or with `/crates claim`.
 
 This differs from the recovered `KothActiveTask`, which resets immediately when multiple contestants occupy the zone. Change that rule deliberately during porting. Published precedents checked 2026-11-05: [AxKoth capture mode](https://docs.artillex-studios.com/axkoth-capture.html) uses uninterrupted occupancy and a three-minute default; [Netherite's KOTH guide](https://netherite.gg/wiki/lifesteal/combat/koth) describes losing capture on leaving, death or disconnect. The group adaptation and starting duration are advisor-selected under the user's delegation; these examples do not establish a measured majority of servers.
 
-## Warpoints and base vulnerability
-Warpoints are specific to each pair of opposing groups, not a global group power pool. Each pair starts at zero. A kill gives the killer's group +1 against the victim's group and the victim's group -1 against the killer's group. Those are two views of one kill, not a two-point change. No score against an unrelated group changes.
+## Clan base protection
 
-`score(A, B) = kills by A against B - kills by B against A`; `score(B, A) = -score(A, B)`.
+Claimed land and storage stay protected regardless of PvP results. Explosions cannot destroy claimed blocks. Clanmates and allies have friendly-fire protection.
 
-A configurable positive net-kill threshold unlocks A's permission to raid B. Only the group that earned that advantage may breach the rival's base; it does not make the base globally vulnerable. Killing that same rival's members recovers the losing side's score. Passive time-based recovery is not part of the selected model. The accepted threshold is +10 (2026-11-10).
-
-Event PvP kills/deaths at KOTH and Jabba count toward the corresponding rivalry. Losses therefore risk both carried equipment and the survival base. Raid eligibility can persist while the defending group is offline.
-
-Eligible attackers may breach using approved explosives and loot accessible chests. Defenders retain land ownership. This does not permit takeover, unclaiming or unrestricted hand-breaking. Approved explosive types and block-damage limits remain configurable design work. Safe spawn/adventure regions remain protected.
-
-The first successful explosive breach starts a fixed one-hour raid. That pair's warpoints immediately reset to zero and stop changing for the hour, including at KOTH/Jabba. Other rivalries keep scoring. Additional attacks cannot extend the hour. When it expires, ten fresh net kills are needed for another raid. This supersedes the old continuation-window proposal.
-
-An unrelated group may enter through an existing breach and pick up dropped items, but cannot break blocks or open the defender's chests. An eligible raider's permissions do not transfer to other groups. This base protection rule is distinct from Jabba's open chest/boss loot.
-
-Clanmates cannot damage one another. Seven days with nobody online starts an irreversible 24-hour public-loot announcement/window; then the clan disbands, claims become wilderness and blocks gradually return to their pre-edit baseline. Wilderness resets 24 hours after the latest Survival edit in its chunk, with snapshots preserving imported terrain. See [native clans](features/native-clans.md) for permissions, timers and restoration limits.
+After seven days with nobody online, a final 24-hour countdown begins. The clan keeps its land and storage permissions through the countdown. At expiry, the clan disbands and its land gradually returns to the original terrain. Ordinary wilderness edits persist until a planned server reset. See [native clans](features/native-clans.md).
 
 ## Public world travel
-The legacy warp/menu system is adapted for exactly Batuu / Black Spire Outpost (SpawnWorld), Earth (the existing survival world) and Hoth. `/warp` (`/warps`, `/travel`) opens the menu; `/warp batuu|earth|hoth` selects directly. `/spawn` and temporary `/survival` retain the same shared three-second stationary warmup. Movement, damage, mounts and combat prevent travel. All public arrivals are safe and protected, using MandoMC worlds.yml as their exact arrival authority. Other legacy planets are excluded.
+Ships use rhydonium for local flight and hyperdrive jumps. The ship menu offers planetary navigation.
 
-The recovered Hoth map is protected against edits/explosions, with the old warzone's PvP boundary and a safe arrival. KOTH/events use the recovered hourly framework. Native clan capture and a random present-member KOTH crate key are implemented; the accepted three-minute continuous hold and last-member-removal reset apply. Shared-server deployment completed on 2026-11-10. The event menu shows current/next/selection chances and routes travel through the same service. See [KOTH and warps](features/koth-and-warps.md).
+The recovered Hoth map is protected against edits/explosions, with the old warzone's PvP boundary and a safe arrival. KOTH/events use the recovered hourly framework. Native clan capture and a random present-member Imperial Crate Key are implemented; the accepted three-minute continuous hold and last-member-removal reset apply. Shared-server deployment completed on 2026-11-10. The event menu shows current/next/selection chances and routes travel through the same service. See [KOTH and warps](features/koth-and-warps.md).
 
 Clan-home travel is implemented through the shared travel policy; themed terminals remain deferred. Personal homes and death-return were approved on 2026-11-09 and use the shared public travel policy.
 
@@ -120,7 +113,7 @@ Tusken patrols have 2–4 ranged/melee raiders, 0–2 banthas and 0–2 massiffs
 The first cycler-shooting Tusken and bounded spawning are implemented. Playtest density/combat before the drop pass: cycler rifle, bantha hide and species-specific materials. Rates, quantities and crafting uses are undecided. Saber blocking/reflection spends regenerating durability at 5× incoming damage. Throws require and spend 51 of 100 charge over one second (accepted November 10). Zero charge stuns all saber actions; recharge starts after five seconds without charge use or positive damage dealt/taken, then restores 10% per second. Exhausted actions say “You are too tired to …”. The user accepted sabers as complete on November 10. See [the mob brief](features/sandy-biome-mobs.md) for parameters and verification.
 
 ## Tatooine test access (2026-11-09)
-The user requested importing legacy Tatooine before implementing Boba, to test flight inside his actual dungeon room. `/warp tatooine` is now an additional combat-enabled adventure destination with map protection and the shared travel countdown/combat gate. Dungeon scheduling and encounter placement remain deferred. The arrival is now the user-selected palace entrance, preserving precise position and camera angles. Legacy Boba and his EE-3 are restored for manual room testing before boss refinement.
+The user requested importing legacy Tatooine before implementing Boba, to test flight inside his actual dungeon room. The original Tatooine dungeon import supported manual testing. Dungeon scheduling and encounter placement remain deferred. The arrival is now the user-selected palace entrance, preserving precise position and camera angles. Legacy Boba and his EE-3 are restored for manual room testing before boss refinement.
 
 ## Jabba operation flow (2026-11-09)
 The latest user decision supersedes earlier chest-gated proposals: spawn every cache at event start, open each next door on the final owned room enemy's death, and remove remaining caches at event end. Caches use legacy one-click randomized loot and disappear when claimed. After Rancor dies the palace stays open until the scheduled end. Nearby palace players receive `Room [x] unlocked » blast doors opening`. Native MandoMC gates replace BigDoors.
@@ -132,10 +125,17 @@ The user delegated finished-saber recipes and a conventional player auction hous
 See [planet wilderness direction](features/planet-wilderness.md) for Hoth creatures, Mandalore, the beskar ore event and possible trooper enemies. All are deferred.
 
 ## Accepted November 16 gameplay updates
-Recipe search, the information droid M4-ND replacing Cassian, equipment-focused KOTH rewards with rare Black Kyber for a required Darksaber recipe, permanent encounter component stock on brown Jawas, seven titled ordinary-goods shops on the existing gray Jawas, and chosen material-funded Saber Forge upgrades are approved. These supersede earlier material-only KOTH and brown ordinary-supply shop descriptions. KOTH has no armor rewards. Interplanetary vehicle travel remains deferred. See [development gameplay upgrades](features/dev-gameplay-upgrades.md) for initial configurable limits and balance.
+Recipe search, the information droid M4-ND replacing Cassian, equipment-focused KOTH rewards with rare Black Kyber for a required Darksaber recipe, direct item sales to brown Jawas on Tatooine and gray Jawas on Batuu, and chosen material-funded Saber Forge upgrades are approved. These supersede earlier material-only KOTH and brown ordinary-supply shop descriptions. KOTH has no armor rewards. Interplanetary vehicle travel remains deferred. See [development gameplay upgrades](features/dev-gameplay-upgrades.md) for initial configurable limits and balance.
 
 M4-ND supports quota-free greetings and direct own-balance/current-event questions, Star Wars lore, relevant Minecraft mechanics and casual droid conversation, and detailed gameplay answers from an encyclopedia bundled with each release. Short follow-ups retain the same player’s topic for five minutes. Server mechanics require verified MandoMC facts; lore is separate. See [M4-ND knowledge](guide-knowledge.md).
 
 ## Saber Workbench and enchantment books (2026-11-17)
 
-The Saber Workbench replaces the prototype Saber Forge and its material-based points. It combines crafting, styles and native anvil-style enchanting. `/recipes` labels saber assembly and style recipes as Saber Workbench. Sabers start at netherite sword attributes; Sharpness V reaches 11 melee damage, and throws match full melee critical damage. Endurance reduces charge consumption; Recovery speeds constant regeneration with no delay. Endurance/Recovery I books come from tables and Voting/KOTH crates; Mending I comes from KOTH and stays outside the table pool. Fishing enchants are removed. All enchanted books receive rarity and Enchantment badges with descriptions. These decisions supersede earlier forge/quiet-recovery notes. See [saber enchantments](features/saber-enchantments.md).
+The Saber Workbench replaces the prototype Saber Forge and its material-based points. It combines crafting, styles and native anvil-style enchanting. `/recipes` labels saber assembly and style recipes as Saber Workbench. Sabers start at netherite sword attributes; Sharpness V reaches 11 melee damage, and throws match full melee critical damage. Endurance reduces charge consumption; Recovery speeds constant regeneration with no delay. Endurance/Recovery I books come from tables and the Camtono and Imperial crates; Mending I comes from KOTH and stays outside the table pool. Fishing enchants are removed. All enchanted books receive rarity and Enchantment badges with descriptions. These decisions supersede earlier forge/quiet-recovery notes. See [saber enchantments](features/saber-enchantments.md).
+
+
+## Saber customization
+
+Complete Ilum to earn a kyber crystal on a rolling 24-hour cooldown. This includes rare Black Kyber. Existing Kyber Crate keys still work at Batuu. Kyber sets blade color.
+
+Hold a hilt and click the Saber Workbench or its hologram. Do the same with kyber, then choose a compatible design from the hologram. Assembly uses the fitted hilt and kyber crystal. Singles deal 8 damage at 1.6 attack speed, doubles deal 7 at 2.0 with a wider throw, and crossguards deal 10 at 1.2. Fit a finished saber to restyle it. Standard anvils apply enchantment books. [Saber customization](features/saber-customization.md)

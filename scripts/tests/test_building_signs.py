@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 import unittest
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'resource-pack/art-sources/building-signs'
 ASSETS = ROOT / 'resource-pack/src/assets/mandomc'
@@ -31,6 +33,20 @@ class BuildingSignsTests(unittest.TestCase):
         for base in ('plugin/src/main/resources', 'server/config/common'):
             for path in (ROOT / base).rglob('*.yml'):
                 if path.name == 'building-signs.yml':
+                    continue
+                if path.name == 'jawas.yml':
+                    config = yaml.safe_load(path.read_text())
+                    for item in SIGNS:
+                        self.assertGreater(config['shop']['purchases'].pop(item), 0)
+                        self.assertNotIn(item, json.dumps(config), str(path))
+                    continue
+                if path.name == 'recipes.yml':
+                    recipes = json.loads(path.read_text())
+                    for item in SIGNS:
+                        self.assertIn('placed by staff', recipes['sources'].pop(item))
+                        self.assertIn(item, recipes['guide']['hidden-results'])
+                        recipes['guide']['hidden-results'].remove(item)
+                        self.assertNotIn(item, json.dumps(recipes), str(path))
                     continue
                 for item in SIGNS:
                     self.assertNotIn(item, path.read_text(), str(path))

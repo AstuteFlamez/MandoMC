@@ -11,11 +11,11 @@ public class DecorDefinitionTest {
         return config.getMapList("placements").stream().map(DecorDefinition::read).toList();
     }
     @Test public void requestedModesAndExactCapturedFacingAreRetained(){
-        var values=definitions();assertEquals(12,values.size());assertEquals(12,values.stream().map(DecorDefinition::id).distinct().count());
-        assertEquals(9,values.stream().filter(d->!d.id().startsWith("brown_jawa_")).count());
+        var values=definitions();assertEquals(15,values.size());assertEquals(15,values.stream().map(DecorDefinition::id).distinct().count());
+        assertEquals(9,values.stream().filter(d->d.id().startsWith("point")).count());
         var uwing=values.stream().filter(d->d.type().equals("u_wing")).findFirst().orElseThrow();
         assertTrue(uwing.openDoors());assertEquals("landing",uwing.mode());assertEquals(11.695954251385313,uwing.x(),0);assertEquals(18.749952f,uwing.yaw(),0);
-        assertEquals(8,values.stream().filter(DecorDefinition::npc).count());
+        assertEquals(11,values.stream().filter(DecorDefinition::npc).count());
         for(var value:values)if(value.npc()){assertTrue(value.dialogue().size()>=3);assertTrue(value.voices().isEmpty());assertEquals(List.of("idle"),value.animations());}
     }
     @Test public void capturedCharactersAndShipsUseTheirOwnWorlds() {
@@ -28,6 +28,9 @@ public class DecorDefinitionTest {
             }
         }
         var byId = definitions().stream().collect(java.util.stream.Collectors.toMap(DecorDefinition::id, d -> d));
+        assertEquals("din_djarin", byId.get("spawn_din").model());
+        assertEquals("mandalorian_j", byId.get("spawn_gunslinger").model());
+        assertEquals("mandalorian_c", byId.get("spawn_sentry").model());
         var quarren = byId.get("point6_quarren");
         var twilek = byId.get("point7_twilek");
         assertTrue(Math.hypot(quarren.x() - twilek.x(), quarren.z() - twilek.z()) > 1);

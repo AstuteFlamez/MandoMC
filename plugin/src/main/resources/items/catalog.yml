@@ -40,26 +40,31 @@
     "cycler_rifle": {
       "kind": "weapon",
       "vendor-id": "CyclerRifle",
+      "rarity": "uncommon",
       "category": "weapons"
     },
     "se14c": {
       "kind": "weapon",
       "vendor-id": "SE14C",
+      "rarity": "uncommon",
       "category": "weapons"
     },
     "a280": {
       "kind": "weapon",
       "vendor-id": "A280",
+      "rarity": "rare",
       "category": "weapons"
     },
     "relby_v10": {
       "kind": "weapon",
       "vendor-id": "RelbyV10",
+      "rarity": "epic",
       "category": "weapons"
     },
     "ee3": {
       "kind": "weapon",
       "vendor-id": "EE3",
+      "rarity": "epic",
       "category": "weapons"
     },
     "jawa_ionization_blaster": {
@@ -70,6 +75,35 @@
     "ionized_energy_cells": {
       "kind": "ammo",
       "vendor-id": "Ionized_Energy_Cells",
+      "category": "ammo"
+    },
+    "westar35": {
+      "kind": "weapon",
+      "vendor-id": "Westar35",
+      "category": "weapons",
+      "rarity": "rare"
+    },
+    "galaar15": {
+      "kind": "weapon",
+      "vendor-id": "Galaar15",
+      "category": "weapons",
+      "rarity": "rare"
+    },
+    "ib94": {
+      "kind": "weapon",
+      "vendor-id": "IB94",
+      "category": "weapons",
+      "rarity": "epic"
+    },
+    "amban": {
+      "kind": "weapon",
+      "vendor-id": "AmbanRifle",
+      "category": "weapons",
+      "rarity": "legendary"
+    },
+    "precision_power_cells": {
+      "kind": "ammo",
+      "vendor-id": "Precision_Power_Cells",
       "category": "ammo"
     }
   }

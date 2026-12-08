@@ -10,7 +10,7 @@ Fight the original Boba Fett model with its recovered idle/walk, dodge, burst, j
 - Every 100 ticks in combat, randomly choose the original ground burst, jetpack jump shot or flamethrower. Taking damage invokes the original left/right dodge. Voices retain their 150-tick, 75% timer.
 - Ground burst keeps five releases at ticks 9, 13, 17, 21 and 25. Each release retains the legacy repeat=1 paired-shot setting. Jump keeps its 0.6 upward impulse, short slow-falling effect and delayed shot. Flame keeps its original nine-block projectile, repeated small damage/ignition and temporary cosmetic fire blockmask.
 - EE-3 player weapon: three-round burst, three ticks between burst shots, 24-round magazine, 65-tick reload, three base damage and original distance falloff/recoil. Item catalog ID `ee3`; `/mmc give ee3`.
-- Actual death rolls one EE-3 at 50%, plus three independent 50% single Standard Plasma Cell rolls. The shared catalog-backed Mythic loot pipeline replaces old op console drop commands; no duplicate vendor weapon drop.
+- Actual death rolls for an EE-3 and Boba’s equipment. The shared catalog-backed Mythic loot pipeline replaces old op console drop commands; no duplicate vendor weapon drop.
 - Manual summon: `/mm mobs spawn BobaFett`. No scheduled encounter, automatic placement or Boba AI redesign is included.
 
 ## Compatibility adaptations

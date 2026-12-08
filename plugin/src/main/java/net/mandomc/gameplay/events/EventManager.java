@@ -132,6 +132,10 @@ public final class EventManager implements Listener, AutoCloseable {
         reroll();refreshMenus();
     }
     public ManagedEvent event(String id) {return events.get(id);}
+    public boolean enabled(String id) {
+        var entry = entries.get(id);
+        return entry != null && entry.enabled();
+    }
     public String activeId() {return active;}
     public String queuedId() {return queued;}
     /** Public menu facts only; callers snapshot this on Paper's server thread. */
@@ -140,7 +144,7 @@ public final class EventManager implements Listener, AutoCloseable {
         return new PublicStatus(name(active), name(queued), config.getBoolean("scheduler.enabled"), startsIn());
     }
     public boolean start(String id) {
-        if(active!=null || !entries.containsKey(id) || !entries.get(id).enabled()) return false;
+        if(active!=null || !enabled(id)) return false;
         try {events.get(id).start();}
         catch(RuntimeException error) {events.get(id).stop(false);plugin.getLogger().warning("Cannot start event "+id+": "+error.getMessage());return false;}
         endingCountdown.reset();active=id;if(id.equals(queued)) queued=null;
@@ -151,7 +155,7 @@ public final class EventManager implements Listener, AutoCloseable {
         if(active!=null) {events.get(active).stop(announce);active=null;}
     }
     public boolean queue(String id) {
-        if(!entries.containsKey(id) || !entries.get(id).enabled()) return false;
+        if(!enabled(id)) return false;
         queued=id;return true;
     }
     public void reroll() {queued=rotation.choose(List.copyOf(entries.values()),ThreadLocalRandom.current());}
@@ -242,8 +246,8 @@ public final class EventManager implements Listener, AutoCloseable {
         return List.copyOf(result);
     }
     private void decorate(Inventory inventory) {
-        inventory.setItem(11,icon(Material.BEACON,text("current",name(active),""),eventLore(active,text(active==null?"idle":"click","",""))));
-        inventory.setItem(13,icon(Material.CLOCK,text("next",name(queued),""),eventLore(queued,text("starts-in","",""),text("click","",""))));
+        inventory.setItem(11,icon(Material.BEACON,text("current",name(active),""),eventLore(active,active==null?text("idle","",""):Component.text("Travel by starship."))));
+        inventory.setItem(13,icon(Material.CLOCK,text("next",name(queued),""),eventLore(queued,text("starts-in","",""))));
         int total=entries.values().stream().filter(EventRotation.Entry::enabled).mapToInt(EventRotation.Entry::weight).sum();
         var chances=entries.values().stream().filter(EventRotation.Entry::enabled)
                 .map(e->text("chance-entry",name(e.id()),String.format(Locale.ROOT,"%.1f",total==0?0:100d*e.weight()/total))).toList();
@@ -253,8 +257,7 @@ public final class EventManager implements Listener, AutoCloseable {
     @EventHandler public void click(InventoryClickEvent e) {
         if(!menus.containsValue(e.getView().getTopInventory()))return;
         e.setCancelled(true);
-        if(e.getWhoClicked() instanceof Player p && e.isLeftClick() && !e.isShiftClick()
-                && (e.getRawSlot()==11 || e.getRawSlot()==13)) {String target=e.getRawSlot()==11?active:queued;p.closeInventory();if(target!=null)warps.request(p,target.equals("beskar")?"mandalore":target.equals("jabba")?"tatooine":"hoth");}
+
     }
     @EventHandler public void drag(InventoryDragEvent e) {if(menus.containsValue(e.getView().getTopInventory()))e.setCancelled(true);}
     @EventHandler public void closed(InventoryCloseEvent e) {menus.remove(e.getPlayer().getUniqueId(),e.getInventory());}

@@ -81,7 +81,7 @@ public final class MessageCatalog {
     private static ChatCategory choose(String source, String path, String text, ChatCategory fallback, List<String> admin) {
         if (admin.contains(path)) return ChatCategory.ADMIN;
         if (path.startsWith("combat.")) return ChatCategory.COMBAT;
-        if (DENIAL.matcher(path).find() || text.startsWith("<red>") && !path.endsWith("raid-started")) return ChatCategory.ERROR;
+        if (DENIAL.matcher(path).find() || text.startsWith("<red>")) return ChatCategory.ERROR;
         String leaf = path.substring(path.lastIndexOf('.')+1);
         if (SUCCESS.contains(leaf) && fallback != ChatCategory.SOCIAL && fallback != ChatCategory.ECONOMY && fallback != ChatCategory.EVENT) return ChatCategory.SUCCESS;
         if (path.contains("usage") || path.contains("help")) return ChatCategory.INFO;

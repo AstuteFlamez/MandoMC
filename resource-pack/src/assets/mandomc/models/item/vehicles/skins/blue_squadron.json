@@ -1,0 +1,6 @@
+{
+  "parent": "mandomc:item/vehicles/xwing",
+  "textures": {
+    "0": "mandomc:item/vehicles/skins/blue_squadron"
+  }
+}

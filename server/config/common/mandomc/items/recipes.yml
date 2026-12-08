@@ -247,23 +247,8 @@
         "B": "minecraft:bucket"
       }
     },
-    "rhydonium_canister": {
-      "result": "rhydonium_canister",
-      "amount": 1,
-      "category": "fuel",
-      "shape": [
-        "N N",
-        "NBN",
-        "N N"
-      ],
-      "ingredients": {
-        "N": "neuranium",
-        "B": "minecraft:bucket"
-      }
-    },
-    "straight_hilt": {
-      "result": "straight_hilt",
-      "amount": 1,
+    "single_hilt": {
+      "result": "single_hilt",
       "category": "components",
       "shape": [
         "D",
@@ -275,58 +260,32 @@
         "P": "plastoid"
       }
     },
-    "great_hilt": {
-      "result": "great_hilt",
-      "amount": 1,
+    "double_hilt": {
+      "result": "double_hilt",
       "category": "components",
       "shape": [
         " D ",
-        "DHD",
+        "PHP",
         " D "
       ],
       "ingredients": {
         "D": "durasteel",
-        "H": "straight_hilt"
+        "P": "plastoid",
+        "H": "single_hilt"
       }
     },
-    "whip_hilt": {
-      "result": "whip_hilt",
-      "amount": 1,
+    "crossguard_hilt": {
+      "result": "crossguard_hilt",
       "category": "components",
       "shape": [
-        " E ",
-        " HD"
-      ],
-      "ingredients": {
-        "E": "electrum",
-        "H": "straight_hilt",
-        "D": "durasteel"
-      }
-    },
-    "pike_hilt": {
-      "result": "pike_hilt",
-      "amount": 1,
-      "category": "components",
-      "shape": [
-        "D",
-        "D",
-        "H"
+        " D ",
+        "DHD",
+        " P "
       ],
       "ingredients": {
         "D": "durasteel",
-        "H": "straight_hilt"
-      }
-    },
-    "fang_hilt": {
-      "result": "fang_hilt",
-      "amount": 1,
-      "category": "components",
-      "shape": [
-        "AHA"
-      ],
-      "ingredients": {
-        "A": "agrinium",
-        "H": "straight_hilt"
+        "P": "plastoid",
+        "H": "single_hilt"
       }
     },
     "xwing": {
@@ -738,125 +697,6 @@
         "E": "electrum",
         "T": "transparisteel_shard",
         "C": "circuit_board"
-      }
-    },
-    "obiwan": {
-      "result": "obiwan",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " EC",
-        " SH",
-        " P "
-      ],
-      "ingredients": {
-        "E": "precision_emitter_coil",
-        "C": "blue_kyber",
-        "S": "durasteel",
-        "H": "straight_hilt",
-        "P": "plasma_capacitor_array"
-      }
-    },
-    "quigon": {
-      "result": "quigon",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " EC",
-        " SH",
-        " P "
-      ],
-      "ingredients": {
-        "E": "precision_emitter_coil",
-        "C": "green_kyber",
-        "S": "durasteel",
-        "H": "pike_hilt",
-        "P": "plasma_capacitor_array"
-      }
-    },
-    "vader": {
-      "result": "vader",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " EC",
-        " SH",
-        " P "
-      ],
-      "ingredients": {
-        "E": "precision_emitter_coil",
-        "C": "red_kyber",
-        "S": "durasteel",
-        "H": "straight_hilt",
-        "P": "plasma_capacitor_array"
-      }
-    },
-    "baylan_skoll_lightsaber": {
-      "result": "baylan_skoll_lightsaber",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " EC",
-        " SH",
-        " P "
-      ],
-      "ingredients": {
-        "E": "precision_emitter_coil",
-        "C": "orange_kyber",
-        "S": "durasteel",
-        "H": "great_hilt",
-        "P": "plasma_capacitor_array"
-      }
-    },
-    "windu": {
-      "result": "windu",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " EC",
-        " SH",
-        " P "
-      ],
-      "ingredients": {
-        "E": "precision_emitter_coil",
-        "C": "purple_kyber",
-        "S": "durasteel",
-        "H": "great_hilt",
-        "P": "plasma_capacitor_array"
-      }
-    },
-    "ventress_yellow": {
-      "result": "ventress_yellow",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " EC",
-        " SH",
-        " P "
-      ],
-      "ingredients": {
-        "E": "precision_emitter_coil",
-        "C": "yellow_kyber",
-        "S": "durasteel",
-        "H": "whip_hilt",
-        "P": "plasma_capacitor_array"
-      }
-    },
-    "ahsoka_tano_white_lightsaber": {
-      "result": "ahsoka_tano_white_lightsaber",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " EC",
-        " SH",
-        " P "
-      ],
-      "ingredients": {
-        "E": "precision_emitter_coil",
-        "C": "white_kyber",
-        "S": "durasteel",
-        "H": "fang_hilt",
-        "P": "plasma_capacitor_array"
       }
     },
     "agrinium_activator_rail": {
@@ -1320,6 +1160,52 @@
         "raw_agrinium_block"
       ]
     },
+    "e_web_cannon": {
+      "result": "e_web_cannon",
+      "amount": 1,
+      "category": "weapons",
+      "shape": [
+        "BBF",
+        "CPC",
+        "D D"
+      ],
+      "ingredients": {
+        "B": "barrel_liner",
+        "F": "fusion_coil_stabilizer",
+        "C": "circuit_board",
+        "P": "plasma_capacitor_array",
+        "D": "durasteel"
+      }
+    },
+    "thermal_detonator": {
+      "result": "thermal_detonator",
+      "amount": 1,
+      "category": "weapons",
+      "shape": [
+        " E ",
+        "DVD"
+      ],
+      "ingredients": {
+        "E": "electrum_dust",
+        "D": "durasteel",
+        "V": "tibanna_gas_vial"
+      }
+    },
+    "vibroblade": {
+      "result": "vibroblade",
+      "amount": 1,
+      "category": "weapons",
+      "shape": [
+        "B",
+        "C",
+        "H"
+      ],
+      "ingredients": {
+        "B": "beskar",
+        "C": "circuit_board",
+        "H": "bantha_hide"
+      }
+    },
     "e11": {
       "result": "e11",
       "amount": 1,
@@ -1335,20 +1221,6 @@
         "P": "plastoid",
         "C": "circuit_board",
         "E": "energy_conduits"
-      }
-    },
-    "standard_plasma_cells": {
-      "result": "standard_plasma_cells",
-      "amount": 32,
-      "category": "ammo",
-      "shape": [
-        " A ",
-        "CEC"
-      ],
-      "ingredients": {
-        "A": "agrinium",
-        "C": "minecraft:coal",
-        "E": "electrum"
       }
     },
     "tibanna_gas_vial": {
@@ -1394,20 +1266,6 @@
         "D": "durasteel",
         "G": "minecraft:gunpowder",
         "P": "plasma_capacitor_array",
-        "W": "wiring_coil"
-      }
-    },
-    "ionized_energy_cells": {
-      "result": "ionized_energy_cells",
-      "amount": 32,
-      "category": "ammo",
-      "shape": [
-        " A ",
-        "EWE"
-      ],
-      "ingredients": {
-        "A": "agrinium",
-        "E": "electrum",
         "W": "wiring_coil"
       }
     },
@@ -1674,22 +1532,6 @@
         "L": "bantha_hide"
       }
     },
-    "dark_saber": {
-      "result": "dark_saber",
-      "amount": 1,
-      "category": "lightsabers",
-      "shape": [
-        " B ",
-        "PKP",
-        " E "
-      ],
-      "ingredients": {
-        "B": "beskar",
-        "P": "phrik",
-        "K": "black_kyber",
-        "E": "energy_conduits"
-      }
-    },
     "enchanting_table": {
       "result": "minecraft:enchanting_table",
       "amount": 1,
@@ -1720,38 +1562,130 @@
         "A": "agrinium",
         "S": "minecraft:smithing_table"
       }
+    },
+    "rhydonium_pipe": {
+      "result": "rhydonium_pipe",
+      "amount": 6,
+      "category": "fuel",
+      "shape": [
+        " N ",
+        "WWW"
+      ],
+      "ingredients": {
+        "N": "neuranium",
+        "W": "minecraft:polished_blackstone_wall"
+      }
+    },
+    "rhydonium_drill": {
+      "result": "rhydonium_drill",
+      "amount": 1,
+      "category": "fuel",
+      "shape": [
+        "NNN",
+        "NPN",
+        " D "
+      ],
+      "ingredients": {
+        "N": "neuranium",
+        "P": "minecraft:piston",
+        "D": "agrinium_pickaxe"
+      }
+    },
+    "rhydonium_hose": {
+      "result": "rhydonium_hose",
+      "amount": 1,
+      "category": "fuel",
+      "shape": [
+        "N  ",
+        "SSN"
+      ],
+      "ingredients": {
+        "N": "neuranium",
+        "S": "minecraft:string"
+      }
+    },
+    "rhydonium_pump": {
+      "result": "rhydonium_pump",
+      "amount": 1,
+      "category": "fuel",
+      "shape": [
+        " G ",
+        "PHP",
+        " N "
+      ],
+      "ingredients": {
+        "G": "minecraft:glass",
+        "P": "rhydonium_pipe",
+        "H": "rhydonium_hose",
+        "N": "neuranium"
+      }
+    },
+    "neuranium_block": {
+      "result": "neuranium_block",
+      "amount": 1,
+      "category": "materials",
+      "shape": [
+        "NNN",
+        "NNN",
+        "NNN"
+      ],
+      "ingredients": {
+        "N": "neuranium"
+      }
+    },
+    "neuranium_from_block": {
+      "result": "neuranium",
+      "amount": 9,
+      "category": "materials",
+      "type": "shapeless",
+      "ingredients": [
+        "neuranium_block"
+      ]
     }
   },
   "sources": {
-    "vote_crate_key": "<gray>Not currently obtainable through crafting or loot.",
-    "bantha_hide": "<gray>Tatooine: Banthas drop 1–3 hides.\n<gray>gray Jawa shops at Batuu: General Supplies.",
+    "e_web_cannon": "<gray>Craft at a crafting table. Set up on a flat 2×2 pad and operate with both hands empty.",
+    "minecraft:acacia_sapling": "<gray>Included in your first-join kit.",
+    "minecraft:azalea": "<gray>Included in your first-join kit.",
+    "minecraft:birch_sapling": "<gray>Included in your first-join kit.",
+    "minecraft:cherry_sapling": "<gray>Included in your first-join kit.",
+    "minecraft:dark_oak_sapling": "<gray>Included in your first-join kit.",
+    "minecraft:dirt": "<gray>Included in your first-join kit.",
+    "minecraft:grass_block": "<gray>Included in your first-join kit.",
+    "minecraft:jungle_sapling": "<gray>Included in your first-join kit.",
+    "minecraft:mangrove_propagule": "<gray>Included in your first-join kit.",
+    "minecraft:oak_sapling": "<gray>Included in your first-join kit.",
+    "minecraft:pale_oak_sapling": "<gray>Included in your first-join kit.",
+    "minecraft:spruce_sapling": "<gray>Included in your first-join kit.",
+    "vote_crate_key": "<gray>Vote with /vote to receive a physical Camtono Crate Key. Use /crates claim if your inventory is full.",
+    "bantha_hide": "<gray>Banthas drop 1–3 hides in the Tatooine wilderness.",
     "purple_xwing": "<gray>Not currently obtainable through crafting or loot.",
     "money_note": "<gray>Not currently obtainable through crafting or loot.",
-    "cortosis_alloy_frame": "<gray>Craft with /recipes or find a brown Jawa selling it on Tatooine. Stock varies per encounter.",
+    "cortosis_alloy_frame": "<gray>No survival source is currently documented.",
     "high_efficiency_energy_segment": "<gray>Not currently obtainable through crafting or loot.",
     "high_tech_stabilizer": "<gray>Not currently obtainable through crafting or loot.",
     "incredibly_strong_and_light_frame": "<gray>Not currently obtainable through crafting or loot.",
     "ionized_focusing_lens": "<gray>Not currently obtainable through crafting or loot.",
     "kyber_tech_recoil_dampener": "<gray>Not currently obtainable through crafting or loot.",
     "state_of_the_art_recoil_dampener": "<gray>Not currently obtainable through crafting or loot.",
-    "basic_emitter_coil": "<gray>Buy from any brown Jawa on Tatooine, or craft with /recipes.",
+    "basic_emitter_coil": "<gray>Can drop as salvage from brown Jawas on Tatooine.",
     "basic_ion_chamber": "<gray>Not currently obtainable through crafting or loot.",
-    "basic_power_cell": "<gray>Buy from any brown Jawa on Tatooine, or craft with /recipes.",
-    "makeshift_recoil_buffer": "<gray>Buy from any brown Jawa on Tatooine, or craft with /recipes.",
+    "basic_power_cell": "<gray>Can drop as salvage from brown Jawas on Tatooine.",
+    "makeshift_recoil_buffer": "<gray>Can drop as salvage from brown Jawas on Tatooine.",
     "old_and_worn_barrel_liner": "<gray>Not currently obtainable through crafting or loot.",
-    "old_ion_chamber": "<gray>Buy from any brown Jawa on Tatooine, or craft with /recipes.",
+    "old_ion_chamber": "<gray>No survival source is currently documented.",
     "primitive_recoil_buffer": "<gray>Not currently obtainable through crafting or loot.",
-    "rough_power_cell": "<gray>Buy from any brown Jawa on Tatooine, or craft with /recipes.",
+    "rough_power_cell": "<gray>Can drop as salvage from brown Jawas on Tatooine.",
     "simple_emitter_coil": "<gray>Not currently obtainable through crafting or loot.",
     "worn_barrel_liner": "<gray>Not currently obtainable through crafting or loot.",
-    "durable_mid_grade_power_core": "<gray>Craft with /recipes or find a brown Jawa selling it on Tatooine. Stock varies per encounter.",
+    "durable_mid_grade_power_core": "<gray>No survival source is currently documented.",
     "durasteel_power_core": "<gray>Not currently obtainable through crafting or loot.",
     "enhanced_ion_chamber": "<gray>Not currently obtainable through crafting or loot.",
     "finely_tuned_emitter_coil": "<gray>Not currently obtainable through crafting or loot.",
     "modular_recoil_buffer": "<gray>Not currently obtainable through crafting or loot.",
     "recoil_reduction_system": "<gray>Not currently obtainable through crafting or loot.",
     "reinforced_barrel_liner": "<gray>Not currently obtainable through crafting or loot.",
-    "reinforced_ion_chamber": "<gray>Craft with /recipes or find a brown Jawa selling it on Tatooine. Stock varies per encounter.",
+    "reinforced_ion_chamber": "<gray>No survival source is currently documented.",
     "batteries": "<gray>Not currently obtainable through crafting or loot.",
     "biosample": "<gray>Not currently obtainable through crafting or loot.",
     "coaxium_fragment": "<gray>Not currently obtainable through crafting or loot.",
@@ -1781,193 +1715,491 @@
     "synthrubber": "<gray>Not currently obtainable through crafting or loot.",
     "zersium": "<gray>Not currently obtainable through crafting or loot.",
     "bantha_wrap": "<gray>Not currently obtainable through crafting or loot.",
-    "rhydonium_barrel_block": "<gray>Not currently obtainable through crafting or loot.",
-    "rhydonium_barrel_quarter": "<gray>Not currently obtainable through crafting or loot.",
-    "rhydonium_barrel_half": "<gray>Not currently obtainable through crafting or loot.",
-    "rhydonium_barrel_three": "<gray>Not currently obtainable through crafting or loot.",
-    "rhydonium_barrel_full": "<gray>Not currently obtainable through crafting or loot.",
+    "rhydonium_barrel_block": "<gray>Model used by the Rhydonium Barrel. Craft and fill a Rhydonium Barrel to store fuel.",
+    "rhydonium_barrel_quarter": "<gray>Model used by the Rhydonium Barrel. Craft and fill a Rhydonium Barrel to store fuel.",
+    "rhydonium_barrel_half": "<gray>Model used by the Rhydonium Barrel. Craft and fill a Rhydonium Barrel to store fuel.",
+    "rhydonium_barrel_three": "<gray>Model used by the Rhydonium Barrel. Craft and fill a Rhydonium Barrel to store fuel.",
+    "rhydonium_barrel_full": "<gray>Model used by the Rhydonium Barrel. Craft and fill a Rhydonium Barrel to store fuel.",
     "keycard": "<gray>Not currently obtainable through crafting or loot.",
     "pathfinder_crate_key": "<gray>Not currently obtainable through crafting or loot.",
     "voyager_crate_key": "<gray>Not currently obtainable through crafting or loot.",
     "wayfarer_crate_key": "<gray>Not currently obtainable through crafting or loot.",
-    "agrinium_scrap": "<gray>Tatooine, Hoth, Mandalore and Naboo caves: mine Agrinium Ore.\n<gray>Use a stone-or-better pickaxe; one scrap.\n<gray>Fortune adds none; Silk Touch keeps the ore.\n<gray>Smelt in a normal furnace: one scrap = one ingot.",
-    "aurodium_scrap": "<gray>Not currently obtainable through crafting or loot.\n<gray>Smelt in a normal furnace: one scrap = one ingot.",
-    "beskar_scrap": "<gray>Mandalore mine: 10 nodes during Beskar Rush.\n<gray>Mine active nodes for one scrap each.\n<gray>Also a possible KOTH Crate reward on Batuu.\n<gray>Crate key: winning clan reward from KOTH on Hoth.\n<gray>Smelt in a normal furnace: one scrap = one ingot.",
-    "cortosis_scrap": "<gray>Not currently obtainable through crafting or loot.\n<gray>Smelt in a normal furnace: one scrap = one ingot.",
-    "durasteel_scrap": "<gray>Tatooine, Hoth, Mandalore and Naboo caves: mine Durasteel Ore.\n<gray>Use an iron-or-better pickaxe; one scrap.\n<gray>Fortune adds none; Silk Touch keeps the ore.\n<gray>Smelt in a normal furnace: one scrap = one ingot.",
-    "electrum_dust": "<gray>Mine Electrum Ore in resource planet caves with iron or better.\n<gray>Fortune adds none; Silk Touch keeps the ore.\n<gray>Smelt one dust into one Electrum Ingot.\n<gray>Use at an enchanting table or place as Electrum Wire.\n<gray>Also sold by General Supplies at Batuu.",
-    "lommite_scrap": "<gray>Not currently obtainable through crafting or loot.\n<gray>Smelt in a normal furnace: one scrap = one ingot.",
-    "mandalorian_iron_scrap": "<gray>Not currently obtainable through crafting or loot.\n<gray>Smelt in a normal furnace: one scrap = one ingot.",
-    "neuranium_scrap": "<gray>Not currently obtainable through crafting or loot.\n<gray>Smelt in a normal furnace: one scrap = one ingot.",
-    "phrik_scrap": "<gray>Not currently obtainable through crafting or loot.\n<gray>Smelt in a normal furnace: one scrap = one ingot.",
-    "songsteel_scrap": "<gray>Not currently obtainable through crafting or loot.\n<gray>Smelt in a normal furnace: one scrap = one ingot.",
-    "minecraft:raw_iron": "<gray>Retained legacy raw metal. Current Agrinium ores drop Agrinium Scraps.",
-    "minecraft:clay_ball": "<gray>Tatooine caves: break clay for clay balls.\n<gray>Plastoid needs two separate clay-ball slots.",
+    "agrinium_scrap": "<gray>Mine Agrinium Ore in the Tatooine wilderness caves with a stone pickaxe or better.\n<gray>One scrap per ore. Silk Touch keeps the ore. Also a Camtono Crate reward.",
+    "aurodium_scrap": "<gray>No current survival source is configured for this scrap.",
+    "beskar_scrap": "<gray>Mine active nodes in the Mandalore mine during Beskar Breakout with a Durasteel or Beskar pickaxe.\n<gray>One scrap per node. Also a Camtono Crate reward.",
+    "cortosis_scrap": "<gray>No current survival source is configured for this scrap.",
+    "durasteel_scrap": "<gray>Mine Durasteel Ore in deepslate in the Tatooine wilderness with an Agrinium Pickaxe or better.\n<gray>One scrap per ore. Silk Touch keeps the ore. Also a Camtono Crate reward.",
+    "electrum_dust": "<gray>Mine Electrum Ore with an Agrinium Pickaxe or better in the Tatooine wilderness caves.\n<gray>One dust per ore. Silk Touch keeps the ore. Also a Camtono Crate reward.",
+    "lommite_scrap": "<gray>No current survival source is configured for this scrap.",
+    "mandalorian_iron_scrap": "<gray>No current survival source is configured for this scrap.",
+    "neuranium_scrap": "<gray>Mine Neuranium Ore with an Agrinium Pickaxe or better in the Tatooine wilderness.\n<gray>Silk Touch keeps the ore.",
+    "phrik_scrap": "<gray>No current survival source is configured for this scrap.",
+    "songsteel_scrap": "<gray>No current survival source is configured for this scrap.",
+    "minecraft:raw_iron": "<gray>Raw Agrinium comes from legacy stock. Current Agrinium Ore drops Agrinium Scrap.",
+    "minecraft:clay_ball": "<gray>Dig the clay beside underground water pools in the Tatooine wilderness. Each clay block drops four clay balls without Silk Touch.",
     "minecraft:sand": "<gray>Tatooine: dig ordinary desert sand.\n<gray>Red sand does not replace sand in custom recipes.",
-    "minecraft:coal": "<gray>Mine Coal Ore in the caves of Tatooine, Hoth and Naboo.\n<gray>Use a pickaxe; ordinary coal tool and enchantment rules apply.",
+    "minecraft:coal": "<gray>Mine Coal Ore with a pickaxe in the Tatooine wilderness caves.",
     "minecraft:glass": "<gray>Smelt sand or red sand in a furnace.\n<gray>Sand source: Tatooine desert.",
-    "#minecraft:planks": "<gray>Craft logs into planks; any wood type works.\n<gray>Saplings: gray Jawa shops at Batuu,\n<gray>Plants & Dyes category.",
-    "agrinium_ore": "<gray>Mine matching Agrinium Ore with a suitable Silk Touch pickaxe.",
-    "deepslate_agrinium_ore": "<gray>Mine matching Agrinium Ore with a suitable Silk Touch pickaxe.",
-    "electrum_ore": "<gray>Mine matching Electrum Ore with a suitable Silk Touch pickaxe.",
-    "deepslate_electrum_ore": "<gray>Mine matching Electrum Ore with a suitable Silk Touch pickaxe.",
-    "durasteel_ore": "<gray>Mine matching Durasteel Ore with a suitable Silk Touch pickaxe.",
-    "deepslate_durasteel_ore": "<gray>Mine matching Durasteel Ore with a suitable Silk Touch pickaxe.",
-    "beskar_ore": "<gray>Mine matching Beskar Ore with a suitable Silk Touch pickaxe.",
-    "deepslate_beskar_ore": "<gray>Mine matching Beskar Ore with a suitable Silk Touch pickaxe.",
-    "raw_agrinium": "<gray>Legacy raw metal; unpack a Raw Agrinium Block.\n<gray>Smelt it in a furnace for Agrinium.\n<gray>Current Agrinium Ore drops scraps instead.",
+    "#minecraft:planks": "<gray>Craft logs into planks; any wood type works.",
+    "agrinium_ore": "<gray>Mine Agrinium Ore with a stone-tier or better Silk Touch pickaxe in the Tatooine wilderness caves.",
+    "deepslate_agrinium_ore": "<gray>Mine Deepslate Agrinium Ore with a stone-tier or better Silk Touch pickaxe in the Tatooine wilderness caves.",
+    "electrum_ore": "<gray>Mine Electrum Ore with an iron-tier or better Silk Touch pickaxe in the Tatooine wilderness caves.",
+    "deepslate_electrum_ore": "<gray>Mine Deepslate Electrum Ore with an iron-tier or better Silk Touch pickaxe in the Tatooine wilderness caves.",
+    "durasteel_ore": "<gray>Tatooine’s wilderness caves contain the deepslate variant. There is no documented source for regular Durasteel Ore.",
+    "deepslate_durasteel_ore": "<gray>Mine Deepslate Durasteel Ore with an iron-tier or better Silk Touch pickaxe in the Tatooine wilderness caves.",
+    "beskar_ore": "<gray>No configured survival source for the intact ore. Mine active Beskar nodes for Beskar Scrap during Beskar Breakout.",
+    "deepslate_beskar_ore": "<gray>Beskar Breakout nodes always drop one Beskar Scrap, even with Silk Touch. No intact event ore is awarded.",
+    "raw_agrinium": "<gray>Unpack a retained Raw Agrinium Block for nine Raw Agrinium. Smelt one for one Agrinium ingot.\n<gray>Current Agrinium Ore drops Agrinium Scrap.",
     "minecraft:iron_block": "<gray>Craft nine Agrinium ingots into an Agrinium Block.\n<gray>Agrinium Ore: Tatooine caves.",
-    "minecraft:amethyst_shard": "<gray>Mine mature amethyst clusters without Silk Touch.\n<gray>No fixed planet deposit or Jawa stock is configured.",
-    "minecraft:blue_dye": "<gray>Craft Lapis Lazuli into blue dye.\n<gray>Lapis: gray Jawa shops at Batuu,\n<gray>Minerals category.",
-    "minecraft:chest": "<gray>Craft eight planks around an empty center.\n<gray>Saplings: gray Jawa shops at Batuu,\n<gray>Plants & Dyes category.",
-    "minecraft:chiseled_stone_bricks": "<gray>Craft two stone brick slabs vertically,\n<gray>or cut stone / stone bricks at a stonecutter.\n<gray>Stone source: Tatooine or Hoth caves.",
-    "minecraft:cobblestone": "<gray>Mine stone in Tatooine or Hoth caves.\n<gray>Use a pickaxe without Silk Touch.",
-    "minecraft:crafting_table": "<gray>Craft four planks in a square.\n<gray>Saplings: gray Jawa shops at Batuu,\n<gray>Plants & Dyes category.",
-    "minecraft:dropper": "<gray>Craft seven cobblestone with Electrum below center.\n<gray>Electrum Ore: deeper Hoth caves.\n<gray>Stone source: Tatooine or Hoth caves.",
-    "minecraft:flint": "<gray>Break gravel without Silk Touch; flint is a chance drop.\n<gray>Fortune improves the chance.",
-    "minecraft:furnace": "<gray>Craft eight cobblestone around an empty center.\n<gray>Stone source: Tatooine or Hoth caves.",
+    "minecraft:amethyst_shard": "<gray>Mine mature amethyst clusters without Silk Touch.\n<gray>No fixed planet deposit is configured.",
+    "minecraft:blue_dye": "<gray>Craft one Electrum Dust into one blue dye.",
+    "minecraft:chest": "<gray>Craft eight planks around an empty center.",
+    "minecraft:chiseled_stone_bricks": "<gray>Craft two stone brick slabs vertically,\n<gray>or cut stone / stone bricks at a stonecutter.\n<gray>Mine stone in the Tatooine wilderness caves.",
+    "minecraft:cobblestone": "<gray>Mine stone in the Tatooine wilderness caves.\n<gray>Use a pickaxe without Silk Touch.",
+    "minecraft:crafting_table": "<gray>Craft four planks in a square.",
+    "minecraft:dropper": "<gray>Craft seven cobblestone with Electrum Dust below the center.\n<gray>Mine stone and Electrum Ore in the Tatooine wilderness caves.",
+    "minecraft:flint": "<gray>Dig gravel without Silk Touch for a chance at flint. Fortune improves the chance.",
+    "minecraft:furnace": "<gray>Craft eight cobblestone around an empty center.\n<gray>Mine stone in the Tatooine wilderness caves.",
     "minecraft:glass_bottle": "<gray>Craft three glass in a V for three bottles.\n<gray>Glass: smelt sand from Tatooine.",
-    "minecraft:green_dye": "<gray>Smelt cactus in a furnace for green dye.\n<gray>Gather cactus in Tatooine desert terrain.",
-    "minecraft:gunpowder": "<gray>Creepers drop gunpowder.\n<gray>Jawa shops do not stock it.",
-    "minecraft:leather": "<gray>Drops from banthas (1–3 per kill) and creatures that normally drop leather. Gray Jawa General Supplies shops at Batuu sell Bantha Hide. It also works in normal leather recipes.",
-    "minecraft:orange_dye": "<gray>Combine red dye and yellow dye.\n<gray>Flowers: gray Jawa shops at Batuu,\n<gray>Plants & Dyes category.",
-    "minecraft:purple_dye": "<gray>Combine red dye and blue dye.\n<gray>gray Jawa shops at Batuu: Plants & Dyes\n<gray>and Minerals for flowers and lapis.",
-    "minecraft:red_dye": "<gray>Craft a poppy into red dye.\n<gray>Poppies: gray Jawa shops at Batuu,\n<gray>Plants & Dyes category.",
-    "minecraft:redstone_torch": "<gray>Craft Electrum Dust above a stick.\n<gray>Buy dust from General Supplies at Batuu or mine Electrum Ore.",
-    "minecraft:smooth_stone": "<gray>Smelt cobblestone into stone, then smelt again.\n<gray>Stone source: Tatooine or Hoth caves.",
-    "minecraft:soul_torch": "<gray>Craft coal or charcoal, a stick and Soul Sand.\n<gray>Soul Sand: gray Jawa shops at Batuu,\n<gray>Nether Goods category.",
-    "minecraft:stick": "<gray>Craft two planks vertically for four sticks.\n<gray>Saplings: gray Jawa shops at Batuu,\n<gray>Plants & Dyes category.",
-    "minecraft:stone": "<gray>Smelt cobblestone, or mine stone with Silk Touch.\n<gray>Stone source: Tatooine or Hoth caves.",
-    "minecraft:stone_pressure_plate": "<gray>Craft two stone blocks side by side.\n<gray>Stone source: Tatooine or Hoth caves.",
-    "minecraft:torch": "<gray>Craft coal or charcoal above a stick.\n<gray>Coal Ore: caves on all four resource planets; sticks from planks.",
-    "minecraft:yellow_dye": "<gray>Craft a dandelion into yellow dye.\n<gray>Dandelions: gray Jawa shops at Batuu,\n<gray>Plants & Dyes category.",
-    "minecraft:paper": "<gray>Craft three sugar cane in a row for three paper.\n<gray>Sugar cane: gray Jawa shops at Batuu,\n<gray>Farming category.",
-    "minecraft:string": "<gray>Spiders drop string; cut cobwebs with a sword.\n<gray>Also: gray Jawa shops at Batuu,\n<gray>General Supplies category.",
-    "minecraft:rabbit_hide": "<gray>Rabbits drop rabbit hides.\n<gray>Natural rabbit spawning is currently disabled;\n<gray>Jawa shops do not stock rabbit hides.",
-    "minecraft:black_wool": "<gray>Dye white wool black, or shear black sheep.\n<gray>White wool can be crafted from four string.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "minecraft:blue_wool": "<gray>Dye white wool blue, or shear blue sheep.\n<gray>White wool can be crafted from four string.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "minecraft:brown_wool": "<gray>Dye white wool brown, or shear brown sheep.\n<gray>White wool can be crafted from four string.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "minecraft:cyan_wool": "<gray>Dye white wool cyan, or shear cyan sheep.\n<gray>White wool can be crafted from four string.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "minecraft:gray_wool": "<gray>Dye white wool gray, or shear gray sheep.\n<gray>White wool can be crafted from four string.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "minecraft:green_wool": "<gray>Dye white wool green, or shear green sheep.\n<gray>White wool can be crafted from four string.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "minecraft:light_blue_wool": "<gray>Dye white wool light blue, or shear light blue sheep.\n<gray>White wool can be crafted from four string.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "minecraft:light_gray_wool": "<gray>Dye white wool light gray, or shear light gray sheep.\n<gray>White wool can be crafted from four string.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "minecraft:lime_wool": "<gray>Dye white wool lime, or shear lime sheep.\n<gray>White wool can be crafted from four string.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "minecraft:magenta_wool": "<gray>Dye white wool magenta, or shear magenta sheep.\n<gray>White wool can be crafted from four string.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "minecraft:orange_wool": "<gray>Dye white wool orange, or shear orange sheep.\n<gray>White wool can be crafted from four string.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "minecraft:pink_wool": "<gray>Dye white wool pink, or shear pink sheep.\n<gray>White wool can be crafted from four string.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "minecraft:purple_wool": "<gray>Dye white wool purple, or shear purple sheep.\n<gray>White wool can be crafted from four string.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "minecraft:red_wool": "<gray>Dye white wool red, or shear red sheep.\n<gray>White wool can be crafted from four string.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "minecraft:white_wool": "<gray>Craft four string in a square for white wool.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "minecraft:yellow_wool": "<gray>Dye white wool yellow, or shear yellow sheep.\n<gray>White wool can be crafted from four string.\n<gray>String: gray Jawa shops at Batuu, General Supplies.",
-    "agrinium": "<gray>Smelt one Agrinium Scrap in a normal furnace.\n<gray>One scrap produces one ingot.\n<gray>Scrap source: Tatooine, Hoth, Mandalore and Naboo caves.\n<gray>Also: possible KOTH Crate reward on Batuu.",
-    "agrinium_block": "<gray>Craft nine Agrinium ingots into one block.\n<gray>Ore source: Tatooine, Hoth, Mandalore and Naboo caves.",
-    "ahsoka_tano_white_lightsaber": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
+    "minecraft:green_dye": "<gray>Smelt cactus from the Tatooine wilderness for green dye.",
+    "minecraft:gunpowder": "<gray>Creepers drop gunpowder. Natural vanilla mob spawning is disabled.",
+    "minecraft:leather": "<gray>Banthas drop 1–3 hides in the Tatooine wilderness. Bantha Hide also works in normal leather recipes.",
+    "minecraft:orange_dye": "<gray>Combine red dye and yellow dye.",
+    "minecraft:purple_dye": "<gray>Combine red dye and blue dye.",
+    "minecraft:red_dye": "<gray>Craft a poppy into red dye.",
+    "minecraft:redstone_torch": "<gray>Craft Electrum Dust above a stick.\n<gray>Mine Electrum Ore for dust.",
+    "minecraft:smooth_stone": "<gray>Smelt cobblestone into stone, then smelt again.\n<gray>Mine stone in the Tatooine wilderness caves.",
+    "minecraft:soul_torch": "<gray>Craft coal or charcoal, a stick and Soul Sand.",
+    "minecraft:stick": "<gray>Craft two planks vertically, or craft two bamboo.",
+    "minecraft:stone": "<gray>Smelt cobblestone, or mine stone with Silk Touch.\n<gray>Mine stone in the Tatooine wilderness caves.",
+    "minecraft:stone_pressure_plate": "<gray>Craft two stone blocks side by side.\n<gray>Mine stone in the Tatooine wilderness caves.",
+    "minecraft:torch": "<gray>Craft coal or charcoal above a stick.\n<gray>Mine Coal Ore in the Tatooine wilderness caves and craft sticks from planks.",
+    "minecraft:yellow_dye": "<gray>Craft a dandelion into yellow dye.",
+    "minecraft:paper": "<gray>Craft three sugar cane in a row for three paper.\n<gray>The Tatooine wilderness has no documented sugar cane crop.",
+    "minecraft:string": "<gray>Your first-join kit includes 16 string. Craft a fishing rod with two string and three sticks. Fishing can also yield more string.",
+    "minecraft:rabbit_hide": "<gray>Rabbits drop rabbit hide. Natural rabbit spawning is disabled.",
+    "minecraft:black_wool": "<gray>Combine brown wool from an adult Bantha with black dye.",
+    "minecraft:blue_wool": "<gray>Combine brown wool from an adult Bantha with blue dye.",
+    "minecraft:brown_wool": "<gray>Adult Banthas in the Tatooine wilderness drop 1–3 brown wool.",
+    "minecraft:cyan_wool": "<gray>Combine brown wool from an adult Bantha with cyan dye.",
+    "minecraft:gray_wool": "<gray>Combine brown wool from an adult Bantha with gray dye.",
+    "minecraft:green_wool": "<gray>Combine brown wool from an adult Bantha with green dye.",
+    "minecraft:light_blue_wool": "<gray>Combine brown wool from an adult Bantha with light blue dye.",
+    "minecraft:light_gray_wool": "<gray>Combine brown wool from an adult Bantha with light gray dye.",
+    "minecraft:lime_wool": "<gray>Combine brown wool from an adult Bantha with lime dye.",
+    "minecraft:magenta_wool": "<gray>Combine brown wool from an adult Bantha with magenta dye.",
+    "minecraft:orange_wool": "<gray>Combine brown wool from an adult Bantha with orange dye.",
+    "minecraft:pink_wool": "<gray>Combine brown wool from an adult Bantha with pink dye.",
+    "minecraft:purple_wool": "<gray>Combine brown wool from an adult Bantha with purple dye.",
+    "minecraft:red_wool": "<gray>Combine brown wool from an adult Bantha with red dye.",
+    "minecraft:white_wool": "<gray>Combine brown wool from an adult Bantha with white dye or craft four string in a square.",
+    "minecraft:yellow_wool": "<gray>Combine brown wool from an adult Bantha with yellow dye.",
+    "agrinium": "<gray>Refine Agrinium Scrap in a furnace.",
+    "agrinium_block": "<gray>Craft nine Agrinium ingots into one block.\n<gray>Mine the ore in the Tatooine wilderness caves.",
     "alloy_plating": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "barrel_liner": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "beskar": "<gray>Smelt one Raw Beskar Scrap in a normal furnace.\n<gray>One scrap produces one ingot.\n<gray>Scrap source: Mandalore during Beskar Rush.\n<gray>Also: possible KOTH Crate reward on Batuu.",
-    "beskar_block": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.\n<gray>Scrap source: Mandalore mine during Beskar Rush.",
-    "blue_kyber": "<gray>Random Kyber Crate reward on Batuu.\n<gray>Earn a key by completing Ilum (24h cooldown).",
+    "beskar": "<gray>Refine Beskar Scrap in a furnace.",
+    "beskar_block": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.\n<gray>Scrap source: Mandalore mine during Beskar Breakout.",
+    "blue_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
     "circuit_board": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "durasteel": "<gray>Smelt one Durasteel Scrap in a normal furnace.\n<gray>One scrap produces one ingot.\n<gray>Scrap source: Tatooine, Hoth, Mandalore and Naboo caves.\n<gray>Also: possible KOTH Crate reward on Batuu.",
-    "durasteel_block": "<gray>Craft nine Durasteel ingots into one block.\n<gray>Ore source: Tatooine, Hoth, Mandalore and Naboo caves.",
+    "durasteel": "<gray>Refine Durasteel Scrap in a furnace.",
+    "durasteel_block": "<gray>Craft nine Durasteel ingots into one block.\n<gray>Mine the ore in the Tatooine wilderness caves.",
     "electrum": "<gray>Smelt one Electrum Dust in a normal furnace.\n<gray>Either intact Electrum Ore variant also yields one ingot.",
     "electrum_block": "<gray>Craft nine Electrum ingots into one storage block.",
-    "energy_conduits": "<gray>Craft with /recipes or find a brown Jawa selling it on Tatooine. Stock varies per encounter.",
-    "fang_hilt": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "fusion_coil_stabilizer": "<gray>Craft with /recipes or find a brown Jawa selling it on Tatooine. Stock varies per encounter.",
-    "great_hilt": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "green_kyber": "<gray>Random Kyber Crate reward on Batuu.\n<gray>Earn a key by completing Ilum (24h cooldown).",
-    "obiwan": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "orange_kyber": "<gray>Random Kyber Crate reward on Batuu.\n<gray>Earn a key by completing Ilum (24h cooldown).",
-    "pike_hilt": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "plasma_capacitor_array": "<gray>Craft with /recipes or find a brown Jawa selling it on Tatooine. Stock varies per encounter.",
-    "plastoid": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "precision_crafted_lens": "<gray>Craft with /recipes or find a brown Jawa selling it on Tatooine. Stock varies per encounter.",
-    "precision_emitter_coil": "<gray>Craft with /recipes or find a brown Jawa selling it on Tatooine. Stock varies per encounter.",
-    "purple_kyber": "<gray>Random Kyber Crate reward on Batuu.\n<gray>Earn a key by completing Ilum (24h cooldown).",
-    "quigon": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "raw_agrinium_block": "<gray>Pack nine retained Raw Agrinium into a block.\n<gray>Current Agrinium Ore drops scraps instead.",
-    "red_kyber": "<gray>Random Kyber Crate reward on Batuu.\n<gray>Earn a key by completing Ilum (24h cooldown).",
+    "energy_conduits": "<gray>Craft at a crafting table.",
+    "fusion_coil_stabilizer": "<gray>Craft at a crafting table.",
+    "green_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
+    "orange_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
+    "plasma_capacitor_array": "<gray>Craft at a crafting table.",
+    "plastoid": "<gray>Combine two clay balls, one sand and one coal to make two Plastoid.\n<gray>Dig for clay beside underground water pools on Tatooine.",
+    "precision_crafted_lens": "<gray>Craft at a crafting table.",
+    "precision_emitter_coil": "<gray>Craft at a crafting table.",
+    "purple_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
+    "raw_agrinium_block": "<gray>Pack nine Raw Agrinium from legacy stock into a block. Unpack it to recover all nine.\n<gray>Current Agrinium Ore drops Agrinium Scrap.",
+    "red_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
     "speederbike_chassis": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "speederbike_repulsor": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "straight_hilt": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "tibanna_gas_vial": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "tiefighter_cockpit": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "tiefighter_wing": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "transparisteel_shard": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "uwing_cockpit": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "uwing_wing": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "vader": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "ventress_yellow": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "whip_hilt": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "white_kyber": "<gray>Random Kyber Crate reward on Batuu.\n<gray>Earn a key by completing Ilum (24h cooldown).",
-    "windu": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "wiring_coil": "<gray>Buy from any brown Jawa on Tatooine, or craft with /recipes.",
+    "white_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
+    "wiring_coil": "<gray>Can drop as salvage from brown Jawas on Tatooine.",
     "x_wing_cockpit": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "x_wing_left_wing": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
     "x_wing_right_wing": "<gray>Craft at a crafting table.\n<gray>Click to see the ingredients and quantities.",
-    "yellow_kyber": "<gray>Random Kyber Crate reward on Batuu.\n<gray>Earn a key by completing Ilum (24h cooldown).",
-    "phrik": "<gray>Smelt one scrap in a normal furnace for one ingot.\n<gray>Also: possible KOTH Crate reward on Batuu.",
-    "black_kyber": "<gray>Rarest KOTH Crate reward. Win KOTH on Hoth for a key.",
-    "dark_saber": "<gray>Craft using Black Kyber from the KOTH Crate.",
-    "se14c": "<gray>Available from the KOTH Crate; see /crates preview koth.",
-    "a280": "<gray>Available from the KOTH Crate; see /crates preview koth.",
-    "ee3": "<gray>Available from the KOTH Crate; see /crates preview koth.",
-    "jawa_ionization_blaster": "<gray>Available from the KOTH Crate; see /crates preview koth.",
-    "cycler_rifle": "<gray>Available from the KOTH Crate; see /crates preview koth.",
-    "relby_v10": "<gray>Available from the KOTH Crate; see /crates preview koth.",
-    "boba_jetpack": "<gray>Available from the KOTH Crate; see /crates preview koth.",
-    "speederbike": "<gray>Available from the KOTH Crate; see /crates preview koth.",
-    "uwing": "<gray>Available from the KOTH Crate; see /crates preview koth.",
-    "xwing": "<gray>Available from the KOTH Crate; see /crates preview koth.",
-    "tiefighter": "<gray>Available from the KOTH Crate; see /crates preview koth.",
+    "yellow_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
+    "phrik": "<gray>Refine Phrik Scrap in a furnace.",
+    "black_kyber": "<gray>Reward from completing Ilum. Existing Kyber Crate keys still work on Batuu.",
+    "se14c": "<gray>Drops from Quarren Guards in Jabba’s Palace on Tatooine. Also an Imperial Crate reward.",
+    "a280": "<gray>Drops from Twi’lek Guards in Jabba’s Palace on Tatooine. Also an Imperial Crate reward.",
+    "ee3": "<gray>Drops from Boba Fett in Jabba’s Palace on Tatooine. Also an Imperial Crate reward.",
+    "jawa_ionization_blaster": "<gray>Drops from brown Jawas in the Tatooine wilderness. Also an Imperial Crate reward.",
+    "cycler_rifle": "<gray>Drops from Tusken Raiders on Tatooine. Also an Imperial Crate reward.",
+    "relby_v10": "<gray>Drops from Bossk in Jabba’s Palace on Tatooine. Also an Imperial Crate reward.",
+    "boba_jetpack": "<gray>Drops from Boba Fett in Jabba’s Palace on Tatooine. Also an Imperial Crate reward.",
+    "speederbike": "<gray>Your first-join kit includes a speeder. You can also craft one or win one from an Imperial Crate.",
+    "uwing": "<gray>Craft at a crafting table or win one from an Imperial Crate.",
+    "xwing": "<gray>Craft at a crafting table or win one from an Imperial Crate.",
+    "tiefighter": "<gray>Craft at a crafting table or win one from an Imperial Crate.",
     "minecraft:enchanting_table": "<gray>Craft with a book, two Durasteel ingots and four obsidian.\n<gray>Fuel with Electrum Dust.",
-    "massiff_spawner": "<gray>Buy from the Spawners gray Jawa on Batuu.\n<gray>Place in unclaimed Wilderness or your clan’s claims.\n<gray>Break with a pickaxe to recover it.\n<gray>Shift-right-click with matching spawners to combine up to 64.",
-    "dewback_spawner": "<gray>Buy from the Spawners gray Jawa on Batuu.\n<gray>Place in unclaimed Wilderness or your clan’s claims.\n<gray>Break with a pickaxe to recover it.\n<gray>Shift-right-click with matching spawners to combine up to 64.",
-    "bantha_spawner": "<gray>Buy from the Spawners gray Jawa on Batuu.\n<gray>Place in unclaimed Wilderness or your clan’s claims.\n<gray>Break with a pickaxe to recover it.\n<gray>Shift-right-click with matching spawners to combine up to 64.",
-    "jawa_spawner": "<gray>Buy from the Spawners gray Jawa on Batuu.\n<gray>Place in unclaimed Wilderness or your clan’s claims.\n<gray>Break with a pickaxe to recover it.\n<gray>Shift-right-click with matching spawners to combine up to 64.",
-    "minecraft:obsidian": "<gray>Pour water over lava source blocks, then mine the obsidian with a Durasteel or Beskar pickaxe.",
-    "saber_workbench": "<gray>Craft at a crafting table with 5 Durasteel, 2 Agrinium, 1 Circuit Board and 1 Smithing Table.\n<gray>Find it under Lightsabers or Tools in /recipes.",
-    "endurance_book": "<gray>Enchant a book at an enchanting table, or open a Voting or KOTH Crate.",
-    "recovery_book": "<gray>Enchant a book at an enchanting table, or open a Voting or KOTH Crate.",
-    "mending_book": "<gray>Available as Mending I in the KOTH Crate. Not available from enchanting tables."
+    "massiff_spawner": "<gray>1% drop from wild Massiffs on Tatooine.",
+    "dewback_spawner": "<gray>1% drop from wild adult Dewbacks on Tatooine.",
+    "bantha_spawner": "<gray>1% drop from wild adult Banthas on Tatooine.",
+    "jawa_spawner": "<gray>1% drop from roaming brown Jawas on Tatooine.",
+    "minecraft:obsidian": "<gray>Pour water over a lava source, then mine the obsidian with a Durasteel or Beskar pickaxe.",
+    "saber_workbench": "<gray>Craft at a crafting table with 5 Durasteel, 2 Agrinium, 1 Circuit Board and 1 Smithing Table.",
+    "endurance_book": "<gray>Enchant a book at an enchanting table, or open a Camtono or Imperial Crate.",
+    "recovery_book": "<gray>Enchant a book at an enchanting table, or open a Camtono or Imperial Crate.",
+    "mending_book": "<gray>Fish in open water for a chance to catch a Mending I book. The Imperial Crate can also award one while King of the Hill is active.",
+    "westar35": "<gray>Drops from Mandalorian Gunslinger during Beskar Breakout on Mandalore.",
+    "galaar15": "<gray>Drops from Mandalorian Sentry during Beskar Breakout on Mandalore.",
+    "ib94": "<gray>Drops from Din Djarin during Beskar Breakout on Mandalore.",
+    "vibroblade": "<gray>Craft at a crafting table or defeat Din Djarin during Beskar Breakout on Mandalore for a 25% chance to find one.",
+    "amban": "<gray>Drops from Din Djarin during Beskar Breakout on Mandalore.",
+    "minecraft:polished_blackstone_wall": "<gray>Craft six polished blackstone in two rows.",
+    "minecraft:piston": "<gray>Craft planks, cobblestone, an iron ingot and redstone.",
+    "minecraft:bucket": "<gray>Craft three iron ingots in a V.",
+    "neuranium_ore": "<gray>Found in stone and deepslate in the Tatooine wilderness.\n<gray>Use an Agrinium Pickaxe or better for Neuranium Scrap. Silk Touch collects the ore block.",
+    "deepslate_neuranium_ore": "<gray>Mine Deepslate Neuranium Ore in the Tatooine wilderness with an iron-tier or better Silk Touch pickaxe.",
+    "boba_flamethrower": "<gray>Drops from Boba Fett in Jabba’s Palace on Tatooine.",
+    "gamorrean_axe": "<gray>Drops from Gamorrean Guards in Jabba’s Palace on Tatooine.",
+    "gaffi_stick": "<gray>Drops from Tusken Raiders on Tatooine.",
+    "dewback_leg": "<gray>Drops from Dewbacks on Tatooine. Also included in your first-join kit.",
+    "massiff_ribs": "<gray>Drops from Massiffs on Tatooine.",
+    "dioxis_grenade": "<gray>Drops from Bossk in Jabba’s Palace on Tatooine.",
+    "rancor_skull": "<gray>Defeat the Rancor in Jabba’s Palace on Tatooine.",
+    "ilum_kyber_crate_key": "<gray>Complete the Ilum course to earn a physical Kyber Crate key. The reward has a 24-hour cooldown.",
+    "koth_crate_key": "<gray>Win King of the Hill on Hoth. One member of the winning clan receives an Imperial Crate Key.",
+    "standard_plasma_cells": "<gray>Retired ammunition. Current blasters use heat and venting.",
+    "ionized_energy_cells": "<gray>Retired ammunition. Current blasters use heat and venting.",
+    "precision_power_cells": "<gray>Retired ammunition. Current blasters use heat and venting.",
+    "minecraft:lapis_lazuli": "<gray>No current survival source for plain Lapis Lazuli has been confirmed.\n<gray>For blue dye, craft one Electrum Dust instead.",
+    "minecraft:oak_log": "<gray>Plant an oak sapling, then chop the fully grown tree.",
+    "minecraft:cornflower": "<gray>There is no documented cornflower patch in the Tatooine wilderness.",
+    "minecraft:blackstone": "<gray>No survival source is currently documented.",
+    "minecraft:bamboo": "<gray>Harvest an existing bamboo crop. There is no documented bamboo grove on Tatooine.",
+    "minecraft:cactus": "<gray>Harvest cactus in the Tatooine wilderness. Plant it on sand to grow more.",
+    "minecraft:sugar_cane": "<gray>Harvest sugar cane from an existing crop. There is no documented wild patch on Tatooine.",
+    "minecraft:gravel": "<gray>Dig gravel deposits. Use Silk Touch to guarantee gravel instead of flint.",
+    "minecraft:cobbled_deepslate": "<gray>Mine deepslate with a pickaxe without Silk Touch.",
+    "minecraft:ice": "<gray>There is no documented ice deposit in the Tatooine wilderness.",
+    "minecraft:snowball": "<gray>Shoveling snow drops snowballs. The Tatooine wilderness has no documented snow deposits.",
+    "minecraft:rotten_flesh": "<gray>Fish for a chance to catch rotten flesh as junk.",
+    "minecraft:sandstone": "<gray>Mine sandstone beneath desert sand on Tatooine.",
+    "shops_sign": "<gray>Server decoration placed by staff.",
+    "leaderboards_sign": "<gray>Server decoration placed by staff.",
+    "cantina_sign": "<gray>Server decoration placed by staff.",
+    "minecraft:spruce_log": "<gray>Grow the matching trees from saplings, then chop the logs.",
+    "minecraft:birch_log": "<gray>Grow the matching trees from saplings, then chop the logs.",
+    "minecraft:jungle_log": "<gray>Grow the matching trees from saplings, then chop the logs.",
+    "minecraft:acacia_log": "<gray>Grow the matching trees from saplings, then chop the logs.",
+    "minecraft:dark_oak_log": "<gray>Grow the matching trees from saplings, then chop the logs.",
+    "minecraft:cherry_log": "<gray>Grow the matching trees from saplings, then chop the logs.",
+    "minecraft:pale_oak_log": "<gray>Grow the matching trees from saplings, then chop the logs.",
+    "minecraft:mangrove_log": "<gray>Grow a mangrove tree from a propagule, then chop the logs.",
+    "crates_sign": "<gray>Server decoration placed by staff.",
+    "minecraft:bone": "<gray>With a fishing rod, you can catch bones as junk.",
+    "minecraft:bone_meal": "<gray>Fill a composter with cactus, leaves or saplings, then collect the finished bone meal. You can also craft three bone meal from one bone caught while fishing.",
+    "minecraft:book": "<gray>Use a grindstone on an Endurance or Recovery book from the Camtono Crate to remove its enchantment and get a plain book.",
+    "minecraft:dandelion": "<gray>Use bone meal on grass blocks in a Desert biome on Tatooine for a chance to grow dandelions.",
+    "minecraft:poppy": "<gray>Use bone meal on grass blocks in a Desert biome on Tatooine for a chance to grow poppies.",
+    "minecraft:vine": "<gray>Grow a mangrove tree from your starter propagule, then collect its vines with shears.",
+    "minecraft:wheat_seeds": "<gray>Use bone meal on a grass block to grow short grass. Break the short grass by hand for a chance to get wheat seeds.",
+    "minecraft:ink_sac": "<gray>With a fishing rod, you can catch ink sacs as junk.",
+    "minecraft:lily_pad": "<gray>With a fishing rod, you can catch lily pads as junk.",
+    "minecraft:mud": "<gray>Use a water bottle on dirt to make mud."
   },
   "guide": {
-    "title": "<gold>Recipes",
+    "title": "<gold>Item Databank",
     "detail-title": "<gold>Recipe",
     "previous": "<yellow>Previous page",
     "next": "<yellow>Next page",
     "back": "<yellow>Back",
     "close": "<red>Close",
-    "all": "<yellow>All categories",
+    "all": "<yellow>All Items",
     "category": "<yellow>Category: <value>",
-    "hint": "<gray>Click to view the recipe.",
-    "ingredient-hint": "<gray>Click an ingredient for its recipe or source.",
+    "category-icons": {
+      "materials": "plastoid",
+      "components": "circuit_board",
+      "lightsabers": "blue_training_lightsaber"
+    },
+    "category-models": {
+      "lightsabers": "mandomc:databank/lightsabers"
+    },
+    "hint": "<gray>Click to view recipe.",
+    "ingredient-hint": "<gray>Hover for sources. Click to open recipes.",
     "crafting": "<yellow>Craft at a crafting table",
-    "unavailable": "<gray>No crafting recipe is available for this ingredient.",
+    "unavailable": "<gray>No survival source is currently documented.",
     "player-only": "<red>Open this guide in-game.",
     "smelting": "<yellow>Refine in a blast furnace",
     "smelting-time": "<gray>Cooking time: <value> seconds",
     "categories": "<yellow>Categories",
-    "category-hint": "<gray><value> recipes — click to browse",
+    "category-hint": "<gray><value> items · click to browse",
     "page": "<gray>Page <value>",
     "shapeless": "<yellow>Craft in any arrangement",
     "furnace": "<yellow>Smelt in a furnace",
-    "obtain-hint": "<yellow>Click to see how to obtain.",
+    "planks-hint": "<gray>Any plank type works.",
+    "other-recipe": "<yellow>Next recipe <gray>(<value>)",
+    "supplies": [
+      "minecraft:allium",
+      "minecraft:basalt",
+      "minecraft:beetroot_seeds",
+      "minecraft:blue_orchid",
+      "minecraft:bone",
+      "minecraft:carrot",
+      "minecraft:chorus_flower",
+      "minecraft:cocoa_beans",
+      "minecraft:crimson_fungus",
+      "minecraft:crimson_nylium",
+      "minecraft:dandelion",
+      "minecraft:end_stone",
+      "minecraft:feather",
+      "minecraft:glow_berries",
+      "minecraft:glowstone",
+      "minecraft:ink_sac",
+      "minecraft:kelp",
+      "minecraft:lily_pad",
+      "minecraft:magma_block",
+      "minecraft:melon_seeds",
+      "minecraft:moss_block",
+      "minecraft:mud",
+      "minecraft:poppy",
+      "minecraft:potato",
+      "minecraft:prismarine",
+      "minecraft:pumpkin_seeds",
+      "minecraft:purpur_block",
+      "minecraft:quartz",
+      "minecraft:sea_lantern",
+      "minecraft:sea_pickle",
+      "minecraft:shroomlight",
+      "minecraft:slime_ball",
+      "minecraft:small_dripleaf",
+      "minecraft:soul_sand",
+      "minecraft:sponge",
+      "minecraft:tube_coral_block",
+      "minecraft:vine",
+      "minecraft:warped_fungus",
+      "minecraft:warped_nylium",
+      "minecraft:wheat_seeds"
+    ],
+    "native-recipes": [
+      "oak_planks",
+      "spruce_planks",
+      "birch_planks",
+      "jungle_planks",
+      "acacia_planks",
+      "dark_oak_planks",
+      "cherry_planks",
+      "pale_oak_planks",
+      "mangrove_planks",
+      "crafting_table",
+      "chest",
+      "furnace",
+      "stick",
+      "torch",
+      "dropper",
+      "redstone_torch",
+      "stone",
+      "stone_pressure_plate",
+      "smooth_stone",
+      "chiseled_stone_bricks_from_stone_stonecutting",
+      "glass",
+      "glass_bottle",
+      "paper",
+      "polished_blackstone",
+      "polished_blackstone_wall",
+      "soul_torch",
+      "blue_dye",
+      "red_dye_from_poppy",
+      "yellow_dye_from_dandelion",
+      "green_dye",
+      "orange_dye_from_red_yellow",
+      "purple_dye",
+      "pink_dye_from_red_white_dye",
+      "white_dye",
+      "black_dye",
+      "brown_dye",
+      "cyan_dye",
+      "gray_dye",
+      "light_gray_dye_from_gray_white_dye",
+      "lime_dye",
+      "light_blue_dye_from_blue_white_dye",
+      "magenta_dye_from_purple_and_pink",
+      "dye_white_wool",
+      "white_wool_from_string",
+      "dye_black_wool",
+      "dye_blue_wool",
+      "dye_cyan_wool",
+      "dye_gray_wool",
+      "dye_green_wool",
+      "dye_light_blue_wool",
+      "dye_light_gray_wool",
+      "dye_lime_wool",
+      "dye_magenta_wool",
+      "dye_orange_wool",
+      "dye_pink_wool",
+      "dye_purple_wool",
+      "dye_red_wool",
+      "dye_yellow_wool",
+      "sandstone",
+      "snow_block",
+      "stone_pickaxe",
+      "stone_axe",
+      "stone_shovel",
+      "stone_hoe",
+      "stick_from_bamboo_item"
+    ],
     "hidden-results": [
       "aurodium",
+      "aurodium_scrap",
+      "bantha_wrap",
+      "basic_ion_chamber",
+      "batteries",
+      "beskar_ore",
+      "biosample",
+      "cantina_sign",
+      "coaxium_fragment",
       "cortosis",
+      "cortosis_alloy_frame",
+      "cortosis_scrap",
+      "crates_sign",
+      "cryo_gel",
+      "deepslate_beskar_ore",
+      "deepslate_neuranium_ore",
+      "detonator",
+      "detonite",
+      "durable_mid_grade_power_core",
+      "duracrete_chunk",
+      "duraplast",
+      "durasteel_ore",
+      "durasteel_power_core",
+      "enhanced_ion_chamber",
+      "finely_tuned_emitter_coil",
+      "glitterstim_fibers",
+      "gundark_sinew",
+      "high_efficiency_energy_segment",
+      "high_tech_stabilizer",
+      "hutta_silk",
+      "hyperspace_coil_fragment",
+      "incredibly_strong_and_light_frame",
+      "ionized_energy_cells",
+      "ionized_focusing_lens",
+      "isotope_5",
+      "keycard",
+      "kyber_tech_recoil_dampener",
+      "leaderboards_sign",
       "lommite",
+      "lommite_scrap",
       "mandalorian_iron",
-      "neuranium",
+      "mandalorian_iron_scrap",
+      "metal_casing",
+      "metal_scrap",
+      "micro_servo_motor",
+      "minecraft:allium",
+      "minecraft:amethyst_shard",
+      "minecraft:bamboo",
+      "minecraft:basalt",
+      "minecraft:beetroot_seeds",
+      "minecraft:blackstone",
+      "minecraft:blue_orchid",
+      "minecraft:brown_dye",
+      "minecraft:carrot",
+      "minecraft:chorus_flower",
+      "minecraft:cocoa_beans",
+      "minecraft:cornflower",
+      "minecraft:crimson_fungus",
+      "minecraft:crimson_nylium",
+      "minecraft:end_stone",
+      "minecraft:feather",
+      "minecraft:flint",
+      "minecraft:flint_and_steel",
+      "minecraft:glow_berries",
+      "minecraft:glowstone",
+      "minecraft:gravel",
+      "minecraft:gunpowder",
+      "minecraft:ice",
+      "minecraft:iron_pickaxe",
+      "minecraft:kelp",
+      "minecraft:lapis_lazuli",
+      "minecraft:magma_block",
+      "minecraft:melon_seeds",
+      "minecraft:moss_block",
+      "minecraft:paper",
+      "minecraft:polished_blackstone",
+      "minecraft:polished_blackstone_wall",
+      "minecraft:potato",
+      "minecraft:prismarine",
+      "minecraft:pumpkin_seeds",
+      "minecraft:purpur_block",
+      "minecraft:quartz",
+      "minecraft:rabbit_hide",
+      "minecraft:sea_lantern",
+      "minecraft:sea_pickle",
+      "minecraft:shroomlight",
+      "minecraft:slime_ball",
+      "minecraft:small_dripleaf",
+      "minecraft:snow_block",
+      "minecraft:snowball",
+      "minecraft:soul_lantern",
+      "minecraft:soul_sand",
+      "minecraft:soul_torch",
+      "minecraft:sponge",
+      "minecraft:sugar_cane",
+      "minecraft:tube_coral_block",
+      "minecraft:warped_fungus",
+      "minecraft:warped_nylium",
+      "modular_recoil_buffer",
+      "money_note",
+      "myocaine_gel",
+      "neuranium_ore",
+      "nova_crystal_dust",
+      "old_and_worn_barrel_liner",
+      "old_ion_chamber",
+      "pathfinder_crate_key",
       "phrik",
+      "phrik_scrap",
+      "precision_power_cells",
+      "primitive_recoil_buffer",
+      "proton_torpedo",
+      "purple_xwing",
+      "quadanium_steel",
+      "recoil_reduction_system",
+      "refined_coaxium",
+      "refined_kolto",
+      "reinforced_barrel_liner",
+      "reinforced_ion_chamber",
+      "rhydonium_barrel_block",
+      "rhydonium_barrel_full",
+      "rhydonium_barrel_half",
+      "rhydonium_barrel_quarter",
+      "rhydonium_barrel_three",
+      "rhydonium_canister",
+      "rhydonium_pipe",
+      "rhydonium_pump",
+      "ronto_hide",
+      "ryll_spice",
+      "scrap_heap",
+      "shops_sign",
+      "simple_emitter_coil",
       "songsteel",
-      "rhydonium_barrel",
-      "rhydonium_canister"
+      "songsteel_scrap",
+      "standard_plasma_cells",
+      "state_of_the_art_recoil_dampener",
+      "switch",
+      "synthetic_polymer",
+      "synthrubber",
+      "tibanna_gas_cells",
+      "voyager_crate_key",
+      "wayfarer_crate_key",
+      "worn_barrel_liner",
+      "zersium"
     ],
     "hidden-recipes": [
-      "agrinium_from_raw"
+      "agrinium_from_raw",
+      "bantha_book"
     ],
     "preferred-recipes": {
       "agrinium": "agrinium_from_scrap",
@@ -1982,16 +2214,20 @@
       "phrik": "phrik_from_scrap",
       "songsteel": "songsteel_from_scrap"
     },
-    "stonecutting": "<yellow>Choose a saber style at a stonecutter",
+    "stonecutting": "<yellow>Make at a stonecutter",
     "stonecutter-denied": "<red>This style requires the original, undamaged <item>.",
-    "search": "<yellow>Search Recipes",
+    "search": "<yellow>Search Databank",
+    "search-hint": "<gradient:#ffdc70:#fff0b0>[Left Click] Open search menu</gradient>",
     "search-label": "<gray>Item name or part of a name",
     "search-submit": "<yellow>Search",
     "search-clear": "<yellow>Clear Search",
     "search-uses": "<aqua>Search: Uses this ingredient",
-    "search-outputs": "<aqua>Search: Output names",
-    "search-empty": "<gray>No matching recipes. Click to edit.",
-    "saber-workbench": "<gold>Saber Workbench"
+    "search-outputs": "<aqua>Search: Item names",
+    "search-empty": "<gray>No matching items. Click to edit.",
+    "saber-workbench": "<gold>Saber Workbench",
+    "koth-rewards": [
+      "koth_crate_key"
+    ]
   },
   "smelting": {
     "agrinium_from_raw": {
@@ -2107,358 +2343,7 @@
       "category": "metals"
     }
   },
-  "stonecutting": {
-    "ahsoka_tano_blue_lightsaber": {
-      "input": "obiwan",
-      "result": "ahsoka_tano_blue_lightsaber",
-      "category": "lightsabers"
-    },
-    "ahsoka_tano_blue_shoto_lightsaber": {
-      "input": "obiwan",
-      "result": "ahsoka_tano_blue_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "ahsoka_tano_green_lightsaber": {
-      "input": "quigon",
-      "result": "ahsoka_tano_green_lightsaber",
-      "category": "lightsabers"
-    },
-    "ahsoka_tano_green_shoto_lightsaber": {
-      "input": "quigon",
-      "result": "ahsoka_tano_green_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "ahsoka_tano_white_shoto_lightsaber": {
-      "input": "ahsoka_tano_white_lightsaber",
-      "result": "ahsoka_tano_white_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "anakin_skywalker_jedi_knight_lightsaber": {
-      "input": "obiwan",
-      "result": "anakin_skywalker_jedi_knight_lightsaber",
-      "category": "lightsabers"
-    },
-    "anakin_skywalker_padawan_lightsaber": {
-      "input": "obiwan",
-      "result": "anakin_skywalker_padawan_lightsaber",
-      "category": "lightsabers"
-    },
-    "anakin_skywalker_red_lightsaber": {
-      "input": "vader",
-      "result": "anakin_skywalker_red_lightsaber",
-      "category": "lightsabers"
-    },
-    "asajj_ventress_assassin_lightsaber": {
-      "input": "vader",
-      "result": "asajj_ventress_assassin_lightsaber",
-      "category": "lightsabers"
-    },
-    "asajj_ventress_assassin_shoto_lightsaber": {
-      "input": "vader",
-      "result": "asajj_ventress_assassin_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "asajj_ventress_double_blade_lightsaber": {
-      "input": "vader",
-      "result": "asajj_ventress_double_blade_lightsaber",
-      "category": "lightsabers"
-    },
-    "blue_training_lightsaber": {
-      "input": "obiwan",
-      "result": "blue_training_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_inquisitor_lightsaber": {
-      "input": "vader",
-      "result": "cal_kestis_inquisitor_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_merged_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_merged_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_merged_shoto_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_merged_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_merged_split_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_merged_split_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_padawan_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_padawan_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_rebuild_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_rebuild_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_survivor_crossguard": {
-      "input": "obiwan",
-      "result": "cal_survivor_crossguard",
-      "category": "lightsabers"
-    },
-    "cal_kestis_survivor_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_survivor_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_survivor_shoto_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_survivor_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "cal_kestis_survivor_split_lightsaber": {
-      "input": "obiwan",
-      "result": "cal_kestis_survivor_split_lightsaber",
-      "category": "lightsabers"
-    },
-    "caleb_dume_lightsaber": {
-      "input": "obiwan",
-      "result": "caleb_dume_lightsaber",
-      "category": "lightsabers"
-    },
-    "cere_junda_jedi_knight_lightsaber": {
-      "input": "quigon",
-      "result": "cere_junda_jedi_knight_lightsaber",
-      "category": "lightsabers"
-    },
-    "count_dooku_lightsaber": {
-      "input": "vader",
-      "result": "count_dooku_lightsaber",
-      "category": "lightsabers"
-    },
-    "darth_maul_apprentice_lightsaber": {
-      "input": "vader",
-      "result": "darth_maul_apprentice_lightsaber",
-      "category": "lightsabers"
-    },
-    "darth_maul_reforged_lightsaber": {
-      "input": "vader",
-      "result": "darth_maul_reforged_lightsaber",
-      "category": "lightsabers"
-    },
-    "darth_maul_reforged_shoto_lightsaber": {
-      "input": "vader",
-      "result": "darth_maul_reforged_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "darth_maul_reforged_split_lightsaber": {
-      "input": "vader",
-      "result": "darth_maul_reforged_split_lightsaber",
-      "category": "lightsabers"
-    },
-    "darth_maul_vengeance_lightsaber": {
-      "input": "vader",
-      "result": "darth_maul_vengeance_lightsaber",
-      "category": "lightsabers"
-    },
-    "devon_izara_lightsaber": {
-      "input": "obiwan",
-      "result": "devon_izara_lightsaber",
-      "category": "lightsabers"
-    },
-    "ezra_bridger_green_lightsaber": {
-      "input": "quigon",
-      "result": "ezra_bridger_green_lightsaber",
-      "category": "lightsabers"
-    },
-    "ezra_bridger_nomad_lightsaber": {
-      "input": "obiwan",
-      "result": "ezra_bridger_nomad_lightsaber",
-      "category": "lightsabers"
-    },
-    "ezra_bridger_padawan_lightsaber": {
-      "input": "obiwan",
-      "result": "ezra_bridger_padawan_lightsaber",
-      "category": "lightsabers"
-    },
-    "grand_inquisitor_crescent_lightsaber": {
-      "input": "vader",
-      "result": "grand_inquisitor_crescent_lightsaber",
-      "category": "lightsabers"
-    },
-    "grand_inquisitor_full_ring_lightsaber": {
-      "input": "vader",
-      "result": "grand_inquisitor_full_ring_lightsaber",
-      "category": "lightsabers"
-    },
-    "green_training_lightsaber": {
-      "input": "quigon",
-      "result": "green_training_lightsaber",
-      "category": "lightsabers"
-    },
-    "indara_lightsaber": {
-      "input": "quigon",
-      "result": "indara_lightsaber",
-      "category": "lightsabers"
-    },
-    "jaro_tapal_lightsaber": {
-      "input": "obiwan",
-      "result": "jaro_tapal_lightsaber",
-      "category": "lightsabers"
-    },
-    "jecki_lon_lightsaber": {
-      "input": "quigon",
-      "result": "jecki_lon_lightsaber",
-      "category": "lightsabers"
-    },
-    "jod_na_nawood_discovered_lightsaber": {
-      "input": "obiwan",
-      "result": "jod_na_nawood_discovered_lightsaber",
-      "category": "lightsabers"
-    },
-    "ki_adi_mundi_lightsaber": {
-      "input": "obiwan",
-      "result": "ki_adi_mundi_lightsaber",
-      "category": "lightsabers"
-    },
-    "kylo_ren_lightsaber": {
-      "input": "vader",
-      "result": "kylo_ren_lightsaber",
-      "category": "lightsabers"
-    },
-    "leia_organa_lightsaber": {
-      "input": "obiwan",
-      "result": "leia_organa_lightsaber",
-      "category": "lightsabers"
-    },
-    "luke_skywalker_episode_4_lightsaber": {
-      "input": "obiwan",
-      "result": "luke_skywalker_episode_4_lightsaber",
-      "category": "lightsabers"
-    },
-    "luke_skywalker_episode_5_lightsaber": {
-      "input": "obiwan",
-      "result": "luke_skywalker_episode_5_lightsaber",
-      "category": "lightsabers"
-    },
-    "luke_skywalker_jedi_knight_lightsaber": {
-      "input": "quigon",
-      "result": "luke_skywalker_jedi_knight_lightsaber",
-      "category": "lightsabers"
-    },
-    "obi_wan_kenobi_jedi_knight_lightsaber": {
-      "input": "obiwan",
-      "result": "obi_wan_kenobi_jedi_knight_lightsaber",
-      "category": "lightsabers"
-    },
-    "obi_wan_kenobi_padawan_lightsaber": {
-      "input": "obiwan",
-      "result": "obi_wan_kenobi_padawan_lightsaber",
-      "category": "lightsabers"
-    },
-    "pong_krell_blue_lightsaber": {
-      "input": "obiwan",
-      "result": "pong_krell_blue_lightsaber",
-      "category": "lightsabers"
-    },
-    "pong_krell_green_lightsaber": {
-      "input": "quigon",
-      "result": "pong_krell_green_lightsaber",
-      "category": "lightsabers"
-    },
-    "qimir_dagger_lightsaber": {
-      "input": "vader",
-      "result": "qimir_dagger_lightsaber",
-      "category": "lightsabers"
-    },
-    "qimir_lightsaber": {
-      "input": "vader",
-      "result": "qimir_lightsaber",
-      "category": "lightsabers"
-    },
-    "qimir_split_lightsaber": {
-      "input": "vader",
-      "result": "qimir_split_lightsaber",
-      "category": "lightsabers"
-    },
-    "quinlan_vos_lightsaber": {
-      "input": "quigon",
-      "result": "quinlan_vos_lightsaber",
-      "category": "lightsabers"
-    },
-    "revan_fallen_lightsaber": {
-      "input": "vader",
-      "result": "revan_fallen_lightsaber",
-      "category": "lightsabers"
-    },
-    "revan_redeemed_lightsaber": {
-      "input": "windu",
-      "result": "revan_redeemed_lightsaber",
-      "category": "lightsabers"
-    },
-    "rey_blue_lightsaber": {
-      "input": "obiwan",
-      "result": "rey_blue_lightsaber",
-      "category": "lightsabers"
-    },
-    "rey_reforged_lightsaber": {
-      "input": "obiwan",
-      "result": "rey_reforged_lightsaber",
-      "category": "lightsabers"
-    },
-    "sabine_wren_lightsaber": {
-      "input": "quigon",
-      "result": "sabine_wren_lightsaber",
-      "category": "lightsabers"
-    },
-    "savage_opress_lightsaber": {
-      "input": "vader",
-      "result": "savage_opress_lightsaber",
-      "category": "lightsabers"
-    },
-    "second_sister_crescent_lightsaber": {
-      "input": "vader",
-      "result": "second_sister_crescent_lightsaber",
-      "category": "lightsabers"
-    },
-    "second_sister_full_ring_lightsaber": {
-      "input": "vader",
-      "result": "second_sister_full_ring_lightsaber",
-      "category": "lightsabers"
-    },
-    "tak_rennod_discovered_lightsaber": {
-      "input": "obiwan",
-      "result": "tak_rennod_discovered_lightsaber",
-      "category": "lightsabers"
-    },
-    "taron_malicos_lightsaber": {
-      "input": "vader",
-      "result": "taron_malicos_lightsaber",
-      "category": "lightsabers"
-    },
-    "taron_malicos_shoto_lightsaber": {
-      "input": "vader",
-      "result": "taron_malicos_shoto_lightsaber",
-      "category": "lightsabers"
-    },
-    "torbin_lightsaber": {
-      "input": "ventress_yellow",
-      "result": "torbin_lightsaber",
-      "category": "lightsabers"
-    },
-    "vernestra_rwoh_lightsaber": {
-      "input": "windu",
-      "result": "vernestra_rwoh_lightsaber",
-      "category": "lightsabers"
-    },
-    "wim_discovered_lightsaber": {
-      "input": "obiwan",
-      "result": "wim_discovered_lightsaber",
-      "category": "lightsabers"
-    },
-    "yoda_lightsaber": {
-      "input": "quigon",
-      "result": "yoda_lightsaber",
-      "category": "lightsabers"
-    }
-  },
+  "stonecutting": {},
   "replace-native": [
     "minecraft:redstone_from_blasting_deepslate_redstone_ore",
     "minecraft:redstone_from_blasting_redstone_ore",
@@ -2478,6 +2363,7 @@
     "minecraft:iron_bars",
     "minecraft:iron_chain",
     "minecraft:iron_door",
+    "minecraft:iron_pickaxe",
     "minecraft:iron_trapdoor",
     "minecraft:lantern",
     "minecraft:lodestone",

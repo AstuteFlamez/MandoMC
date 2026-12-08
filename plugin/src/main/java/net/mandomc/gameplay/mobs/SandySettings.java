@@ -9,7 +9,7 @@ public record SandySettings(String world, Set<String> biomes, Set<String> ground
         int raidersMin, int raidersMax, int banthasMax, int massiffsMax, int wildlifeMin, int wildlifeMax,
         int groupCap, int localCap, int worldCap, int radius, int interval, double chance,
         int minDistance, int maxDistance, int separation, int attempts, double rifleBase, double riflePerLevel,
-        double patrolFrequencyMultiplier, int patrolDisengageSeconds) {
+        double patrolFrequencyMultiplier, int patrolDisengageSeconds, Set<String> customBiomes) {
     public static SandySettings read(ConfigurationSection c) {
         if (c.getInt("schema-version") != 1) throw new IllegalArgumentException("mobs/spawning.yml: expected schema-version 1");
         var result = new SandySettings(c.getString("world", "minecraft:overworld"),
@@ -23,7 +23,8 @@ public record SandySettings(String world, Set<String> biomes, Set<String> ground
                 c.getDouble("spawn.chance"), c.getInt("spawn.minimum-player-distance"),
                 c.getInt("spawn.maximum-player-distance"), c.getInt("spawn.encounter-separation"),
                 c.getInt("spawn.attempts"), c.getDouble("cycler.mob-base-damage"), 0,
-                c.getDouble("spawn.patrol-frequency-multiplier", 3), c.getInt("patrol.disengage-seconds", 30));
+                c.getDouble("spawn.patrol-frequency-multiplier", 3), c.getInt("patrol.disengage-seconds", 30),
+                Set.copyOf(c.getStringList("custom-biomes")));
         if (result.world == null || result.biomes.isEmpty() || result.ground.isEmpty()
                 || result.minLevel < 1 || result.maxLevel < result.minLevel || result.maxLevel > 100
                 || result.raidersMin < 2 || result.raidersMax < result.raidersMin
@@ -53,4 +54,6 @@ public record SandySettings(String world, Set<String> biomes, Set<String> ground
 
     public double patrolChance() { return Math.min(1, chance / 4 * patrolFrequencyMultiplier); }
     public double wildlifeChance() { return chance * 3 / 4; }
+
+    public boolean acceptsBiome(String key) { return biomes.contains(key) || customBiomes.contains(key); }
 }

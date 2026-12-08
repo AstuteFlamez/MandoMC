@@ -1,7 +1,11 @@
 package net.mandomc.gameplay.items;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -10,8 +14,10 @@ import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -20,16 +26,23 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.persistence.PersistentDataType;
 
-/** Read-only recipe previews. All inventory transfers are blocked, including hotbar/shift/drag paths. */
+/** Read-only item databank, acquisition notes and navigable recipe previews. */
 public final class RecipeGuide implements Listener, AutoCloseable {
     private final JavaPlugin plugin;
     private final CraftingRecipes recipes;
     private final ConfigurationSection config;
-    private final RecipeGuideOrder order;
+    private final ItemCatalog items;
+    private final List<RecipeDefinition> definitions;
+    private final Map<String, List<RecipeDefinition>> byResult;
+    private final java.util.Set<String> kothRewards;
+    private static final String PERMISSION = "mandomc.recipes";
     private static final int[] GRID = {10, 11, 12, 19, 20, 21, 28, 29, 30};
+    private static final NamespacedKey MENU_CONTROL = new NamespacedKey("mandomc", "menu_control");
 
     private static final class Menu implements InventoryHolder {
         private final UUID viewer;
@@ -44,49 +57,79 @@ public final class RecipeGuide implements Listener, AutoCloseable {
         @Override public Inventory getInventory() { return inventory; }
     }
 
-    public RecipeGuide(JavaPlugin plugin, CraftingRecipes recipes, ConfigurationSection config) {
+    public RecipeGuide(JavaPlugin plugin, CraftingRecipes recipes, ItemCatalog items, ConfigurationSection config) {
         this.plugin = plugin;
         this.recipes = recipes;
+        this.items = items;
         this.config = config;
-        this.order = new RecipeGuideOrder(recipes.definitions());
-        for (String key : List.of("title", "detail-title", "previous", "next", "back", "close", "all",
-                "category", "hint", "ingredient-hint", "crafting", "unavailable", "player-only",
-                "categories", "category-hint", "page", "smelting", "smelting-time")) {
-            if (!config.isString("guide." + key)) throw new IllegalArgumentException("items/recipes.yml: missing guide." + key);
-        }
+        kothRewards = java.util.Set.copyOf(config.getStringList("guide.koth-rewards"));
+        var order = new RecipeGuideOrder(recipes.definitions());
+        var all = new ArrayList<>(recipes.guideDefinitions().stream().sorted(order.comparator()).toList());
+        NativeWikiRecipes.read(config.getStringList("guide.native-recipes")).stream()
+                .filter(recipe -> recipes.visibleInGuide(recipe.result())).forEach(all::add);
+        definitions = List.copyOf(all);
+        var grouped = new LinkedHashMap<String, List<RecipeDefinition>>();
+        for (var recipe : definitions) grouped.computeIfAbsent(recipe.result(), id -> new ArrayList<>()).add(recipe);
+        grouped.forEach((id, choices) -> {
+            String preferred = config.getString("guide.preferred-recipes." + id, "");
+            choices.sort(Comparator.comparing((RecipeDefinition recipe) -> !recipe.id().equals(preferred))
+                    .thenComparing(RecipeDefinition::stonecutting));
+        });
+        byResult = java.util.Collections.unmodifiableMap(grouped);
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        var command = Objects.requireNonNull(plugin.getCommand("recipes"));
+        var command = Objects.requireNonNull(plugin.getCommand("databank"));
         command.setExecutor((sender, ignored, label, args) -> {
             if (!(sender instanceof Player player)) sender.sendMessage(text("player-only", ""));
             else if (args.length == 0) categories(player);
-            else if (args.length == 1) {
-                var matches = recipesFor(args[0]);
-                if (matches.isEmpty()) {
-                    String source = config.getString("sources." + args[0]);
-                    player.sendMessage(source == null ? text("unavailable", "") : render(source));
-                }
-                else detail(player, matches.getFirst(), p -> open(p, null, 0));
-            } else return false;
+            else {
+                String query = String.join(" ", args);
+                String id = canonicalId(query.toLowerCase(java.util.Locale.ROOT));
+                var direct = recipesFor(id);
+                if (!direct.isEmpty()) detail(player, direct.getFirst(), p -> open(p, null, 0));
+                else if (entries().containsKey(id)) open(player, null, 0, id, false);
+                else open(player, null, 0, query, false);
+            }
             return true;
         });
         command.setTabCompleter((sender, ignored, label, args) -> args.length == 1
-                ? recipes.guideDefinitions().stream().map(RecipeDefinition::result).distinct().sorted()
-                        .filter(id -> id.startsWith(args[0])).toList() : List.of());
+                ? entries().keySet().stream().sorted().filter(id -> id.startsWith(args[0])).toList() : List.of());
     }
 
-    public static boolean isMenu(org.bukkit.inventory.Inventory inventory) { return inventory.getHolder() instanceof Menu; }
+    public static boolean isMenu(Inventory inventory) { return inventory.getHolder() instanceof Menu; }
+
     public static boolean isCategory(Inventory inventory, String category) {
         return inventory.getHolder() instanceof Menu menu && category.equals(menu.category);
     }
+
+    private Map<String, String> entries() {
+        var entries = new LinkedHashMap<String, String>();
+        for (var recipe : definitions) entries.putIfAbsent(recipe.result(), recipe.category());
+        for (String category : items.categories()) {
+            for (String id : items.ids(category)) entries.putIfAbsent(id, category);
+        }
+        var supplies = new LinkedHashSet<>(config.getStringList("guide.supplies"));
+        var sources = config.getConfigurationSection("sources");
+        if (sources != null) supplies.addAll(sources.getKeys(false));
+        definitions.forEach(recipe -> supplies.addAll(recipe.ingredients().values()));
+        for (String id : supplies) {
+            String canonical = canonicalId(id);
+            if (canonical.startsWith("minecraft:")) entries.putIfAbsent(canonical, "supplies");
+        }
+        entries.keySet().removeIf(id -> !recipes.visibleInGuide(id)
+                || (!byResult.containsKey(id) && sourceNote(id).isEmpty()));
+        var events = ((net.mandomc.bootstrap.MandoPlugin) plugin).events();
+        if (events == null || !events.enabled("koth")) entries.keySet().removeAll(kothRewards);
+        return entries;
+    }
+
     private void categories(Player player) {
         var menu = new Menu(player, text("title", ""));
         button(menu, 10, Material.KNOWLEDGE_BOOK, "all", "", p -> open(p, null, 0));
-        var materials = recipes.guideDefinitions().stream().filter(r -> matchesCategory(r, "materials")).toList();
-        if (!materials.isEmpty()) category(menu, 11, "materials", materials);
+        var entries = entries();
+        category(menu, 11, "materials", entries);
         int slot = 12;
-        for (String category : recipes.guideDefinitions().stream().map(RecipeDefinition::category).distinct().sorted().toList()) {
+        for (String category : entries.values().stream().distinct().sorted().toList()) {
             if (category.equals("materials")) continue;
-            var entries = recipes.guideDefinitions().stream().filter(r -> matchesCategory(r, category)).toList();
             category(menu, slot, category, entries);
             slot++;
             if (slot % 9 == 8) slot += 2;
@@ -96,21 +139,54 @@ public final class RecipeGuide implements Listener, AutoCloseable {
         player.openInventory(menu.inventory);
     }
 
-    private void category(Menu menu, int slot, String category, List<RecipeDefinition> entries) {
-        var icon = recipes.result(entries.getFirst());
-        icon.setAmount(1);
+    private void category(Menu menu, int slot, String category, Map<String, String> entries) {
+        var ids = entries.entrySet().stream().filter(entry -> matchesCategory(entry.getKey(), entry.getValue(), category))
+                .map(Map.Entry::getKey).toList();
+        if (ids.isEmpty()) return;
+        var sample = icon(config.getString("guide.category-icons." + category, ids.getFirst()));
+        var icon = new ItemStack(sample.getType());
+        icon.copyDataFrom(sample, type -> type == DataComponentTypes.ITEM_MODEL
+                || type == DataComponentTypes.CUSTOM_MODEL_DATA);
         var meta = icon.getItemMeta();
+        String model = config.getString("guide.category-models." + category);
+        if (model != null) meta.setItemModel(NamespacedKey.fromString(model));
         meta.displayName(text("category", label(category)));
-        meta.lore(List.of(text("category-hint", Integer.toString(entries.size()))));
+        meta.lore(List.of(text("category-hint", Integer.toString(ids.size()))));
+        meta.addItemFlags(ItemFlag.values());
+        meta.getPersistentDataContainer().set(MENU_CONTROL, PersistentDataType.STRING, "wiki-category");
         icon.setItemMeta(meta);
         menu.inventory.setItem(slot, icon);
         menu.actions.put(slot, p -> open(p, category, 0));
     }
 
-    private static boolean matchesCategory(RecipeDefinition recipe, String category) {
-        return category == null || recipe.category().equals(category)
-                || category.equals("lightsabers") && recipe.result().equals("saber_workbench")
-                || category.equals("materials") && java.util.Set.of("components", "metals").contains(recipe.category());
+    private static boolean matchesCategory(String id, String itemCategory, String category) {
+        return category == null || itemCategory.equals(category)
+                || category.equals("lightsabers") && id.equals("saber_workbench")
+                || category.equals("materials") && java.util.Set.of("components", "metals").contains(itemCategory);
+    }
+
+    private static String canonicalId(String id) {
+        return switch (id) {
+            case "#minecraft:planks" -> "minecraft:oak_planks";
+            case "minecraft:leather" -> "bantha_hide";
+            case "minecraft:iron_ingot" -> "agrinium";
+            case "minecraft:iron_block" -> "agrinium_block";
+            case "minecraft:raw_iron" -> "raw_agrinium";
+            case "minecraft:redstone" -> "electrum_dust";
+            default -> MetalMigration.ingotId(id);
+        };
+    }
+
+    private ItemStack icon(String id) {
+        try {
+            return recipes.ingredient(id);
+        } catch (IllegalStateException unavailable) {
+            if (!items.external(id)) throw unavailable;
+            // WeaponMechanics may not have loaded its templates yet.
+            var placeholder = new ItemStack(Material.PAPER);
+            placeholder.editMeta(meta -> meta.displayName(Component.text(label(id))));
+            return placeholder;
+        }
     }
 
     private static String label(String category) {
@@ -124,30 +200,34 @@ public final class RecipeGuide implements Listener, AutoCloseable {
     private void search(Player player, String category, String query, boolean uses) {
         net.mandomc.gameplay.ui.TextPrompt.open(plugin, player, text("search", ""),
                 text("search-label", ""), text("search-submit", ""), query, 64,
-                (viewer, value) -> { if (viewer.hasPermission("mandomc.recipes")) open(viewer, category, 0, value, uses); });
+                (viewer, value) -> { if (viewer.hasPermission(PERMISSION)) open(viewer, category, 0, value, uses); });
     }
 
     private boolean match(String query, String id) {
-        var item = recipes.ingredient(id);
-        var display = item.getItemMeta().displayName();
-        String name = display == null ? item.getType().name()
-                : net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(display);
-        return RecipeSearch.matches(query, id, name);
+        if (RecipeSearch.matches(query, id, "")) return true;
+        if (id.startsWith("#minecraft:") || id.startsWith("minecraft:")) return false;
+        var meta = icon(id).getItemMeta();
+        var display = meta.hasDisplayName() ? meta.displayName() : meta.itemName();
+        return display != null && RecipeSearch.matches(query, id, PlainTextComponentSerializer.plainText().serialize(display));
     }
 
     private void open(Player player, String category, int requestedPage, String query, boolean uses) {
-        var choices = recipes.guideDefinitions().stream().filter(r -> matchesCategory(r, category))
-                .filter(r -> query.isBlank() || (uses ? r.ingredients().values().stream().anyMatch(id -> match(query, id))
-                        : match(query, r.result()))).toList();
-        choices=choices.stream().sorted(order.comparator()).toList();
+        var choices = entries().entrySet().stream().filter(entry -> matchesCategory(entry.getKey(), entry.getValue(), category))
+                .map(Map.Entry::getKey)
+                .filter(id -> uses
+                        ? recipesFor(id).stream().anyMatch(recipe -> recipe.ingredients().values().stream()
+                                .anyMatch(ingredient -> match(query, ingredient)))
+                        : query.isBlank() || match(query, id)).toList();
         int page = ItemBrowser.clampPage(requestedPage, choices.size());
         var menu = new Menu(player, text("title", ""));
         menu.category = category;
         for (int slot = 0, i = page * 45; slot < 45 && i < choices.size(); slot++, i++) {
-            var recipe = choices.get(i);
-            var icon = recipes.result(recipe);
-            menu.inventory.setItem(slot, obtainPreview(icon, recipe.result()));
-            menu.actions.put(slot, p -> detail(p, recipe, v -> open(v, category, page, query, uses)));
+            String id = choices.get(i);
+            var matches = recipesFor(id);
+            menu.inventory.setItem(slot, obtainPreview(icon(id), id, matches.isEmpty() ? "" : "hint"));
+            if (!matches.isEmpty()) {
+                menu.actions.put(slot, p -> detail(p, matches.getFirst(), v -> open(v, category, page, query, uses)));
+            }
         }
         button(menu, 45, Material.CHEST, "categories", "", this::categories);
         if (page > 0) button(menu, 48, Material.ARROW, "previous", "", p -> open(p, category, page - 1, query, uses));
@@ -175,24 +255,30 @@ public final class RecipeGuide implements Listener, AutoCloseable {
                 if (symbol == ' ') continue;
                 String ingredient = recipe.ingredients().get(symbol);
                 int slot = GRID[(y + recipe.guideRowOffset()) * 3 + x];
-                menu.inventory.setItem(slot, obtainPreview(recipes.ingredient(ingredient), ingredient));
-                menu.actions.put(slot, p -> {
-                    var matches = recipesFor(ingredient);
-                    if (matches.isEmpty()) {
-                        String source = config.getString("sources." + ingredient);
-                        p.sendMessage(source == null ? text("unavailable", "") : render(source));
-                    } else detail(p, matches.getFirst(), v -> detail(v, recipe, back));
-                });
+                String id = canonicalId(ingredient);
+                var matches = recipesFor(id);
+                menu.inventory.setItem(slot, obtainPreview(icon(id), ingredient, matches.isEmpty() ? "" : "hint"));
+                if (!matches.isEmpty()) {
+                    menu.actions.put(slot, p -> detail(p, matches.getFirst(), v -> detail(v, recipe, back)));
+                }
             }
         }
-        menu.inventory.setItem(25, recipes.result(recipe));
-        button(menu, 23, recipe.category().equals("lightsabers") ? Material.SMITHING_TABLE : recipe.stonecutting() ? Material.STONECUTTER : recipe.smelting()
+        var result = icon(recipe.result());
+        result.setAmount(recipe.amount());
+        menu.inventory.setItem(25, result);
+        button(menu, 23, recipe.workbench() ? Material.SMITHING_TABLE : recipe.stonecutting() ? Material.STONECUTTER : recipe.smelting()
                         ? recipe.blasting() ? Material.BLAST_FURNACE : Material.FURNACE : Material.CRAFTING_TABLE,
-                recipe.category().equals("lightsabers") ? "saber-workbench" : recipe.stonecutting() ? "stonecutting" : recipe.smelting() ? recipe.blasting() ? "smelting" : "furnace"
+                recipe.workbench() ? "saber-workbench" : recipe.stonecutting() ? "stonecutting" : recipe.smelting() ? recipe.blasting() ? "smelting" : "furnace"
                         : recipe.shapeless() ? "shapeless" : "crafting", "", p -> {});
         if (recipe.smelting()) button(menu, 32, Material.CLOCK, "smelting-time",
                 String.format(java.util.Locale.ROOT, "%.1f", recipe.cookTime() / 20.0), p -> {});
         button(menu, 49, Material.BOOK, "ingredient-hint", "", p -> {});
+        var variants = byResult.getOrDefault(recipe.result(), List.of());
+        if (variants.size() > 1) {
+            int next = (variants.indexOf(recipe) + 1) % variants.size();
+            button(menu, 50, Material.ARROW, "other-recipe", (next + 1) + " / " + variants.size(),
+                    p -> detail(p, variants.get(next), back));
+        }
         button(menu, 45, Material.ARROW, "back", "", back);
         button(menu, 53, Material.BARRIER, "close", "", Player::closeInventory);
         player.openInventory(menu.inventory);
@@ -202,40 +288,47 @@ public final class RecipeGuide implements Listener, AutoCloseable {
         var item = new ItemStack(material);
         var meta = item.getItemMeta();
         meta.displayName(text(key, value));
+        if (key.equals("search")) meta.lore(List.of(text("search-hint", "")));
+        meta.getPersistentDataContainer().set(MENU_CONTROL, PersistentDataType.STRING, "wiki-control");
         item.setItemMeta(meta);
         menu.inventory.setItem(slot, item);
         menu.actions.put(slot, action);
     }
 
-    private ItemStack obtainPreview(ItemStack original, String itemId) {
+    private ItemStack obtainPreview(ItemStack original, String itemId, String hint) {
         var preview = original.clone();
+        var footer = new ArrayList<Component>();
+        if (hint.isEmpty()) {
+            sourceNote(canonicalId(itemId)).lines().filter(line -> !line.isBlank()).map(this::render).forEach(footer::add);
+        } else {
+            if (itemId.startsWith("#")) footer.add(text("planks-hint", ""));
+            footer.add(text(hint, ""));
+        }
+        if (footer.isEmpty()) return preview;
         var meta = preview.getItemMeta();
         var lore = meta.lore() == null ? new ArrayList<Component>() : new ArrayList<>(meta.lore());
         lore.add(Component.empty());
-        String source = config.getString("sources." + itemId);
-        if (source != null && !source.isBlank()) {
-            for (String line : source.split("\\R")) lore.add(render(line));
-            lore.add(Component.empty());
-        }
-        lore.add(text("obtain-hint", ""));
+        footer.stream().map(ItemTooltip::menuFooter).forEach(lore::add);
         meta.lore(lore);
         preview.setItemMeta(meta);
         return preview;
     }
 
+    private String sourceNote(String id) {
+        String note = config.getString("sources." + id, "").strip();
+        return note.equals(config.getString("guide.unavailable")) ? "" : note;
+    }
+
     private List<RecipeDefinition> recipesFor(String itemId) {
-        String preferred = config.getString("guide.preferred-recipes." + itemId, "");
-        return recipes.guideDefinitions().stream().filter(recipe -> recipe.result().equals(itemId) || recipe.id().equals(itemId))
-                .sorted(java.util.Comparator.comparing(recipe -> !recipe.id().equals(preferred))).toList();
+        String id = canonicalId(itemId);
+        var matches = byResult.get(id);
+        if (matches != null) return matches;
+        return definitions.stream().filter(recipe -> recipe.id().equals(id)).toList();
     }
 
     private Component text(String key, String value) {
-        return render(Objects.requireNonNull(config.getString("guide." + key,
-                key.equals("shapeless") ? "<yellow>Craft in any arrangement"
-                        : key.equals("stonecutting") ? "<yellow>Choose a saber style at a stonecutter"
-                        : key.equals("furnace") ? "<yellow>Smelt in a furnace"
-                        : key.equals("obtain-hint") ? "<yellow>Click to see how to obtain." : null), "items/recipes.yml: guide." + key)
-                .replace("<value>", value));
+        return render(Objects.requireNonNull(config.getString("guide." + key),
+                "items/recipes.yml: guide." + key).replace("<value>", value));
     }
 
     private Component render(String value) {
@@ -251,7 +344,7 @@ public final class RecipeGuide implements Listener, AutoCloseable {
         if (action == null) return;
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (player.isOnline() && player.getOpenInventory().getTopInventory() == menu.inventory
-                    && player.hasPermission("mandomc.recipes")) action.accept(player);
+                    && player.hasPermission(PERMISSION)) action.accept(player);
         });
     }
 

@@ -1,0 +1,8 @@
+# Held player bolts only. Scripted encounter shots retain their WeaponMechanics damage.
+base-damage:
+  Jawa_Ionization_Blaster: 1.75
+  CyclerRifle: 9
+  EE3: 6.5
+  IB94: 7
+  RelbyV10: 8.5
+  AmbanRifle: 16

@@ -7,8 +7,8 @@ rarities:
   legendary: ē
   mythic: Ĕ
 categories:
-  blocks: "<font:mandomc:item_categories></font>"
-  enchantment: "<font:mandomc:enchantment></font>"
+  blocks: <font:mandomc:item_categories></font>
+  enchantment: <font:mandomc:enchantment></font>
   armor: ĉ
   weapons: Đ
   materials: Č
@@ -27,6 +27,7 @@ external-items:
   cycler_rifle:
     kind: weapon
     vendor-id: CyclerRifle
+    rarity: uncommon
     category: weapons
   e11:
     kind: weapon
@@ -39,18 +40,22 @@ external-items:
   se14c:
     kind: weapon
     vendor-id: SE14C
+    rarity: uncommon
     category: weapons
   a280:
     kind: weapon
     vendor-id: A280
+    rarity: rare
     category: weapons
   relby_v10:
     kind: weapon
     vendor-id: RelbyV10
+    rarity: epic
     category: weapons
   ee3:
     kind: weapon
     vendor-id: EE3
+    rarity: epic
     category: weapons
   jawa_ionization_blaster:
     kind: weapon
@@ -59,4 +64,28 @@ external-items:
   ionized_energy_cells:
     kind: ammo
     vendor-id: Ionized_Energy_Cells
+    category: ammo
+  westar35:
+    kind: weapon
+    vendor-id: Westar35
+    rarity: rare
+    category: weapons
+  galaar15:
+    kind: weapon
+    vendor-id: Galaar15
+    rarity: rare
+    category: weapons
+  ib94:
+    kind: weapon
+    vendor-id: IB94
+    rarity: epic
+    category: weapons
+  amban:
+    kind: weapon
+    vendor-id: AmbanRifle
+    rarity: legendary
+    category: weapons
+  precision_power_cells:
+    kind: ammo
+    vendor-id: Precision_Power_Cells
     category: ammo

@@ -16,7 +16,15 @@ The original seven JABBA-tagged components are restored: Fusion Coil Stabilizer,
 ## Messages and travel
 Room messages go only to players inside the configured palace/entrance bounds, rather than the whole server. The exact unlock line is `Room <room> unlocked » blast doors opening`. Cache deployment is announced at start, not after a room kill. The final operation message says the palace remains open until the event ends. Event start/schedule announcements retain the existing server-wide event behavior.
 
-Jabba is registered in the existing hourly event scheduler and `/events` GUI at original weight 20/cooldown two cycles. `/event start jabba`, `/event stop`, `/event next jabba` and enable/disable use the existing event authority. Current/next event clicks route Jabba to `/warp tatooine`; KOTH still routes to Hoth.
+Jabba is registered in the hourly event scheduler and `/events` GUI at weight 20 with a two-cycle cooldown. `/event start jabba`, `/event stop`, `/event next jabba` and enable/disable use the existing event authority. Players travel to Tatooine by starship.
+
+## Palace on the 5,000-block Tatooine map
+
+From Mos Eisley, follow the northwest road to the palace entrance at **X -2114, Y 121, Z -2113**. The development event announcement gives this route and coordinates. The palace operates in `minecraft:tatooine_review` between X -2185 and -2075, Y 84 and 145, and Z -2125 and -2043.
+
+The palace paste shifted X by -2280 and Z by -2240. Room 2's upper guard spawn moves three additional blocks west to **X -2140, Y 107, Z -2092**, where the corridor has sandstone underfoot.
+
+The development event file pairs with the relocated private `jabba/doors.yml` from the 5,000-block map. Install it as `plugins/MandoMC/events/jabba.yml` with the map-aware development build. The common production config pairs with the earlier palace layout. Both layouts use the same dimension key, so select the config and gate file together when installing a map. [Development event config](../../server/config/local/mandomc/events/jabba.yml)
 
 ## Native blast doors
 MandoMC animates actual legacy gate block states with temporary BlockDisplays, preserves collision while opening, then parks real panel blocks wherever the destination is free. Existing walls are not overwritten. Opening/closing/reset and animation cancellation require no BigDoors JAR, API, commands or database at runtime.

@@ -13,6 +13,7 @@ public final class CreditLedger {
     private volatile Set<UUID> discordRewards = Set.of();
     private volatile Set<String> tutorialSections = Set.of();
     private volatile Map<UUID, Long> balances;
+    private volatile Map<UUID, Integer> drillLevels = Map.of();
     private volatile net.mandomc.gameplay.auction.AuctionBook auctions = net.mandomc.gameplay.auction.AuctionBook.empty();
     public net.mandomc.gameplay.auction.AuctionBook auctions() { return auctions; }
     public CreditLedger(Path file) throws Exception {
@@ -33,6 +34,16 @@ public final class CreditLedger {
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
         tutorialRewards = yaml.getStringList("tutorial-rewards").stream().map(UUID::fromString)
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        var drills = yaml.getConfigurationSection("drill-upgrades");
+        if (drills != null) {
+            var levels = new HashMap<UUID, Integer>();
+            for (String id : drills.getKeys(false)) {
+                int level = drills.getInt(id);
+                if (level < 2) throw new IllegalArgumentException("Invalid paid drill level for " + id);
+                levels.put(UUID.fromString(id), level);
+            }
+            drillLevels = Map.copyOf(levels);
+        }
         balances = Map.copyOf(result);
         auctions = net.mandomc.gameplay.auction.AuctionBook.read(yaml.getConfigurationSection("auction-house"));
     }
@@ -43,7 +54,29 @@ public final class CreditLedger {
     }
     private static void validate(long cents) { if (cents < 0 || cents > MAX) throw new IllegalArgumentException("amount"); }
     public static String format(long cents) { return String.format(Locale.US, "%,d.%02d", cents / 100, cents % 100); }
+    public static String formatPrice(long cents) {
+        return cents % 100 == 0 ? String.format(Locale.US, "%,d", cents / 100) : format(cents);
+    }
     public long balance(UUID id) { return balances.getOrDefault(id, 0L); }
+    public int drillLevel(UUID serial, int legacyLevel) {
+        return serial == null ? legacyLevel : Math.max(legacyLevel, drillLevels.getOrDefault(serial, 1));
+    }
+
+    /** The drill keeps its serial through pickup. Its paid level and the buyer's debit commit together. */
+    public synchronized boolean buyDrillUpgrade(UUID payer, UUID serial, int legacyLevel, int expectedLevel, long cents) throws Exception {
+        Objects.requireNonNull(serial);
+        validate(cents);
+        if (cents == 0 || expectedLevel < 1) throw new IllegalArgumentException("amount");
+        if (drillLevel(serial, legacyLevel) != expectedLevel) return false;
+        if (balance(payer) < cents) throw new IllegalArgumentException("insufficient");
+        var updated = new HashMap<>(balances);
+        updated.put(payer, balance(payer) - cents);
+        var levels = new HashMap<>(drillLevels);
+        levels.put(serial, Math.incrementExact(expectedLevel));
+        save(updated, auctions, tutorialRewards, tutorialSections, discordRewards, levels);
+        return true;
+    }
+
     /** First login only: an existing account, including a zero balance, is never replaced. */
     public synchronized boolean initializeAccount(UUID id, boolean newPlayer, long initialCents) throws Exception {
         validate(initialCents);
@@ -152,7 +185,7 @@ public final class CreditLedger {
         return true;
     }
     public synchronized boolean rewardTutorialSection(UUID owner, String section, long cents) throws Exception {
-        if (!Set.of("SURVIVAL", "CLANS", "COMBAT", "SHOPS", "VEHICLES").contains(section)) throw new IllegalArgumentException("section");
+        if (!Set.of("SURVIVAL", "CLANS", "COMBAT", "SHOPS", "VEHICLES", "SABER").contains(section)) throw new IllegalArgumentException("section");
         validate(cents);
         String receipt = owner + ":" + section;
         if (tutorialSections.contains(receipt)) return false;
@@ -173,7 +206,12 @@ public final class CreditLedger {
         save(updated, market, rewards, sections, discordRewards);
     }
     private void save(Map<UUID, Long> updated, net.mandomc.gameplay.auction.AuctionBook market, Set<UUID> rewards, Set<String> sections, Set<UUID> linkedRewards) throws Exception {
+        save(updated, market, rewards, sections, linkedRewards, drillLevels);
+    }
+    private void save(Map<UUID, Long> updated, net.mandomc.gameplay.auction.AuctionBook market, Set<UUID> rewards,
+                      Set<String> sections, Set<UUID> linkedRewards, Map<UUID, Integer> levels) throws Exception {
         var yaml = new YamlConfiguration(); yaml.set("schema-version", 1); yaml.createSection("balances");
+        levels.forEach((id, level) -> yaml.set("drill-upgrades." + id, level));
         yaml.set("discord-link-rewards", linkedRewards.stream().map(UUID::toString).sorted().toList());
         yaml.set("tutorial-section-rewards", sections.stream().sorted().toList());
         yaml.set("tutorial-rewards", rewards.stream().map(UUID::toString).sorted().toList());
@@ -185,5 +223,6 @@ public final class CreditLedger {
         tutorialRewards = rewards;
         tutorialSections = sections;
         discordRewards = linkedRewards;
+        drillLevels = Map.copyOf(levels);
     }
 }

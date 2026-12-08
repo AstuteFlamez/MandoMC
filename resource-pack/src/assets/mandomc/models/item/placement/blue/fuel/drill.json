@@ -1,0 +1,22 @@
+{
+  "parent": "mandomc:item/fuel/drill",
+  "textures": {
+    "copper": {
+      "sprite": "mandomc:item/placement/blue/fuel/drill_copper",
+      "force_translucent": true
+    },
+    "glass": {
+      "sprite": "mandomc:item/placement/blue/fuel/drill_glass",
+      "force_translucent": true
+    },
+    "iron": {
+      "sprite": "mandomc:item/placement/blue/fuel/drill_iron",
+      "force_translucent": true
+    },
+    "plum": {
+      "sprite": "mandomc:item/placement/blue/fuel/drill_plum",
+      "force_translucent": true
+    },
+    "particle": "#copper"
+  }
+}

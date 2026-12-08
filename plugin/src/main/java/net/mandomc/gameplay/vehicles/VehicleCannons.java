@@ -4,6 +4,8 @@ import java.util.*;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.mandomc.gameplay.items.ItemCatalog;
+import net.mandomc.gameplay.blasters.BlasterHeat;
+import net.mandomc.gameplay.blasters.HeatGauge;
 import net.mandomc.integrations.regions.VehicleProtection;
 import org.bukkit.*;
 import org.bukkit.configuration.ConfigurationSection;
@@ -28,7 +30,9 @@ public final class VehicleCannons implements Listener, AutoCloseable {
     private final net.mandomc.gameplay.explosions.TemporaryExplosions explosions;
     private final VehicleProtection protection;
     private final ConfigurationSection language;
+    private final HeatGauge heatGauge;
     private final Map<String, VehicleWeaponSettings> weapons = new HashMap<>();
+    private final Map<UUID, BlasterHeat> heat = new HashMap<>();
     private final Map<UUID, Long> recharge = new HashMap<>();
     private final Map<UUID, Integer> lastSwing = new HashMap<>();
     private final List<Bolt> bolts = new ArrayList<>();
@@ -36,13 +40,14 @@ public final class VehicleCannons implements Listener, AutoCloseable {
 
     public VehicleCannons(JavaPlugin plugin, VehicleService vehicles, ItemCatalog items,
             VehicleProtection protection, net.mandomc.gameplay.explosions.TemporaryExplosions explosions,
-            ConfigurationSection config, ConfigurationSection language) {
+            ConfigurationSection config, ConfigurationSection language, HeatGauge heatGauge) {
+        this.heatGauge = heatGauge;
         this.plugin = plugin; this.vehicles = vehicles; this.items = items;
         this.protection = protection; this.language = language; this.explosions = explosions;
         if (config.getInt("schema-version") != 1) throw new IllegalArgumentException("vehicles/weapons.yml: expected schema 1");
         for (String type : vehicles.types()) {
             var weapon = VehicleWeaponSettings.read(config.getConfigurationSection("vehicles." + type));
-            if (!items.ids().contains(weapon.ammo())) throw new IllegalArgumentException("Unknown vehicle ammo: " + weapon.ammo());
+            if (weapon.salvosToOverheat() == 0 && !items.ids().contains(weapon.ammo())) throw new IllegalArgumentException("Unknown vehicle ammo: " + weapon.ammo());
             weapons.put(type, weapon);
         }
         Bukkit.getPluginManager().registerEvents(this, plugin);
@@ -85,10 +90,17 @@ public final class VehicleCannons implements Listener, AutoCloseable {
                 || bolts.size() + weapon.bones().size() > MAX_BOLTS) return false;
         for (Location muzzle : platform.muzzles())
             if (!loaded(muzzle) || !protection.use(muzzle)) return false;
-        var template = items.create(weapon.ammo());
-        if (!consume(player, template, weapon.ammoCost())) {
-            message(player, "weapon-ammo", "ammo", net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(template.getItemMeta().displayName()));
-            return false;
+        long heatTick = BlasterHeat.now();
+        var currentHeat = heat.getOrDefault(platform.id(), BlasterHeat.cold(weapon.ventTimeMultiplier()));
+        if (weapon.salvosToOverheat() > 0) {
+            if (!currentHeat.canFire(heatTick)) return false;
+        } else {
+            var template = items.create(weapon.ammo());
+            if (!consume(player, template, weapon.ammoCost())) {
+                message(player, "weapon-ammo", "ammo", net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+                        .plainText().serialize(template.getItemMeta().displayName()));
+                return false;
+            }
         }
         lastSwing.put(player.getUniqueId(), Bukkit.getCurrentTick());
         recharge.put(player.getUniqueId(), now + weapon.cooldownMillis());
@@ -111,13 +123,17 @@ public final class VehicleCannons implements Listener, AutoCloseable {
         } catch (RuntimeException error) {
             // Failed emission refunds the volley and removes its partial projectiles.
             for (Bolt bolt : List.copyOf(bolts)) if (bolt.platform() == platform) remove(bolt);
-            template.setAmount(weapon.ammoCost());
-            player.getInventory().addItem(template).values().forEach(item -> player.getWorld().dropItemNaturally(player.getLocation(), item));
+            if (weapon.salvosToOverheat() == 0) {
+                var refund = items.create(weapon.ammo());
+                refund.setAmount(weapon.ammoCost());
+                player.getInventory().addItem(refund).values().forEach(item -> player.getWorld().dropItemNaturally(player.getLocation(), item));
+            }
             recharge.remove(player.getUniqueId());
             plugin.getLogger().log(java.util.logging.Level.SEVERE, "Cannot emit vehicle volley", error);
             return false;
         }
         player.getWorld().playSound(platform.entity().getLocation(), weapon.sound(), 1, 1);
+        if (weapon.salvosToOverheat() > 0) heat.put(platform.id(), currentHeat.fire(heatTick, weapon.salvosToOverheat()));
         return true;
     }
 
@@ -141,7 +157,28 @@ public final class VehicleCannons implements Listener, AutoCloseable {
                 || vehicles.occupant(bolt.platform().id(), entity.getUniqueId());
     }
 
+    private UUID hotCannon(Player player) {
+        for (var id : heat.keySet()) if (vehicles.cannonOperators(id).contains(player)) return id;
+        return null;
+    }
+
+    public boolean hasHotCannon(Player player) { return hotCannon(player) != null; }
+
+    public boolean vent(Player player) {
+        var id = hotCannon(player);
+        if (id == null) return false;
+        heat.put(id, heat.get(id).vent(BlasterHeat.now()));
+        return true;
+    }
+
     private void tick() {
+        long now = BlasterHeat.now();
+        heat.entrySet().removeIf(entry -> {
+            var state = entry.getValue();
+            var gauge = heatGauge.display(state, now);
+            for (var rider : vehicles.cannonOperators(entry.getKey())) vehicles.weaponNotice(rider, gauge);
+            return state.remaining(now) == 0;
+        });
         for (BlastVisual effect : List.copyOf(effects)) {
             effects.remove(effect);
             visual(effect.location(), effect.age());
@@ -243,7 +280,7 @@ public final class VehicleCannons implements Listener, AutoCloseable {
     }
 
     private void message(Player player, String key, String placeholder, String value) {
-        player.sendActionBar(MiniMessage.miniMessage().deserialize(language.getString(key), Placeholder.unparsed(placeholder, value)));
+        vehicles.weaponNotice(player, MiniMessage.miniMessage().deserialize(language.getString(key), Placeholder.unparsed(placeholder, value)));
     }
 
     private void remove(Bolt bolt) { bolts.remove(bolt); bolt.display().remove(); }
@@ -256,6 +293,6 @@ public final class VehicleCannons implements Listener, AutoCloseable {
     @Override public void close() {
         task.cancel();
         for (Bolt bolt : List.copyOf(bolts)) remove(bolt);
-        effects.clear(); recharge.clear(); lastSwing.clear(); HandlerList.unregisterAll(this);
+        effects.clear(); heat.clear(); recharge.clear(); lastSwing.clear(); HandlerList.unregisterAll(this);
     }
 }

@@ -1,8 +1,8 @@
-# Voting and the Voting Crate
+# Voting and the Camtono Crate
 
-Players use `/vote` for the server listings. Every accepted vote awards 500 native credits and one virtual Voting Crate key. VotingPlugin queues offline votes until the player joins; unjoined names and unknown services are rejected. Rewards use MandoMC commands, with no second currency store. The configured services are Minecraft-MP, Minecraft Server List, MinecraftServers.org, Planet Minecraft and Minecraft.Buzz.
+Players use `/vote` for the server listings. Every accepted vote awards 500 native credits and one physical Camtono Crate Key. When inventory space runs out, use `/crates claim` to collect queued keys and redeem older virtual balances. VotingPlugin queues offline votes until the player joins; unjoined names and unknown services are rejected. Rewards use MandoMC commands, with no second currency store. The configured services are Minecraft-MP, Minecraft Server List, MinecraftServers.org, Planet Minecraft and Minecraft.Buzz.
 
-An operator places a chest or barrel, looks directly at it, and runs `/crates setblock vote`. Left-click previews the crate; right-click opens it. `/crates preview vote`, `/crates open vote` and `/crates keys` also work. Location writes use the private server-owned `plugins/MandoMC/data/crate-blocks.yml`, so later source deployments preserve placement. Free inventory space before opening. Crate keys and pending rewards remain in the native durable player-data system.
+An operator uses `/setcrate camtono`, aims the private hologram at the floor, and right-clicks to place it. Left-click exits placement. The placed crate advertises its key and click controls. Players left-click to preview or right-click to open, and can also use `/crates preview camtono`, `/crates open camtono`, and `/crates keys`. The crate records its location, including facing, in server-owned data. Opening saves the fixed result with the consumed key before the crate shakes and displays the reward roulette. Uncollected rewards are available through `/crates claim`.
 
 The initial reward table is configurable: 40% eight agrinium scraps, 30% eight electrum scraps, 20% four durasteel scraps, 8% one beskar scrap, 2% one white kyber. Each opening consumes one key.
 

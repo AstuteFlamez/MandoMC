@@ -9,7 +9,7 @@ Gas briefly locks player position while allowing camera movement, repeatedly pla
 
 ## Rules and parameters
 - Current baseline: 800 base health, 8 armor, 0 native contact damage, 0.32 movement speed, red boss bar; original voices, geometry and animation keyframes preserved. Attack clips finish instead of holding indefinitely; native zombie collision remains.
-- Relby V-10 retains the legacy player weapon tuning: 1 base damage (down from 14), distance falloff, six-round magazine, 17-tick semi-auto shot delay (repairing the old invalid fractional full-auto rate), 80-tick reload and Standard Plasma Cells. Existing WeaponMechanics, saber and protection paths own its projectiles. Item: `/mmc give relby_v10`.
+- Relby V-10 retains the legacy player weapon tuning: 1 base damage, distance falloff and a 17-tick semi-auto shot delay. It takes eight continuous shots to overheat. Existing WeaponMechanics, saber and protection paths own its projectiles. Item: `/mmc give relby_v10`.
 - Close combo at 0–6 blocks: swipe telegraph at tick 0, short physical lunge at tick 5 toward a target still 1.5–6 blocks away, nine-damage swipe at tick 10 if still within four blocks and sight; stop lunge momentum after the hit; grenade animation at tick 35, release at 45; firing animation at 53, six shots scheduled at 63–64, 67–68 and 71–72. Total busy pose 100 ticks. Combo cooldown rolls 8–11 seconds.
 - At 6–32 blocks, independently varied 3–5-second decision cooldown chooses burst, grenade or aimed shot. Dedicated grenades have an additional 7–10-second cooldown. Delayed effects recheck caster/target life, distance and sight. Named busy auras prevent overlapping attacks and restore AI automatically.
 - Navigate toward 13-block range, retreat from players within four blocks, and choose nearby 3–6-block surface positions while fighting at 5–18 blocks. Reposition at most once per second. Combat navigation is 1.2x ordinary speed; walk playback is unchanged. Losing combat clears tactical movement.
@@ -71,3 +71,13 @@ Bossk-only projectile damage profiles now deliver six health points (three heart
 The two-block dioxis cloud mixes native CAMPFIRE_COSY_SMOKE with green dust. No client-pack change is required. Fixed the reflective swipe event executor to ignore parent EntityDamageEvent notifications, avoiding ClassCastException on real poison ticks.
 
 Verification: 86 Java tests pass. Focused live shooting checks confirm six/eight actual health loss without resetting immunity between burst hits, correct projectile profiles and exact one/three shot counts. A broader staged movement probe previously had intermittent navigation/lunge fixture failures; this pass does not claim a new full AI regression result.
+
+## Aiming and throwing player grenades
+
+Hold a Dioxis Grenade or Thermal Detonator in your main hand to see a dotted blue throw path. The brighter last dot marks the predicted impact against the current terrain. Only the holder sees the path. Aim higher for a higher lob in open space, or aim directly at a surface for a short throw. Right-click to release. Both grenades use the same one-second cooldown.
+
+The Dioxis Grenade appears as a ribbed steel canister with red gas windows. Its hand model also spins through the air when a player or Bossk throws it.
+
+Craft one Thermal Detonator at a crafting table. Place a Tibanna Gas Vial between two pieces of Durasteel and put one Electrum Dust directly above the vial. Leave the other slots empty. The recipe is listed under Weapons in `/databank`.
+
+A Thermal Detonator bursts on impact in unclaimed Wilderness. Its tooltip lists the horizontal throw reach, peak base damage, damage radius and crater limits. With the default settings, the throw reaches up to 16 blocks horizontally and targets within eight blocks of impact can take damage. Peak damage on Normal difficulty is 57 HP (28.5 hearts) before armor. Distance and cover reduce the damage taken. Eligible terrain within four blocks can form a crater of up to 64 blocks. The shared blast journal starts rebuilding it after 60 seconds. Claims, warzones, and safezones are protected from thermal blasts, including splash from the other side of a border. Bossk still drops Dioxis Grenades, which release a poison cloud.

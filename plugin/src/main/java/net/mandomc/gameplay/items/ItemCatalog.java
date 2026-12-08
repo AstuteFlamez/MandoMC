@@ -16,11 +16,15 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.RecipeChoice.ExactChoice;
 import org.bukkit.persistence.PersistentDataType;
 
 /** Main-thread catalog. Reload builds a complete candidate snapshot before replacing the active one. */
 public final class ItemCatalog {
     public static final NamespacedKey ITEM_ID = new NamespacedKey("mandomc", "item_id");
+    private static final Set<String> FORMER_MATERIALS = Set.of(
+            "alloy_plating", "barrel_liner", "circuit_board", "energy_conduits", "fusion_coil_stabilizer",
+            "plasma_capacitor_array", "precision_crafted_lens", "precision_emitter_coil", "transparisteel_shard", "wiring_coil");
     private final Path directory;
     private final MiniMessage mini = MiniMessage.miniMessage();
     private record Entry(String category, String rarity, java.util.function.Supplier<ItemStack> factory) { }
@@ -28,6 +32,13 @@ public final class ItemCatalog {
     private Set<String> externalIds = Set.of();
     private Map<String, Set<String>> badgeTexts = Map.of();
     private java.util.function.Consumer<ItemStack> presentation = item -> { };
+    private final Map<String, java.util.function.BiConsumer<String, ItemStack>> categoryPresentation = new java.util.HashMap<>();
+    public record TooltipCatalog(Map<String, Component> badges, Set<String> rows, Map<String, String> rarities) {}
+    private volatile TooltipCatalog tooltipCatalog = new TooltipCatalog(Map.of(), Set.of(), Map.of());
+    public TooltipCatalog tooltipCatalog() { return tooltipCatalog; }
+    private volatile SaleItemIds saleIds;
+    public SaleItemIds saleIds() { return saleIds; }
+
     private YamlConfiguration badgeConfig;
     private final java.util.function.BiFunction<String, String, ItemStack> externalFactory;
 
@@ -49,6 +60,8 @@ public final class ItemCatalog {
                 var section = config.getConfigurationSection("items");
                 if (section == null) throw new IllegalArgumentException(file.getFileName() + ": missing items section");
                 for (String id : section.getKeys(false)) {
+                    if (net.mandomc.gameplay.saber.SaberDesigns.LEGACY_HILTS.contains(id)
+                            || net.mandomc.gameplay.saber.SaberDesigns.retired(id)) continue;
                     var definition = ItemDefinition.parse(id, section.getConfigurationSection(id), file.getFileName().toString());
                     if (definitions.putIfAbsent(id, definition) != null) {
                         throw new IllegalArgumentException(file.getFileName() + ": duplicate item ID " + id);
@@ -76,26 +89,45 @@ public final class ItemCatalog {
                         || !category.matches("[a-z0-9_]+")) {
                     throw new IllegalArgumentException("items/catalog.yml: invalid external item fields for " + id);
                 }
-                if (candidate.putIfAbsent(id, new Entry(category, "common", () -> externalFactory.apply(kind, vendorId))) != null) {
+                String rarity = section.getString("rarity", "common");
+                badge(presentation, "rarities", rarity);
+                if (candidate.putIfAbsent(id, new Entry(category, rarity, () -> externalFactory.apply(kind, vendorId))) != null) {
                     throw new IllegalArgumentException("items/catalog.yml: duplicate item ID " + id);
                 }
             }
         }
         var badges = new java.util.HashMap<String, Set<String>>();
+        var rarities = new java.util.HashMap<String, String>();
         for (String category : presentation.getConfigurationSection("categories").getKeys(false)) {
             var texts = new java.util.HashSet<String>();
-            for (String rarity : presentation.getConfigurationSection("rarities").getKeys(false))
-                texts.add(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
-                        .serialize(text("<white>" + badge(presentation, "rarities", rarity) + badge(presentation, "categories", category))));
+            for (String rarity : presentation.getConfigurationSection("rarities").getKeys(false)) {
+                var row = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                        .serialize(text("<white>" + badge(presentation, "rarities", rarity)
+                                + badge(presentation, "categories", category)));
+                texts.add(row);
+                rarities.put(row, rarity);
+            }
             badges.put(category, Set.copyOf(texts));
         }
         badgeTexts = Map.copyOf(badges);
+        saleIds = new SaleItemIds(definitions.values(), external);
         badgeConfig = presentation;
         entries = Collections.unmodifiableMap(candidate);
         externalIds = external == null ? Set.of() : Set.copyOf(external.getKeys(false));
+        tooltipCatalog = new TooltipCatalog(catalogBadges(), badgeRows(), Map.copyOf(rarities));
+    }
+
+    public void categoryPresentation(String category, java.util.function.BiConsumer<String, ItemStack> update) {
+        if (update == null) categoryPresentation.remove(category);
+        else categoryPresentation.put(category, update);
     }
 
     public boolean external(String id) { return externalIds.contains(id); }
+
+    public String rarity(String id) {
+        var entry = entries.get(id);
+        return entry == null ? null : entry.rarity();
+    }
 
     public boolean material(ItemStack item) {
         var id = identify(item); var entry = id == null ? null : entries.get(id);
@@ -108,14 +140,29 @@ public final class ItemCatalog {
         if (lore == null || lore.isEmpty()) return false;
         String category = entries.get(id).category();
         var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
-        if (!badgeTexts.getOrDefault(category, Set.of()).contains(plain.serialize(lore.getFirst()))) return false;
+        String row = plain.serialize(lore.getFirst());
+        if (!badgeTexts.getOrDefault(category, Set.of()).contains(row)
+                && !(FORMER_MATERIALS.contains(id) && badgeTexts.get("materials").contains(row))) return false;
         var badge = create(id).getItemMeta().lore().getFirst();
         if (lore.getFirst().equals(badge)) return false;
         var updated = new ArrayList<>(lore); updated.set(0, badge); meta.lore(updated); item.setItemMeta(meta); return true;
     }
 
+    /** Older stacks can reach a crafter through hoppers before an inventory is opened for badge refresh. */
+    ExactChoice exactIngredient(String id, ItemStack ingredient) {
+        if (!FORMER_MATERIALS.contains(id)) return new ExactChoice(ingredient);
+        var legacy = ingredient.clone();
+        legacy.editMeta(meta -> {
+            var lore = new ArrayList<>(meta.lore());
+            lore.set(0, badges(rarity(id), "materials"));
+            meta.lore(lore);
+        });
+        return new ExactChoice(ingredient, legacy);
+    }
+
     /** Returns an independent item. Callers never receive a cached mutable template. */
     public ItemStack create(String id) {
+        if (id != null && net.mandomc.gameplay.saber.SaberDesigns.LEGACY_HILTS.contains(id)) id = "single_hilt";
         var entry = entries.get(switch (id == null ? "" : id) {
             case "saber_forge" -> "saber_workbench";
             case "electrum_scrap" -> "electrum_dust";
@@ -123,7 +170,10 @@ public final class ItemCatalog {
         });
         if (entry == null) return null;
         var item = entry.factory().get().clone();
+        if ("rhydonium_barrel".equals(id)) net.mandomc.gameplay.trophies.RhydoniumBarrel.fill(item, 0);
         presentation.accept(item);
+        var decorate = categoryPresentation.get(entry.category());
+        if (decorate != null) decorate.accept(id, item);
         return item;
     }
 
@@ -159,7 +209,9 @@ public final class ItemCatalog {
     public String identify(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return null;
         String id = item.getItemMeta().getPersistentDataContainer().get(ITEM_ID, PersistentDataType.STRING);
+        if (id == null && net.mandomc.gameplay.trophies.RhydoniumBarrel.legacy(item)) return "rhydonium_barrel";
         if ("saber_forge".equals(id)) id = "saber_workbench";
+        if (id != null && net.mandomc.gameplay.saber.SaberDesigns.LEGACY_HILTS.contains(id)) id = "single_hilt";
         if (id == null || !entries.containsKey(id)) return null;
         return create(id).getType() == item.getType() ? id : null;
     }

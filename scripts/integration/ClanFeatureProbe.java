@@ -80,6 +80,9 @@ public final class ClanFeatureProbe extends JavaPlugin {
                 a.player,true,EquipmentSlot.HAND);
         Bukkit.getPluginManager().callEvent(placement);
         check(placement.isCancelled(),"first placement waits for pristine snapshot");replaced.update(true,false);
+        var chunks = Set.of(LandRestoration.chunk(a.location), LandRestoration.chunk(b.location), LandRestoration.chunk(first));
+        clans.land().preparedScope(chunks);
+        for (var chunk : chunks) clans.land().capture(world, chunk.x(), chunk.z());
         waitReady(0);
     }
     private void waitReady(int count){
@@ -98,24 +101,19 @@ public final class ClanFeatureProbe extends JavaPlugin {
         var breaking=new BlockBreakEvent(wall,a.player);Bukkit.getPluginManager().callEvent(breaking);
         check(breaking.isCancelled(),"rival hand breaking denied");
         breaking=new BlockBreakEvent(wall,b.player);Bukkit.getPluginManager().callEvent(breaking);check(!breaking.isCancelled(),"owner edits allowed");
-        check(blast(a.player,wall).blockList().isEmpty(),"subthreshold explosion denied");
-        for(int i=0;i<10;i++)clans.state().kill(alpha.id,bravo.id,System.currentTimeMillis());
-        check(clans.canContainer(a.player,wall.getLocation()),"eligible rival chest access");
-        check(!clans.canContainer(outsider.player,wall.getLocation()),"unrelated chest access denied");
-        var event=blast(a.player,wall);check(event.blockList().contains(wall),"qualifying explosion breaches");
-        check(clans.state().score(alpha.id,bravo.id)==0,"breach resets score");
-        var rivalry=clans.state().rivalries.values().iterator().next();long deadline=rivalry.activeUntil();
-        check(deadline>System.currentTimeMillis()+3590000,"one hour raid");
-        blast(a.player,wall);check(clans.state().rivalries.values().iterator().next().activeUntil()==deadline,"blast cannot extend raid");
-        check(explosions.pendingCount()==0,"raid holes do not temporarily regenerate");
-        check(blast(outsider.player,wall).blockList().isEmpty(),"unaffiliated explosion denied");
+        check(blast(a.player,wall).blockList().isEmpty(),"rival explosives cannot damage claimed terrain");
+        check(blast(b.player,wall).blockList().isEmpty(),"member explosives cannot damage claimed terrain");
+        check(blast(outsider.player,wall).blockList().isEmpty(),"unaffiliated explosives cannot damage claimed terrain");
+        check(explosions.pendingCount()==0,"protected claim stays out of the temporary blast journal");
         DamageSource source=(DamageSource)Proxy.newProxyInstance(DamageSource.class.getClassLoader(),new Class[]{DamageSource.class},
                 (p,m,args)->m.getName().equals("getCausingEntity")?a.player:zero(m.getReturnType()));
         var damage=new EntityDamageByEntityEvent(a.player,mate.player,EntityDamageEvent.DamageCause.ENTITY_ATTACK,source,5);
         Bukkit.getPluginManager().callEvent(damage);check(damage.isCancelled(),"friendly fire denied");
         var chest=world.getBlockAt(35,70,2);chest.setType(Material.CHEST,false);
         // Container permission is independently checked because a synthetic unopened inventory has no viewer.
-        check(!clans.canContainer(outsider.player,chest.getLocation()),"foreign container denied");
+        check(!clans.canContainer(outsider.player,chest.getLocation()),"unaffiliated container access denied");
+        check(!clans.canContainer(a.player,chest.getLocation()),"rival clan container access denied");
+        check(clans.canContainer(b.player,chest.getLocation()),"owner can open clan storage");
         var left=world.getBlockAt(31,70,5);var right=world.getBlockAt(32,70,5);
         left.setBlockData(Bukkit.createBlockData("minecraft:chest[facing=north,type=left,waterlogged=false]"),false);
         right.setBlockData(Bukkit.createBlockData("minecraft:chest[facing=north,type=right,waterlogged=false]"),false);
@@ -127,10 +125,10 @@ public final class ClanFeatureProbe extends JavaPlugin {
         Bukkit.getPluginManager().callEvent(transfer);check(transfer.isCancelled(),"mobile hopper cannot siphon inside claim");cart.remove();
         bravo.lastActive=System.currentTimeMillis()-clans.settings().inactiveMillis()-1;
         var tick=ClanService.class.getDeclaredMethod("tick");tick.setAccessible(true);tick.invoke(clans);
-        check(bravo.abandonedAt!=0,"seven days triggers public loot");
-        check(clans.canContainer(outsider.player,chest.getLocation()),"abandoned loot public");
-        check(!clans.canEdit(outsider.player,wall.getLocation()),"public looting is not hand breaking");
-        check(!blast(outsider.player,wall).blockList().isEmpty(),"public loot allows explosive access");
+        check(bravo.abandonedAt!=0,"seven days starts the reclamation delay");
+        check(!clans.canContainer(outsider.player,chest.getLocation()),"abandoned clan storage stays protected");
+        check(!clans.canEdit(outsider.player,wall.getLocation()),"outsider edits stay blocked through reclamation");
+        check(blast(outsider.player,wall).blockList().isEmpty(),"abandoned clan terrain stays protected");
         long abandoned=bravo.abandonedAt;
         clans.join(new org.bukkit.event.player.PlayerJoinEvent(b.player,net.kyori.adventure.text.Component.empty()));
         check(bravo.abandonedAt==abandoned,"returning member cannot save abandoned clan");
@@ -138,19 +136,15 @@ public final class ClanFeatureProbe extends JavaPlugin {
         // Full land reset restores mined terrain AND removes placed blocks, in bounded visible steps.
         var floor=world.getBlockAt(2,69,2);floor.setType(Material.AIR,false);
         for(int x=2;x<=4;x++)world.getBlockAt(x,70,2).setType(Material.GOLD_BLOCK,false);
-        clans.state().claims.remove(LandRestoration.chunk(a.location));clans.land().release(LandRestoration.chunk(a.location),true);
+        clans.state().claims.remove(LandRestoration.chunk(a.location));clans.land().restoreAbandoned(LandRestoration.chunk(a.location));
         check(!clans.canEdit(outsider.player,a.location),"abandoned cleanup cannot be delayed by fresh edits");
+        check(!clans.canContainer(outsider.player,a.location,true),"storage remains protected during restoration");
         var first=world.getBlockAt(66,70,2);var replaced=first.getState();first.setType(Material.GOLD_BLOCK,false);
         var placement=new BlockPlaceEvent(first,replaced,first.getRelative(BlockFace.DOWN),new ItemStack(Material.GOLD_BLOCK),a.player,true,EquipmentSlot.HAND);
         Bukkit.getPluginManager().callEvent(placement);check(!placement.isCancelled(),"prepared placement permitted");
         var chunk=LandRestoration.chunk(first);var lands=(Map<?,?>)field(clans.land(),"lands");
-        long originalDue=(long)field(lands.get(chunk),"due");
-        Bukkit.getScheduler().runTaskLater(this,()->guard(()->{
-            clans.land().touch(chunk);long latestDue=(long)field(lands.get(chunk),"due");
-            check(latestDue>originalDue,"latest edit extends wilderness deadline");
-            check(latestDue-System.currentTimeMillis()>86399000,"24-hour elapsed deadline");
-            clans.land().release(chunk,true);waitRestored(0);
-        }),10);
+        check((long)field(lands.get(chunk),"due")==0,"ordinary placement has no restore deadline");
+        waitRestored(0);
     }
     @SuppressWarnings("unchecked") private void koth()throws Exception{
         var config=resource("events/koth.yml");config.set("settings.world",world.getKey().toString());
@@ -179,11 +173,11 @@ public final class ClanFeatureProbe extends JavaPlugin {
     private void waitRestored(int count){
         guard(()->{
             if(count>80)throw new IllegalStateException("restoration timeout");
-            if(world.getBlockAt(2,69,2).getType()!=Material.STONE||world.getBlockAt(4,70,2).getType()!=Material.AIR||world.getBlockAt(66,70,2).getType()!=Material.DIRT){
+            if(world.getBlockAt(2,69,2).getType()!=Material.STONE||world.getBlockAt(4,70,2).getType()!=Material.AIR){
                 Bukkit.getScheduler().runTaskLater(this,()->waitRestored(count+1),5);return;
             }
             check(world.getBlockAt(2,70,2).getType()==Material.AIR,"placed blocks removed");
-            check(world.getBlockAt(66,70,2).getType()==Material.DIRT,"first placement restores replaced terrain, not placed block");
+            check(world.getBlockAt(66,70,2).getType()==Material.GOLD_BLOCK,"ordinary wilderness placement survives abandoned-claim cleanup");
             check(world.getBlockAt(2,69,2).getType()==Material.STONE,"mined terrain restored");
             // Persist, close and reopen all native lifecycle state against real disk.
             explosions.close();explosions=null;crates.close();crates=null;clans.close();
@@ -191,11 +185,11 @@ public final class ClanFeatureProbe extends JavaPlugin {
             clans=new ClanService(this,territory,resource("clans/settings.yml"),resource("language/clans.yml"));
             check(clans.state().member(a.id)!=null,"membership survives restart");
             check(clans.state().owner(LandRestoration.chunk(b.location)).id.equals(bravo.id),"claims survive restart");
-            check(clans.state().clans.get(bravo.id).abandonedAt!=0,"public loot window survives restart");
+            check(clans.state().clans.get(bravo.id).abandonedAt!=0,"reclamation delay survives restart");
             check(clans.land().hasBaseline(LandRestoration.chunk(a.location)),"original terrain survives restart");
-            clans.state().clans.get(bravo.id).abandonedAt=System.currentTimeMillis()-clans.settings().lootMillis()-1;
+            clans.state().clans.get(bravo.id).abandonedAt=System.currentTimeMillis()-clans.settings().reclamationDelayMillis()-1;
             var tick=ClanService.class.getDeclaredMethod("tick");tick.setAccessible(true);tick.invoke(clans);
-            check(clans.state().owner(LandRestoration.chunk(b.location))==null,"24-hour public loot expiry releases land");
+            check(clans.state().owner(LandRestoration.chunk(b.location))==null,"24-hour reclamation deadline releases land");
             check(clans.state().member(b.id)==null,"expired clan disbands");
             getLogger().info("CLAN FEATURE PASS: "+checks+" native Paper assertions");Bukkit.shutdown();
         });

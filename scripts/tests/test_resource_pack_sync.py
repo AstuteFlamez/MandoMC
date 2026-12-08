@@ -52,6 +52,23 @@ class PackSyncTests(unittest.TestCase):
         (directory / 'current.json').write_text(json.dumps(self.manifest))
         (directory / (self.manifest['sha256'] + '.zip')).write_bytes(self.data)
 
+    def test_loopback_preview_is_verified_and_limited_to_local_dev(self):
+        self.cache()
+        cache = self.properties.parent / 'resource-packs'
+        digest = self.manifest['sha256']
+        url = 'http://127.0.0.1:25681/' + digest + '.zip'
+        (cache / 'loopback-preview.json').write_text(json.dumps({**self.manifest, 'url': url}))
+        (cache / 'preview').mkdir()
+        (cache / 'preview' / (digest + '.zip')).write_bytes(self.data)
+        with self.assertRaisesRegex(ValueError, 'requires a loopback'):
+            self.run_sync()
+        self.properties.write_text(self.original + 'server-ip=127.0.0.1\n')
+        with patch.object(sync, 'fetch', return_value=b'wrong bytes'), self.assertRaisesRegex(ValueError, 'different pack'):
+            self.run_sync()
+        with patch.object(sync, 'fetch', return_value=self.data):
+            self.run_sync()
+        self.assertIn('resource-pack=' + url, self.properties.read_text())
+
     def test_selects_matching_minecraft_version_and_ignores_drafts(self):
         def release(version, date, draft=False):
             return {'tag_name': f'resource-pack-{version}-123456789abc', 'published_at': date, 'draft': draft}

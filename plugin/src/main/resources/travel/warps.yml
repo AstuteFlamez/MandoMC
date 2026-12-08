@@ -1,73 +1,28 @@
 {
   "schema-version": 1,
-  "gui-title": "<dark_gray>Galaxy Map",
+  "gui-title": "<dark_gray>Hyperdrive",
   "gui-size": 54,
   "messages": {
     "players-only": "<red>Open warps in game.",
     "unknown": "<red>Choose a destination from the Galaxy Map.",
     "unavailable": "<red>This destination is unavailable.",
-    "click": "<yellow>Click to travel."
+    "click": "<gray>Travel from a starship."
   },
   "warps": {
-    "spawn": {
-      "name": "<gold>Batuu",
-      "material": "STICK",
-      "item-model": "mandomc:planets/batuu",
-      "slot": 28,
-      "description": "<green>Protected hub\n<gray>Resources: Gray Jawa salvage buyers & crates\n<gray>Bases: No building or claiming\n<gray>Danger: No combat\n<gray>Activities: Crate rewards; travel hub"
-    },
-    "hoth": {
-      "name": "<white>Hoth",
-      "material": "STICK",
-      "item-model": "mandomc:planets/hoth",
-      "slot": 39,
-      "description": "<green>Ice planet\n<gray>Resources: Electrum in deeper caves; ice & snow\n<gray>Bases: Claim in Wilderness\n<gray>Danger: PvP outside Safezone\n<gray>Activities: KOTH: win a KOTH Crate key",
-      "badges": "<white>Ėġ"
-    },
     "tatooine": {
       "name": "<gold>Tatooine",
       "material": "STICK",
       "item-model": "mandomc:planets/tatooine",
       "slot": 43,
-      "description": "<green>Desert survival\n<gray>Resources: Agrinium & Durasteel caves; brown Jawa supplies\n<gray>Bases: Claim in Wilderness\n<gray>Danger: PvP and hostile mobs\n<gray>Activities: Jabba’s Palace: shared dungeon loot"
+      "description": "<green>Desert survival\n<gray>Resources: Agrinium & Durasteel caves; brown Jawa buyers\n<gray>Bases: Claim in Wilderness\n<gray>Danger: PvP and hostile mobs\n<gray>Activities: Jabba’s Palace: shared dungeon loot"
     },
     "mandalore": {
       "name": "<gray>Mandalore",
       "material": "STICK",
       "item-model": "mandomc:planets/mandalore",
       "slot": 32,
-      "description": "<green>Contested mining\n<gray>Resources: Beskar only during Beskar Rush\n<gray>Bases: Claim in Wilderness; mines are Warzone\n<gray>Danger: Expect PvP competition\n<gray>Activities: Beskar Rush: 10 ore nodes",
+      "description": "<green>Contested mining\n<gray>Resources: Beskar only during Beskar Breakout\n<gray>Bases: Build on Tatooine\n<gray>Danger: Expect PvP competition\n<gray>Activities: Beskar Breakout: 10 ore nodes",
       "badges": "<white>Ēġ"
-    },
-    "ilum": {
-      "name": "<aqua>Ilum",
-      "material": "STICK",
-      "item-model": "mandomc:planets/ilum",
-      "slot": 20,
-      "badges": "<white>Ēġ",
-      "description": "<green>Jedi parkour trials\n<gray>Resources: Kyber key → crystals from Batuu’s Kyber Crate\n<gray>Bases: No base building\n<gray>Danger: Protected parkour course\n<gray>Activities: Course reward: once per 24 hours"
-    },
-    "crates": {
-      "name": "<aqua>Crates",
-      "material": "ENDER_CHEST",
-      "slot": 24,
-      "description": "<gray>Preview rewards and open your crate keys.",
-      "location": {
-        "world": "minecraft:spawnworld",
-        "x": -32.522060072695176,
-        "y": 96.0,
-        "z": 16.540950565404483,
-        "yaw": -89.548004,
-        "pitch": 0.59998304
-      },
-      "show-in-menu": false
-    },
-    "naboo": {
-      "name": "<green>Naboo",
-      "material": "STICK",
-      "item-model": "mandomc:planets/naboo",
-      "slot": 15,
-      "description": "<green>START HERE · Beginner-friendly\n<gray>Resources: Agrinium, Durasteel, Electrum & survival supplies\n<gray>Bases: Claim in Wilderness; protected city and arrival\n<gray>Danger: Combat outside Safezone\n<gray>Activities: No scheduled event"
     }
   }
 }

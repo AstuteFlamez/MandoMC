@@ -19,6 +19,9 @@ public class RecipeGuideOrderTest {
         for (String id : crafts.getKeys(false)) result.add(RecipeDefinition.parse(id, crafts.getConfigurationSection(id)));
         var styles = config.getConfigurationSection("stonecutting");
         for (String id : styles.getKeys(false)) result.add(RecipeDefinition.parseStonecutting(id, styles.getConfigurationSection(id)));
+        var picker = YamlConfiguration.loadConfiguration(new InputStreamReader(
+                getClass().getResourceAsStream("/equipment/saber-designs.yml"), StandardCharsets.UTF_8));
+        result.addAll(new net.mandomc.gameplay.saber.SaberDesigns(picker).recipes());
         return result;
     }
 
@@ -31,14 +34,21 @@ public class RecipeGuideOrderTest {
         assertTrue(definitions.stream().anyMatch(r -> r.result().equals("e11") && r.category().equals("weapons")));
     }
 
-    @Test public void variantsFollowTheirCraftedBaseWithinEachColor() throws Exception {
+    @Test public void designsAreGroupedByTheirWorkbenchCrystal() throws Exception {
         var definitions = definitions();
         var order = new RecipeGuideOrder(definitions);
         var sorted = definitions.stream().filter(r -> r.category().equals("lightsabers")).sorted(order.comparator()).toList();
         var colors = sorted.stream().map(order::color).distinct().toList();
         assertEquals(List.of("blue", "green", "red", "purple", "yellow", "orange", "white", "black"), colors);
-        assertEquals("obiwan", sorted.getFirst().result());
-        for (String color : colors) assertFalse(sorted.stream().filter(r -> order.color(r).equals(color)).findFirst().orElseThrow().stonecutting());
+        assertTrue(sorted.stream().allMatch(RecipeDefinition::workbench));
+        for (var recipe : sorted) {
+            assertEquals(recipe.id(), List.of("HK"), recipe.shape());
+            assertEquals(recipe.id(), 2, recipe.ingredients().size());
+            assertTrue(recipe.id(), recipe.ingredients().get('H').endsWith("_hilt"));
+            assertTrue(recipe.id(), recipe.ingredients().get('K').endsWith("_kyber"));
+        }
+        assertEquals("blue", order.color(sorted.stream().filter(recipe -> recipe.result().equals("obiwan")).findFirst().orElseThrow()));
+        assertEquals("black", order.color(sorted.getLast()));
     }
 
     @Test public void missingOrCyclicStyleSourcesDoNotRecurseForever() {

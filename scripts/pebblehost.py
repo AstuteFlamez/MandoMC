@@ -202,6 +202,11 @@ def payload(root=ROOT):
             raise ValueError(f'Missing or unsafe source file: {source}')
         if root.resolve() not in source.resolve().parents:
             raise ValueError('Source must be inside the checkout')
+        datapack = (target.startswith(('dev_world/datapacks/mandomc-jetpack/',
+                                      'dev_world/datapacks/mandomc-mandalore/',
+                                      'dev_world/datapacks/tatooine-biomes/'))
+                    and item['source'] == 'server/' + target.removeprefix('dev_world/')
+                    and (target.endswith('.json') or target.endswith('/pack.mcmeta')))
         if not (target in {'plugins/update/MandoMC.jar', 'plugins/update/MandoAccess.jar',
                            'start.sh', 'server.jar'} or
                 re.fullmatch(r'agents/MandoMC-RedstoneAgent-[a-f0-9]{64}\.jar', target) or
@@ -221,11 +226,9 @@ def payload(root=ROOT):
                                     'plugins/WeaponMechanics/weapons/mandomc/',
                                     'plugins/WeaponMechanics/ammos/', 'plugins/WeaponMechanics/projectiles/'))
                  and target.endswith('.yml')) or target == 'plugins/WeaponMechanics/weapons/ee3.yml' or
-                (target.startswith('dev_world/datapacks/mandomc-jetpack/') and
-                 (target.endswith('.json') or target.endswith('/pack.mcmeta')))):
+                datapack):
             raise ValueError(f'Target is outside the deployment allowlist: {target}')
         parts = PurePosixPath(target).parts
-        datapack = target.startswith('dev_world/datapacks/mandomc-jetpack/')
         if any(part in {'playerdata', 'runtime', 'cache', 'logs'} for part in parts) or ('data' in parts and not datapack):
             raise ValueError('Runtime/player data cannot be deployed')
         result[target] = source.read_bytes()
@@ -377,9 +380,11 @@ def verify_startup(sftp):
     if sftp.lstat(log_path).st_mtime < sftp.lstat('.mandomc/bootstrap.json').st_mtime:
         raise ValueError('The current log predates the cutover. Start the server manually first.')
     log = (read_remote(sftp, log_path) or b'').decode('utf-8', errors='replace')
-    required = ('Running Java 25', 'Loading Paper 26.1.2-74', 'Done (',
+    paper = json.loads((ROOT / 'server/paper.lock.json').read_text())
+    required = (f"Running Java {paper['javaMajor']}",
+                f"Loading Paper {paper['minecraftVersion']}-{paper['paperBuild']}-", 'Done (',
                 'Arrival enabled:', 'Native clans ready:', 'Native crates ready;',
-                'Redstone circuits disabled outside Ilum',
+                'Combat basics ready:', 'Gameplay upgrades ready:',
                 'Ambient Massiffs ready:', 'World leaderboards ready:',
                 '[VotingPlugin] Enabled VotingPlugin 7.1.1')
     missing = [text for text in required if text not in log]

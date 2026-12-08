@@ -102,24 +102,8 @@ public class EventRulesTest {
         c=koth();c.set("settings.capture-seconds",.5);var fraction=c;
         assertThrows(IllegalArgumentException.class,()->KothSettings.read(fraction));
     }
-    @Test public void onlyCurrentWorldsAndTheirLegacyAliasesResolve() {
-        assertEquals(List.of("spawn","hoth","tatooine","mandalore","ilum","naboo","crates"),WarpService.ids());
-        assertEquals("mandalore",WarpService.canonical("Mandalore"));
-        assertEquals("ilum",WarpService.canonical("Ilum"));
-        assertEquals("naboo",WarpService.canonical("NABOO"));
-        assertEquals("spawn",WarpService.canonical("BlackSpireOutpost"));
-        assertEquals("spawn",WarpService.canonical("Batuu"));
-        assertEquals("spawn",WarpService.canonical("SpawnWorld"));
-        assertNull(WarpService.canonical("SurvivalWorld"));
-        assertNull(WarpService.canonical("Earth"));assertEquals("hoth",WarpService.canonical("HOTH"));
-        assertEquals("tatooine",WarpService.canonical("TATOOINE"));
-        assertEquals("ilum",WarpService.canonical("Ilum"));
-        assertEquals("naboo",WarpService.canonical("NABOO"));
-        assertEquals("crates",WarpService.canonical("crate"));
-        assertEquals("crates",WarpService.canonical("CRATES"));
-        assertEquals("mandalore",WarpService.canonical("MandaloreReview"));
-        for(String excluded:List.of("alderaan","endor","jabba","devworld","survival"))
-            assertNull(WarpService.canonical(excluded));
+    @Test public void chartShowsTheTwoSurveyedPlanets() {
+        assertEquals(List.of("tatooine","mandalore"), WarpService.ids());
     }
     @Test public void rewardsUseTheSharedKothCrate() {
         assertTrue(koth().getBoolean("rewards.enabled",false));

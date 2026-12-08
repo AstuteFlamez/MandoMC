@@ -17,6 +17,20 @@ public class ProgressionRecipesTest {
         return config;
     }
 
+    @Test public void everyFuelStationPartConsumesNeuranium() throws Exception {
+        var config = recipes();
+        for (String part : List.of("drill", "barrel", "hose", "pipe", "pump")) {
+            String id = "rhydonium_" + part;
+            var recipe = RecipeDefinition.parse(id, config.getConfigurationSection("recipes." + id));
+            assertEquals(id, "neuranium", recipe.ingredients().get('N'));
+            assertTrue(id, recipe.shape().stream().anyMatch(row -> row.contains("N")));
+        }
+        var pipe = RecipeDefinition.parse("rhydonium_pipe", config.getConfigurationSection("recipes.rhydonium_pipe"));
+        assertEquals(List.of(" N ", "WWW"), pipe.shape());
+        assertEquals("minecraft:polished_blackstone_wall", pipe.ingredients().get('W'));
+        assertEquals(6, pipe.amount());
+    }
+
     @Test public void plastoidUsesFourSlotsAndProducesTwo() throws Exception {
         var recipe = RecipeDefinition.parse("plastoid", recipes().getConfigurationSection("recipes.plastoid"));
         assertTrue(recipe.shapeless());
@@ -53,11 +67,9 @@ public class ProgressionRecipesTest {
     @Test public void approvedComponentQuantitiesAndCosts() throws Exception {
         var config = recipes();
         var expected = java.util.Map.ofEntries(
-                java.util.Map.entry("straight_hilt", "durasteel=2,plastoid=1;out=1"),
-                java.util.Map.entry("great_hilt", "durasteel=4,straight_hilt=1;out=1"),
-                java.util.Map.entry("whip_hilt", "durasteel=1,electrum=1,straight_hilt=1;out=1"),
-                java.util.Map.entry("pike_hilt", "durasteel=2,straight_hilt=1;out=1"),
-                java.util.Map.entry("fang_hilt", "agrinium=2,straight_hilt=1;out=1"),
+                java.util.Map.entry("single_hilt", "durasteel=2,plastoid=1;out=1"),
+                java.util.Map.entry("double_hilt", "durasteel=2,plastoid=2,single_hilt=1;out=1"),
+                java.util.Map.entry("crossguard_hilt", "durasteel=3,plastoid=1,single_hilt=1;out=1"),
                 java.util.Map.entry("barrel_liner", "agrinium=6;out=1"),
                 java.util.Map.entry("alloy_plating", "agrinium=3;out=1"),
                 java.util.Map.entry("wiring_coil", "electrum=4,plastoid=1;out=2"),
@@ -94,8 +106,11 @@ public class ProgressionRecipesTest {
                 byResult.computeIfAbsent(recipe.result(), ignored -> new java.util.ArrayList<>()).add(recipe);
             }
         }
-        for (String id : List.of("speederbike", "uwing", "xwing", "tiefighter", "e11", "standard_plasma_cells",
-                "tibanna_gas_vial", "tibanna_gas_cells", "proton_torpedo", "ionized_energy_cells")) {
+        for (var retired : List.of("standard_plasma_cells", "ionized_energy_cells", "precision_power_cells")) {
+            assertFalse("Retired ammo has no recipe: " + retired, byResult.containsKey(retired));
+        }
+        for (String id : List.of("speederbike", "uwing", "xwing", "tiefighter", "e11",
+                "tibanna_gas_vial", "tibanna_gas_cells", "proton_torpedo")) {
             assertTrue(id + " must be obtainable without event loot", reachable(id, byResult, new java.util.HashSet<>()));
         }
     }

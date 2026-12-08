@@ -158,16 +158,15 @@ messages:
   restart: <aqua>Course restarted. Your timer and checkpoints are reset.
   need-checkpoints: <yellow>Find the earlier pressure-plate checkpoints before continuing.
   unsafe: <yellow>Leave combat and dismount before entering parkour.
-  crate-pending: <yellow>Finish or claim your current crate reward before starting parkour.
+  crate-pending: <yellow>Claim your outstanding crate reward before completing Ilum.
   outside: <gray>Use /parkour to enter Ilum first.
   commands: <yellow>Use your leave item or /parkour leave before using other commands.
   npc-interrupted: <yellow>Stay near the Jedi until the conversation finishes. Speak to them again to continue.
   busy: <yellow>Listen to the current conversation first.
   retry: <aqua>Returned to your last checkpoint.
   finished: '<aqua>Ilum complete!</aqua> <gray>You are back at spawn.</gray> <gray>Time: {time} • Personal best: {best}.'
-  key-earned: <aqua>You earned one Kyber Crate Key!</aqua> <gray>Open the crate beside Batuu spawn, or use /crates
-    open kyber.
-  reward-cooldown: <gray>Your next Ilum key is available in {hours} hour(s). You can still replay for a faster time.
+  found: '<aqua>You found a {color} kyber crystal!</aqua> <gray>If your inventory is full, collect it with /crates claim.'
+  reward-cooldown: <gray>Your next Ilum crystal is available in {hours} hour(s). You can still replay for a faster time.
   practice: <yellow>This is a practice run. Teleports, flight, and inspection runs do not earn rewards or leaderboard
     times.
   timer: <aqua>Ilum • {time}</aqua> <gray>• Best {best} • Checkpoint {checkpoint}/4
