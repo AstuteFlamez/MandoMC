@@ -8,8 +8,8 @@ public record ChunkAtlas(String world, String name, int minX, int minZ, int maxX
     public ChunkAtlas {
         rows = List.copyOf(rows);
         if (world == null || world.isBlank() || name == null || name.isBlank()
-                || minX > maxX || minZ > maxZ || (long) maxX - minX >= 64 || (long) maxZ - minZ >= 64) {
-            throw new IllegalArgumentException("territory/maps.yml: invalid world, name or bounds (maximum 64 chunks)");
+                || minX > maxX || minZ > maxZ || (long) maxX - minX >= 512 || (long) maxZ - minZ >= 512) {
+            throw new IllegalArgumentException("territory/maps.yml: invalid world, name or bounds (maximum 512 chunks)");
         }
         int width = maxX - minX + 1;
         int height = maxZ - minZ + 1;

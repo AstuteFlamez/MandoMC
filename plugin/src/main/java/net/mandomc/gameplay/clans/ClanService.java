@@ -23,6 +23,8 @@ public final class ClanService implements Listener, AutoCloseable {
     private final JavaPlugin plugin;
     private final TerritoryService territory;
     private final ClanSettings settings;
+    private final Set<String> claimableWorlds;
+    private final boolean restrictClaimWorlds;
     private final ConfigurationSection language;
     private final ExecutorService io=Executors.newSingleThreadExecutor(r->new Thread(r,"MandoMC-clan-storage"));
     private final Path path;
@@ -45,6 +47,10 @@ public final class ClanService implements Listener, AutoCloseable {
     public ClanService(JavaPlugin plugin,TerritoryService territory,ConfigurationSection config,
                        ConfigurationSection language) throws Exception {
         this.plugin=plugin;this.territory=territory;this.language=language;settings=ClanSettings.read(config);
+        restrictClaimWorlds = config.contains("claimable-worlds");
+        if (restrictClaimWorlds && !config.isList("claimable-worlds"))
+            throw new IllegalArgumentException("claimable-worlds must be a list of dimension keys");
+        claimableWorlds = Set.copyOf(config.getStringList("claimable-worlds"));
         path=plugin.getDataFolder().toPath().resolve("data/clans.yml");
         state=ClanStorage.load(path);
         updateChatSnapshot();
@@ -153,6 +159,9 @@ public final class ClanService implements Listener, AutoCloseable {
         var chunk = LandRestoration.chunk(location);
         return available() && territory.edits(location) && state.owner(chunk) == null
                 && !land.restoring(chunk) && land.ready(chunk);
+    }
+    public boolean claimable(ClanState.Chunk chunk) {
+        return (!restrictClaimWorlds || claimableWorlds.contains(chunk.world())) && wilderness(chunk);
     }
     public boolean wilderness(ClanState.Chunk c) {
         World world=Bukkit.getWorld(NamespacedKey.fromString(c.world()));

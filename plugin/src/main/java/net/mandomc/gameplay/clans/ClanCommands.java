@@ -102,9 +102,9 @@ public final class ClanCommands implements CommandExecutor, TabCompleter, AutoCl
                 case "claim" -> {
                     length(args,1);var chunk=LandRestoration.chunk(p.getLocation());
                     // Validate without allocating or refreshing a terrain snapshot.
-                    state.claim(clan,chunk,clans.settings().chunks(),clans::wilderness);state.claims.remove(chunk);
+                    state.claim(clan,chunk,clans.settings().chunks(),clans::claimable);state.claims.remove(chunk);
                     if(!clans.land().supported(chunk)||!clans.land().ready(chunk))throw new IllegalArgumentException("unprepared");
-                    state.claim(clan,chunk,clans.settings().chunks(),clans::wilderness);
+                    state.claim(clan,chunk,clans.settings().chunks(),clans::claimable);
                     clans.saved(p,"claimed","clan",clan.name);
                 }
                 case "unclaim" -> {

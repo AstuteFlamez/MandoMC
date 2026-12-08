@@ -56,6 +56,9 @@ public final class ClanMapCommand implements CommandExecutor, TabCompleter {
         int playerZ = Math.floorDiv(player.getLocation().getBlockZ(), 16);
         String world = player.getWorld().getKey().toString();
         ChunkAtlas atlas = policy.map(world, playerX, playerZ);
+        if (atlas != null && (atlas.maxX() - atlas.minX() >= 64 || atlas.maxZ() - atlas.minZ() >= 64)) {
+            atlas = policy.nearbyMap(world, atlas.name() + " · nearby", playerX, playerZ, player.getLocation().getBlockY());
+        }
         if (atlas == null) atlas = policy.nearbyMap(world,player.getWorld().getName(),playerX,playerZ,
                 player.getLocation().getBlockY());
         var border=player.getWorld().getWorldBorder();
