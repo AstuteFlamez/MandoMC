@@ -3,6 +3,7 @@ package net.mandomc.gameplay.spawners;
 import java.util.*;
 import net.mandomc.bootstrap.MandoPlugin;
 import net.mandomc.integrations.mobs.MythicMobAccess;
+import net.mandomc.integrations.mobs.WildSpawnerDrops;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.CreatureSpawner;
@@ -60,6 +61,7 @@ public final class MobSpawners implements Listener, AutoCloseable {
                 throw new IllegalArgumentException("mobs/spawners.yml: invalid preview "+id);
             visuals.put(id,new Visual(model,scale,height));
         }
+        WildSpawnerDrops.register(plugin, this, config);
         Bukkit.getPluginManager().registerEvents(this,plugin);
         for(var world:Bukkit.getWorlds()){
             cleanStale(world.getEntities());for(var chunk:world.getLoadedChunks())load(chunk);
@@ -153,7 +155,6 @@ public final class MobSpawners implements Listener, AutoCloseable {
             state.getPersistentDataContainer().set(COUNT,PersistentDataType.INTEGER,count(state)+amount);
             if(!state.update())return;
             if(player.getGameMode()!=GameMode.CREATIVE){item.setAmount(item.getAmount()-amount);player.getInventory().setItemInMainHand(item);}
-            clans.land().touch(net.mandomc.gameplay.clans.LandRestoration.chunk(block));
             var site=Site.of(block);
             sites.computeIfPresent(site,(ignored,due)->Math.min(due,clock+delayTicks(count(state))));
             preview(site,block,id);

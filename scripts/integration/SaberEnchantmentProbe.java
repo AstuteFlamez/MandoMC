@@ -95,9 +95,6 @@ public final class SaberEnchantmentProbe extends JavaPlugin implements org.bukki
     }
 
     private void continueWorkbench() throws Exception {
-        mando.forge().open(player,station); var top = player.getOpenInventory().getTopInventory();
-        check(top.getItem(10).getType()==Material.CRAFTING_TABLE && top.getItem(13).getType()==Material.STONECUTTER && top.getItem(16).getType()==Material.ENCHANTED_BOOK,"Three workbench functions");
-        checkTitle("Saber Workbench");
         workbenchRecipe();
     }
     private void workbenchRecipe() throws Exception {
@@ -131,7 +128,7 @@ public final class SaberEnchantmentProbe extends JavaPlugin implements org.bukki
         });
     }
     private void navigation(int index) throws Exception {
-        if(index==3){
+        if (index == 1) {
             player.closeInventory();player.getInventory().setItem(8,new ItemStack(Material.DIAMOND,3));player.setOp(true);Bukkit.dispatchCommand(player,"staff on");
             check(net.mandomc.gameplay.admin.StaffMode.active(player)&&player.getGameMode()==GameMode.CREATIVE,"Staff creative navigation setup");
             var chest=world.getBlockAt(-198,200,-200);chest.setType(Material.CHEST,false);
@@ -147,26 +144,26 @@ public final class SaberEnchantmentProbe extends JavaPlugin implements org.bukki
             player.closeInventory();
             player.teleport(player.getLocation().add(0,2,0));
         }
-        if(index==6){
+        if (index == 2) {
             player.closeInventory();Bukkit.dispatchCommand(player,"staff off");player.setOp(false);
             check(!net.mandomc.gameplay.admin.StaffMode.active(player)&&player.getGameMode()==GameMode.SURVIVAL,"Staff navigation restores original mode");
             check(new ItemStack(Material.DIAMOND,3).equals(player.getInventory().getItem(8)),"Staff navigation preserves saved survival inventory");
             check(player.getLocation().getY()==200,"Staff off restores the saved location");
             table();later(2,this::tableRolls);return;
         }
-        int[] slots={10,13,16};String[] labels={"Saber Crafting","Saber Styles","Saber Enchanting"};
-        org.bukkit.event.inventory.InventoryType[] types={org.bukkit.event.inventory.InventoryType.WORKBENCH,org.bukkit.event.inventory.InventoryType.STONECUTTER,org.bukkit.event.inventory.InventoryType.ANVIL};
-        int choice=index%3;mando.forge().open(player,station);
-        click(slots[choice],"PICKUP");
-        later(2,()->{
-            var view=player.getOpenInventory();
-            check(view.getType()==types[choice],"Real menu-button packet opens "+labels[choice]+" in "+player.getGameMode());
-            checkTitle(labels[choice]);
-            var session=mando.forge().getClass().getDeclaredMethod("session",InventoryView.class);session.setAccessible(true);
-            check(session.invoke(mando.forge(),view)!=null,"Opened native menu keeps workstation validation: "+labels[choice]);
-            check(empty(player.getItemOnCursor()),"Navigation never extracts a menu icon");
-            player.closeInventory();navigation(index+1);
+        openUpgrades(() -> {
+            check(player.getOpenInventory() instanceof AnvilView, "Upgrades opens for " + player.getGameMode());
+            checkTitle("Saber Enchanting");
+            check(empty(player.getItemOnCursor()), "Navigation never extracts a menu icon");
+            player.closeInventory();
+            navigation(index + 1);
         });
+    }
+    private void openUpgrades(Work next) throws Exception {
+        MenuType.ANVIL.builder().location(station.getLocation()).checkReachable(false)
+                .title(Component.text("Saber Enchanting", net.kyori.adventure.text.format.NamedTextColor.DARK_GRAY))
+                .build(player).open();
+        later(2, next);
     }
     private void checkTitle(String expected) {
         var title=player.getOpenInventory().title();
@@ -474,8 +471,13 @@ public final class SaberEnchantmentProbe extends JavaPlugin implements org.bukki
         player.closeInventory();player.getInventory().clear();combine();
     }
     private void inputs(ItemStack left,ItemStack right) {var view=(AnvilView)player.getOpenInventory();view.getTopInventory().setItem(0,left);view.getTopInventory().setItem(1,right);}
-    private void combine() {
-        mando.forge().function(player,station,16);inputs(book(endurance,1),book(endurance,1));
+    private void combine() throws Exception {
+        openUpgrades(() -> {
+            inputs(book(endurance,1),book(endurance,1));
+            verifyCombination();
+        });
+    }
+    private void verifyCombination() {
         later(3,()->{
             var view=(AnvilView)player.getOpenInventory();check(stored(view.getTopInventory().getResult(),endurance)==2,"I plus I produces II");
             int cost=view.getRepairCost(),xp=player.getLevel();click(2,"PICKUP");
@@ -494,116 +496,18 @@ public final class SaberEnchantmentProbe extends JavaPlugin implements org.bukki
             player.setLevel(0);click(2,"PICKUP");check(empty(player.getItemOnCursor())&&!empty(view.getTopInventory().getItem(1)),"Insufficient XP cannot take result");
             player.setLevel(100);click(2,"PICKUP");var taken=player.getItemOnCursor();check(taken.getEnchantmentLevel(recovery)==3,"Native pickup applies Recovery");
             check(empty(view.getTopInventory().getItem(0))&&empty(view.getTopInventory().getItem(1)),"Upgrade consumes one saber and book");
-            player.setItemOnCursor(null);player.closeInventory();style(taken);
+            player.setItemOnCursor(null);player.closeInventory();recipes();
         });
     }
-    private void style(ItemStack saber) {
-        mando.forge().function(player,station,13);var view=(StonecutterView)player.getOpenInventory();
-        saber.editMeta(meta->meta.displayName(Component.text("My Saber")));view.getTopInventory().setInputItem(saber);
-        later(3,()->{
-            int choice=-1;for(int i=0;i<view.getRecipes().size();i++)if(view.getRecipes().get(i).getKey().getKey().equals("refinish_darth_maul_apprentice_lightsaber"))choice=i;
-            check(choice>=0,"Style available for red saber");check(button(choice),"Native style selection");
-            later(2,()->{
-                var result=view.getTopInventory().getResult();check(result!=null,"Native style result");
-                check(result.getEnchantmentLevel(recovery)==3&&result.getEnchantmentLevel(endurance)==3&&result.getEnchantmentLevel(Enchantment.SHARPNESS)==5,"Styles preserve all paid enchantments");
-                check(plain(result.getItemMeta().displayName()).equals("My Saber"),"Styles preserve renames");
-                click(1,"PICKUP");check("darth_maul_apprentice_lightsaber".equals(mando.items().identify(player.getItemOnCursor())),"Native style pickup returns selected identity");
-                check(empty(view.getTopInventory().getInputItem()),"Style consumes one input");player.setItemOnCursor(null);player.closeInventory();styleRefreshStart();
-            });
-        });
-    }
-    private Object clientRecipes;
-    private Material clientInput=Material.AIR;
-    private List<String> clientChoices=List.of();
-    private List<String> recipeIds(Object options) throws Exception {
-        var out=new ArrayList<String>();
-        for(var entry:(List<?>)options.getClass().getMethod("entries").invoke(options)) {
-            var recipe=entry.getClass().getMethod("recipe").invoke(entry);
-            var holder=(Optional<?>)recipe.getClass().getMethod("recipe").invoke(recipe);
-            if(holder.isPresent()) {
-                var key=holder.get().getClass().getMethod("id").invoke(holder.get());
-                out.add(key.getClass().getMethod("identifier").invoke(key).toString());
-            }
+    private void recipes() throws Exception {
+        for (String id : List.of("vader", "darth_maul_apprentice_lightsaber")) {
+            check(Bukkit.dispatchCommand(player, "recipes " + id), "Recipe command");
+            var icon = player.getOpenInventory().getTopInventory().getItem(23);
+            check(icon.getType() == Material.SMITHING_TABLE
+                    && plain(icon.getItemMeta().displayName()).contains("Saber Workbench"), "Recipe station for " + id);
+            player.closeInventory();
         }
-        return out;
-    }
-    private void clientSlot(Object stack) throws Exception {
-        var nativeItem=Class.forName("net.minecraft.world.item.ItemStack");
-        var bukkit=(ItemStack)Class.forName("org.bukkit.craftbukkit.inventory.CraftItemStack").getMethod("asBukkitCopy",nativeItem).invoke(null,stack);
-        // Pinned 26.1.2 client StonecutterMenu.slotsChanged caches by material, not components.
-        if(clientInput==bukkit.getType())return;
-        clientInput=bukkit.getType();
-        clientChoices=recipeIds(clientRecipes.getClass().getMethod("selectByInput",nativeItem).invoke(clientRecipes,stack));
-    }
-    @SuppressWarnings("unchecked") private void replayStylePackets() throws Exception {
-        var f=NativeProbePlayers.class.getDeclaredField("channels");f.setAccessible(true);
-        var channel=((Map<UUID,io.netty.channel.embedded.EmbeddedChannel>)f.get(actors)).get(player.getUniqueId());channel.runPendingTasks();
-        int id=menu().getClass().getField("containerId").getInt(menu());Object packet;
-        while((packet=channel.readOutbound())!=null) {
-            var type=packet.getClass();
-            switch(type.getSimpleName()) {
-                case "ClientboundUpdateRecipesPacket" -> clientRecipes=type.getMethod("stonecutterRecipes").invoke(packet);
-                case "ClientboundContainerSetSlotPacket" -> {
-                    if((int)type.getMethod("getContainerId").invoke(packet)==id&&(int)type.getMethod("getSlot").invoke(packet)==0)
-                        clientSlot(type.getMethod("getItem").invoke(packet));
-                }
-                case "ClientboundContainerSetContentPacket" -> {
-                    if((int)type.getMethod("containerId").invoke(packet)==id)clientSlot(((List<?>)type.getMethod("items").invoke(packet)).getFirst());
-                }
-            }
-        }
-    }
-    private void styleRefreshStart() throws Exception {
-        actors.drain(player);
-        var server=Bukkit.getServer().getClass().getMethod("getServer").invoke(Bukkit.getServer());
-        var manager=server.getClass().getMethod("getRecipeManager").invoke(server);
-        clientRecipes=manager.getClass().getMethod("stonecutterRecipes").invoke(manager);
-        mando.forge().function(player,station,13);
-        later(2,()->{replayStylePackets();check(clientChoices.isEmpty(),"Empty Style screen has no options");styleRefresh(0);});
-    }
-    private void styleRefresh(int index) throws Exception {
-        String[] ids={"windu","vader","quigon","windu"};
-        var view=(StonecutterView)player.getOpenInventory();
-        var input=mando.items().create(ids[index]);input.addUnsafeEnchantment(recovery,3);
-        input.editMeta(meta->meta.displayName(Component.text("Keep my name")));
-        view.getTopInventory().setInputItem(input);
-        later(3,()->{
-            replayStylePackets();var expected=view.getRecipes().stream().map(r->r.getKey().toString()).toList();
-            check(!expected.isEmpty(),"Native style options exist for "+ids[index]);
-            check(clientChoices.equals(expected),"Client refreshes matching ordered styles for "+ids[index]+": "+clientChoices);
-            check(view.getTopInventory().getInputItem().equals(input),"Client refresh preserves authoritative input");
-            if(ids[index].equals("windu")) {
-                check(new HashSet<>(expected).equals(Set.of("mandomc:refinish_revan_redeemed_lightsaber","mandomc:refinish_vernestra_rwoh_lightsaber")),"Both purple Mace styles are available");
-                maceChoice(view,expected,0,()->styleRefreshNext(index,ids.length));return;
-            }
-            styleRefreshNext(index,ids.length);
-        });
-    }
-    private void maceChoice(StonecutterView view,List<String> expected,int choice,Work next) throws Exception {
-        check(button(choice),"Mace style selection "+choice);
-        later(2,()->{
-            var result=view.getTopInventory().getResult();
-            check(result!=null&&expected.get(choice).equals("mandomc:refinish_"+mando.items().identify(result)),"Mace preview agrees with client index "+choice);
-            check(result.getEnchantmentLevel(recovery)==3&&plain(result.getItemMeta().displayName()).equals("Keep my name"),"Mace preview preserves enchant and rename");
-            if(choice+1<expected.size())maceChoice(view,expected,choice+1,next);else next.run();
-        });
-    }
-    private void styleRefreshNext(int index,int total) throws Exception {
-        if(index+1<total){styleRefresh(index+1);return;}
-        var view=(StonecutterView)player.getOpenInventory();var expected=view.getTopInventory().getResult().clone();
-        click(1,"PICKUP");check(expected.equals(player.getItemOnCursor()),"Mace native pickup returns the chosen purple style with all metadata");
-        check(empty(view.getTopInventory().getInputItem()),"Mace style pickup consumes exactly one input");
-        player.setItemOnCursor(null);player.closeInventory();recipes();
-    }
-    private void recipes() {
-        for(String id:List.of("vader","darth_maul_apprentice_lightsaber")) {
-            check(Bukkit.dispatchCommand(player,"recipes "+id),"Recipe command");var icon=player.getOpenInventory().getTopInventory().getItem(23);
-            check(icon.getType()==Material.SMITHING_TABLE&&plain(icon.getItemMeta().displayName()).contains("Saber Workbench"),"Recipe station shows workbench for "+id);player.closeInventory();
-        }
-        mando.forge().function(player,station,16);inputs(mando.items().create("vader"),book(recovery,1));
-        later(3,()->{
-            station.setType(Material.AIR,false);click(2,"PICKUP");check(empty(player.getItemOnCursor()),"Removed workbench denies pickup");combat();
-        });
+        combat();
     }
     @org.bukkit.event.EventHandler(priority=org.bukkit.event.EventPriority.MONITOR,ignoreCancelled=true)
     public void hit(org.bukkit.event.entity.EntityDamageByEntityEvent event) {

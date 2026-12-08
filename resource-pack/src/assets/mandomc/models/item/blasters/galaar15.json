@@ -1,0 +1,124 @@
+{
+  "parent": "modelengine:mandalorian_c/blaster",
+  "display": {
+    "gui": {
+      "rotation": [
+        56.25,
+        -54.41,
+        53.36
+      ],
+      "translation": [
+        1.296,
+        -1.615,
+        0
+      ],
+      "scale": [
+        1.309,
+        1.309,
+        1.309
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        -90,
+        0
+      ],
+      "translation": [
+        -0.269,
+        -1.077,
+        0
+      ],
+      "scale": [
+        1.077,
+        1.077,
+        1.077
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        90
+      ],
+      "translation": [
+        0,
+        -2.5,
+        0.227
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        3,
+        -7,
+        6
+      ],
+      "translation": [
+        -1,
+        2.65,
+        -7.35
+      ],
+      "scale": [
+        1.3,
+        1.3,
+        1.3
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        16.0,
+        0.0,
+        -0.0
+      ],
+      "translation": [
+        0.0721,
+        -0.3452,
+        -3.0268
+      ],
+      "scale": [
+        0.96154,
+        0.96154,
+        0.96154
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        3,
+        -7,
+        6
+      ],
+      "translation": [
+        -1,
+        2.65,
+        -7.35
+      ],
+      "scale": [
+        1.3,
+        1.3,
+        1.3
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        16.0,
+        -0.0,
+        0.0
+      ],
+      "translation": [
+        -0.0721,
+        -0.3452,
+        -3.0268
+      ],
+      "scale": [
+        0.96154,
+        0.96154,
+        0.96154
+      ]
+    }
+  }
+}

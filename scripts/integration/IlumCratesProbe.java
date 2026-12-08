@@ -65,7 +65,7 @@ public final class IlumCratesProbe extends JavaPlugin implements Listener {
             var item=(ItemStack)book.getClass().getMethod("create").invoke(book);
             var meta=(org.bukkit.inventory.meta.BookMeta)item.getItemMeta();
             var plain=net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
-            check(meta.getPageCount()==11,"Bound tutorial owner serves the validated eleven-page handbook");
+            check(meta.getPageCount()==10,"Bound tutorial owner serves the validated ten-page handbook");
             check(plain.serialize(meta.page(3)).contains("Jawa Shops"),"Jawa Shops is page three");
             check(plain.serialize(meta.page(9)).contains("Events"),"Combined Events is page nine");
             check(meta.pages().stream().noneMatch(page->plain.serialize(page).startsWith("Armor")),"Removed armor page is absent");

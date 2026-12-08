@@ -45,10 +45,9 @@ public final class ClanDeploymentProbe extends JavaPlugin {
         check(mando.items().create("koth_crate_key")!=null,"KOTH key catalog item");
         check(mando.getCommand("c").getExecutor() instanceof ClanCommands,"Clan command binding");
         check(Bukkit.getCommandMap().getCommand("c")==mando.getCommand("c"),"Bare clan label retained");
-        check(clans.settings().members()==5&&clans.settings().chunks()==4,"Membership and claim limits");
-        check(clans.settings().raidThreshold()==10&&clans.settings().raidMillis()==3600000,"Raid parameters");
-        check(clans.settings().inactiveMillis()==604800000&&clans.settings().lootMillis()==86400000,"Abandonment parameters");
-        check(clans.settings().resetMillis()==86400000&&!clans.settings().friendlyFire(),"Reset and friendly fire defaults");
+        check(clans.settings().members()==4&&clans.settings().chunks()==4,"Membership and claim limits");
+        check(clans.settings().inactiveMillis()==604800000&&clans.settings().reclamationDelayMillis()==86400000,"Abandonment parameters");
+        check(!clans.settings().friendlyFire(),"Friendly fire default");
         var territory=Bukkit.getServicesManager().load(TerritoryService.class);
         var tatooine=Bukkit.getWorld(NamespacedKey.minecraft("tatooine_review"));check(tatooine!=null,"Tatooine world retained");
         var atlas=territory.policy().map(tatooine.getKey().toString(),0,0);check(atlas!=null,"Tatooine full atlas");
@@ -85,7 +84,7 @@ public final class ClanDeploymentProbe extends JavaPlugin {
         a=actor(new Location(world,2.5,70,2.5));b=actor(new Location(world,34.5,70,2.5));mate=actor(new Location(world,3.5,70,2.5));
         command(a,"create","ProbeAlpha");command(b,"create","ProbeBravo");
         alpha=clans.member(a);bravo=clans.member(b);check(alpha!=null&&bravo!=null,"Create commands execute");
-        clans.state().join(alpha,mate.getUniqueId(),5,System.currentTimeMillis());
+        clans.state().join(alpha,mate.getUniqueId(),4,System.currentTimeMillis());
         command(a,"claim");command(b,"claim");waitClaims(0);
     }
     private void command(Player player,String... args){check(mando.getCommand("c").getExecutor().onCommand(player,mando.getCommand("c"),"c",args),"Clan command dispatch");}
@@ -111,19 +110,15 @@ public final class ClanDeploymentProbe extends JavaPlugin {
         a.getPersistentDataContainer().remove(escrow);
         var wall=world.getBlockAt(34,70,2);wall.setType(Material.STONE,false);
         var breaking=new BlockBreakEvent(wall,a);Bukkit.getPluginManager().callEvent(breaking);check(breaking.isCancelled(),"Rival edits denied with all deployed listeners");
-        check(!clans.canContainer(mate,wall.getLocation()),"Non-raider container denial");
+        check(!clans.canContainer(mate,wall.getLocation()),"Foreign clan container denial");
         var source=DamageSource.builder(DamageType.PLAYER_ATTACK).withCausingEntity(a).withDirectEntity(a).build();
         var damage=new EntityDamageByEntityEvent(a,mate,EntityDamageEvent.DamageCause.ENTITY_ATTACK,source,5);
         Bukkit.getPluginManager().callEvent(damage);check(damage.isCancelled(),"Friendly fire denied with all deployed listeners");
         originalPending=mando.explosions().pendingCount();
-        var denied=blast(wall);check(denied.blockList().isEmpty(),"Locked raid explosion");
-        for(int i=0;i<10;i++)clans.state().kill(alpha.id,bravo.id,System.currentTimeMillis());
-        var breach=blast(wall);check(!breach.blockList().isEmpty(),"Attributed qualifying breach");
-        check(clans.state().score(alpha.id,bravo.id)==0,"Raid consumes pair score");
-        clans.state().kill(bravo.id,alpha.id,System.currentTimeMillis());check(clans.state().score(alpha.id,bravo.id)==0,"Raid freezes pair scoring");
-        check(mando.explosions().pendingCount()==originalPending,"Claim breach excluded from temporary repair");
-        check(clans.canContainer(a,wall.getLocation()),"Active raid container access");
-        command(a,"map");command(a,"info");command(a,"warpoints","ProbeBravo");
+        check(blast(wall).blockList().isEmpty(),"Rival explosives cannot damage a claim");
+        check(mando.explosions().pendingCount()==originalPending,"Protected claim stays out of blast repair");
+        check(!clans.canContainer(a,wall.getLocation()),"Foreign clan storage stays locked after an explosion");
+        command(a,"map");command(a,"info");
         var config=YamlConfiguration.loadConfiguration(new java.io.File(mando.getDataFolder(),"events/koth.yml"));
         config.set("settings.world",world.getKey().toString());config.set("settings.x",2.5);config.set("settings.y",70);config.set("settings.z",2.5);config.set("settings.capture-seconds",1);
         koth=new KothEvent(mando,config);koth.start();

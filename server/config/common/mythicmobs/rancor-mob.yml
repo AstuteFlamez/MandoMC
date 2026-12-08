@@ -11,7 +11,7 @@ Rancor:
     Color: RED
     Style: SEGMENTED_10
 
-  Faction: Hutts # Sets the mob to be in the faction
+  Faction: Hutts
 
   AIGoalSelectors: # What's the mob going to do?
   - 0 clear
@@ -22,10 +22,9 @@ Rancor:
   - 4 randomstroll
 
   AITargetSelectors:
-  - clear # Clears the mob's AI
-  - players # Targets players
-  - attacker # Then targets whatever attacks it
-  - otherfaction # Targets whatever is not in the 'bad' faction
+  - clear
+  - players
+  - specificfaction{f=Tusken,BeskarDefenders}
 
   DamageModifiers:
   - PROJECTILE 0

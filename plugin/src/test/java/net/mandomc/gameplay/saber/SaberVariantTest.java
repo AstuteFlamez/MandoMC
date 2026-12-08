@@ -20,12 +20,12 @@ public class SaberVariantTest {
         var settings = SaberSettings.read(config());
         var items = YamlConfiguration.loadConfiguration(new InputStreamReader(
                 getClass().getResourceAsStream("/items/definitions/sabers.yml"), StandardCharsets.UTF_8));
+        assertEquals(78, items.getConfigurationSection("items").getKeys(false).size());
         assertEquals(78, settings.variants().size());
-        assertEquals(items.getConfigurationSection("items").getKeys(false), settings.variants().keySet());
-        settings.variants().forEach((id, variant) -> {
-            assertEquals(items.getString("items." + id + ".item-model"), variant.model());
+        for (String id : items.getConfigurationSection("items").getKeys(false)) {
+            assertEquals(items.getString("items." + id + ".item-model"), settings.variants().get(id).model());
             assertTrue(items.getString("items." + id + ".name").contains("<bold:false>"));
-        });
+        }
         assertEquals("legendary", items.getString("items.vader.rarity"));
         assertEquals("common", items.getString("items.blue_training_lightsaber.rarity"));
         assertEquals(1, settings.variants().get("vader").halfLength(), 0);

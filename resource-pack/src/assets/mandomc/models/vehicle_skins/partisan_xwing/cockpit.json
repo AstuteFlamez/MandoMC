@@ -1,0 +1,6 @@
+{
+  "parent": "modelengine:xwing/cockpit",
+  "textures": {
+    "0": "mandomc:item/vehicles/skins/partisan_xwing"
+  }
+}

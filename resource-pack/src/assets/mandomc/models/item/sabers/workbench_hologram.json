@@ -1,0 +1,21 @@
+{
+  "gui_light": "front",
+  "textures": {
+    "screen": {
+      "sprite": "mandomc:item/sabers/workbench_hologram",
+      "force_translucent": true
+    },
+    "particle": "#screen"
+  },
+  "elements": [
+    {
+      "from": [1.25, 3.5, 8],
+      "to": [14.75, 12.5, 8],
+      "shade_direction_override": "up",
+      "light_emission": 15,
+      "faces": {
+        "south": {"uv": [1.25, 0.5, 14.75, 9.5], "texture": "#screen"}
+      }
+    }
+  ]
+}

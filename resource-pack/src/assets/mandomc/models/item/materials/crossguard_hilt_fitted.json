@@ -1,0 +1,6 @@
+{
+  "parent": "mandomc:item/materials/crossguard_hilt",
+  "textures": {
+    "layer1": "mandomc:item/materials/hilt_socket_crystal"
+  }
+}

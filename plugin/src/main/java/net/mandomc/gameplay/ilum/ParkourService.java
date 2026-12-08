@@ -185,7 +185,7 @@ public final class ParkourService implements Listener, AutoCloseable {
         try { player.setFallDistance(0);return player.teleport(location); }
         finally { internal.remove(player.getUniqueId()); }
     }
-    private Location exit() { return plugin.worlds().spawn(config.getString("return-world")); }
+    private Location exit() { return plugin.vehicles().navigation().cantina(); }
     public void request(Player player) {
         if (staff(player)) { teleport(player, start); return; }
         if (active(player)) { send(player,"welcome");return; }
@@ -193,7 +193,7 @@ public final class ParkourService implements Listener, AutoCloseable {
         if (player.getPersistentDataContainer().has(CrateService.PENDING)) { send(player,"crate-pending");return; }
         if (player.getItemOnCursor()!=null&&!player.getItemOnCursor().isEmpty()) { send(player,"unsafe");return; }
         if (player.getWorld().equals(world)) {restoreInspectMode(player);begin(player);}
-        else plugin.travel().request(player,()->start.clone());
+        else player.sendMessage("Begin the trial on Ilum.");
     }
     public void begin(Player player) {
         if (active(player) || staff(player)) return;
@@ -275,22 +275,27 @@ public final class ParkourService implements Listener, AutoCloseable {
         var data=player.getPersistentDataContainer();
         long last=data.getOrDefault(LAST_REWARD,PersistentDataType.LONG,0L);
         boolean reward=run.ranked()&&ParkourRun.rewardReady(last,now,cooldown);
+        String crystal = null;
         if (reward) {
-            crates.enqueueKey(player,config.getString("reward-crate"),1);
+            if (data.has(CrateService.PENDING)) {
+                send(player, "crate-pending");
+                return;
+            }
+            crystal = crates.enqueueRolledReward(player, config.getString("reward-crate"));
             data.set(LAST_REWARD,PersistentDataType.LONG,now);
         }
         long best=data.getOrDefault(BEST,PersistentDataType.LONG,Long.MAX_VALUE);
         if(run.ranked()&&millis<best){best=millis;data.set(BEST,PersistentDataType.LONG,best);}
-        // Restore gear, finish the run and award the key in the SAME atomic player-data commit.
+        // Restore gear, finish the run and award the crystal in the same player-data commit.
         ParkourInventory.restore(player);clearRun(player);collision(player,false);player.saveData();
         if(run.ranked()){bests.put(player.getUniqueId(),new Best(player.getName(),best));saveLeaderboard();updateLeaderboard();}
         player.showTitle(Title.title(Component.text("Ilum complete"),Component.text(format(millis))));
         send(player,"finished","time",format(millis),"best",best==Long.MAX_VALUE?"--":format(best));
-        if(reward)send(player,"key-earned");
+        if (reward) send(player, "found", "color", crystal.replace("_kyber", ""));
         else if(!run.ranked())send(player,"practice");
         else send(player,"reward-cooldown","hours",Long.toString(Math.max(1,(last+cooldown-now+3_599_999)/3_600_000)));
         teleport(player,plugin.warps().destination("spawn"));crates.claim(player);
-        plugin.getLogger().info("Ilum completed: "+player.getUniqueId()+" ranked="+run.ranked()+" key="+reward);
+        plugin.getLogger().info("Ilum completed: "+player.getUniqueId()+" ranked="+run.ranked()+" crystal="+reward);
     }
 
     private void collision(Player player,boolean inside) {

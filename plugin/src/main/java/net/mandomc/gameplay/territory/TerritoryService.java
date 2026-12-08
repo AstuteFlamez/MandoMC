@@ -96,12 +96,11 @@ public final class TerritoryService implements Listener, AutoCloseable {
             String claim = mando.tutorial().practiceClaim(player, location.getWorld().getKey().toString(),
                     location.getBlockX() >> 4, location.getBlockZ() >> 4);
             if (claim != null) return new TerritoryIdentity(zone(location), player.getUniqueId(), claim, TerritoryIdentity.Relation.OWN);
-            return TerritoryIdentity.read(zone(location), null, null, null, System.currentTimeMillis());
+            return TerritoryIdentity.read(zone(location), null, null, null);
         }
         var clans = plugin.getServer().getServicesManager().load(ClanService.class);
         return TerritoryIdentity.read(zone(location), clans == null ? null : clans.owner(location),
-                clans == null ? null : clans.member(player), clans == null ? null : clans.state(),
-                System.currentTimeMillis());
+                clans == null ? null : clans.member(player), clans == null ? null : clans.state());
     }
     public Component label(Player player) { return label(identity(player,player.getLocation())); }
     private Component label(TerritoryIdentity identity) {

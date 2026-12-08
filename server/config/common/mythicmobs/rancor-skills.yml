@@ -26,6 +26,7 @@ rancor_swing_left:
   - delay 16
   - sound{s=mandomc:mobs.rancor_snarl_1;v=2;p=1} @self
   - damage{a=8} @PlayersInRadius{r=7}
+  - skill{s=RancorSwipeRivals} @MIR{r=7;t=TuskenRaiderSniper,TuskenRaiderMelee,Massiff,DinDjarin,BeskarGunslinger,BeskarSentry}
 
   # show hit location on players
 
@@ -40,6 +41,7 @@ rancor_swing_right:
   - delay 16
   - sound{s=mandomc:mobs.rancor_snarl_2;v=2;p=1} @self
   - damage{a=8} @PlayersInRadius{r=7}
+  - skill{s=RancorSwipeRivals} @MIR{r=7;t=TuskenRaiderSniper,TuskenRaiderMelee,Massiff,DinDjarin,BeskarGunslinger,BeskarSentry}
 
   # show hit location on players
 
@@ -65,6 +67,7 @@ rancor_stomp_left:
   - command{c="mandomc rancorstomp <caster.uuid> left"} @self
   - throw{velocity=14;velocityY=14} @PlayersInRadius{r=12}
   - damage{a=9} @PlayersInRadius{r=12}
+  - skill{s=RancorStompRivals} @EIR{r=12}
 
   # stone debris burst
 
@@ -80,6 +83,7 @@ rancor_stomp_right:
   - command{c="mandomc rancorstomp <caster.uuid> right"} @self
   - throw{velocity=14;velocityY=14} @PlayersInRadius{r=12}
   - damage{a=9} @PlayersInRadius{r=12}
+  - skill{s=RancorStompRivals} @EIR{r=12}
 
   # stone debris burst
 
@@ -124,3 +128,12 @@ rancor_hurt2:
 rancor_hurt3:
   Skills:
   - sound{s=mandomc:mobs.rancor_snarl_3;v=2;p=1} @self
+
+RancorSwipeRivals:
+  Skills:
+  - damage{a=8}
+
+RancorStompRivals:
+  Skills:
+  - throw{velocity=14;velocityY=14}
+  - damage{a=9}

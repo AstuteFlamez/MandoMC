@@ -12,7 +12,7 @@ BUNDLE = OUTPUT.with_name('guide-public.json.gz')
 RESOURCE_AREAS = {'arrival', 'clans', 'combat', 'crates', 'economy', 'equipment', 'events', 'items',
                   'leaderboards', 'mobs', 'parkour', 'rules', 'territory', 'travel', 'trophies', 'tutorial',
                   'vehicles', 'worlds'}
-CODE_AREAS = {'arrival', 'auction', 'boba', 'credits', 'dungeon', 'explosions', 'leaderboards',
+CODE_AREAS = {'arrival', 'auction', 'blasters', 'boba', 'credits', 'dungeon', 'explosions', 'leaderboards',
               'messaging', 'territory', 'trophies', 'clans', 'combat', 'crates', 'events', 'herd', 'ilum', 'items', 'jawa', 'mining', 'mobs',
               'progression', 'enchantments', 'spawners', 'rules', 'saber', 'travel', 'tutorial', 'vehicles', 'worlds'}
 DOCS = {'docs/commands.md', 'docs/player-experience.md',

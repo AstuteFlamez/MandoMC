@@ -1,0 +1,6 @@
+{
+  "parent": "modelengine:uwing/body",
+  "textures": {
+    "0": "mandomc:item/vehicles/skins/partisan_uwing"
+  }
+}

@@ -4,9 +4,9 @@ Branch: bilal/nov18-gameplay-feedback
 
 ## Player experience
 
-Mine Electrum Ore with an iron or better pickaxe for one Electrum Dust. Smelt one dust in a normal furnace for one Electrum Ingot, or use the dust at an enchanting table, in circuit recipes, or as Electrum Wire. Breaking wire returns the same dust. The empty enchanting slot shows a gray impression of the Electrum Dust sprite. Either intact ore variant collected with Silk Touch also smelts into one ingot. General Supplies on Batuu sells Electrum Dust. Circuits use a gold palette, gold sparks and ordinary protection rules. Powered wire is brighter than idle wire.
+Mine Electrum Ore with an iron or better pickaxe for one Electrum Dust. Smelt one dust in a normal furnace for one Electrum Ingot, or use the dust at an enchanting table, in circuit recipes, or as Electrum Wire. Breaking wire returns the same dust. The empty enchanting slot shows a gray impression of the Electrum Dust sprite. Either intact ore variant collected with Silk Touch also smelts into one ingot. Circuits use a gold palette, gold sparks and ordinary protection rules. Powered wire is brighter than idle wire.
 
-Batuu's Plants & Dyes Jawa sells bamboo. The Farming Jawa sells cactus and sugar cane. Sell these crops at any gray Jawa for 20, 28 and 24 credits per 16, respectively. Other existing gray Jawa sell rates rose by 25%. Each crop costs 6 credits to buy, so reselling purchases alone loses credits.
+Both brown and gray Jawas pay one credit per bamboo and two credits per cactus or sugar cane. The sell tray shows the total before confirmation.
 
 Inventory views display an item rarity and category, including vanilla blocks. The server still uses original item metadata and the same recipes, stack comparisons and shop quotes. Voting and KOTH crate previews retain the configured chance on enchanted book tooltips.
 
@@ -18,4 +18,4 @@ Staff mode retains its saved inventory, location and player state. Temporary wor
 
 ## Rollout
 
-Deploy the updated managed item catalog and definitions, recipe config, crate pools, Jawa stock and rates, and staff rank config along with the plugin. Use the matching resource pack and replace the compatibility launcher and redstone agent together. The previous release's redstone Java agent changes native behavior before Paper loads and cannot be reused.
+Deploy the updated managed item catalog and definitions, recipe config, crate pools, Jawa buyback rates, and staff rank config along with the plugin. Use the matching resource pack and replace the compatibility launcher and redstone agent together. The previous release's redstone Java agent changes native behavior before Paper loads and cannot be reused.

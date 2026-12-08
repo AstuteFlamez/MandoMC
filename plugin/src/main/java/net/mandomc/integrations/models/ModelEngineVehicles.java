@@ -3,7 +3,11 @@ package net.mandomc.integrations.models;
 import com.ticxo.modelengine.api.ModelEngineAPI;
 import com.ticxo.modelengine.api.events.*;
 import com.ticxo.modelengine.api.model.ActiveModel;
+import com.ticxo.modelengine.api.model.ModeledEntity;
 import com.ticxo.modelengine.api.model.bone.SimpleManualAnimator;
+import com.ticxo.modelengine.api.model.bone.ModelBone;
+import com.ticxo.modelengine.api.model.bone.BoneBehaviorTypes;
+import com.ticxo.modelengine.api.model.bone.behavior.BoneBehavior;
 import com.ticxo.modelengine.api.model.bone.type.Mount;
 import com.ticxo.modelengine.api.mount.controller.MountControllerType;
 import com.ticxo.modelengine.api.mount.controller.impl.AbstractMountController;
@@ -12,6 +16,7 @@ import com.ticxo.modelengine.api.nms.entity.wrapper.MoveController;
 import net.mandomc.gameplay.vehicles.*;
 
 import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.inventory.EquipmentSlot;
@@ -19,6 +24,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** ModelEngine renders the legacy blueprints and supplies native-sized hitboxes and mount input. */
 public final class ModelEngineVehicles implements VehicleModels, Listener {
@@ -33,7 +39,7 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
     }
 
     @Override
-    public Handle attach(LivingEntity entity, VehicleDefinition d, Access access) {
+    public Handle attach(LivingEntity entity, VehicleDefinition d, VehicleSkin skin, Access access) {
         if (ModelEngineAPI.getBlueprint(d.id()) == null)
             throw new IllegalStateException("Missing vehicle blueprint: " + d.id());
         var modeled = ModelEngineAPI.getOrCreateModeledEntity(entity);
@@ -44,6 +50,8 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
         var active = ModelEngineAPI.createActiveModel(d.id());
         active.setScale(d.scale());
         active.setHitboxScale(d.scale());
+        // The initial renderer copies its bone items even when no player is tracking the vehicle yet.
+        if (skin != VehicleSkin.FACTORY) active.setAutoRendererInitialization(false);
         modeled.addModel(active, true);
         var manager =
                 active.getMountManager()
@@ -52,6 +60,13 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
         manager.setCanDrive(true);
         manager.setCanRide(true);
         var model = new Model(entity, d, active, access);
+        if (skin != VehicleSkin.FACTORY) {
+            model.applySkin(skin);
+            active.initializeRenderer();
+        }
+        modeled.registerTickTask(ModeledEntity.Phase.PRE_MODEL_TICK, ignored -> {
+            model.applyPendingSkin();
+        });
         models.put(entity.getUniqueId(), model);
         return model;
     }
@@ -95,6 +110,7 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
             model.entity.setVelocity(new Vector(0, VehicleModels.grounded(model.entity) ? 0 : -.12, 0));
             model.active.getBone("body").ifPresent(b -> b.setManualAnimator(null));
             model.animate(false);
+            model.pose = VehicleModels.Pose.LANDED;
         }
     }
 
@@ -114,6 +130,9 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
         private final ActiveModel active;
         private final Access access;
         private final MountControllerType controller;
+        private final AtomicReference<VehicleSkin> pendingSkin = new AtomicReference<>();
+        private Pose pose = Pose.LANDED;
+        private final Map<ModelBone, BoneBehavior> suspendedSeats = new LinkedHashMap<>();
         private final Set<Player> soundListeners = new HashSet<>();
 
         Model(
@@ -127,6 +146,48 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
             this.access = access;
             controller =
                     new MountControllerType((rider, mount) -> new Controller(rider, mount, this));
+        }
+
+        @Override
+        public void skin(VehicleSkin skin) {
+            pendingSkin.set(skin);
+        }
+
+        private void applyPendingSkin() {
+            // ModelEngine reads and clears its model updates on this worker thread.
+            VehicleSkin skin = pendingSkin.getAndSet(null);
+            if (skin == null) return;
+            applySkin(skin);
+            // Without viewers, ModelEngine skips reading the bones into its render snapshot.
+            if (!active.getModeledEntity().getBase().getData().hasTracking())
+                active.getModelRenderer().readModelData();
+        }
+
+        private void applySkin(VehicleSkin skin) {
+            String original = definition.id() + "/";
+            for (var bone : active.getBones().values()) {
+                // Keep the original carrier and ModelEngine's damage tint component on every render item.
+                bone.getModels().forEachMutating(item -> {
+                    var meta = item.getItemMeta();
+                    var key = meta.getItemModel();
+                    if (key == null) return false;
+                    String path = key.getKey();
+                    String part;
+                    if (key.getNamespace().equals("modelengine") && path.startsWith(original)) {
+                        part = path.substring(original.length());
+                    } else if (key.getNamespace().equals("mandomc") && path.startsWith("vehicle_skins/")) {
+                        part = path.split("/", 3)[2];
+                    } else {
+                        return false;
+                    }
+                    var replacement = skin == VehicleSkin.FACTORY
+                            ? new NamespacedKey("modelengine", original + part)
+                            : new NamespacedKey("mandomc", "vehicle_skins/" + skin.id() + "/" + part);
+                    if (key.equals(replacement)) return false;
+                    meta.setItemModel(replacement);
+                    return item.setItemMeta(meta);
+                });
+            }
         }
 
         private VehicleMotion.Input tutorialInput(Player player, VehicleMotion.Input input) {
@@ -152,8 +213,64 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
             }
         }
 
+        @Override
+        public void beginCinematic(float heading) {
+            // A freshly created destination model can still face south even when its vehicle spawned facing north.
+            entity.setBodyYaw(heading);
+            var modeled = active.getModeledEntity();
+            modeled.setYBodyRotImmediately(heading);
+            modeled.setYHeadRotImmediately(heading);
+            active.setModelRotationLocked(true);
+            active.setLockedYBodyRot(heading);
+            active.setLockedYHeadRot(heading);
+            active.setLockedXHeadRot(0);
+            // Flush existing mounts before the spectator switch. Their renderer normally runs later.
+            active.getBehaviorRenderer(BoneBehaviorTypes.MOUNT)
+                    .ifPresent(renderer -> renderer.destroy(ModelEngineAPI.getNMSHandler().getGlobalParsers()));
+            for (var bone : active.getBones().values()) {
+                bone.removeBoneBehavior(BoneBehaviorTypes.MOUNT).ifPresent(seat -> suspendedSeats.put(bone, seat));
+            }
+        }
+
+        @Override
+        public void endCinematic() {
+            if (suspendedSeats.isEmpty()) return;
+            entity.setBodyYaw(active.getLockedYBodyRot());
+            active.getModeledEntity().setYBodyRotImmediately(active.getLockedYBodyRot());
+            active.setModelRotationLocked(false);
+            suspendedSeats.forEach(ModelBone::addBoneBehavior);
+            suspendedSeats.clear();
+        }
+
+        @Override
+        public void cinematicPose(Pose pose, boolean immediate) {
+            this.pose = pose;
+            boolean flying = pose == Pose.FLYING;
+            var handler = active.getAnimationHandler();
+            String clip;
+            if (definition.id().equals("uwing")) {
+                for (String other : List.of("mount", "dismount", "enter_flight", "exit_flight"))
+                    handler.forceStopAnimation(other);
+                clip = flying ? "enter_flight" : "exit_flight";
+            } else if (definition.id().equals("xwing")) {
+                handler.forceStopAnimation("mount");
+                handler.forceStopAnimation("dismount");
+                clip = flying ? "mount" : "dismount";
+            } else return;
+            // These clips hold their last frame. A rebuilt model needs that pose before the first shot.
+            handler.playAnimation(clip, immediate ? 0 : .12, 0, immediate ? 120 : 1, true);
+        }
+
+        private boolean hasLandingGear() {
+            return definition.id().equals("xwing") || definition.id().equals("uwing");
+        }
+
         private void animate(boolean mounted) {
             var handler = active.getAnimationHandler();
+            if (!mounted && definition.id().equals("uwing")) {
+                for (String clip : List.of("close_doors_normal", "enter_flight", "exit_flight"))
+                    handler.forceStopAnimation(clip);
+            }
             handler.stopAnimation(mounted ? "dismount" : "mount");
             handler.playAnimation(mounted ? "mount" : "dismount", .2, .2, 1, true);
         }
@@ -183,6 +300,15 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
 
         @Override
         public boolean mount(Player player, Seat seat, String seatId) {
+            return mount(player,seat,seatId,true);
+        }
+
+        @Override
+        public boolean restoreSeat(Player player, Seat seat, String seatId) {
+            return mount(player,seat,seatId,false);
+        }
+
+        private boolean mount(Player player, Seat seat, String seatId, boolean boarding) {
             // Resolve an empty destination before releasing the current seat. Transfers stay
             // within this model, and failed/cancelled destination mounts restore the old seat.
             var snapshot = seats();
@@ -195,12 +321,12 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
                 eject(player);
                 if (riders().contains(player)) return false;
             }
-            boolean mounted = board(player, seat, target.id());
-            if (!mounted && previous != null) board(player, previous.role(), previous.id());
+            boolean mounted = board(player, seat, target.id(), boarding);
+            if (!mounted && previous != null) board(player, previous.role(), previous.id(), false);
             return mounted;
         }
 
-        private boolean board(Player player, Seat seat, String seatId) {
+        private boolean board(Player player, Seat seat, String seatId, boolean boarding) {
             var seats = active.getMountManager().orElseThrow();
             boolean driver = seat == Seat.PILOT;
             var allowed = seat == Seat.GUNNER ? definition.gunners() : definition.passengers();
@@ -214,7 +340,11 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
             if (mounted && driver) {
                 entity.setAI(true);
                 entity.setGravity(!definition.aerial());
-                animate(true);
+                if (boarding) {
+                    if (!hasLandingGear()) animate(true);
+                    else if (definition.id().equals("uwing") && pose == Pose.LANDED)
+                        active.getAnimationHandler().playAnimation("close_doors_normal", .15, .15, 1, true);
+                }
             }
             return mounted;
         }
@@ -306,9 +436,16 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
             var eye = player.getEyeLocation();
             var controls = model.tutorialInput(player, new VehicleMotion.Input(input.getFront(), input.getSide(),
                     input.isJump(), input.isSneak(), eye.getYaw(), eye.getPitch()));
+            boolean grounded = VehicleModels.grounded(model.entity);
+            if (model.hasLandingGear()) {
+                if (grounded && model.pose == VehicleModels.Pose.FLYING)
+                    model.cinematicPose(VehicleModels.Pose.LANDED, false);
+                else if (model.pose == VehicleModels.Pose.LANDED && !VehicleModels.supportedWithin(model.entity, 2))
+                    model.cinematicPose(VehicleModels.Pose.FLYING, false);
+            }
             var step = motion.tick(model.definition, controls,
-                            VehicleModels.grounded(model.entity),
-                            controller.getVelocity().getY());
+                            grounded,
+                            controller.getVelocity().getY(), model.access.powered());
             if (step.dismount() && net.mandomc.gameplay.tutorial.TutorialInventory.active(player)) {
                 model.tutorialDenied(player);
                 controller.setVelocity(0, 0, 0); return;
@@ -337,8 +474,9 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
                     active.getBone("body")
                             .ifPresent(
                                     bone -> {
-                                        animator = new SimpleManualAnimator(bone);
-                                        animator.getPosition().zero();
+                                        // Apply pitch and bank on top of the authored body pivot. The copy
+                                        // constructor replaces the bind transform, including seat height.
+                                        animator = new SimpleManualAnimator();
                                         bone.setManualAnimator(animator);
                                     });
                 if (animator != null)
@@ -348,7 +486,7 @@ public final class ModelEngineVehicles implements VehicleModels, Listener {
                             .rotateZ((float) Math.toRadians(step.roll()));
             }
             boolean moving = step.x() * step.x() + step.z() * step.z() > .0001
-                    || (!VehicleModels.grounded(model.entity) && Math.abs(step.y()) > .01);
+                    || (!grounded && Math.abs(step.y()) > .01);
             if (!moving) {
                 model.stopSound();
                 soundTicks = 0;

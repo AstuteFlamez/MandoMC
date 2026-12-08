@@ -22,6 +22,17 @@ public final class JawaMobs {
         bukkit=adapt.getReturnType().getMethod("getBukkitEntity");
         gain = table.getReturnType().getMethod("threatGain", adapt.getReturnType(), double.class);
     }
+    public static final String BROWN = "JawaBrown";
+    public static final String GRAY_WANDERER = "JawaGrayWanderer";
+
+    public static boolean roamingType(String id) {
+        return BROWN.equals(id) || GRAY_WANDERER.equals(id);
+    }
+
+    public static String lootType(String id) {
+        return GRAY_WANDERER.equals(id) ? BROWN : id;
+    }
+
     /** Mythic's threat target can be present while the host pig's vanilla target is null. */
     public LivingEntity target(org.bukkit.entity.Mob jawa) {
         try {

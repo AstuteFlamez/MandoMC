@@ -1,4 +1,8 @@
 # Finished lightsaber crafting
+
+The current assembly and style flow is documented in [Saber customization](saber-customization.md).
+
+## Historical implementation
 Status: deployed; client playtest pending
 Branch: bilal/durasteel-progression
 

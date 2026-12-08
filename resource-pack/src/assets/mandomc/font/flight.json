@@ -1,0 +1,145 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "mandomc:font/flight/streak_0.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue004\ue014"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mandomc:font/flight/streak_1.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue005\ue015"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mandomc:font/flight/streak_2.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue006\ue016"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mandomc:font/flight/sky_0.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue020"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mandomc:font/flight/sky_1.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue021"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mandomc:font/flight/sky_2.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue022"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mandomc:font/flight/sky_3.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue023"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mandomc:font/flight/sky_4.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue024"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mandomc:font/flight/sky_5.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue025"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mandomc:font/flight/tatooine_front.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue030"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mandomc:font/flight/tatooine_right.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue031"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mandomc:font/flight/tatooine_top.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue032"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mandomc:font/flight/mandalore_front.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue033"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mandomc:font/flight/mandalore_right.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue034"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mandomc:font/flight/mandalore_top.png",
+      "height": 128,
+      "ascent": 64,
+      "chars": [
+        "\ue035"
+      ]
+    },
+    {
+      "type": "space",
+      "advances": {
+        "\ue00f": -1
+      }
+    }
+  ]
+}

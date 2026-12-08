@@ -20,6 +20,7 @@ public final class SaberProjectiles implements Listener {
     private final Constructor<?> definitionConstructor;
     private final Method shoot;
     private final Class<?> projectileDamageSource;
+    static final String NPC_BOLT = "mandomc_reflected_npc_bolt";
     private static final String REFLECTIONS="mandomc_saber_reflections";
 
     @SuppressWarnings("unchecked")
@@ -74,12 +75,15 @@ public final class SaberProjectiles implements Listener {
         Location origin=player.getEyeLocation().add(direction.clone().multiply(0.8));
         // MythicMobs fires through WeaponMechanics' NPC API, which supplies no inventory stack.
         ItemStack weapon = (ItemStack) call(bolt,"getWeaponStack");
+        boolean npc = !(call(bolt,"getShooter") instanceof Player)
+                || (int)bolt.getClass().getMethod("getIntTag",String.class).invoke(bolt,NPC_BOLT) != 0;
         if (weapon == null) weapon = new WeaponMechanicsItems().generate("weapon", (String) call(bolt,"getWeaponTitle"));
         Object reflected=constructor.newInstance(call(bolt,"getProjectileSettings"),player,origin,
                 direction.clone().multiply(Math.max(0.1,incoming.length())), weapon.clone(),
                 call(bolt,"getWeaponTitle"),EquipmentSlot.HAND,call(bolt,"getSticky"),call(bolt,"getThrough"),call(bolt,"getBouncy"));
         int count=(int)bolt.getClass().getMethod("getIntTag",String.class).invoke(bolt,REFLECTIONS);
         reflected.getClass().getMethod("setIntTag",String.class,int.class).invoke(reflected,REFLECTIONS,count+1);
+        if (npc) reflected.getClass().getMethod("setIntTag",String.class,int.class).invoke(reflected,NPC_BOLT,1);
         return reflected;
     }
     /** Uses the vendor launch lifecycle so the moving damage ray also has its configured visible bolt. */

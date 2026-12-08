@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "checkedOn": "2026-11-10",
-  "minecraftVersion": "26.1.2",
+  "checkedOn": "2026-11-25",
+  "minecraftVersion": "26.3",
   "artifacts": [
     {
       "id": "worldedit",
@@ -50,25 +50,23 @@
     },
     {
       "id": "weaponmechanics",
-      "name": "WeaponMechanics-4.3.1.jar",
-      "url": "https://github.com/WeaponMechanics/WeaponMechanics/releases/download/v4.3.1/WeaponMechanics-4.3.1.jar",
-      "sha256": "09b7a56c654d6cb597a205d0bfe4c41f7853240ca26dfed0489396b0243c5b23",
-      "verifiedPublishedHashes": [
-        "sha256"
-      ],
-      "bytes": 667547,
-      "version": "4.3.1"
+      "name": "WeaponMechanics-4.3.1-mandomc.26.3.1.jar",
+      "sha256": "206b76d1ad1cc774065f7079d84ef077b73fd6accd2adc5b72413dea75914718",
+      "verifiedPublishedHashes": [],
+      "bytes": 656938,
+      "version": "4.3.1-mandomc.26.3.1",
+      "source": "https://github.com/WeaponMechanics/WeaponMechanics/tree/v4.3.1",
+      "distribution": "MandoMC local build from upstream 4.3.1 with a Paper 26.3 adapter. Source and build recipe accompany the local plugin pair."
     },
     {
       "id": "mechanicscore",
-      "name": "MechanicsCore-4.3.1.jar",
-      "url": "https://github.com/WeaponMechanics/MechanicsCore/releases/download/v4.3.1/MechanicsCore-4.3.1.jar",
-      "sha256": "1dcddcbb6bb7982bf74a07e224868d1921a48d43a545b886e36f16cbce3092f8",
-      "verifiedPublishedHashes": [
-        "sha256"
-      ],
-      "bytes": 4693725,
-      "version": "4.3.1"
+      "name": "MechanicsCore-4.3.1-mandomc.26.3.1.jar",
+      "sha256": "6bc1a50574e05c7baf49b7c09554280562f9b17e09e7d1bc4c29fec4ba7d930d",
+      "verifiedPublishedHashes": [],
+      "bytes": 4628231,
+      "version": "4.3.1-mandomc.26.3.1",
+      "source": "https://github.com/WeaponMechanics/MechanicsCore/tree/v4.3.1",
+      "distribution": "MandoMC local build from upstream 4.3.1 with a Paper 26.3 adapter. Source and build recipe accompany the local plugin pair."
     },
     {
       "id": "modelengine",
@@ -82,14 +80,13 @@
     },
     {
       "id": "coreprotect",
-      "name": "CoreProtect-CE-24.1.jar",
-      "version": "24.1",
-      "url": "https://www.patreon.com/file?h=170398122&m=750939085",
-      "source": "https://github.com/PlayPro/CoreProtect/releases/tag/v24.1",
-      "sha256": "a2acef7c06ef201355cef07d591a6055dfed358ad768faaaaaf4e276865ecc97",
-      "bytes": 1113283,
+      "name": "CoreProtect-25.0.jar",
+      "version": "25.0",
+      "source": "https://github.com/PlayPro/CoreProtect/tree/5704874e721e6f1c1493e2b4a64aeb51a424b0fa",
+      "sha256": "4aa7f1650aee31ebb367e6500ff50ac05139060f260dc8188c7226bd3f72c488",
+      "bytes": 14406115,
       "verifiedPublishedHashes": [],
-      "distribution": "Official freely available Community Edition attachment linked by the upstream GitHub release; exact bytes tested on Paper 26.1.2 Java 25."
+      "distribution": "Local development build of the upstream CoreProtect source at 5704874e721e6f1c1493e2b4a64aeb51a424b0fa with the documented development branch setting."
     },
     {
       "id": "nuvotifier",
@@ -114,5 +111,5 @@
   ],
   "pending": [],
   "runtimeTested": true,
-  "verificationScope": "Ten pinned vendor plugins plus MandoMC and MandoAccess enable on Linux Paper 26.1.2-74 / Java 25. Required bundled agent, gameplay readiness markers and managed hashes verified on PebbleHost with zero startup errors. 317 Java tests and 72 tooling checks pass; an encrypted fixture vote awards exactly 500 native credits and one key. Authenticated client presentation playtesting remains."
+  "verificationScope": "Local development server running on Java 25 and Paper 26.3 build 262. See docs/status.md for the migration checks."
 }

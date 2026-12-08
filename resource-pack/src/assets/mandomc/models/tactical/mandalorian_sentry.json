@@ -1,0 +1,23 @@
+{
+  "parent": "modelengine:mandalorian_c/head",
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        18,
+        165,
+        0
+      ],
+      "translation": [
+        -0.1508,
+        -3.8776,
+        -1.2599
+      ],
+      "scale": [
+        1.1649,
+        1.1649,
+        1.1649
+      ]
+    }
+  }
+}

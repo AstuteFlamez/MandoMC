@@ -142,11 +142,13 @@ public final class TemporaryExplosions implements Listener, AutoCloseable {
                 Math.min(
                         settings.maxBlocks(),
                         Math.max(0, settings.pendingLimit() - pending.size()));
+        var clanService = clans();
         var selected =
                 blocks.stream()
                         .distinct()
                         .filter(b -> b.getWorld().equals(center.getWorld()))
                         .filter(this::eligible)
+                        .filter(b -> clanService == null || clanService.blast(b.getLocation()))
                         .filter(b -> allowed.test(b.getLocation()))
                         .filter(
                                 b ->
@@ -177,21 +179,18 @@ public final class TemporaryExplosions implements Listener, AutoCloseable {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void entityLimit(EntityExplodeEvent e) {
         limit(e.getLocation(), e.blockList());
-        if(clans()!=null)e.blockList().removeIf(b->!clans().blast(e.getEntity(),b.getLocation()));
         e.setYield(0);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void blockLimit(BlockExplodeEvent e) {
         limit(e.getBlock().getLocation().add(.5, .5, .5), e.blockList());
-        if(clans()!=null)e.blockList().removeIf(b->!clans().blast(null,b.getLocation()));
         e.setYield(0);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void entitySnapshot(EntityExplodeEvent e) {
         snapshot(e.blockList(), e);
-        if(!e.isCancelled()&&clans()!=null)clans().breached(e.getEntity(),e.blockList());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -203,8 +202,6 @@ public final class TemporaryExplosions implements Listener, AutoCloseable {
         var added = new ArrayList<Position>();
         long due = System.currentTimeMillis() + settings.restoreSeconds() * 1000L;
         for (Block block : blocks) {
-            // Clan breaches persist until abandonment; do not enroll them in short blast-hole repair.
-            if(clans()!=null&&clans().owner(block.getLocation())!=null)continue;
             Position pos = Position.of(block);
             if (pending.putIfAbsent(pos, new Saved(pos, block.getBlockData().getAsString(), due))
                     == null) added.add(pos);
@@ -227,22 +224,21 @@ public final class TemporaryExplosions implements Listener, AutoCloseable {
      * carrier.
      */
     public void explode(Location center, Entity attacker) {
-        explode(center, attacker, false);
+        explode(center, attacker, null);
     }
 
     public void explodeVehicle(Location center, Entity attacker) {
-        explode(center, attacker, true);
+        explode(center, attacker, new NamespacedKey("mandomc", "vehicle_blast"));
     }
 
-    private void explode(Location center, Entity attacker, boolean vehicle) {
+    void explode(Location center, Entity attacker, NamespacedKey marker) {
         var carrier =
                 center.getWorld()
                         .spawn(
                                 center,
                                 org.bukkit.entity.TNTPrimed.class,
                                 tnt -> {
-                                    if (vehicle) tnt.getPersistentDataContainer().set(
-                                            new org.bukkit.NamespacedKey("mandomc", "vehicle_blast"),
+                                    if (marker != null) tnt.getPersistentDataContainer().set(marker,
                                             org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
                                     tnt.setFuseTicks(Integer.MAX_VALUE);
                                     tnt.setGravity(false);

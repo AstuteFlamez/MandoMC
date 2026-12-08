@@ -21,6 +21,8 @@ public final class MetalMaterials implements Listener {
     private static final java.util.Set<String> OLD_ELECTRUM_DUST_HINTS = java.util.Set.of(
             "Smelt in a normal furnace for one ingot.", "Place as redstone wire.");
     public static final java.util.Map<Material, String> FORMS = java.util.Map.ofEntries(
+            java.util.Map.entry(Material.GOLD_ORE, "neuranium_ore"),
+            java.util.Map.entry(Material.DEEPSLATE_GOLD_ORE, "deepslate_neuranium_ore"),
             java.util.Map.entry(Material.IRON_BLOCK, "agrinium_block"),
             java.util.Map.entry(Material.IRON_ORE, "agrinium_ore"),
             java.util.Map.entry(Material.DEEPSLATE_IRON_ORE, "deepslate_agrinium_ore"),
@@ -53,6 +55,12 @@ public final class MetalMaterials implements Listener {
             var replacement = items.create(replacementId);
             replacement.setAmount(original.getAmount());
             return original.equals(replacement) ? original : replacement;
+        }
+        if ("rhydonium_barrel".equals(id) || id == null && net.mandomc.gameplay.trophies.RhydoniumBarrel.legacy(original)) {
+            var copy = id == null ? items.create("rhydonium_barrel") : original.clone();
+            copy.setAmount(original.getAmount());
+            net.mandomc.gameplay.trophies.RhydoniumBarrel.fill(copy, net.mandomc.gameplay.trophies.RhydoniumBarrel.units(original));
+            return copy.equals(original) ? original : copy;
         }
         if ("electrum_dust".equals(id)) {
             var meta = original.getItemMeta();
@@ -139,7 +147,7 @@ public final class MetalMaterials implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void open(InventoryOpenEvent event) {
-        normalize(event.getInventory());
+        if (!RecipeGuide.isMenu(event.getInventory())) normalize(event.getInventory());
         normalize(event.getPlayer().getInventory());
     }
 

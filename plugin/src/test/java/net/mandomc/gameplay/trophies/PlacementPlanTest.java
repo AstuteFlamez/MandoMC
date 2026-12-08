@@ -18,8 +18,8 @@ public class PlacementPlanTest {
     }
 
     @Test public void percentThresholdsMatchPlacedFuelStages() {
-        int[] units = {-1, 0, 124, 125, 249, 250, 374, 375, 499, 500, Integer.MAX_VALUE};
-        int[] expected = {0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4};
+        int[] units = {-1, 0, 1, 124, 125, 249, 250, 374, 375, 499, 500, Integer.MAX_VALUE};
+        int[] expected = {0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 4, 4};
         for (int i = 0; i < units.length; i++) assertEquals(expected[i], RhydoniumBarrel.stage(units[i], 500));
         assertEquals(2, RhydoniumBarrel.stage(10, 20));
         assertEquals(0, RhydoniumBarrel.stage(10, 0));
@@ -33,5 +33,20 @@ public class PlacementPlanTest {
         var alongZ = new PlacementPlan(anchor, 90, Face.UP, 3, 1).cells();
         assertEquals(List.of(-1, -1, 0), alongX.stream().map(c -> c.x() >> 4).toList());
         assertEquals(List.of(0, 0, 1), alongZ.stream().map(c -> c.z() >> 4).toList());
+    }
+    @Test public void cannonKeepsAllFourFacingsAndItsExactCenterAtNegativeChunkEdges() {
+        var anchor = new Cell("minecraft:devworld", -16, 64, 0);
+        for (int yaw : new int[]{0, 90, 180, 270}) {
+            var level = CannonBlock.INSTANCE.plan(anchor, org.bukkit.block.BlockFace.UP, yaw);
+            assertEquals(yaw, level.yaw());
+            assertEquals(8, level.cells().size());
+            assertEquals(-16.0, level.center(null).getX(), 0);
+            assertEquals(0.0, level.center(null).getZ(), 0);
+            assertEquals(64.5, level.center(null).getY(), 0);
+            assertEquals(4, level.cells().stream().map(c -> List.of(c.x() >> 4, c.z() >> 4)).distinct().count());
+            for (int x = -17; x <= -16; x++) for (int z = -1; z <= 0; z++) for (int y = 64; y <= 65; y++)
+                assertTrue(level.cells().contains(new Cell(anchor.world(), x, y, z)));
+        }
+        assertEquals(Face.NORTH, CannonBlock.INSTANCE.plan(anchor, org.bukkit.block.BlockFace.NORTH, 0).face());
     }
 }

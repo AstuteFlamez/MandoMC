@@ -1,0 +1,124 @@
+{
+  "parent": "modelengine:din_djarin/blaster",
+  "display": {
+    "gui": {
+      "rotation": [
+        41.75,
+        -64.31,
+        36.6
+      ],
+      "translation": [
+        3.599,
+        -1.467,
+        0
+      ],
+      "scale": [
+        1.77,
+        1.77,
+        1.77
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        -90,
+        0
+      ],
+      "translation": [
+        3.062,
+        -2.188,
+        0
+      ],
+      "scale": [
+        1.75,
+        1.75,
+        1.75
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        90
+      ],
+      "translation": [
+        0,
+        -2.5,
+        -1.715
+      ],
+      "scale": [
+        0.98,
+        0.98,
+        0.98
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        3,
+        -7,
+        6
+      ],
+      "translation": [
+        0,
+        2.7,
+        -7.1
+      ],
+      "scale": [
+        1.4,
+        1.4,
+        1.4
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        14,
+        0,
+        0
+      ],
+      "translation": [
+        0.07687,
+        -0.51082,
+        -2.854
+      ],
+      "scale": [
+        1.025,
+        1.025,
+        1.025
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        3,
+        -7,
+        6
+      ],
+      "translation": [
+        0,
+        2.7,
+        -7.1
+      ],
+      "scale": [
+        1.4,
+        1.4,
+        1.4
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        14,
+        0,
+        0
+      ],
+      "translation": [
+        -0.07687,
+        -0.51082,
+        -2.854
+      ],
+      "scale": [
+        1.025,
+        1.025,
+        1.025
+      ]
+    }
+  }
+}

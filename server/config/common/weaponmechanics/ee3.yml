@@ -1,5 +1,8 @@
 EE3:
   Info:
+    Dual_Wield:
+      Whitelist: false
+      Weapons: []
     Weapon_Item:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 19
@@ -10,18 +13,18 @@ EE3:
         - "<gray>Modified carbine favored by bounty hunters."
         - "<gray>Delivers powerful 3-round burst shots."
         - ""
-        - "<yellow><!italic>[<key:key.drop>] Reload"
+        - "<gray>Damage <white>6.5 HP per bolt"
+        - "<gray>Fire rate <white>3-shot burst · 0.1s between bolts"
+        - "<gray>Trigger delay <white>0.6s"
+        - "<gray>Accuracy <white>1.7 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>18"
         - ""
-        - "<gray>Takes <red>Standard Plasma Cells<gray>."
+        - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
       Hide_Flags: true
       Attributes:
         - "movement_speed -0.0200"
       Deny_Use_In_Crafting: true
-
-    Weapon_Info_Display:
-      Action_Bar:
-        Message: "<light_purple>EE3<firearm_state> <gray>«<red><ammo_left><gray>»<aqua><reload>"
 
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=0.7, listeners=Source{}}"
@@ -48,12 +51,11 @@ EE3:
 
   Shoot:
     Trigger:
-      Main_Hand: "RIGHT_CLICK"
-      Off_Hand: "RIGHT_CLICK"
+      Main_Hand: "LEFT_CLICK"
+      Off_Hand: "LEFT_CLICK"
       Circumstance:
         Swimming: "DENY"
         Sprinting: "DENY"
-        Dual_Wielding: "DENY"
 
     Projectile_Speed: 90
 
@@ -65,16 +67,14 @@ EE3:
       Mechanics:
         - "Sound{sound=block.note_block.hat, pitch=1.6}"
 
-    Delay_Between_Shots: 20
+    Delay_Between_Shots: 12
 
     Burst:
       Shots_Per_Burst: 3
-      Ticks_Between_Each_Shot: 3
-
-    Fully_Automatic_Shots_Per_Second: 6   # optional fallback mode
+      Ticks_Between_Each_Shot: 2
 
     Spread:
-      Base_Spread: 2.2
+      Base_Spread: 1.7
       Modify_Spread_When:
         Zooming: 40%
         Sneaking: 50%
@@ -94,26 +94,6 @@ EE3:
     Mechanics:
       - "CustomSound{sound=mandomc:shoot.ee3, volume=6, noise=0.1}"
 
-  Reload:
-    Trigger:
-      Main_Hand: "DROP_ITEM"
-      Off_Hand: "DROP_ITEM"
-
-    Magazine_Size: 24
-    Reload_Duration: 65
-
-    Start_Mechanics:
-      - "CustomSound{sound=mandomc:reload.start, volume=0.5, noise=0.1}"
-
-    Finish_Mechanics:
-      - "CustomSound{sound=mandomc:reload.complete, volume=0.5, noise=0.1}"
-
-    Ammo:
-      Out_Of_Ammo_Mechanics:
-        - "Message{message=<red><bold>ᴍᴀɴᴅᴏᴍᴄ</bold></red> <dark_gray>» <red>Out of plasma cells!}"
-      Ammos:
-        - Standard_Plasma_Cells
-
   Damage:
     Base_Damage: 3
     Armor_Damage: 1
@@ -124,8 +104,8 @@ EE3:
 
   Scope:
     Trigger:
-      Main_Hand: "LEFT_CLICK"
-      Off_Hand: "LEFT_CLICK"
+      Main_Hand: "RIGHT_CLICK"
+      Off_Hand: "RIGHT_CLICK"
 
     Zoom_Amount: 1.8
     Shoot_Delay_After_Scope: 12
@@ -137,32 +117,7 @@ EE3:
       Mechanics:
         - "CustomSound{sound=mandomc:misc.zoomrifle, volume=0.5, noise=0.1}"
 
-  Firearm_Action:
-    Type: "SLIDE"
-
-    Open:
-      Time: 6
-      Mechanics:
-        - "Sound{sound=block.piston.contract, volume=0.5, noise=0.1}"
-
-    Close:
-      Time: 6
-      Mechanics:
-        - "Sound{sound=block.piston.extend, volume=0.5, noise=0.1}"
-
   Show_Time:
-    Reload:
-      Item_Cooldown: true
-      Exp: true
-      Action_Bar: "<gray>Reloading <bar> <gray><time>s"
-      Action_Bar_Cancelled: "<red>Reload Cancelled"
-      Bar:
-        Left_Color: "<gray>"
-        Right_Color: "<gold>"
-        Left_Symbol: "|"
-        Right_Symbol: "|"
-        Symbol_Amount: 30
-
     Weapon_Equip_Delay:
       Item_Cooldown: true
 

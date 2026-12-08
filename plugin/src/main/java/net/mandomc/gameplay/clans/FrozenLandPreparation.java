@@ -43,7 +43,21 @@ public final class FrozenLandPreparation implements AutoCloseable {
             if(Math.abs((long)chunk.x())>1875000 || Math.abs((long)chunk.z())>1875000 || !unique.add(chunk))
                 throw new IllegalArgumentException("prepared-land.yml: duplicate/out-of-range chunk");
         }
-        if(unique.isEmpty()||unique.size()>8192)throw new IllegalArgumentException("prepared-land.yml: expected 1..8192 finite chunks");
+        for (String row : config.getStringList("chunk-ranges")) {
+            String[] parts = row.split(" ");
+            if (parts.length != 4 || !parts[0].matches("[a-z0-9_-]+:[a-z0-9_/-]+"))
+                throw new IllegalArgumentException("prepared-land.yml: expected world minX maxX z");
+            int first = Integer.parseInt(parts[1]), last = Integer.parseInt(parts[2]), z = Integer.parseInt(parts[3]);
+            if (first < -1875000 || last > 1875000 || first > last || Math.abs((long) z) > 1875000
+                    || (long) unique.size() + last - first + 1 > 131072)
+                throw new IllegalArgumentException("prepared-land.yml: invalid or oversized chunk range");
+            for (int x = first; x <= last; x++) {
+                if (!unique.add(new ClanState.Chunk(parts[0], x, z)))
+                    throw new IllegalArgumentException("prepared-land.yml: overlapping chunk range");
+            }
+        }
+        if (unique.isEmpty() || unique.size() > 131072)
+            throw new IllegalArgumentException("prepared-land.yml: expected 1..131072 finite chunks");
         scope.addAll(unique);
         Path folder=plugin.getDataFolder().toPath().resolve("data/frozen-land");Files.createDirectories(folder);
         journal=folder.resolve(id+".journal");

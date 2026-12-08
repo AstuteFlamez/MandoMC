@@ -27,7 +27,7 @@ Requests retain arrival order; corrections supersede their original item. Checke
 17. [x] Hide unused aurodium/cortosis/lommite/mandalorian_iron/neuranium/phrik/songsteel families and rhydonium fuel results from the guide. Keep IDs, assets, inventories, loot and existing native legacy registrations. Used Beskar routes remain.
 18. [x] Agrinium pickaxe/shovel only, native iron bases, approved sheet/stick shapes and head-only recolors; preserve handles/alpha.
 19. [x] November 10: standard/Tibanna/proton ammo recipes authorized and implemented; craftable Tibanna vials feed Tibanna cells. See [E-11 and ammo](e11-ammo-crafting.md).
-20. [x] U-wing and speeder use genuine standard plasma cells; TIE Tibanna; X-wing proton. Preserve damage, cooldowns, repairs and terrain policy.
+20. [x] Built-in vehicle weapons use heat. X-wings fire proton torpedoes and TIE fighters fire twin green bolts without inventory ammo. Both starfighters vent on a longer timer.
 21. [ ] DEFERRED BY USER: final-world generation. Later exclude gold/copper/lapis/emerald ores and all deepslate/biome/vein variants; retain coal, Agrinium iron, Durasteel diamond and Electrum redstone. No current map stripping or generation migration.
 22. [x] Original legacy animated green laser for Tibanna weapons; standard/proton visuals unchanged. Original bytes/provenance and real cannon display/axis/ammo behavior verified.
 23. [x] Crafting-first acquisition roadmap; exclude NPC/server equipment shops and resource-selling shops. Preserve credits/ranks/payments.

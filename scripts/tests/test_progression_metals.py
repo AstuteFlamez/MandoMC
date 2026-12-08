@@ -114,9 +114,11 @@ class ProgressionMetalTests(unittest.TestCase):
             if row['target'] in wanted:
                 self.assertEqual(row['shadowFloorLuma'], 96 if row['target'].endswith('/redstone_ore.png') else 80)
 
-    def test_no_item_lore_or_recipe_source_points_to_jabba(self):
+    def test_only_verified_palace_drops_list_jabba_as_an_item_source(self):
         recipes = json.loads((ROOT / 'plugin/src/main/resources/items/recipes.yml').read_text())
-        self.assertNotIn('jabba', json.dumps(recipes['sources']).lower())
+        self.assertEqual({item for item, source in recipes['sources'].items() if 'jabba' in source.lower()},
+                         {'a280', 'boba_flamethrower', 'boba_jetpack', 'dioxis_grenade', 'ee3',
+                          'gamorrean_axe', 'rancor_skull', 'relby_v10', 'se14c'})
         for base in ['plugin/src/main/resources/items/definitions', 'server/config/common/mandomc/items/definitions']:
             for path in (ROOT / base).glob('*.yml'):
                 self.assertNotIn('jabba', path.read_text().lower(), str(path))

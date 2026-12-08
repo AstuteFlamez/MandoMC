@@ -22,11 +22,11 @@ JawaAttack:
   - delay 6
   - aura{auraName=JawaAiming;duration=45} @self
   - setspeed{speed=0;type=walking} @self
-  - state{mid=jawa_brown;s=attack;li=0;lo=0} @self
+  - state{s=attack;li=0;lo=0} @self
   - skill{s=MandoFaceTarget;repeat=21;repeatInterval=1} @target
   - delay 22
   - weaponMechanicsShoot{weapon=Jawa_Ionization_Blaster;spread=1;head=false;repeat=1;repeatInterval=1}
     @target
   - delay 23
-  - state{mid=jawa_brown;s=attack;r=true} @self
+  - state{s=attack;r=true} @self
   - setspeed{speed=1;type=walking} @self

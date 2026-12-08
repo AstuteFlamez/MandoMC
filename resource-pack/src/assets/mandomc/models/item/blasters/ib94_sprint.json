@@ -1,0 +1,39 @@
+{
+  "parent": "mandomc:item/blasters/ib94",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        42,
+        -6,
+        12
+      ],
+      "translation": [
+        1,
+        1,
+        -7.6
+      ],
+      "scale": [
+        1.4,
+        1.4,
+        1.4
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        42,
+        -6,
+        12
+      ],
+      "translation": [
+        1,
+        1,
+        -7.6
+      ],
+      "scale": [
+        1.4,
+        1.4,
+        1.4
+      ]
+    }
+  }
+}

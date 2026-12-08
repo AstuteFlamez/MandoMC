@@ -20,6 +20,7 @@ public record SaberVariant(String model, float centerX, float centerY, float cen
         var section = config.getConfigurationSection("variants");
         if (section == null) return Map.copyOf(variants);
         for (String id : section.getKeys(false)) {
+            if (SaberDesigns.retired(id)) continue;
             String path = "variants." + id;
             String model = section.getString(id + ".item-model", "");
             var center = section.getList(id + ".blade-center");

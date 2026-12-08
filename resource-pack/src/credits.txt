@@ -24,3 +24,23 @@ Official base pack delivered unmodified from Modrinth. Diamond/netherite block a
 Original animated green laser: recovered unchanged from the pinned MandoPack archive; namespaced model references only.
 
 Electrum storage-block plate: MandoMC, 32px.
+
+Blaster audio
+Parzivail Modding Team, Galaxies: Parzi's Star Wars Mod. The SE-14C and Jawa ion
+firing recordings are unchanged Vorbis files from the 1.19.2 branch. CC BY-SA 4.0.
+https://github.com/Parzivail-Modding-Team/GalaxiesParzisStarWarsMod/tree/b6dc0a70210b76ac13a73e01c78c95c12f6e7dbd/projects/pswg/src/main/resources/assets/pswg/sounds/blaster/fire
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Craig Gulliver, Props 3D Pro. Mandalorian IB-94 prop audio, tracks 0003 and 0004
+(fire A/B), converted from MP3 to mono Vorbis for the local development pack.
+https://props3d.pro/projects/mando-blaster/
+https://github.com/Props3D/mando-blaster-arduino
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Amban sniper rifle: Epic Games, Fortnite. Close firing variations 01 and 02
+(Gun_Rifle_Cosmo_Fire_Close_01/02), identified by the Fortnite Wiki sound table.
+https://fortnite.fandom.com/wiki/Amban_Sniper_Rifle#Sounds
+Relby V-10: DICE / Electronic Arts, Star Wars Battlefront II (2017).
+Close laser variation 01, track 1, from the Battlefront II blaster soundboard.
+https://www.101soundboards.com/sounds/58800464-relby-v10-sw02-weapons-blasters-relby-v10-laser-close-var-01-track-1
+Both game recordings are level-matched mono Vorbis conversions for local dev.

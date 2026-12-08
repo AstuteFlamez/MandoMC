@@ -7,6 +7,23 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class CreditLedgerTest {
+    @Test public void aPaidDrillLevelAndItsDebitSurviveRetriesAndRestart() throws Exception {
+        var file = Files.createTempDirectory("drill-upgrade").resolve("credits.yml");
+        var ledger = new CreditLedger(file);
+        var buyer = UUID.randomUUID();
+        var serial = UUID.randomUUID();
+        ledger.adjust(buyer, "give", 74000);
+        assertTrue(ledger.buyDrillUpgrade(buyer, serial, 1, 1, 25000));
+        assertFalse(ledger.buyDrillUpgrade(buyer, serial, 1, 1, 25000));
+        assertThrows(IllegalArgumentException.class, () -> ledger.buyDrillUpgrade(buyer, serial, 1, 2, 50000));
+        var recovered = new CreditLedger(file);
+        assertEquals(49000, recovered.balance(buyer));
+        assertEquals(2, recovered.drillLevel(serial, 1));
+        recovered.adjust(buyer, "give", 1000);
+        assertTrue(recovered.buyDrillUpgrade(buyer, serial, 1, 2, 50000));
+        assertEquals(3, new CreditLedger(file).drillLevel(serial, 1));
+        assertEquals(2, recovered.drillLevel(UUID.randomUUID(), 2));
+    }
     @Test public void firstAccountGetsStartingCreditsOnceAcrossLoginAndRestart() throws Exception {
         var file = Files.createTempDirectory("credits").resolve("data.yml");
         var ledger = new CreditLedger(file); var id = UUID.randomUUID();

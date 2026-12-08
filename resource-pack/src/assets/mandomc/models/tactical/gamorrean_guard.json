@@ -1,0 +1,23 @@
+{
+  "parent": "modelengine:gamorrean_guard/head",
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        18,
+        160,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -4.1595,
+        -1.773
+      ],
+      "scale": [
+        1.1127,
+        1.1127,
+        1.1127
+      ]
+    }
+  }
+}

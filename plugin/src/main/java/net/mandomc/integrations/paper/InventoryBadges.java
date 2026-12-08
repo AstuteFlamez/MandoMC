@@ -18,27 +18,55 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWi
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.mandomc.gameplay.items.ItemCatalog;
+import net.mandomc.gameplay.items.RecipeGuide;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryCreativeEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+import net.mandomc.gameplay.explosions.BlastSettings;
+import net.mandomc.gameplay.items.ItemTooltip;
+import net.mandomc.gameplay.saber.SaberSettings;
+import net.mandomc.integrations.weapons.WeaponTooltipStats;
 
-/** Adds tooltip badges to inventory views without changing server-owned stacks or exact recipe choices. */
-public final class InventoryBadges extends PacketListenerAbstract implements AutoCloseable {
+/** Projects lore into each inventory view. Keeps presentation out of stored items. */
+public final class InventoryBadges extends PacketListenerAbstract implements Listener, AutoCloseable {
     private static final String GENERATED = "mandomc:inventory-badge";
     private static final String GENERATED_WITHOUT_LORE = "mandomc:inventory-badge/no-original-lore";
     private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
+    private final JavaPlugin plugin;
     private final Map<String, String> materialCategories;
     private final Map<ItemRarity, Map<String, Component>> vanillaBadges;
-    private final Map<String, Component> catalogBadges;
-    private final Set<String> existingRows;
+    private final ItemCatalog catalog;
+    private final InventoryItemTooltips tooltips;
+    private final WeaponTooltipStats weapons;
+    private final BlasterPoseView poses = new BlasterPoseView();
+    private final Map<UUID, Integer> menuSlots = new ConcurrentHashMap<>();
+    private final Set<UUID> cursorSyncPending = new HashSet<>();
 
-    public InventoryBadges(ItemCatalog items) {
+    public InventoryBadges(JavaPlugin plugin, ItemCatalog items, ItemTooltip style, SaberSettings sabers, BlastSettings blasts,
+                           Map<String, Integer> seats) {
         super(PacketListenerPriority.NORMAL);
+        this.plugin = plugin;
         var categories = new HashMap<String, String>();
         for (Material material : Material.values()) {
             if (!material.isLegacy() && material.isItem()) categories.put(material.getKey().toString(), category(material));
@@ -54,9 +82,22 @@ public final class InventoryBadges extends PacketListenerAbstract implements Aut
             byRarity.put(rarity, Map.copyOf(rows));
         }
         vanillaBadges = Map.copyOf(byRarity);
-        existingRows = items.badgeRows();
-        catalogBadges = items.catalogBadges();
+        catalog = items;
+        weapons = new WeaponTooltipStats(plugin.getServer().getPluginManager().getPlugin("WeaponMechanics"));
+        tooltips = new InventoryItemTooltips(style, weapons, sabers, blasts, seats, items);
+        plugin.getServer().getScheduler().runTaskTimer(plugin, () ->
+                plugin.getServer().getOnlinePlayers().forEach(poses::tick), 1, 1);
+        weapons.onReload(plugin, this, () -> {
+            weapons.refresh();
+            plugin.getServer().getOnlinePlayers().forEach(Player::updateInventory);
+        });
+        plugin.getServer().getScheduler().runTask(plugin, weapons::refresh);
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
         PacketEvents.getAPI().getEventManager().registerListener(this);
+    }
+
+    public void fired(Player player, boolean mainHand, org.bukkit.inventory.ItemStack stack) {
+        poses.fired(player, mainHand, stack);
     }
 
     private static String category(Material material) {
@@ -80,56 +121,141 @@ public final class InventoryBadges extends PacketListenerAbstract implements Aut
         return "materials";
     }
 
-    private ItemStack present(ItemStack stack) {
-        if (stack.isEmpty() || stack.getComponent(ComponentTypes.TOOLTIP_DISPLAY)
-                .filter(tooltip -> tooltip.isHideTooltip() || tooltip.getHiddenComponents().contains(ComponentTypes.LORE))
-                .isPresent()) return stack;
-        var originalLore = stack.getComponent(ComponentTypes.LORE);
-        var lore = originalLore.orElse(ItemLore.EMPTY).getLines();
-        if (!lore.isEmpty() && (generated(lore.getFirst())
-                || existingRows.contains(PLAIN.serialize(lore.getFirst())))) return stack;
+    private static boolean hidden(ItemStack stack) {
+        return stack.isEmpty() || stack.getComponent(ComponentTypes.TOOLTIP_DISPLAY)
+                .filter(d -> d.isHideTooltip() || d.getHiddenComponents().contains(ComponentTypes.LORE)).isPresent();
+    }
 
-        Component badge = null;
-        var customData = stack.getComponent(ComponentTypes.CUSTOM_DATA);
-        if (customData.isPresent()) {
-            var bukkit = customData.get().getCompoundTagOrNull("PublicBukkitValues");
-            if (bukkit != null) {
-                String id = bukkit.getStringTagValueOrNull("mandomc:item_id");
-                if (id != null) badge = catalogBadges.get(id);
-            }
-        }
+    private record Header(Component badge, boolean existing, String id,
+                          com.github.retrooper.packetevents.protocol.nbt.NBTCompound tags) {}
+
+    private Header header(ItemStack stack, List<Component> lore) {
+        var tags = stack.getComponent(ComponentTypes.CUSTOM_DATA)
+                .map(data -> data.getCompoundTagOrNull("PublicBukkitValues")).orElse(null);
+        if (tags != null && tags.getStringTagValueOrNull("mandomc:menu_control") != null) return null;
+        var snapshot = catalog.tooltipCatalog();
+        String id = tags == null ? null : tags.getStringTagValueOrNull("mandomc:item_id");
+        if (!lore.isEmpty() && snapshot.rows().contains(PLAIN.serialize(lore.getFirst())))
+            return new Header(lore.getFirst(), true, id, tags);
+        Component badge = id == null ? null : snapshot.badges().get(id);
         if (badge == null) {
             var rarity = stack.getComponentOr(ComponentTypes.RARITY, ItemRarity.COMMON);
             String category = materialCategories.getOrDefault(stack.getType().getName().toString(), "materials");
             badge = vanillaBadges.get(rarity).get(category);
-            if (badge == null) badge = vanillaBadges.get(rarity).get("materials");
         }
+        return new Header(badge, false, id, tags);
+    }
+
+    private ItemStack present(ItemStack stack, UUID player, int rawSlot, boolean menuIcon) {
+        return poses.present(player, rawSlot, tooltip(stack, menuIcon));
+    }
+
+    private ItemStack tooltip(ItemStack stack, boolean menuIcon) {
+        if (hidden(stack) || InventoryItemTooltips.projected(stack)) return stack;
+        var original = stack.getComponent(ComponentTypes.LORE);
+        var lore = original.orElse(ItemLore.EMPTY).getLines();
+        if (!lore.isEmpty() && generated(lore.getFirst())) return stack;
+        Header header = header(stack, lore);
+        if (header == null) return tooltips.title(stack, null, null);
+        String rarity = menuIcon && !header.existing() && header.id() == null ? null
+                : catalog.tooltipCatalog().rarities().get(PLAIN.serialize(header.badge()));
+        return tooltips.title(loreView(stack, header, lore, original.isPresent(), menuIcon), header.id(), rarity);
+    }
+
+    private ItemStack loreView(ItemStack stack, Header header, List<Component> lore, boolean hadLore, boolean menuIcon) {
+        var description = header.existing() ? lore.subList(1, lore.size()) : lore;
+        var view = tooltips.present(stack, header.id(), header.tags(), menuIcon ? null : header.badge(), description, menuIcon);
+        if (view != null) return view;
+        if (menuIcon) return header.existing() ? InventoryItemTooltips.project(stack, description, false) : stack;
+        if (header.existing()) return stack;
         var lines = new ArrayList<Component>(lore.size() + 1);
-        lines.add(badge.insertion(originalLore.isPresent() ? GENERATED : GENERATED_WITHOUT_LORE));
+        lines.add(header.badge().insertion(hadLore ? GENERATED : GENERATED_WITHOUT_LORE));
         lines.addAll(lore);
         var decorated = stack.copy();
         decorated.setComponent(ComponentTypes.LORE, new ItemLore(lines));
         return decorated;
     }
 
+    @EventHandler public void join(PlayerJoinEvent event) { weapons.refresh(); }
+    @EventHandler public void quit(PlayerQuitEvent event) {
+        var player = event.getPlayer().getUniqueId();
+        poses.forget(player);
+        menuSlots.remove(player);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void menuOpened(InventoryOpenEvent event) {
+        var top = event.getView().getTopInventory();
+        var player = event.getPlayer().getUniqueId();
+        // Wiki previews show full item tooltips. Their navigation buttons are marked as menu controls.
+        if (top.getType() == InventoryType.MERCHANT || (top.getLocation() == null
+                && top.getType() != InventoryType.ENDER_CHEST && top.getType() != InventoryType.CRAFTING
+                && !RecipeGuide.isMenu(top)
+                && !(top.getHolder() instanceof net.mandomc.gameplay.jawa.JawaSellInventory.Tray))) {
+            menuSlots.put(player, top.getSize());
+        } else {
+            menuSlots.remove(player);
+        }
+    }
+
+    @EventHandler public void menuClosed(InventoryCloseEvent event) {
+        menuSlots.remove(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void inventoryClicked(InventoryClickEvent event) {
+        if (!(event instanceof InventoryCreativeEvent) && event.getWhoClicked() instanceof Player player) {
+            syncCursorAfterInteraction(player);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void inventoryDragged(InventoryDragEvent event) {
+        if (event.getWhoClicked() instanceof Player player) syncCursorAfterInteraction(player);
+    }
+
+    private void syncCursorAfterInteraction(Player player) {
+        var id = player.getUniqueId();
+        if (!cursorSyncPending.add(id)) return;
+        // Projected item hashes can trigger a pickup correction that arrives after the client predicts placement.
+        // Send the settled cursor, including empty, after Paper finishes applying clicks and drags.
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            cursorSyncPending.remove(id);
+            if (player.isOnline()) player.setItemOnCursor(player.getItemOnCursor());
+        });
+    }
+
+    static int rawInventorySlot(int slot) {
+        if (slot >= 0 && slot <= 8) return 36 + slot;
+        if (slot >= 9 && slot <= 35) return slot;
+        if (slot >= 36 && slot <= 39) return 44 - slot;
+        return slot == 40 ? 45 : -1;
+    }
+
     @Override public void onPacketSend(PacketSendEvent event) {
         if (event.isCancelled()) return;
         var type = event.getPacketType();
+        UUID player = event.getUser().getUUID();
         if (type == PacketType.Play.Server.SET_SLOT) {
             var packet = new WrapperPlayServerSetSlot(event);
-            var view = present(packet.getItem());
+            int slot = packet.getSlot();
+            var view = present(packet.getItem(), player, packet.getWindowId() == 0 ? slot : -1,
+                    packet.getWindowId() > 0 && player != null && slot >= 0
+                            && slot < menuSlots.getOrDefault(player, 0));
             if (view != packet.getItem()) { packet.setItem(view); event.markForReEncode(true); }
         } else if (type == PacketType.Play.Server.WINDOW_ITEMS) {
             var packet = new WrapperPlayServerWindowItems(event);
             var view = new ArrayList<ItemStack>(packet.getItems().size());
+            int previewSlots = packet.getWindowId() > 0 && player != null ? menuSlots.getOrDefault(player, 0) : 0;
             boolean changed = false;
             for (var stack : packet.getItems()) {
-                var decorated = present(stack);
+                var decorated = present(stack, player, packet.getWindowId() == 0 ? view.size() : -1,
+                        view.size() < previewSlots);
                 view.add(decorated);
                 changed |= decorated != stack;
             }
             var carried = packet.getCarriedItem().orElse(ItemStack.EMPTY);
-            var decoratedCursor = present(carried);
+            var decoratedCursor = present(carried, player, -1, false);
             if (changed || decoratedCursor != carried) {
                 packet.setItems(view);
                 if (decoratedCursor != carried) packet.setCarriedItem(decoratedCursor);
@@ -137,11 +263,11 @@ public final class InventoryBadges extends PacketListenerAbstract implements Aut
             }
         } else if (type == PacketType.Play.Server.SET_PLAYER_INVENTORY) {
             var packet = new WrapperPlayServerSetPlayerInventory(event);
-            var view = present(packet.getStack());
+            var view = present(packet.getStack(), player, rawInventorySlot(packet.getSlot()), false);
             if (view != packet.getStack()) { packet.setStack(view); event.markForReEncode(true); }
         } else if (type == PacketType.Play.Server.SET_CURSOR_ITEM) {
             var packet = new WrapperPlayServerSetCursorItem(event);
-            var view = present(packet.getStack());
+            var view = present(packet.getStack(), player, -1, false);
             if (view != packet.getStack()) { packet.setStack(view); event.markForReEncode(true); }
         }
     }
@@ -153,7 +279,8 @@ public final class InventoryBadges extends PacketListenerAbstract implements Aut
     @Override public void onPacketReceive(PacketReceiveEvent event) {
         if (event.isCancelled() || event.getPacketType() != PacketType.Play.Client.CREATIVE_INVENTORY_ACTION) return;
         var packet = new WrapperPlayClientCreativeInventoryAction(event);
-        var stack = packet.getItemStack();
+        var stack = InventoryItemTooltips.restore(poses.restore(packet.getItemStack()));
+        if (stack != packet.getItemStack()) { packet.setItemStack(stack); event.markForReEncode(true); }
         List<Component> lore = stack.getComponentOr(ComponentTypes.LORE, ItemLore.EMPTY).getLines();
         if (lore.isEmpty() || !generated(lore.getFirst())) return;
         var original = stack.copy();

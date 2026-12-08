@@ -12,12 +12,25 @@ import org.bukkit.event.player.*;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.*;
-import org.bukkit.util.Vector;
+import net.mandomc.gameplay.explosions.ThermalDetonations;
+import net.mandomc.gameplay.items.ItemCatalog;
 import net.mandomc.commands.RootCommand;
 
-/** Main-thread grenade flight/clouds and player-only crowd control. Never emits explosion or fake damage events. */
+/** Shared grenade flight and owner limits for player throws and Bossk's Dioxis attack. */
 public final class BosskDioxis implements Listener, AutoCloseable {
-    private record Flight(UUID owner, ItemDisplay display, Location origin, Location destination, int start) { }
+    private enum Grenade {
+        DIOXIS("dioxis_grenade"), THERMAL("thermal_detonator");
+
+        final String id;
+        final NamespacedKey projectile;
+
+        Grenade(String id) {
+            this.id = id;
+            this.projectile = new NamespacedKey("mandomc", "projectiles/" + id);
+        }
+    }
+
+    private record Flight(Grenade grenade, UUID owner, ItemDisplay display, GrenadeTrajectory trajectory, int start) { }
     private static final class Cloud {
         final UUID owner; final Location center; final int end;
         Cloud(UUID owner,Location center,int end){this.owner=owner;this.center=center;this.end=end;}
@@ -25,12 +38,13 @@ public final class BosskDioxis implements Listener, AutoCloseable {
     private record Hold(UUID source, Location anchor, int end) { }
     private record Exposure(int poisonEnd, int immuneUntil) { }
     private final JavaPlugin plugin;
-    private final net.mandomc.gameplay.items.ItemCatalog items;
+    private final ItemCatalog items;
+    private final ThermalDetonations thermal;
     private final Map<UUID,Integer> playerCooldowns=new HashMap<>();
     private final DioxisSettings settings;
-    private final Function<Entity,String> mobType;
+    private Function<Entity,String> mobType;
     private final Predicate<Location> allowed;
-    private final Function<LivingEntity,Location> muzzle;
+    private Function<LivingEntity,Location> muzzle;
     private final java.util.function.Consumer<Player> combatTag;
     private final List<Flight> flights=new ArrayList<>();
     private final List<Cloud> clouds=new ArrayList<>();
@@ -38,12 +52,21 @@ public final class BosskDioxis implements Listener, AutoCloseable {
     private final Map<UUID,Exposure> exposures=new HashMap<>();
     private final org.bukkit.scheduler.BukkitTask task;
 
-    public BosskDioxis(JavaPlugin plugin,DioxisSettings settings,Function<Entity,String> mobType,
-            Predicate<Location> allowed,java.util.function.Consumer<Player> combatTag,RootCommand root,
-            Function<LivingEntity,Location> muzzle, net.mandomc.gameplay.items.ItemCatalog items) {
-        this.plugin=plugin;this.items=items;this.settings=settings;this.mobType=mobType;this.allowed=allowed;this.combatTag=combatTag;this.muzzle=muzzle;
+    public BosskDioxis(JavaPlugin plugin, DioxisSettings settings, Predicate<Location> allowed,
+            java.util.function.Consumer<Player> combatTag, ItemCatalog items, ThermalDetonations thermal) {
+        this.plugin = plugin;
+        this.settings = settings;
+        this.allowed = allowed;
+        this.combatTag = combatTag;
+        this.items = items;
+        this.thermal = thermal;
         Bukkit.getPluginManager().registerEvents(this,plugin);
         task=Bukkit.getScheduler().runTaskTimer(plugin,this::tick,1,1);
+    }
+
+    public void enableBossk(RootCommand root, Function<Entity,String> mobType, Function<LivingEntity,Location> muzzle) {
+        this.mobType = mobType;
+        this.muzzle = muzzle;
         root.register("bosskgrenade","mandomc.admin.status",(sender,args)->{
             if(!(sender instanceof ConsoleCommandSender)||args.length!=2)return;
             try {
@@ -53,65 +76,105 @@ public final class BosskDioxis implements Listener, AutoCloseable {
         },(sender,args)->List.of());
     }
     public boolean launch(LivingEntity caster,LivingEntity victim) {
-        if(!caster.isValid()||caster.isDead()||!"Bossk".equals(mobType.apply(caster))||!victim.isValid()||victim.isDead()
+        if(mobType==null||!caster.isValid()||caster.isDead()||!"Bossk".equals(mobType.apply(caster))||!victim.isValid()||victim.isDead()
                 ||caster.getWorld()!=victim.getWorld()||caster.getLocation().distanceSquared(victim.getLocation())>32*32
                 ||!caster.hasLineOfSight(victim)||!allowed.test(caster.getLocation())||!allowed.test(victim.getLocation())
                 ||flights.size()+clouds.size()>=32)return false;
-        return startFlight(caster,muzzle.apply(caster),victim.getLocation().add(0,0.15,0));
+        var trajectory = new GrenadeTrajectory(muzzle.apply(caster), victim.getLocation().add(0, 0.15, 0),
+                settings.arcHeight(), settings.flightTicks());
+        return startFlight(Grenade.DIOXIS, caster, trajectory);
     }
-    private boolean startFlight(LivingEntity caster,Location start,Location destination) {
-        if(!allowed.test(start)||!allowed.test(destination)||flights.size()+clouds.size()>=32)return false;
-        long owned=flights.stream().filter(f->f.owner.equals(caster.getUniqueId())).count()
-                +clouds.stream().filter(c->c.owner.equals(caster.getUniqueId())).count();
-        if(owned>=2)return false;
+    private boolean hasCapacity(UUID owner) {
+        if (flights.size() + clouds.size() >= 32) return false;
+        long active = flights.stream().filter(f -> f.owner.equals(owner)).count()
+                + clouds.stream().filter(c -> c.owner.equals(owner)).count();
+        return active < 2;
+    }
+
+    private boolean allowed(Grenade grenade, Location location) {
+        return grenade == Grenade.THERMAL ? thermal.allowed(location) : allowed.test(location);
+    }
+
+    private boolean startFlight(Grenade grenade, LivingEntity caster, GrenadeTrajectory trajectory) {
+        var start = trajectory.origin();
+        if (!allowed(grenade, start) || !allowed(grenade, trajectory.destination()) || !hasCapacity(caster.getUniqueId())) return false;
         var item=new ItemStack(Material.ECHO_SHARD);var meta=item.getItemMeta();
-        meta.setItemModel(new NamespacedKey("mandomc","projectiles/dioxis_grenade"));item.setItemMeta(meta);
+        meta.setItemModel(grenade.projectile);item.setItemMeta(meta);
         var display=start.getWorld().spawn(start,ItemDisplay.class,e->{e.setItemStack(item);e.setPersistent(false);e.setInvulnerable(true);e.setTeleportDuration(1);
             var transform=e.getTransformation();transform.getScale().set(0.5f);e.setTransformation(transform);});
-        flights.add(new Flight(caster.getUniqueId(),display,start,destination,Bukkit.getCurrentTick()));
+        flights.add(new Flight(grenade, caster.getUniqueId(), display, trajectory, Bukkit.getCurrentTick()));
         start.getWorld().playSound(start,Sound.BLOCK_DISPENSER_LAUNCH,0.9f,0.7f);
         start.getWorld().playSound(start,Sound.ENTITY_FIREWORK_ROCKET_LAUNCH,0.65f,0.55f);return true;
     }
-    public boolean launchPlayer(Player player) {
-        int now=Bukkit.getCurrentTick();
-        if(player.isDead()||player.getGameMode()!=GameMode.SURVIVAL&&player.getGameMode()!=GameMode.ADVENTURE&&player.getGameMode()!=GameMode.CREATIVE
-                ||now<playerCooldowns.getOrDefault(player.getUniqueId(),0)||!allowed.test(player.getLocation()))return false;
-        var eye=player.getEyeLocation();var direction=eye.getDirection();
-        var hit=eye.getWorld().rayTraceBlocks(eye,direction,16,FluidCollisionMode.NEVER,true);
-        var destination=hit!=null?hit.getHitPosition().toLocation(eye.getWorld()):eye.clone().add(direction.clone().multiply(16));
-        if(hit==null) {
-            var ground=destination.clone();ground.setY(player.getY()+2);
-            var floor=ground.getWorld().rayTraceBlocks(ground,new Vector(0,-1,0),32,FluidCollisionMode.NEVER,true);
-            destination=floor!=null?floor.getHitPosition().toLocation(eye.getWorld()).add(0,0.1,0):ground.add(0,-16,0);
-        }
-        if(!startFlight(player,eye.clone().add(direction.multiply(0.45)),destination))return false;
-        playerCooldowns.put(player.getUniqueId(),now+20);return true;
+    private Grenade heldGrenade(ItemStack stack) {
+        if (stack == null) return null;
+        String id = stack.getPersistentDataContainer().get(ItemCatalog.ITEM_ID, org.bukkit.persistence.PersistentDataType.STRING);
+        Grenade grenade;
+        if (Grenade.THERMAL.id.equals(id)) grenade = Grenade.THERMAL;
+        else if (mobType != null && Grenade.DIOXIS.id.equals(id)) grenade = Grenade.DIOXIS;
+        else return null;
+        return id.equals(items.identify(stack)) ? grenade : null;
     }
+
+    private boolean canThrow(Player player, Grenade grenade, int now) {
+        return !player.isDead() && player.getGameMode() != GameMode.SPECTATOR
+                && now >= playerCooldowns.getOrDefault(player.getUniqueId(), 0)
+                && allowed(grenade, player.getLocation()) && hasCapacity(player.getUniqueId())
+                && !net.mandomc.gameplay.vehicles.VehicleService.blocksHandheldWeapon(plugin, player);
+    }
+
+    public boolean launchPlayer(Player player) {
+        var grenade = heldGrenade(player.getInventory().getItemInMainHand());
+        return grenade != null && launchPlayer(player, grenade);
+    }
+
+    private boolean launchPlayer(Player player, Grenade grenade) {
+        int now = Bukkit.getCurrentTick();
+        if (!canThrow(player, grenade, now)) return false;
+        if (!startFlight(grenade, player, GrenadeTrajectory.aim(player, settings))) return false;
+        playerCooldowns.put(player.getUniqueId(), now + 20);
+        return true;
+    }
+
     @EventHandler(priority=EventPriority.HIGH)
     public void use(org.bukkit.event.player.PlayerInteractEvent e) {
-        if(e.getHand()!=org.bukkit.inventory.EquipmentSlot.HAND||!"dioxis_grenade".equals(items.identify(e.getItem())))return;
+        if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
+        var grenade = heldGrenade(e.getItem());
+        if (grenade == null) return;
         if(!e.getAction().isRightClick())return;
         if(e.getAction()!=org.bukkit.event.block.Action.RIGHT_CLICK_AIR&&e.useItemInHand()==Event.Result.DENY)return;
         e.setCancelled(true);
-        if(launchPlayer(e.getPlayer())&&e.getPlayer().getGameMode()!=GameMode.CREATIVE) {
+        if(launchPlayer(e.getPlayer(),grenade)&&e.getPlayer().getGameMode()!=GameMode.CREATIVE) {
             var stack=e.getPlayer().getInventory().getItemInMainHand();stack.subtract(1);
             e.getPlayer().getInventory().setItemInMainHand(stack);
         }
     }
-    private boolean ownerAlive(UUID id){var e=Bukkit.getEntity(id);return e instanceof LivingEntity l&&l.isValid()&&!l.isDead()&&(e instanceof Player p?p.isOnline():"Bossk".equals(mobType.apply(e)));}
+    private boolean ownerAlive(UUID id){var e=Bukkit.getEntity(id);return e instanceof LivingEntity l&&l.isValid()&&!l.isDead()&&(e instanceof Player p?p.isOnline():mobType!=null&&"Bossk".equals(mobType.apply(e)));}
     private void tick() {
         int now=Bukkit.getCurrentTick();
         for(var it=flights.iterator();it.hasNext();) {
             var f=it.next();if(!ownerAlive(f.owner)||!f.display.isValid()){f.display.remove();it.remove();continue;}
-            double t=Math.min(1,(now-f.start)/(double)settings.flightTicks());
-            var next=arc(f.origin,f.destination,t,settings.arcHeight());var last=f.display.getLocation();var delta=next.toVector().subtract(last.toVector());
-            var hit=delta.lengthSquared()>0.0001?last.getWorld().rayTraceBlocks(last,delta.clone().normalize(),delta.length(),FluidCollisionMode.NEVER,true):null;
-            if(hit!=null)next=hit.getHitPosition().toLocation(last.getWorld());
-            if(!allowed.test(next)){f.display.remove();it.remove();continue;}
+            var step = f.trajectory.step(f.display.getLocation(), now - f.start);
+            var next = step.position();
+            if(!allowed(f.grenade,next)){f.display.remove();it.remove();continue;}
             next.setYaw((now-f.start)*24);f.display.teleport(next);
-            if(t>=1||hit!=null) {
-                f.display.remove();it.remove();clouds.add(new Cloud(f.owner,next,now+settings.cloudTicks()));
-                next.getWorld().playSound(next,Sound.BLOCK_FIRE_EXTINGUISH,1,0.6f);
+            if(step.finished()) {
+                f.display.remove();it.remove();
+                if (f.grenade == Grenade.THERMAL) {
+                    var thrower = Bukkit.getPlayer(f.owner);
+                    if (thrower != null) thermal.detonate(next, thrower);
+                } else {
+                    clouds.add(new Cloud(f.owner,next,now+settings.cloudTicks()));
+                    next.getWorld().playSound(next,Sound.BLOCK_FIRE_EXTINGUISH,1,0.6f);
+                }
+            }
+        }
+        if (now % GrenadeAimPreview.REFRESH_TICKS == 0) {
+            for (var player : Bukkit.getOnlinePlayers()) {
+                var grenade = heldGrenade(player.getInventory().getItemInMainHand());
+                if (grenade != null && canThrow(player, grenade, now)) {
+                    GrenadeAimPreview.render(player, settings, location -> allowed(grenade, location));
+                }
             }
         }
         clouds.removeIf(c->now>=c.end||!ownerAlive(c.owner));
@@ -130,7 +193,7 @@ public final class BosskDioxis implements Listener, AutoCloseable {
         exposures.entrySet().removeIf(e->now>=Math.max(e.getValue().poisonEnd,e.getValue().immuneUntil));
     }
     public static Location arc(Location origin,Location destination,double t,double height) {
-        return origin.clone().add(destination.toVector().subtract(origin.toVector()).multiply(t)).add(0,4*height*t*(1-t),0);
+        return GrenadeTrajectory.arc(origin, destination, t, height);
     }
     private boolean eligible(Player p,Location center){
         return !p.isDead()&&(p.getGameMode()==GameMode.SURVIVAL||p.getGameMode()==GameMode.ADVENTURE)

@@ -1,0 +1,6 @@
+{
+  "parent": "modelengine:twilek_guard/torso",
+  "textures": {
+    "0": "mandomc:item/mob_variants/twilek_guard/lavender"
+  }
+}

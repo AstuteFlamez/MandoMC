@@ -31,6 +31,11 @@ final class GameplayEncyclopedia {
                     || path.startsWith("server/config/common/weaponmechanics/"))
                 effective.put(path.substring("server/config/common/".length()), body);
         });
+        var playerDamage = new YamlConfiguration();
+        try { playerDamage.loadFromString(effective.getOrDefault("combat/player-blasters.yml", "")); }
+        catch (org.bukkit.configuration.InvalidConfigurationException invalid) {
+            throw new IllegalArgumentException("Invalid combat/player-blasters.yml", invalid);
+        }
         var rows = new ArrayList<Entry>();
         effective.forEach((path, body) -> {
             var yaml = new YamlConfiguration();
@@ -40,8 +45,15 @@ final class GameplayEncyclopedia {
             }
             if (path.contains("items/definitions/")) records(rows, path, yaml.getConfigurationSection("items"), fallback);
             else if (path.equals("crates/crates.yml")) crates(rows, yaml, fallback);
-            else if (path.startsWith("mythicmobs/") || path.startsWith("weaponmechanics/"))
+            else if (path.startsWith("mythicmobs/") || path.startsWith("weaponmechanics/")) {
+                // The public weapon entry describes the item a player carries.
+                if (path.startsWith("weaponmechanics/")) for (String title : yaml.getKeys(false)) {
+                    if (playerDamage.contains("base-damage." + title)) {
+                        yaml.set(title + ".Damage.Base_Damage", playerDamage.getDouble("base-damage." + title));
+                    }
+                }
                 records(rows, path, yaml, fallback);
+            }
             else if (path.equals("mobs/spawning.yml")) {
                 String creatures = Arrays.stream(net.mandomc.gameplay.mobs.EncounterPlan.Kind.values())
                         .map(kind -> kind == net.mandomc.gameplay.mobs.EncounterPlan.Kind.PATROL
@@ -67,7 +79,7 @@ final class GameplayEncyclopedia {
             if (path.startsWith("weaponmechanics/")) {
                 name += " " + value.getString("Info.Weapon_Item.Name", "");
                 facts = "Weapon statistics: " + select(value, List.of("Damage", "Shoot.Fully_Automatic_Shots_Per_Second",
-                        "Shoot.Projectile_Speed", "Reload.Magazine_Size", "Reload.Reload_Duration", "Reload.Ammo.Ammos",
+                        "Shoot.Projectile_Speed", "Shoot.Spread.Base_Spread", "Shoot.Delay_Between_Shots", "Shoot.Burst",
                         "Scope", "Info.Weapon_Item.Lore"));
             } else if (path.startsWith("mythicmobs/")) {
                 facts = select(value, List.of("Health", "Damage", "Drops", "Options.MovementSpeed", "Options.FollowRange"));

@@ -2,6 +2,7 @@ package net.mandomc.verification;
 
 import java.util.*;
 import net.mandomc.bootstrap.MandoPlugin;
+import net.mandomc.gameplay.jawa.JawaSellInventory;
 import net.mandomc.gameplay.jawa.JawaCategoryGroups;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -56,19 +57,33 @@ public final class JawaGroupCombatProbe extends JavaPlugin {
         Bukkit.getPluginManager().registerEvent(EntityDamageByEntityEvent.class,observer,EventPriority.HIGH,(l,e)->{if(cancelBukkit && ((EntityDamageByEntityEvent)e).getEntity()==victim)((EntityDamageByEntityEvent)e).setCancelled(true);},this,false);
         later(30,()->{
             verifyCategories(group);verifyCategories(second);verifyCategories(legacy);verifyCategories(admin);
+            verifyBrownHitbox(group.getFirst());
             check(legacy.stream().filter(e->"saplings".equals(mando.jawas().category(e).id())).count()==1,"legacy duplicate preference retained once, remaining members repaired");
             var ledger=new JawaCategoryGroups(mando.getDataFolder().toPath().resolve("data/jawa-category-groups.yml"));
             for(var entity:entities)check(mando.jawas().category(entity).id().equals(ledger.category(entity.getPersistentDataContainer().get(groupKey,PersistentDataType.STRING),entity.getUniqueId())),"native group has durable reservation");
             menu();fire();
         });
     }
+    private void verifyBrownHitbox(LivingEntity jawa) {
+        var box = HitBox.getHitbox(jawa);
+        check(box != null, "brown Jawa is a valid WeaponMechanics target");
+        var feet = jawa.getLocation().toVector();
+        var direction = new Vector(1, 0, 0);
+        check(box.rayTrace(feet.clone().add(new Vector(-2, .52, 0)), direction) != null,
+                "weapon ray intersects the brown Jawa's lower body");
+        check(box.rayTrace(feet.clone().add(new Vector(-2, 1.20, 0)), direction) != null,
+                "weapon ray intersects the brown Jawa's hood");
+        check(box.rayTrace(feet.clone().add(new Vector(-2, 1.60, 0)), direction) == null,
+                "weapon ray above the brown Jawa's hood misses");
+    }
     private void track(List<LivingEntity> values)throws Exception{for(var e:values){entities.add(e);new net.mandomc.integrations.mobs.MythicMobAccess().persist(e);getLogger().info("FIXTURE GROUP "+e.getPersistentDataContainer().get(groupKey,PersistentDataType.STRING));e.setGravity(false);e.setAI(false);e.setPersistent(true);e.setRemoveWhenFarAway(false);e.getPersistentDataContainer().set(fixture,PersistentDataType.BYTE,(byte)1);}}
     private void verifyCategories(List<LivingEntity> values){var ids=new HashSet<String>();for(var e:values){var category=mando.jawas().category(e);check(category!=null,"group category ready");check(ids.add(category.id()),"group member category is unique");check(category.id().equals(e.getPersistentDataContainer().get(categoryKey,PersistentDataType.STRING)),"entity category matches reservation");}}
     private void menu()throws Exception{
         var first=group.getFirst();position(buyer,first.getLocation().clone().add(0,0,-2));mando.jawas().open(buyer,first);
-        var holder=buyer.getOpenInventory().getTopInventory().getHolder();check(holder!=null && holder.getClass().getName().contains("JawaTraders$Menu"),"native category shop opens");
-        var field=holder.getClass().getDeclaredField("offers");field.setAccessible(true);var offers=(Map<?,?>)field.get(holder);
-        check(new HashSet<>(offers.values()).equals(new HashSet<>(mando.jawas().category(first).offers())),"shop contains exactly its complete assigned category");buyer.closeInventory();
+        var tray=buyer.getOpenInventory().getTopInventory();
+        check(tray.getHolder() instanceof JawaSellInventory.Tray,"grouped Jawa opens the sell tray");
+        check(tray.getItem(0)==null,"the tray accepts deposits in place of stock previews");
+        buyer.closeInventory();
     }
     private void fire(){
         target=world.spawn(new Location(world,71,200,79),Cow.class,c->{c.setAI(false);c.setGravity(false);c.setInvulnerable(true);c.setPersistent(false);});entities.add(target);combatStart=Bukkit.getCurrentTick();
@@ -91,12 +106,18 @@ public final class JawaGroupCombatProbe extends JavaPlugin {
             var landing=victim.getLocation();var walking=new PlayerMoveEvent(victim,landing,landing.clone().add(1,0,0));walking.getTo().setYaw(83);walking.getTo().setPitch(19);Bukkit.getPluginManager().callEvent(walking);check(walking.isCancelled(),"landing roots for remaining hit duration");check(walking.getFrom().getYaw()==83&&walking.getFrom().getPitch()==19,"ground restraint preserves camera look");
             var look=new PlayerMoveEvent(victim,landing,landing.clone());look.getTo().setYaw(30);Bukkit.getPluginManager().callEvent(look);check(!look.isCancelled(),"rotation-only movement remains free");
             var groundVelocity=new PlayerVelocityEvent(victim,new Vector(.4,.3,.2));Bukkit.getPluginManager().callEvent(groundVelocity);check(groundVelocity.getVelocity().equals(new Vector()),"ground root blocks horizontal movement and jumping");
-            later(42,()->{check(!effect.held(victim),"ion restraint expires after two seconds");position(victim,new Location(world,69.5,200,73.5));position(buyer,new Location(world,66.5,200,73.5));shot(group.getFirst(),"Jawa_Ionization_Blaster");later(2,this::refresh);});
+            later(92,()->{check(!effect.held(victim),"ion restraint and recovery expire");position(victim,new Location(world,69.5,200,73.5));position(buyer,new Location(world,66.5,200,73.5));shot(group.getFirst(),"Jawa_Ionization_Blaster");later(2,this::refresh);});
         });
     }
     private void refresh()throws Exception{
         var effect=mando.jawas().ionization();check(effect.held(victim),"actual Jawa-owned ion projectile applies restraint");
-        later(18,()->{shot(buyer,"Jawa_Ionization_Blaster");later(2,()->{check(effect.remaining(victim)>=37&&effect.remaining(victim)<=40,"second real hit refreshes rather than accumulates duration");
+        later(3,()->{
+            long before=effect.remaining(victim);
+            shot(group.getLast(),"Jawa_Ionization_Blaster");
+            later(2,()->check(effect.held(victim) && effect.remaining(victim)<before,
+                    "a second Jawa hitting during restraint cannot extend it"));
+        });
+        later(18,()->{shot(buyer,"Jawa_Ionization_Blaster");later(2,()->{check(!effect.held(victim),"a different shooter cannot reapply the restraint during recovery");
             mando.combat().clear(victim);
             var tele=new PlayerTeleportEvent(victim,victim.getLocation(),victim.getLocation().add(3,0,0),PlayerTeleportEvent.TeleportCause.PLUGIN);Bukkit.getPluginManager().callEvent(tele);check(!tele.isCancelled()&&!effect.held(victim),"successful teleport clears restraint");
             cancelVendor=true;shot(buyer,"Jawa_Ionization_Blaster");cancelVendor=false;later(2,()->{check(!effect.held(victim),"cancelled WeaponMechanics damage cannot root");cancelBukkit=true;shot(buyer,"Jawa_Ionization_Blaster");cancelBukkit=false;later(2,()->{check(!effect.held(victim),"cancelled native damage cannot root");shot(buyer,"E11");later(2,()->{check(!effect.held(victim),"other blasters do not ionize");lifecycle();});});});
@@ -138,7 +159,7 @@ public final class JawaGroupCombatProbe extends JavaPlugin {
             var center=new Location(homeWorld,config.getDouble(path+".x"),config.getDouble(path+".y"),config.getDouble(path+".z"));anchors.put(id,center);
             var c=center.getChunk();c.addPluginChunkTicket(this);chunks.add(c);
         }
-        later(12,()->{for(var entry:anchors.entrySet()){
+        later(12,()->{verifyBrownHitbox(entities.getFirst());for(var entry:anchors.entrySet()){
             var matching=entry.getValue().getWorld().getNearbyEntities(entry.getValue(),2,2,2).stream().filter(e->entry.getKey().equals(e.getPersistentDataContainer().get(new NamespacedKey("mandomc","jawa_npc_v1"),PersistentDataType.STRING))).toList();
             check(matching.size()==1,"exactly one captured gray buyer exists: "+entry.getKey());var buyer=(LivingEntity)matching.getFirst();check(mando.jawas().gray(buyer)&&buyer.isInvulnerable(),"saved buyer uses invincible gray variant: "+entry.getKey());
         }cleanup();getLogger().info("JAWA GROUP COMBAT PROBE PASSED: "+checks+" assertions");});

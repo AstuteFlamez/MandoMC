@@ -1,6 +1,6 @@
 {
   "project": "MandoMC",
-  "updated": "2026-11-08",
+  "updated": "2026-11-29",
   "figjam": {
     "fileKey": "oCcBlAvyGEoYnQzK1pMYM6",
     "url": "https://www.figma.com/board/oCcBlAvyGEoYnQzK1pMYM6",
@@ -16,10 +16,6 @@
     "core": "Factions, blasters, KOTH and Jabba dungeon were successful previously. Lightsabers and armor are core. Force powers are deferred.",
     "worldRules": "Only main survival world is buildable. Other planets can be dungeon destinations. Resource planets are deferred. Remove selected vanilla features including villages, potions and elytra; exact disable list pending.",
     "pvp": "Enabled broadly outside safe areas such as spawnpoints. Death drops all carried items including armor and weapons.",
-    "raids": "Only a rival group that earns the required pairwise net-kill lead can initiate a breach, including offline, using approved explosives and looting accessible chests. A configured continuation window covers a score drop during an active raid. Defenders retain ownership; no takeover, unclaiming or unrestricted hand-breaking. No TNT cannons. Threshold, explosive/block limits and raid lifecycle details remain open.",
-    "raidContinuation": "The configurable continuation window starts when the attacker's score drops below threshold during an active raid, not at the initial breach. It preserves that pair's existing raid permissions until expiry; afterward further raid actions require a qualifying current score. Duration, active-raid detection and refresh/retrigger behavior remain undecided.",
-    "thirdPartyRaidAccess": "An unrelated group can enter an existing breach and collect ground items, but cannot break blocks or open the defender's chests.",
-    "warpoints": "Each pair of groups starts at zero. An opposing-group kill is +1 against the victim group and -1 in the reverse view, with unrelated pairs unchanged. A configurable net-kill lead unlocks raids for only the leading group against that rival. Recover by kills against the same rival; no passive time-based recovery in the selected model. Five was only an example threshold.",
     "maps": "Original Jabba/KOTH maps and mob/plugin configurations remain on a server the user can pull up.",
     "assets": "User has models, sounds, menus, armor, mobs and item assets; repository archive inspected.",
     "developmentApproach": "Clean laptop-hosted development server, selective recovery from older attempts, feature branches integrated into main after satisfaction. Gameplay plugin boundaries first; voting and chat presentation deferred.",
@@ -39,7 +35,6 @@
     "jabbaEvent": "One shared PvP dungeon, opened as a server-wide scheduled event. Chest and boss loot is open to anyone who grabs it, including rival groups.",
     "kothOwnership": "Group capture and victory, with unaffiliated solo players able to compete as individual contestants.",
     "eventReentry": "Players may re-equip and return to the same KOTH or Jabba event after death as often as they can while it remains active.",
-    "eventWarpointLoss": "Opposing-group PvP kills/deaths in events update their pairwise warpoints and can expose the losing group's base to that rival, including after logout.",
     "resourcePlanets": "Deferred for now; the initial loop uses ordinary survival resources and in-scope activities.",
     "aircraftScope": "Carry players in the first integrated playtest; add aerial combat later.",
     "vehicleAcquisition": "Start with credit purchases. All equipment eventually shifts to crafting, including blasters and vehicles; the agreed initial acquisition mix remains the first playable version.",
@@ -48,7 +43,8 @@
     "combatEscape": "Combat blocks voluntary teleporting. Logging out in combat causes death and normal carried-item loss. Tag duration, triggers and server-initiated disconnect handling remain undecided.",
     "starterEquipment": "A basic blaster, vanilla tools and food are granted only on first join. Exact items, quantities and ammo are undecided. Starting credits and their amount remain tentative.",
     "firstFriendsPlaytest": "The in-scope gameplay systems should work together in a rough integrated version. Small development slices lead toward this target; content depth remains undecided. Force powers, resource planets and aerial combat are deferred.",
-    "clanScheduling": "Defer FactionsUUID-dependent clan work. This does not defer unrelated vendors such as WeaponMechanics."
+    "clanScheduling": "Defer FactionsUUID-dependent clan work. This does not defer unrelated vendors such as WeaponMechanics.",
+    "claimProtection": "Clan claims protect terrain and storage regardless of PvP outcomes. After seven days of inactivity the claim stays protected for 24 hours before the clan disbands and land restoration begins."
   },
   "architecture": "docs/architecture.md",
   "playerDesign": "docs/player-experience.md",
@@ -62,11 +58,9 @@
       "supplies-and-progression",
       "koth",
       "jabba",
-      "vehicles",
-      "raids"
+      "vehicles"
     ],
-    "firstFeatureBrief": "docs/features/arrival-and-protection.md",
-    "dependencyNote": "Record pairwise kills with combat; enable explosive raid permissions only after combat and claim protection are verified."
+    "firstFeatureBrief": "docs/features/arrival-and-protection.md"
   },
   "legacyInventory": "planning/legacy-features.json",
   "kothBaseline": {
@@ -155,9 +149,6 @@
     "Claim capacity and later territory rules",
     "Short tutorial format",
     "Content depth per system for the integrated friends playtest",
-    "Pairwise raid threshold and handling of unaffiliated or non-attributed deaths",
-    "Raid-window duration/refresh and active-raid detection",
-    "Approved explosives and block-damage limits",
     "Planetary travel",
     "KOTH reward delivery and ownership",
     "Event schedules and time limits",

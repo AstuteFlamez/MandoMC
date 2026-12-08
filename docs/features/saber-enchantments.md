@@ -1,4 +1,8 @@
 # Feature: Saber Workbench and enchantment books
+
+The current picker, hilt stats and crystal swaps are documented in [Saber customization](saber-customization.md). Native book combinations and costs still apply.
+
+## Historical implementation
 Status: deployed to development; client playtest pending
 Branch: bilal/saber-enchantments
 

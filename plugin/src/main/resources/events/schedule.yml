@@ -16,7 +16,7 @@ messages:
   chance-entry: '<gray><event>: <white><chance>%'
   none: None
   idle: '<gray>No event is running.'
-  click: '<yellow>Click to travel to the event.'
+  click: '<yellow>Travel to the event by starship.'
   starts-in: '<gray>Next scheduled start in <time>.'
   ending: '<yellow><event> ends in five minutes.'
   starting: '<yellow><event> starts at the next hour. Use /events.'

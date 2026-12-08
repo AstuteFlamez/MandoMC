@@ -186,7 +186,7 @@ public final class AuctionHouse implements Listener, AutoCloseable {
         for(var stack:stacks){var id=UUID.randomUUID();ids.add(id);receipt.put(id,encode(stack));}
         receipts(player,escrow,receipt);handoff.run();player.saveData();
         work(player,()->{credits.ledger().sellSupplies(owner,ids,price);return null;},online->
-                recover(online,p->p.sendMessage(text("supply-sold","price",CreditLedger.format(price)))));
+                recover(online,p->p.sendMessage(text("supply-sold","price",CreditLedger.formatPrice(price)))));
         return true;
     }
     private void deliver(Player player, UUID id) { deliver(player, id, true); }

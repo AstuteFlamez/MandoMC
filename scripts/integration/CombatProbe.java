@@ -105,8 +105,7 @@ public final class CombatProbe extends JavaPlugin {
         for (String id : List.of("robes_helmet", "robes_chestplate", "robes_leggings", "robes_boots"))
             check(count(fresh, item -> id.equals(plugin.items().identify(item))) == 1, "kit gives " + id);
         check(count(fresh, item -> "E11".equals(WeaponMechanicsAPI.getWeaponTitle(item))) == 1, "kit gives vendor E11");
-        ItemStack ammo = plugin.items().create("standard_plasma_cells");
-        check(count(fresh, item -> item.isSimilar(ammo)) == 64, "kit gives 64 correct E11 ammo");
+        check(count(fresh, item -> item.getType() == Material.STRING) == 16, "kit gives 16 string");
         check(!plugin.starterKit().grant(fresh), "repeated grant refused");
         fresh.getInventory().clear();
         check(!plugin.starterKit().grant(fresh), "losing all gear does not reset kit marker");
@@ -131,7 +130,7 @@ public final class CombatProbe extends JavaPlugin {
         plugin.starterKit().join(new PlayerJoinEvent(online, Component.empty()));
         Bukkit.getScheduler().runTaskLater(this, () -> {
             try {
-                check(count(newcomer, item -> item.isSimilar(ammo)) == 64, "first-join event delivers 64 ammo after join");
+                check(count(newcomer, item -> item.getType() == Material.STRING) == 16, "first-join event delivers 16 string");
                 check(newcomer.getPersistentDataContainer().has(new NamespacedKey(plugin,"starter_kit_v1")), "join persists once-only kit marker");
                 check(!newcomer.getPersistentDataContainer().has(new NamespacedKey(plugin,"starter_kit_pending_v1")), "completed join removes pending delivery marker");
             } catch (Throwable error) {fail(error);}

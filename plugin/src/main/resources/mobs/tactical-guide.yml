@@ -1,0 +1,222 @@
+schema-version: 1
+planets:
+  tatooine:
+    name: Tatooine
+    icon: mandomc:planets/tatooine
+  mandalore:
+    name: Mandalore
+    icon: mandomc:planets/mandalore
+groups:
+  creatures:
+    name: Creatures
+    icon: minecraft:rabbit_hide
+  tuskens:
+    name: Tusken Raiders
+    icon: minecraft:spyglass
+  wanderers:
+    name: Wanderers
+    icon: minecraft:compass
+  hutt_clan:
+    name: Hutt Clan
+    icon: minecraft:iron_axe
+  bounty_hunters:
+    name: Bounty Hunters
+    icon: minecraft:crossbow
+  mandalorians:
+    name: Mandalorians
+    icon: minecraft:shield
+biomes:
+  dune_sea:
+    name: Dune Sea
+    planet: tatooine
+    key: tatooine:dune_sea
+    icon: minecraft:sand
+    rarity: common
+  jundland_canyons:
+    name: Jundland Canyons
+    planet: tatooine
+    key: tatooine:jundland_canyons
+    icon: minecraft:sandstone
+    rarity: uncommon
+  mesa_outliers:
+    name: Mesa Outliers
+    planet: tatooine
+    key: tatooine:mesa_outliers
+    icon: minecraft:terracotta
+    rarity: uncommon
+  red_sand_basin:
+    name: Red Sand Basin
+    planet: tatooine
+    key: tatooine:red_sand_basin
+    icon: minecraft:red_sand
+    rarity: uncommon
+  mandalore_wastelands:
+    name: Mandalore Wastelands
+    planet: mandalore
+    key: mandalore:wastelands
+    icon: minecraft:tuff
+    rarity: common
+  beskar_caves:
+    name: Beskar Caves
+    planet: mandalore
+    key: mandalore:beskar_caves
+    icon: minecraft:deepslate
+    rarity: rare
+entries:
+  bantha:
+    mythic-mob: Bantha
+    name: Bantha
+    planet: tatooine
+    group: creatures
+    location: the Dune Sea and nearby badlands
+    rarity: common
+    portrait: mandomc:tactical/bantha
+    description: Roams in herds and accompanies Tusken patrols.
+    biomes: [dune_sea, jundland_canyons, mesa_outliers, red_sand_basin]
+  dewback:
+    mythic-mob: Dewback
+    name: Dewback
+    planet: tatooine
+    group: creatures
+    location: the Dune Sea and nearby badlands
+    rarity: uncommon
+    portrait: mandomc:tactical/dewback
+    description: A desert reptile that roams in small groups.
+    biomes: [dune_sea, jundland_canyons, mesa_outliers, red_sand_basin]
+  massiff:
+    mythic-mob: Massiff
+    name: Massiff
+    planet: tatooine
+    group: creatures
+    location: the Dune Sea and nearby badlands
+    rarity: common
+    portrait: mandomc:tactical/massiff
+    description: Hunts in packs and accompanies Tusken patrols.
+    biomes: [dune_sea, jundland_canyons, mesa_outliers, red_sand_basin]
+  tusken_melee:
+    mythic-mob: TuskenRaiderMelee
+    name: Tusken Raider (Gaffi Stick)
+    planet: tatooine
+    group: tuskens
+    location: the Dune Sea and nearby badlands
+    rarity: common
+    portrait: mandomc:tactical/tusken_melee
+    description: Closes the distance to strike with a gaffi stick.
+    biomes: [dune_sea, jundland_canyons, mesa_outliers, red_sand_basin]
+  tusken_sniper:
+    mythic-mob: TuskenRaiderSniper
+    name: Tusken Raider (Cycler Rifle)
+    planet: tatooine
+    group: tuskens
+    location: the Dune Sea and nearby badlands
+    rarity: common
+    portrait: mandomc:tactical/tusken_sniper
+    description: Provides ranged cover with a cycler rifle.
+    biomes: [dune_sea, jundland_canyons, mesa_outliers, red_sand_basin]
+  jawa_brown:
+    mythic-mob: JawaBrown
+    name: Jawa Trader
+    planet: tatooine
+    group: wanderers
+    location: the wilderness
+    rarity: uncommon
+    portrait: mandomc:tactical/jawa_brown
+    description: Buys salvage from passing travelers.
+    biomes: [dune_sea, jundland_canyons, mesa_outliers, red_sand_basin]
+  gamorrean_guard:
+    mythic-mob: GamorreanGuard
+    name: Gamorrean Guard
+    planet: tatooine
+    group: hutt_clan
+    location: Jundland Canyons or Jabba’s Palace
+    rarity: rare
+    portrait: mandomc:tactical/gamorrean_guard
+    description: A palace guard armed with an axe.
+    biomes: [jundland_canyons]
+  quarren_guard:
+    mythic-mob: QuarrenGuard
+    name: Quarren Guard
+    planet: tatooine
+    group: hutt_clan
+    location: Red Sand Basin or Jabba’s Palace
+    rarity: rare
+    portrait: mandomc:tactical/quarren_guard
+    description: Defends the palace with a blaster.
+    biomes: [red_sand_basin]
+  twilek_guard:
+    mythic-mob: TwilekGuard
+    name: Twi'lek Guard
+    planet: tatooine
+    group: hutt_clan
+    location: Mesa Outliers or Jabba’s Palace
+    rarity: rare
+    portrait: mandomc:tactical/twilek_guard
+    description: Defends the palace with a blaster.
+    biomes: [mesa_outliers]
+  bossk:
+    mythic-mob: Bossk
+    name: Bossk
+    planet: tatooine
+    group: bounty_hunters
+    location: Jabba's Palace during its event
+    rarity: boss
+    portrait: mandomc:tactical/bossk
+    description: A bounty hunter with a rifle and dioxis gas.
+  boba_fett:
+    mythic-mob: BobaFett
+    name: Boba Fett
+    planet: tatooine
+    group: bounty_hunters
+    location: Jabba's Palace during its event
+    rarity: boss
+    portrait: mandomc:tactical/boba_fett
+    description: A bounty hunter with a jetpack and flamethrower.
+  rancor:
+    mythic-mob: Rancor
+    name: Rancor
+    planet: tatooine
+    group: creatures
+    location: Jabba's Palace during its event
+    rarity: boss
+    portrait: mandomc:tactical/rancor
+    description: The palace's final opponent uses heavy ground slams.
+  mandalorian_gunslinger:
+    mythic-mob: BeskarGunslinger
+    name: Mandalorian Gunslinger
+    planet: mandalore
+    group: mandalorians
+    location: the central mine during Beskar Breakout
+    rarity: rare
+    portrait: mandomc:tactical/mandalorian_gunslinger
+    description: Uses twin WESTAR-35s and a flamethrower.
+    biomes: [beskar_caves]
+  mandalorian_sentry:
+    mythic-mob: BeskarSentry
+    name: Mandalorian Sentry
+    planet: mandalore
+    group: mandalorians
+    location: the central mine during Beskar Breakout
+    rarity: rare
+    portrait: mandomc:tactical/mandalorian_sentry
+    description: Fires short bursts from a GALAAR-15 carbine.
+    biomes: [beskar_caves]
+  din_djarin:
+    mythic-mob: DinDjarin
+    name: Din Djarin
+    planet: mandalore
+    group: mandalorians
+    location: the central mine during Beskar Breakout
+    rarity: boss
+    portrait: mandomc:tactical/din_djarin
+    description: Guards the mine with blasters and a vibroblade.
+    biomes: [beskar_caves]
+  jawa_gray_wanderer:
+    mythic-mob: JawaGrayWanderer
+    name: Gray Jawa Trader
+    planet: mandalore
+    group: wanderers
+    location: the Mandalore Wastelands
+    rarity: uncommon
+    portrait: mandomc:tactical/jawa_gray
+    description: Buys salvage from passing travelers.
+    biomes: [mandalore_wastelands]

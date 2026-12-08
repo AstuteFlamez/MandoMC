@@ -30,3 +30,27 @@ class SaberCatalogTests(unittest.TestCase):
         font = json.loads((ROOT / 'resource-pack/src/assets/minecraft/font/default.json').read_text())
         labels = {p['file'].rsplit('/', 1)[-1][:-4] for p in font['providers'] if 'file' in p}
         self.assertTrue({s['rarity'] for s in manifest} <= labels)
+
+    def test_hilts_use_flat_legacy_style_sprites_and_sabers_use_the_original_catalog(self):
+        assets = ROOT / 'resource-pack/src/assets/mandomc'
+        item_dir = assets / 'items/sabers'
+        self.assertFalse(list(item_dir.glob('standard_*_lightsaber.json')))
+        for kind in ('single', 'double', 'crossguard'):
+            model_id = f'mandomc:item/materials/{kind}_hilt'
+            base = json.loads((assets / f'models/item/materials/{kind}_hilt.json').read_text())
+            self.assertEqual('minecraft:item/generated', base['parent'])
+            sprite = base['textures']['layer0'].removeprefix('mandomc:')
+            self.assertTrue((assets / f'textures/{sprite}.png').is_file())
+            rule = json.loads((item_dir / f'{kind}_hilt.json').read_text())['model']
+            self.assertEqual('minecraft:custom_model_data', rule['property'])
+            self.assertEqual(0, rule['index'])
+            self.assertEqual(model_id, rule['on_false']['model'])
+            self.assertEqual(model_id + '_fitted', rule['on_true']['model'])
+            self.assertEqual(
+                {'type': 'minecraft:custom_model_data', 'index': 0, 'default': 0xffffff},
+                rule['on_true']['tints'][1],
+            )
+            fitted = json.loads((assets / f'models/item/materials/{kind}_hilt_fitted.json').read_text())
+            self.assertEqual(model_id, fitted['parent'])
+            self.assertEqual('mandomc:item/materials/hilt_socket_crystal', fitted['textures']['layer1'])
+        self.assertTrue((assets / 'textures/item/materials/hilt_socket_crystal.png').is_file())

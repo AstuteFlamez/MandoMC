@@ -1,5 +1,617 @@
 # Resume here
 
+## Paper 26.3 production candidate (2026-12-08)
+
+The candidate integrates the local dev branch with the production history, the running crate and clan changes, the blaster gauntlet artwork, and the four Tatooine biome definitions. Its 565 gameplay classes match the running dev instructions. All 2,315 resource-pack entries match dev after decoding PNGs and comparing JSON values.
+
+The build passed 472 Java tests. The tooling suite ran 132 tests with seven environment skips. A private Paper 26.3 build 262 rehearsal using dev Tatooine and a copy of production Naboo passed access, arrival, clans, crates, voting, and M4-ND startup at `3ea37bfa2cef`. The guide loaded 493 approved sources. Production still serves 26.1.2. The four verified 26.3 runtime binaries are in private inactive staging on PebbleHost.
+
+Production's Tatooine has air beneath the candidate's cantina spawn and sandstone at its spaceport arrival. The next step is to settle the Tatooine migration and public source publication before activating the upgrade.
+
+## Saber Workbench hologram on local dev (2026-12-08)
+
+The fitting and design screens use hand-drawn 128×128 art with translucent bands behind the labels. The design screen displays larger saber previews. All 78 preview models clear the labels and navigation row.
+
+Local `dev` integrated the change at `ae2b106d3059` and passed 471 Java tests and the resource-pack build. The workbench classes match the candidate that passed 90 Paper checks and rendered in a connected Minecraft 26.3 client. The local server restarted, served verified pack `22a348ae5ca0`, and resumed Jabba’s Palace. GitHub `dev` still targets 26.1.2 and lacks the in-world workbench. Next action is to test the hologram on the running local server.
+
+## Mob faction combat on local dev (2026-12-01)
+
+Tuskens and massiffs, Hutt guards and the Rancor, bounty hunters, and Beskar Breakout's Mandalorian defenders attack nearby rivals. Boba Fett and Bossk fight on the Hutts' side. Jawa traders and passive wildlife stay neutral. [Mob faction combat](features/mob-faction-combat.md)
+
+All 471 Java tests passed, and the tooling suite ran 130 checks with seven environment skips. Two Paper 26.3 rehearsals each passed 32 assertions, with unprompted damage from all 12 combat mob types and peaceful coexistence for the allied and neutral mobs. Local dev loaded build `17f465e4db0a` and resumed Jabba's Palace with Beskar Breakout queued. Next, observe a patrol crossing paths with another faction in regular play.
+
+## Seven-color Twi’lek discovery on local dev (2026-12-01)
+
+Mint is back in the guard spawn pool at equal odds with the six recolors. The Twi’lek Guard card opens a seven-color checklist even while locked. Each first encounter shows “Found [color] Twilek Guard” in that color. The seventh unlocks the main portrait, loot info, and guide progress credit.
+
+Build `990497e50208` passed all 471 Java tests. A Paper 26.3 rehearsal passed 569 spawn, renderer, announcement, and unlock checks plus 33 after restart. Local dev loaded the tested build, served pack `38ae14667cff`, and resumed Jabba’s Palace. Next, encounter Mint and check its announcement from a connected client. [Tactical Guide](features/tactical-guide.md)
+
+## Twi’lek guard colors on local dev (2026-12-01)
+
+Twi’lek Guards in Mesa Outliers and Jabba’s Palace roll one of six approved palettes and save their look with the entity. Click the discovered Twi’lek Guard in `/tg` to see all six portraits in one gallery. Each palette shares the same discovery. [Tactical Guide](features/tactical-guide.md)
+
+Build `35fa420b1884` passed all 471 Java tests and the tooling suite. A Paper 26.3 rehearsal passed 405 spawn, renderer, and guide checks plus 16 after a restart. Minecraft’s model baker verified all six portrait bounds and the 24 world-model aliases. Local dev serves pack `38ae14667cff` and resumed Jabba’s Palace. Next, open the Twi’lek Guard gallery from a connected client.
+
+## Tactical Guide lore badges on local dev (2026-12-01)
+
+The first tooltip line in `/tg` uses the legacy badge frame and lettering for Mob and Biome. Boss-tier entries display a single Mob badge. The full build passed 471 Java tests, the Minecraft 26.3 font loader accepted both glyphs, and the lore check confirmed the single Mob badge. Local dev restarted, served the verified pack `24dfaeab2974`, and answered both Tactical Guide command aliases. Next action is to hover a mob and a biome in a connected client.
+
+## Camtono and Imperial crate placement and openings
+
+Administrators can place the Camtono and Imperial crates with `/setcrate camtono` or `/setcrate imperial`. The private placement preview uses the oversized-block controls and checks the full footprint. Players can preview by left-clicking and open by right-clicking. The physical crate shakes, displays the reward roulette, opens its flaps or lid, and sends the visual prize to the recipient before closing. Voting and King of the Hill award physical Camtono and Imperial Crate Keys. Both modeled crates require a matching item in the player’s inventory. Existing virtual balances convert to items on join or through `/crates claim` as space allows.
+
+The five roulette icons now face the opener in a spaced row. Paper 26.3 passed 55 play assertions and eight restart assertions, including spacing from the front and side and the winner settling at the center. Local dev restarted and verified the scoped build `8bcdc443c067`. Next action is to inspect both roulettes in the connected Minecraft client.
+
+## Camtono and Imperial crate artwork (2026-12-01)
+
+Reworked both 32× texture atlases in three passes for prop markings, material shading and wear, and pixel cleanup. The Camtono uses matte ivory and graphite markings. The Imperial crate uses orange latches and end braces, black vents, and a central warning panel. The Camtono fits within one block and the Imperial spans two blocks. See [crate models](features/crate-models.md).
+
+The diagonal touch-up cleaned up the Camtono stencils, Imperial X-braces, and hazard stripes. The Imperial stripe panel has directional shading, and the lid has a single offset service cover and restrained rail wear. The artwork pack built and Minecraft 26.3 baked all 120 closed-model faces. The geometry pass passed 471 Java tests.
+
+## Staff mode across server restarts (2026-12-01)
+
+Staff who are online during a server restart resume staff mode with their current gear, location and game mode. `/staff off` returns them to their original Survival inventory and location. An ordinary logout ends staff mode.
+
+All 471 Java tests passed. A disposable Paper 26.3 server verified a clean stop and Paper’s `/restart` command, including the player's world, position, facing, inventory, armor, offhand, held slot and permissions. The rehearsal also covered normal logout and recovery from a blocked logout. Local dev is running the tested staff classes from `92fd7d122d4c` with Jabba’s Palace active and Beskar Breakout queued. Next, confirm the experience with a connected client during a planned restart.
+
+## Sabine’s TIE wing joints and paint seams (2026-12-01)
+
+The black slivers on the inward wing hubs now match the gunmetal around them. The original paint bands and checkerboard meet at the cockpit and pylon seams. The raised-panel rims meet the existing markings.
+
+Minecraft 26.3 baked 1,198 faces for review. Regression checks cover all 12 cockpit edges, four pylon seams, and the inward wing hubs. All 471 Java tests passed on the tested build, and the tooling suite ran 130 checks with seven environment skips. Local dev serves verified pack `c4db42aeffe0`. Next action is to view both wing joints and the cockpit corners on a deployed TIE.
+
+## Lightsabers icon in the Databank (2026-12-01)
+
+An ignited blue lightsaber marks the Lightsabers category in `/databank`. The build passed 467 plugin tests and four access tests. Paper 26.3 passed 31 checks on the scoped dev JAR and configuration, including the category's model. Local dev restarted, served verified pack `56ed680e0b07`, and resumed Jabba's Palace with Beskar Breakout queued. Next action is to open `/db` from a connected client.
+
+## X-wing and TIE fighter venting on local dev (2026-12-01)
+
+X-wings fire four proton torpedoes per volley and overheat after two successive volleys. TIE fighters fire twin green bolts and overheat after 18 consecutive volleys. Both fire without inventory ammo. The drop key starts a 10-second manual vent, and full overheat recovery takes 15 seconds. [Vehicle firing and cooling](features/vehicles-and-explosions.md)
+
+All 471 Java tests passed, and the tooling suite ran 129 checks. The exact staged Paper 26.3 build passed 48 gameplay checks on both starfighters. Local dev restarted on `2131d7abc82a`, serves verified pack `6c45dfccb381` and restored Jabba’s Palace with Beskar Breakout queued. Next action is to playtest both fighters from a connected client.
+
+## Black Kyber hint text (2026-12-01)
+
+The fitting hint renders the word “black” in pure black (`#000000`). All 467 Java tests and 84 staged Paper checks passed. Local dev loaded `6583c547e3cd` and kept Jabba’s Palace active with Beskar Breakout queued. Next action is to inspect the hint from a connected client with a Single Hilt fitted.
+
+## Kyber hint colors and the green Shoto name (2026-12-01)
+
+Each color name in the fitting hint uses its kyber color. The green Ahsoka Shoto uses green text in the catalog and both states of the design picker. Existing Shotos with the old default name refresh automatically.
+
+All 467 Java tests and 84 staged Paper checks passed. Local dev loaded `bcb477b505a2`, served pack `6c45dfccb381` and restored Jabba’s Palace with Beskar Breakout queued. Next action is to check the new text colors from a connected client while fitting a hilt and browsing designs.
+
+## Sabine’s TIE rear engine frame (2026-12-01)
+
+The rust-red livery wraps around the raised rear engine panel, including its underside and side strips. Minecraft 26.3 baked 1,198 faces for the before-and-after review. The four strips account for all 384 changed texels. All 467 Java tests passed, and the tooling suite ran 129 checks with seven environment skips.
+
+Local dev restarted and serves verified pack `6c45dfccb381`. Next action is to inspect the rear engine panel from below on a deployed TIE.
+
+## Two-part saber assembly and preview clearance (2026-12-01)
+
+Assemble a saber from one fitted hilt and compatible kyber. The recipe guide and M4-ND instructions list the same inputs. Saber models and their labels face the front in separate rows.
+
+All 467 Java tests and 75 staged Paper checks passed. The authored bounds of all 78 preview models leave at least half a block of vertical clearance below the labels. Local dev loaded `6d594f6986a6` with pack `e7041348ae9a` and kept Jabba’s Palace active. Next action is to verify the layout from a connected client when the commissioned bench model arrives.
+
+## Sabine Wren TIE Fighter (2026-12-01)
+
+The TIE Fighter’s skin picker includes Sabine Wren’s livery from *Rebels*. The inner wing panels are orange and yellow, the pylons have checkerboards, and a gold starbird sits under the cockpit. The painted TIE keeps its skin as a packed item and shows `[Selected Skin] Sabine Wren`. [Vehicle skins](features/vehicle-skins.md)
+
+Paper 26.3 passed 114 checks across two boots, including changing the TIE’s skin in Vehicle controls, packing it, redeploying it and restoring it after restart. Minecraft 26.3 baked 1,198 stock and painted faces for review and resolved 30 display contexts across all six alternate skins. All 467 Java tests passed, and the tooling suite ran 129 checks with seven environment skips.
+
+Local dev restarted and serves verified pack `e7041348ae9a`. Beskar Breakout is active with Jabba’s Palace queued. Next action is to equip Sabine Wren in Vehicle controls and inspect the painted wing panels in flight.
+
+## Saber Workbench hologram spacing and refunds (2026-12-01)
+
+The holograms face the front in spaced rows with transparent backgrounds and shadowed text. Staff Mode returns parts directly to its temporary inventory. Parts waiting for Survival storage stay with that inventory.
+
+All 467 Java tests and 76 checks on the staged Paper build passed. Local dev loaded workbench build `f70d2399501e`, served the active pack `cc096776d248` and kept Beskar Breakout queued. Next action is to check the hologram placement from the front of the commissioned workbench model when it arrives.
+
+## Inventory cursor synchronization (2026-12-01)
+
+Rapidly picking up and placing an item could leave a fake stack on the cursor when the pickup packet arrived after the client had predicted placement. After processing clicks and drags, MandoMC now sends the settled server cursor once per tick for each player who interacted.
+
+The regression reproduced on the previous Paper 26.3 development JAR. The patched JAR passed the same delayed-packet scenario in the player inventory with stone and across a chest view with Bantha Hide. Both moves preserved the count and item metadata. All 467 Java tests passed. Local dev restarted on the verified patched JAR. Next action is to reconnect and try moving a stack between slots.
+
+## U-wing component textures on local dev (2026-12-01)
+
+The U-wing Cockpit and U-wing Wing crafting items now show hand-drawn 32×32 icons in factory ivory and blue. The pack build and nine pack-model tests passed. Minecraft 26.3 decoded both textures and baked the generated item models. Local dev restarted and served verified pack `cc096776d248`, which changes two item wrappers and adds their models and textures. Next action is to check both components in an open Minecraft inventory.
+
+## Carson Teva X-wing skin (2026-12-01)
+
+The X-wing picker now has four previews in one centered row. Carson Teva's New Republic patrol livery gives the stock X-wing pale gray armor, dark burgundy bands and ochre markings. The packed item also shows the paint and `[Selected Skin] Carson Teva`. [Vehicle skins](features/vehicle-skins.md)
+
+Paper 26.3 passed 101 checks across two runs. The tests switched between the three alternate X-wing skins while piloted, verified the packed item, redeployed it and restored Carson Teva after restart. Minecraft 26.3 baked 2,052 faces and verified the GUI and held transforms for all five alternate skins. All 467 Java tests passed, and the tooling suite ran 128 checks with seven environment skips.
+
+Local dev restarted and serves verified pack `e4cfe81559cc`. Beskar Breakout resumed with Jabba's Palace queued. Next action is to equip Carson Teva in Vehicle controls and inspect the packed item.
+
+## Hologram Saber Workbench on local dev (2026-12-01)
+
+Players click the bench or hologram to fit and swap parts, browse three saber designs per page, then assemble or apply a style. Two supported blocks form one new workbench. A full inventory keeps draft refunds in player data until space opens. [Saber customization](features/saber-customization.md)
+
+The combined build passed 467 Java tests and the tooling suite ran 128 checks with seven skips. The exact staged Paper build passed 49 checks, including real client packet handlers, two-block placement and break, refunds, crystal tinting and metadata-preserving restyles. Local dev loaded build `9ef5ef96f7e2` and served pack `845c420480f1`. Next action is to install the commissioned bench model and verify the mount and hologram offsets from a connected client.
+
+## Hilt socket art and planned hologram workbench (2026-12-01)
+
+The crossguard arms now sit behind the center shaft and the orange accent is removed. Each hilt has the same empty crystal recess and shares a tintable fitted-crystal overlay. The pack builds, the tooling suite ran 128 checks with seven environment skips, and Minecraft 26.3 decoded and exercised the empty and tintable variants for all three hilts. The hologram flow is documented as planned behavior. Next action is to fit the display anchors to the final two-block model and test an in-world assembly.
+
+## Neuranium Ore hidden from the Databank (2026-12-01)
+
+The Databank hides stone and deepslate Neuranium Ore. All 467 Java tests passed. On Paper 26.3, direct lookup returned no matches for either ore ID and tab completion omitted both. The tested configuration is staged on local dev for its next restart.
+
+## Plain Saber Workbench during the stonecutter design (2026-12-01)
+
+The textured screens are retired. The plain menus provide assembly, restyling and upgrades while the stonecutter layout is evaluated. Paper passed 60 checks on the staged build. Local dev restarted on `92d06e4c1be7` and served pack `b90a61224b60`. Next action is to decide how the stonecutter receives its hilt and kyber.
+
+## Textured Saber Workbench (2026-12-01)
+
+The bench has a dedicated fitting screen and a paged design library. The three hilt inputs use the old flat sprite style, and every selectable saber comes from the existing catalog. The bench shows the colors that fit when a combination has no authored design. Standard sabers already in circulation keep their metadata and original crystals through migration. [Saber customization](features/saber-customization.md)
+
+The combined build passed 467 Java tests and the tooling suite ran 129 checks with seven environment skips. The exact dev candidate passed 61 Paper checks. Minecraft 26.3 decoded both menus and confirmed their glyph dimensions and alignment to the six-row canvas. Local dev loaded build `808fdb116561` and served pack `5a94abe5fb2c`. Next action is to reconnect and try a double-blade build.
+
+## Saber Workbench picker (2026-12-01)
+
+The replacement workbench picker assembles and restyles compatible single, double and crossguard designs. It supports crystal swaps and opens the existing enchantment-book flow. Ilum awards crystals directly, including rare Black Kyber. [Saber customization](features/saber-customization.md)
+
+The combined build passed 467 Java tests and the packaged M4-ND knowledge check. The resource pack built and the tooling suite ran 128 checks with seven environment skips. Paper 26.3 passed all 49 checks on the exact staged JAR and merged dev configuration. Local dev restarted on build `fa71aafcb10d` and served verified pack `e788f48fe0a2`. Beskar Breakout resumed with Jabba’s Palace queued. Next action is to reconnect and assemble a saber at a placed workbench.
+
+## Packed vehicle paint (2026-12-01)
+
+The packed item carries its selected skin model in inventory and both held perspectives. The tooltip shows `[Selected Skin]` alongside the vehicle stats. The lifecycle journal supplies the saved paint when older packed items are refreshed on login, container open or pickup. [Vehicle skins](features/vehicle-skins.md)
+
+Paper 26.3 passed 92 checks across two runs, including picking up an older packed bike, preserving its token, selecting it in the hotbar, and redeploying the serialized item after a full restart. Minecraft 26.3 resolved 20 model contexts spanning the inventory and both hands in first and third person. All 467 Java tests passed, and the tooling suite ran 127 checks with seven environment skips.
+
+Local dev loaded the tested JAR and served pack `5f4c814835bb`. Beskar Breakout resumed with Jabba's Palace queued. Next action is to equip a Partisan skin, pack the ship, and inspect it in both camera views.
+
+## Partisan vehicle skins (2026-12-01)
+
+Owners with skin access can equip Partisan on the X-wing or U-wing from the bottom-right vehicle item in Vehicle controls. The X-wing picker includes Factory, Partisan and Blue Squadron. Both charcoal-and-white liveries use the original ship meshes and textures repainted after Saw Gerrera's fighters. [Vehicle skins](features/vehicle-skins.md)
+
+Paper 26.3 passed 78 checks across two runs, including switching the X-wing directly from Blue Squadron to Partisan while piloted, the U-wing preview and both saved paints after restart. Minecraft 26.3 baked 4,112 faces across 23 models. All 467 Java tests passed, and the tooling suite ran 127 checks with seven environment skips.
+
+Local dev restarted and served verified pack `5f4c814835bb`. Beskar Breakout resumed with Jabba's Palace queued. Next action is to reconnect and inspect both Partisan ships in flight.
+
+## Gaffi Stick drop color on local dev (2026-12-01)
+
+The Tusken melee drop reads Gaffi Stick in the standard Uncommon green. Paper passed 14 checks including the exact label and RGB color. Local dev loaded the patch and restored Beskar Breakout with Jabba’s Palace queued. Next action is to hover the discovered Tusken melee entry in `/tg`.
+
+## Tactical Guide layout and Tusken drop label on local dev (2026-12-01)
+
+The Tusken melee drop reads Gaderffii Stick. The planet menu places Biomes two rows below the first group row. Paper passed 13 checks including the exact drop line and opening the moved button. Local dev loaded the scoped patch after the Databank rollout and restored Beskar Breakout with Jabba’s Palace queued. Next action is to open the Tatooine page in `/tg`.
+
+## Item Databank live on local dev (2026-12-01)
+
+Use `/databank` or `/db` to browse item sources and recipes. `/wiki`, `/recipes` and `/recipe` also open the Databank. The menu, handbook, cantina lessons and M4-ND point to the new command. [Item Databank](features/item-wiki.md)
+
+Build `368da4360e62` passed all 466 Java tests and the packaged knowledge check. Paper 26.3 passed 26 item and command assertions and 22 focused tutorial assertions. The broader fixtures stopped on a missing explicit Thermal Detonator buyback price and an older Electrum smelting expectation. Local dev loaded the staged JAR, recognized all five command names and resumed Beskar Breakout with Jabba’s Palace queued. Next action is to open `/db` from a connected client.
+
+## Mining Guild TIE retired (2026-12-01)
+
+The skin picker and resource pack have retired the Mining Guild TIE. Previously saved Mining Guild TIEs load in Factory paint with their existing vehicle records. The active alternate skins are Scout White for the 74-Z and Blue Squadron for the X-wing. [Vehicle skins](features/vehicle-skins.md)
+
+All 466 Java tests passed, including the saved-skin fallback. The tooling suite ran 127 checks with seven environment skips. Local dev restarted and served pack `cf0f7a60b8ef`. Beskar Breakout resumed with Jabba's Palace queued. Next action is to choose a canon livery for a texture-only pass.
+
+## Mining Guild wing finish (2026-12-01)
+
+The deployed TIE and menu preview now use one surface for the rails and solar panels, with no overlapping faces on either wing. Both Guild crests align with the horizontal ribs. Compact octagonal gunmetal plates replace the tall stock hubs. [Vehicle skins](features/vehicle-skins.md)
+
+The Minecraft 26.3 client model baker processed 2,768 faces, and reversing the face draw order gave pixel-identical renders from both sides. The asset suite passed seven checks, the tooling suite ran 129 with seven environment skips, and the combined dev build passed all 465 Java tests. Local dev restarted and served pack `b66e2ceb5b1c`, with Beskar Breakout active and Jabba's Palace queued. Next action is to reconnect and inspect both sides of the wings in flight.
+
+## Tactical Guide biomes and mob drops on local dev (2026-12-01)
+
+Mob and biome tooltip badges lead the lore. Discovered mobs show drop ranges and odds. The guide’s virtual cards skip item sale pricing. Tatooine has separate wilderness patrols for Gamorreans in Jundland Canyons, Twi’leks in Mesa Outliers and Quarren in Red Sand Basin. Gray Jawa wanderers share the brown Jawa’s trade, loot and retaliation on Mandalore. Beskar Caves and Mandalore Wastelands appear in the guide and travel menus. [Tactical Guide](features/tactical-guide.md)
+
+All 465 Java tests passed. The Paper 26.3 rehearsal passed 72 checks covering real biome IDs, all four encounter groups, mob and biome badges, loot lore and virtual-item price suppression. Local dev served the new badge pack, loaded the biome registry and restored Beskar Breakout with Jabba’s Palace queued. Eligible Mandalore chunks get their biome assignments as they load. Next action is to browse the guide in a connected client.
+
+## Mining Guild TIE Fighter (2026-12-01)
+
+Owners with skin access can equip Mining Guild from the bottom-right vehicle item in Vehicle controls. The livery follows *Star Wars Rebels* with a yellow cockpit, charcoal panels, and Guild markings. Both stabilizer meshes have an open V-shaped cut in their forward edge, visible on the deployed fighter and its menu preview. [Vehicle skins](features/vehicle-skins.md)
+
+Paper 26.3 passed 78 checks across two runs, including switching both wing models while seated and restoring the selected skin after restart. The Minecraft 26.3 client model baker processed 1,908 faces and confirmed that the preview fits its inventory slot. All 463 Java tests passed, and the tooling suite ran 128 checks with seven environment skips.
+
+Local dev serves verified pack `37ce7dbb07ca` after a warned restart. Beskar Breakout resumed with Jabba's Palace queued. The next player check is to reconnect and inspect both wing cutouts from the front and side.
+
+## Tactical Guide categories on local dev (2026-12-01)
+
+Tatooine uses Creatures, Tusken Raiders, Wanderers, Hutt Clan and Bounty Hunters. Rancor is under Creatures. Boba Fett and Bossk are under Bounty Hunters. Mandalore uses Mandalorians. The practice Jawa has left the roster, which now has 15 entries. Existing real mob discoveries carry over.
+
+All 463 Java tests passed. The Paper menu rehearsal passed 22 checks with previously saved discoveries. Local dev loaded the revised catalog and restored Beskar Breakout with Jabba’s Palace queued. Next action is to open `/tg` and check the new categories.
+
+## Vehicle controls layout (2026-12-01)
+
+The bottom-right vehicle preview shows current and maximum hull health and fuel, top speed, seat count, hyperdrive capability and the equipped paint. Authorized owners click it to open the skin picker. The Hyperdrive compass is bottom left on the X-wing and U-wing. Menu previews skip Jawa pricing.
+
+Paper 26.3 passed 63 checks across two runs, covering both layouts, live hull and fuel updates, permission and ownership, the Hyperdrive chart, preview tooltips and rendered paint after restart. All 463 Java tests passed in the combined development build. The tooling suite ran 127 checks with seven environment skips.
+
+The tested menu update is active on local dev after a warned restart. The served pack and queued Beskar Breakout were verified. Next action is to hover over the bottom-right preview and change paint from Vehicle controls. [Vehicle skins](features/vehicle-skins.md)
+
+## Neuranium ore artwork (2026-12-01)
+
+Stone and deepslate neuranium ore use hand-drawn 32×32 artwork with tall prongs, angled wedges and small chips. The shadow pass uses Durasteel and Beskar's neutral rock-edge shades, lighter lower rims and softer mineral recesses. The crystal shapes and highlights carry through pixel for pixel.
+
+The resource pack built successfully. The Minecraft 26.3 model bake decoded both textures and baked all 12 cube faces. All 463 Java tests passed, and the tooling suite ran 127 checks with seven environment skips. Local dev restarted and serves verified pack `aab5e8c30a36`, with the other 2,105 entries preserved byte for byte. Beskar Breakout resumed. The next player check is to inspect the revised shadows on both variants in the Tatooine wilderness.
+
+## Tactical Guide live on local dev (2026-12-01)
+
+Use `/tacticalguide` or `/tg` to browse 16 mobs by planet and group or in one rarity-sorted grid. Locked entries give location hints. Encounters reveal the portraits and save discoveries per player. Tatooine includes the cantina Shops lesson salvage buyer. Mandalore includes all three Beskar Breakout defenders. [Tactical Guide](features/tactical-guide.md)
+
+All 463 Java tests passed. Paper 26.3 passed 35 menu and discovery checks plus six after a full restart. The Minecraft 26.3 model baker verified 439 faces across all 16 portraits within their inventory slots. Local dev loaded the tested plugin and corrected resource pack, retained the vehicle skin release, and restored Jabba’s Palace with Beskar Breakout queued. Next action is to run `/tg` in a connected client and inspect a newly revealed portrait.
+
+## Vehicle skins (2026-12-01)
+
+Owners with `mandomc.vehicles.skins` can preview and equip Scout White on the 74-Z or Blue Squadron on the X-wing from Vehicle controls. Factory paint is also selectable. Paint is saved with the vehicle and survives packing, redeployment and restart.
+
+Paper 26.3 passed 44 checks across two server runs, including ownership, revoked access, seat retention and ModelEngine rendering after restart. All 460 Java tests passed. The tooling suite ran 126 checks with seven environment skips. Minecraft 26.3 baked 3,212 faces for the vehicle models and menu previews.
+
+Local dev runs the rehearsed plugin and serves pack `a5da9c38321a` after the warned restart. The development pack carried forward its 2,043 prior entries byte for byte, and Jabba's Palace resumed. Next action is to reconnect and preview both new paints from Vehicle controls. [Vehicle skins](features/vehicle-skins.md)
+
+## Vehicle fuel tooltip (2026-11-30)
+
+The Rhydonium tank in the Vehicle and Hyperdrive menus shows fuel and ship stats. The portable canister in player inventory displays its Jawa value.
+
+All 460 Java tests passed. The Paper 26.3 menu rehearsal passed 43 checks, including tooltip projection for both fuel meters and the portable canister. Local dev loaded the rehearsed plugin and resumed Jabba's Palace. The next player check is to hover over the tank from a vehicle seat.
+
+## Slower hyperspace wipe (2026-11-29)
+
+The black edge moves at a steady pace across the visible frame. Both Minecraft Java 26.3 recordings show about 1.08 seconds from first coverage to the last visible edge. The earlier Mandalore recording measured 0.53 seconds. Terrain and daylight switch while the view is fully covered.
+
+All 460 Java tests passed. The client rehearsals passed 680 checks at Mandalore and 684 at Tatooine. Local dev loaded the rehearsed flight classes, verified its resource pack, and resumed Beskar Breakout. The next player check is to fly either route and judge the new pacing. [Hyperspace sequence](features/vehicle-hyperspace.md)
+
+## Hyperspace black wipe (2026-11-29)
+
+At the planet crossing, a left-to-right black wipe covers the crew's view. The terrain and destination lighting switch in at full coverage. The moving edge then reveals the original landing approach.
+
+All 460 Java tests passed. The Minecraft Java 26.3 rehearsal passed 616 checks at Mandalore and 612 at Tatooine. Captured frames show the left edge covering the planet, a fully covered cut, and the left-to-right reveal on both routes. Local dev restarted with the rehearsed flight classes and serves pack `a1b017ce141ff`. The clan journal loaded, the saved watchdog timeout was restored, and Beskar Breakout resumed. The next player check is to fly either route on local dev. [Hyperspace sequence](features/vehicle-hyperspace.md)
+
+## Cuboid hyperspace planets (2026-11-29)
+
+Tatooine and Mandalore have six-sided cuboid models in the arrival cinematic. Hand-drawn 32×32 textures give Tatooine dunes and Mandalore fractured slate with teal seams. The faces grow together and fade into the destination terrain.
+
+All 459 Java tests and 125 tooling tests passed. Minecraft Java and Paper 26.3 completed both directions with 748 checks on arrival at Mandalore and 743 on arrival at Tatooine. Local dev loaded the rehearsed plugin and served pack `a1b017ce141ff`. Paper needed one startup retry with a longer watchdog window to load the existing 98,901-chunk clan journal. The saved timeout was restored and Beskar Breakout resumed. The next player check is to take either route on local dev. [Flight artwork](features/vehicle-hyperspace.md#flight-artwork)
+
+## Custom block ground drops (2026-11-29)
+
+Successfully breaking a placed custom block drops one item at the part that was broken. Players pick it up with Minecraft's normal pickup delay and inventory-space rules. The item keeps its saved metadata, including barrel fuel, drill upgrades and packed E-Web hull damage. Failed breaks produce no drop, and the world’s block-drop setting applies.
+
+Paper 26.3 passed 26 custom-block checks covering native mining, full-inventory pickup, blocked breaks on multi-block placements, exact barrel fuel and disabled block drops. The E-Web fixture passed 151 checks, including picking up and placing a cannon with its remaining hull health. All 459 Java tests passed, and the tooling suite ran 125 checks with seven environment skips. Local dev restarted with the exact rehearsed JAR, verified by its deployed checksum, and resumed Beskar Breakout after event recovery. The next action is to mine and pick up a fueled barrel during a normal local development fueling run.
+
+## Equipped Bantha and Dewback saddle artwork (2026-11-29)
+
+Both equipped saddles now use nine solid cuboids and separate native-pixel leather/cloth atlases. Every face uses two texture pixels per model unit with proportional UVs. Regeneration replaces existing saddles deterministically; original animal geometry, animation and saddle/mount identities remain unchanged. Paper 26.3 passed eighteen native equipment/rider checks and recorded eighty-one advancing poses. Minecraft 26.3 baked all 346 animal/saddle quads from the built pack. Side/above, seated-player and native walk reviews showed attached saddles and clear moving straps. These are offline baked reviews; an authenticated client appearance check remains. All 450 Java tests passed; the tooling suite ran 123 checks with seven environment skips. The scoped pack preserves all 2,033 unrelated live entries byte for byte. Local dev activated the scoped pack `dc6fcabb1b68` and both blueprints after a normal restart; the served ZIP and runtime ModelEngine saddle bakes match the reviewed artwork. The artwork rollout retained the existing gameplay JAR and restored the previous event schedule. Next action: reconnect with Minecraft and ride each animal to confirm appearance in the connected client. [Artwork workflow](features/bantha-dewback-herds.md#equipped-saddle-artwork-2026-11-29)
+
+## Thermal Detonator crafting (2026-11-29)
+
+Players can craft one Thermal Detonator from two Durasteel, one Tibanna Gas Vial and one Electrum Dust. Paper passed 15 crafting and wiki checks, including the exact output and rejected ingredient substitutions. Use `/wiki thermal_detonator` to see the grid and ingredient sources. [Crafting and throwing grenades](features/bossk.md#aiming-and-throwing-player-grenades)
+
+## E-Web inventory fit and blaster fire (2026-11-29)
+
+The inventory shows the complete 3D E-Web with its original texture. The gunner can fire a traveling red E-11 bolt across the 2×2 pad and hit mobs on either side of the hinge. A direct hit deals 18 HP and exposed targets within five blocks take splash. Brown Jawas that survive a hit recognize the gunner and retaliate. [Controls, recipe and damage](features/e-web-cannon.md)
+
+Local dev loaded build `fcaa05ab9178` and serves the matching resource pack. All 446 Java tests and 123 tooling tests passed. Paper 26.3 passed 88 checks, including a brown Jawa hit from 22 blocks, an idle pig behind the pad, a husk beside the gunner, cover, operator handoff and recovery. The model check leaves at least one pixel clear around the complete gun. For a client check, reconnect and inspect the E-Web at your usual GUI scale.
+
+## Player vibroblade hand poses (2026-11-29)
+
+The first-person Vibroblade uses the diamond sword’s grip position, tip position and blade plane in either hand. In third person, it projects forward from the fist at a right angle to the forearm. The pose tests measure the grip against the 26.3 sword model and check both hands. All 449 Java tests passed, and the tooling suite ran 121 checks with seven environment skips. For an in-game comparison, switch between the Vibroblade and a vanilla sword in first person, then view the held blade from the side in third person.
+
+## Dioxis canister and thermal detonator stats (2026-11-29)
+
+Dioxis has a native 32×32 inventory sprite. Its held and thrown steel canister uses seven cuboids with the thermal model’s two texture pixels per model unit. Paper passed 21 checks covering the Dioxis model selection and thermal tooltip on both new and saved stacks. To see them, reconnect to local dev and use `/mmc give dioxis_grenade` or `/mmc give thermal_detonator`. [Grenade controls and blast stats](features/bossk.md#aiming-and-throwing-player-grenades)
+
+## E-Web Heavy Repeating Blaster (2026-11-29)
+
+The E-Web is active on local dev. Craft one from two Barrel Liners, two Circuit Boards, two Durasteel, a Fusion Coil Stabilizer and a Plasma Capacitor Array. Aim at the southeast tile of a flat 2×2 pad to see the private placement hologram. Empty both hands, use the base, and aim and fire with Attack. The head turns independently of the tripod and generator. A hit deals up to 18 HP, with splash falling to 6 HP at five blocks. [Cannon controls and recipe](features/e-web-cannon.md)
+
+Build `4e7feaa63f01` passed 445 Java tests and 121 tooling tests. Paper 26.3 passed 76 crafting, placement and combat checks, plus 75 checks across two JVMs with the cannon installed across four chunks. The same two displays and head pose survived the restart. Another player could operate it and recover exactly one item. Local dev loaded the rehearsed JAR and pack, the matching M4-ND knowledge, and the item and wiki commands. For the next player check, fire from each side of the pad and judge the crosshair alignment at close range.
+
+## Protected clan claims (2026-11-29)
+
+Warpoints and clan raiding have been removed. PvP kills grant no access to another clan’s blocks, doors or storage. Claim protection covers offline clans and the 24 hours between inactivity and reclamation. Existing clan saves retain their members, roles, alliances, homes and claims. Old rivalry scores and raid timers are discarded. The clan menu, handbook and M4-ND describe the updated rules.
+
+Build `b2ca8e334a66` passed 438 Java tests and 81 Paper 26.3 checks. The Paper rehearsal loaded an active raid and a 47-point rivalry, tested ordinary PvP, TNT and weapon blasts across a claim boundary, and verified chest access through inactivity and restoration. The tooling suite ran 115 tests with seven environment skips. Local dev restarted with the tested plugin, kept the existing claim and its owner, served the updated `/c help`, and loaded the matching M4-ND guide. For a player check, have a member and an outsider try the same claimed chest. [Clan rules](features/native-clans.md)
+
+## Thermal detonator and grenade aiming (2026-11-29)
+
+The Thermal Detonator uses the shared wilderness explosion and restoration rules. Both player grenades have a private blue trajectory preview. The inventory icon is the native 32×32 sprite. The held and thrown item use the supplied four-cube Blockbench model and its embedded texture. Paper 26.3 verified the private aiming packets, impact location, safe-zone boundary, and original block recovery after the 60-second delay. The in-client check is to hold each grenade in Wilderness and look up before throwing. See [grenade controls](features/bossk.md#aiming-and-throwing-player-grenades).
+
+## Wiki components, Kyber colors and Jawa sell prices (2026-11-29)
+
+Plastoid marks Materials and a Circuit Board marks Components. All 24 Components entries show the Component badge, including the ten that previously said Material. Existing component stacks still work in recipes. All eight Kyber crystal titles use the matching saber color, including crystals on older stacks.
+
+Jawas now have a whole-credit unit price for all 289 MandoMC items and all 1,657 Minecraft item types in Paper 26.3. A Circuit Board sells for $80, an E-11 for $182 and a Rancor Skull for $1,450. The tooltip, sale quote and payout use the same prices. [Full price list](../plugin/src/main/resources/mobs/jawas.yml#L268)
+
+Build `6b64e0c5f188` passed 441 Java tests, 3,273 Paper wiki and crafting checks, and 90 Jawa buyer checks. The tooling suite ran 115 tests with seven environment skips. Local dev restarted, loaded the matching M4-ND knowledge, answered `/wiki` and resumed Jabba’s Palace. For the next playtest, compare a Circuit Board’s $80 tooltip with the quote in a Jawa’s Sell Goods tray.
+
+## Tatooine aquifers, starter string and item wiki (2026-11-28)
+
+Local dev has 74 underground water aquifers on Tatooine, up from 37. Each bank has 36 clay blocks. Two clay balls, sand and coal craft two Plastoid. The starter kit grants 16 string once. Both legacy Raw Agrinium forms remain in the wiki. The four stone tools appear in Tools, and Supplies shows verified acquisition notes for flowers, vines, seeds and clay. The dye and wool previews use obtainable ingredients.
+
+The plain Iron Pickaxe and Rhydonium Canister are out of the wiki and crafting registry. The Rhydonium Drill now takes an Agrinium Pickaxe. Manual and powered repairs preserve its identity and durability. Rancor Skull lore shows separate Use and Hold Attack controls for placement and recovery.
+
+Build `cb715dbb9cfc` passed 439 Java tests, 1,223 Paper wiki and crafting checks, and a powered Crafter rehearsal. Paper loaded all 74 water and clay pairs and checked each twice, 60 ticks apart. After the local dev restart, all 74 sites and the 98,901-entry clan restoration journal verified. The server answered `/wiki`, loaded its matching M4-ND knowledge and resumed Jabba’s Palace. For a survival playtest, enter the cave at `204, 68, -39` and dig the clay at `183, 16, 95`. [Item wiki](features/item-wiki.md) and [Tatooine aquifers](features/tatooine-access.md).
+
+## Approved wiki removals and Neuranium Ore (2026-11-28)
+
+Local dev now hides the 52 reviewed item listings and all eight dependent recipes. One Neuranium Ore entry explains where to find the stone and deepslate variants and how Silk Touch affects the drop. Recipes that require an unavailable ingredient still show the ingredient in its original slot.
+
+All 439 Java tests and 621 Paper wiki checks passed. Local dev restarted on build `66ce16993934`, verified `/wiki` and M4-ND readiness, and resumed Jabba’s Palace. Next, hover Neuranium Ore in `/wiki` to check the combined description in game.
+
+## Item wiki cleanup and Hyperdrive (2026-11-28)
+
+Wiki previews show rarity and category. Hovering shows acquisition notes, and clicking a craftable item opens its recipe. The Vehicles tab lists the four rideable models. The ship menus and guides use Hyperdrive. Wilderness gathering notes now point to Tatooine. The guide hides 81 entries, including the 70 confirmed removals, and hides Black Kyber and the KOTH Crate Key while KOTH is disabled.
+
+Local dev restarted on build `16372b462476` and verified `/wiki` and M4-ND readiness. All 439 Java tests passed. Paper 26.3 passed 629 wiki checks and 14 vehicle checks. A separate crafting check confirmed one Electrum Dust makes one blue dye. Next, confirm the additional entries with missing acquisition routes after the wilderness and Jawa shop changes.
+
+## Sell-only Jawas (2026-11-28)
+
+Right-click a gray or brown Jawa to open the private Sell Goods tray directly. Confirm the quote to receive credits or close the tray to recover the deposit. The Shops lesson uses the same tray with 16 practice string. The handbook, wiki and M4-ND describe the available acquisition routes.
+
+All 439 Java tests passed. The tooling suite ran 115 tests with seven environment skips. Paper 26.3 passed 90 Jawa assertions, 13 tutorial assertions and 345 wiki assertions. Local dev loaded build `23913b32edf4`, initialized all seven gray Jawa models and restarted the previously running Beskar Breakout. Next, try a sale with a roaming brown Jawa during a normal wilderness encounter.
+
+## Item wiki and Jawa buybacks (2026-11-28)
+
+`/wiki` browses all 289 MandoMC catalog items and the vanilla items used in its recipes and stores. Craftable entries link through the recipe graph. Terminal ingredients and loot-only items show their sources. Both kinds of Jawa offer Sell Goods, and the green Price section quotes whole credits per item. Unlisted items sell for one credit. Four gray Jawa retail prices rose to one credit per item so they cannot be bought and immediately resold for profit.
+
+All 439 Java tests passed, and the tooling suite ran 115 tests with seven environment skips. Paper 26.3 passed 343 wiki checks and 91 Jawa checks, including native recipe layouts, source lore, outgoing price tooltips, payouts and saved deposit recovery. Local dev restarted with the verified overlay at `e6e07c78b0fe`. The console confirmed `/wiki` and M4-ND readiness, with Jabba’s Palace running and Beskar Breakout queued. Next, play a normal wilderness trade. [Item wiki and buyback rules](features/item-wiki.md)
+
+## Wild spawner drops (2026-11-28)
+
+Wild Massiffs, adult untamed Dewbacks and Banthas, and roaming brown Jawas each have a 1% chance to drop one matching spawner on death. Placed cages, including stacks of 64, produce mobs with a 0% spawner drop rate. The roll uses the mob’s saved encounter origin. Existing wild herds and patrols already carry it. For brown Jawas, only new roaming groups qualify because older groups lack a reliable origin.
+
+All 438 Java tests passed. A disposable Paper 26.3 server passed 47 checks with a forced drop, including actual ground items from all four wild species and all four cages. Local dev restarted with the 1% setting and the four updated acquisition notes. Next, check the spawner entries in `/recipes` during a Tatooine hunt.
+
+## Custom block placement and recovery (2026-11-28)
+
+Refined neuranium uses a solid block state with no placement ghost. Existing recorded blocks convert in place when loaded. Signs, helmets, trophies and barrels can be recovered by holding attack with an empty hand. Fuel pipes take any pickaxe. Refined neuranium, drills and pumps take iron or better, including equivalent custom pickaxes. Hits and placement use block sounds. Routine interactions are quiet, and fuel readings and actionable failures use the action bar. Recovered items retain their stored fuel, drill levels and custom metadata.
+
+Paper 26.3 passed 18 checks covering owned-block migration, native mining, tool requirements, tool wear, early release, exact fuel recovery and quiet feedback. A Minecraft 26.3 client confirmed the neuranium texture and standard selection outline. All 436 Java tests passed, and the tooling suite ran 115 tests with seven environment skips. Local dev restarted with the verified pack and kept Jabba's Palace queued. Next, play a normal fueling run and judge the recovery timing.
+
+## Staff tutorial practice and mob combat (2026-11-28)
+
+Staff can open cantina lessons and use their menus with the temporary inventory saved. Leaving restores staff gear, and ending staff mode restores the original Survival gear and location. Use `/gms` to test mob combat in Survival with staff permissions. All 436 Java tests and 68 Paper 26.3 checks passed, including damage in both directions, the practice furnace and Jawa menus, reward isolation, and inventory recovery after death or an interrupted lesson. Local dev restarted with the tested classes and kept Jabba's Palace queued. Next, play a full lesson and a roaming encounter in a connected client.
+
+## Tatooine wilderness encounters (2026-11-28)
+
+Roaming brown Jawas now share Tatooine's wilderness spawner with Tusken patrols, Banthas, Dewbacks and Massiffs. The shared spawner accepts the Dune Sea, Jundland Canyons, Mesa Outliers and Red Sand Basin alongside the original desert and badlands. Jawa groups keep their shop categories and configured density.
+
+The build passed 436 Java tests. A disposable Paper rehearsal passed 41 checks for scheduled Jawa and wildlife spawns across all four custom biomes, shared limits, durable shop categories and recovery from a cancelled group spawn. Local dev restarted with the scoped JAR and spawn config. The live console confirmed shared spawning and the Dune Sea biome at Mos Eisley. Encounter density on the full terrain still needs a player pass. Next, travel through the Dune Sea and Jundland Canyons to check encounter spacing.
+
+## Jabba's Palace on the 5,000-block Tatooine map (2026-11-28)
+
+Local dev now announces the northwest palace road and entrance at X -2114, Y 121, Z -2113. The relocated layout is in the development config. The room 2 guard spawn at X -2137 was over a drop and now uses sandstone floor at X -2140, Y 107, Z -2092. A private Paper 26.3 run using the map-aware dev build passed 1,041 checks across all nine rooms, 51 enemies, 22 caches, 274 gate cells, the exit window, cleanup and a second start. All 435 Java tests passed. The idle dev event settings reloaded successfully and Jabba's Palace stayed queued. Next, walk the palace road and play a normal run with players. [Palace settings](features/jabba-dungeon.md)
+
+## Inventory tooltips and menu hints (2026-11-28)
+
+The Minecraft 26.3 rehearsal checked full hover lore in Survival, Adventure, Creative and a Spectator menu. It verified the Gaffi Stick's green upright title, Vader's red upright title, Creative item copies, chest transfers, and badges on the player's inventory under staff menus. The give menu's quantity hint and the recipe guide's acquisition and recipe hints use lavender footers. Search Recipes uses a gold left-click hint. Local dev loaded scoped patch `b3ff4bc75199` on port 25565, opened all eleven gallery exhibits, and kept Jabba's Palace queued. Next, check longer tooltips at your normal GUI scale.
+
+## Built-in DevWorld blaster gallery (2026-11-28)
+
+MandoMC owns the eleven DevWorld displays and their catalog claims. The gallery defaults to disabled and runs only with an explicit opt-in on a loopback bind. The disposable Paper 26.3 rehearsal claimed all eleven blasters, checked heat and stat lore, and verified duplicate clicks and full inventories. The Java build passed 433 tests, and the tooling suite ran 114 tests with seven skips. Next, claim a blaster north of spawn in local DevWorld.
+
+## Brown Jawa hitbox and dropped blaster (2026-11-26)
+
+Brown Jawas used their host pig's 0.9-block hitbox, which stopped below the visible hood. Their model now supplies a 1.5-block hitbox on spawn and load. A Minecraft 26.3 client reproduced the missing hood hit with both rifles at 20 blocks. After the fix, the Cycler damaged the lower body and hood at 20 blocks, and a shot over the hood missed. The Amban hit the lower body and hood at 80 blocks. The Cycler Rifle and Amban use their original spread settings. The dropped Jawa blaster is centered and measures about three-quarters of a block along the barrel. Next, check hood hits and return fire in a roaming Tatooine group.
+
+## Jawa ionization stun bolt (2026-11-26)
+
+The ionization blaster fires hollow blue squares. The leading ring, its bright inner edge, and the smaller trailing ring each have four straight sides. A Minecraft 26.3 client showed the open center and both square outlines. Pack checks confirmed the original width, height, thickness and spacing of all three bands. Next, check the square silhouette in a Tatooine encounter.
+
+## Sprint support-arm proportions (2026-11-26)
+
+The six newest two-handed sprint poses use wider gauntlets and tuck the support elbow closer to the grip. Geometry checks cover sleeve proportions, wrist contact and bottom-edge reach in both hand settings. Next, compare the revised silhouettes with players on local dev.
+
+## Two-handed blaster sprints (2026-11-26)
+
+The Cycler, A280, Jawa ionization blaster, EE-3, Relby V-10 and Amban each have a support hand fitted to their sprint pose. Geometry tests check wrist contact and sleeve length in both hands. Next, review the six sprint grips together on local dev.
+
+## GALAAR-15 upright sprint (2026-11-26)
+
+The GALAAR-15 raises its muzzle on the run. With the offhand slot empty the opposite gauntlet cups the fore-end, with the sleeve extending below the view. The SE-14C keeps its one-handed pistol sprint. The client check covers both main-hand settings, reversals, and swapping the offhand while running. Next, review the GALAAR sprint with players before extending it to other blasters.
+
+## Compact blaster poses (2026-11-26)
+
+The SE-14C raises its muzzle for a pistol sprint. The E-11 shows its receiver at idle and tucks downward on the run. The GALAAR-15 swings its longer barrel across the lower frame. The 26.3 client comparison covers idle, sprint, aim and firing in both hand settings. Next, get player feedback on the three silhouettes during a Tatooine chase.
+
+## Blaster firing sounds (2026-11-26)
+
+The GALAAR-15 shares the WESTAR-35 firing sound. The Amban randomly selects from two close firing takes from Fortnite, and the Relby V-10 fires its close laser shot from Battlefront II. The Relby still has a separate explosion on impact. The new game recordings are bundled for local development. The 26.3 client playback check covers shots from all three blasters and both Amban variations. Next, compare the sounds in a group firefight.
+
+## First-person blaster motion and impacts (2026-11-26)
+
+All eleven handheld blasters use the vanilla 26.3 render clock for aim, sprint and recoil. A 60 FPS client capture showed the E-11 moving between server ticks, with independent gun and gauntlet transforms in both hands. The player Relby deals 8.5 base HP and splashes exposed opponents within three blocks. Paper rehearsals checked direct and ground impacts, cover, passive bystanders and scripted NPC shots. Six Jawas hitting one player produced one half-second hold, four seconds of recovery and a new hold after recovery. The victim fired back during the first hold. The SE-14C, Jawa ion blaster and IB-94 gained model-specific firing sounds. See [blaster controls and balance](features/blaster-heat.md) and [Jawa combat](features/jawa-traders.md). Next, play a crowded Tatooine encounter with players on different network connections.
+
+## Blaster poses and player balance (2026-11-26)
+
+The eleven [player blasters](features/blaster-heat.md) raise to aim in four ticks and lower to sprint in five. The 26.3 client checked all eleven endpoints, reversed partially completed aim and sprint transitions, swapped hotbar slots, and used both hands with each hand preference. The Relby fired during the raise with the attack swing suppressed. Its manual vent showed the countdown, blocked fire and cleared on time.
+
+Two Survival clients checked eight player profiles against an unarmored opponent. At five blocks, the SE-14C, WESTAR and IB-94 required seven, five and three body hits. At twenty blocks the Cycler required three and the Amban two. The two burst rifles delivered bolts two ticks apart. NPC-fired EE-3, Amban and both Jabba guard profiles retained their prior damage. Existing and newly issued blasters show the current stats, and an older renamed Amban retained its inscription. All 426 Java tests passed. Next, compare the raise and sprint timing at typical multiplayer latency.
+
+## Blaster display names (2026-11-26)
+
+The Cycler Rifle uses the same regular lettering as the other player blasters. Paper verified all 11 player names and both guard profiles. Opening an inventory updated the two older Cycler name styles and preserved a player rename and custom inscriptions. All 425 Java tests passed. Next, playtest the blaster pose transitions and rarity tuning.
+
+## Manual vent countdown (2026-11-26)
+
+Pressing Q to vent a warm blaster or cannon shows the remaining time in tenths of a second. A Minecraft 26.3 Survival client saw a Cycler Rifle count down from 2.0s, keep firing locked during the vent, and fire again at Ready. All 425 Java tests passed. Next, check how the countdown reads during sprint and aim transitions.
+
+## Heat gauge cues and missed vents (2026-11-26)
+
+The action bar shows heat percentage, highlights the active blue or gold Q window, and counts down failed vents and heat-free fire. Missing Q starts a full three-second lockout at the time of the press. An early manual vent takes two seconds even after one shot. Repeated Q and fire inputs preserve both deadlines.
+
+A Minecraft 26.3 Survival client checked blue and gold success, a late miss on a Cycler Rifle and a 74-Z, and repeated fire and Q inputs during manual and failed vents. Both late misses displayed a full red gauge and 3.0 seconds. All 425 Java tests passed. Next, playtest the window highlight at typical multiplayer latency.
+
+## Blaster heat and weapon statistics (2026-11-26)
+
+Handheld blasters, the 74-Z and the U-wing use the [heat gauge and Q timing windows](features/blaster-heat.md). Blaster lore lists damage per bolt, fire rate, accuracy and shots to overheat. Burst rifles also show bolt spacing and trigger delay. The three retired handheld cells have no crafting recipes or gameplay rewards. Existing stacks retain their item identities.
+
+A 26.3 Survival client fired a three-bolt A280 burst and an older empty Amban with a custom inscription. It verified the blue reset, three seconds of gold fire, a missed vent, and both vehicles’ cannon lockouts and Q recovery. All 418 Java tests passed. Next, playtest the blue and gold timing at typical multiplayer latency.
+
+## Inventory item lore (2026-11-26)
+
+The personal Survival and Adventure inventory uses the approved E-11 layout across custom item families. A Minecraft 26.3 client checked the default hover for all 289 catalog items and inspected blasters, a saber, a speeder, armor, food, a fuel barrel and a repair wrench. It toggled the E-11 in place, stacked scrap, transferred the rifle through a chest and returned from Creative to a collapsed Survival view. Next, playtest the longer vehicle control lists at your usual GUI scale.
+
+## Blaster left-click animation (2026-11-26)
+
+The E-11 and WESTAR-35 fired in a 26.3 Survival client without a punch or first-person dip. The E-11 also fired while scoped and after equipping an older loaded stack. An ordinary diamond hoe kept its swing. With only an offhand blaster, the gun stayed steady and the empty main hand punched. Next, playtest the firing pose on local dev.
+
+## Rhydonium fill heights and drill pricing (2026-11-25)
+
+The 32-pixels-per-block barrel shows five rising red reservoir levels on its body. Its full state uses the approved full-barrel atlas, including the lit orange port. Held, placed and placement-preview textures share the same fill line. A Minecraft 26.3 Survival client placed 0, 125, 250, 375 and 500 units side by side. The drill refused an upgrade with 2,499 credits, then charged 2,500 for level 2 and another 5,000 for level 3. Next, compare the updated upgrade costs with earnings from a normal Tatooine outing.
+
+## Native fuel walls, hose handling and credit upgrades (2026-11-25)
+
+Crafted fuel pipes now place real retextured polished blackstone walls. The client verified migration of the first-release station, low connected arms under a roof, two-way wall connections, branch removal, and crafting six pipes with one neuranium above three walls. The hose has a pump swivel, a sagging line, a modeled coupling and a reel-in animation. A player can interrupt a transfer by sneak-using the connected vehicle.
+
+The Minecraft 26.3 Survival client paid 250 credits for level 2 and 500 for level 3. A low balance left both the drill and the balance intact. The paid drill retained level 3 after pickup, replacement and restart. The client showed production, price and balance in the upgrade tooltip. It also verified hose reach, the original tool returning, a partial disconnect and a full tank with matching storage debits. See the [station guide](features/rhydonium-stations.md). Next, compare the two upgrade prices against credits a player earns on a normal Tatooine outing.
+
+## Rhydonium fueling and neuranium mining (2026-11-25)
+
+A Minecraft 26.3 Survival client mined both natural ore hosts on a copy of playable Tatooine, collected 22 scraps, smelted ingots and crafted the drill, barrel, hose, pipes and pump. Three empty barrels filled to 500 / 150 / 0. A 74-Z went from 150 to 250 as storage fell to 500 / 50 / 0. A separate pump-only outpost restarted mid-transfer with 20 in the vehicle and 480 in the barrel. The client checked all eight gauge boundaries, a paid drill upgrade, automatic hose retraction, pipe interruption, both public pumps and the 250-credit Mandalore purchase. The 26.3 client revealed reversed pipe arms, which the checked build corrects. The feature uses the [station recipes and balance](features/rhydonium-stations.md). Next, playtest drill output against the fuel used on a typical player outing.
+
+## Paper 26.3 local development upgrade (2026-11-25)
+
+Paper 26.3 build 262 loaded the existing dev dimensions and the blaster ports. The upstream CoreProtect 25.0 development build at `5704874e721e6f1c1493e2b4a64aeb51a424b0fa` opened the copied SQLite history, enabled WorldEdit logging and persisted a test placement. Build it with Java 25 and `mvn -Dproject.branch=development package`. The resource pack targets 97.1 and uses the 26.3 particle shader interface. The enchantment datapack targets 121.0. Local dev now reports Paper 26.3 build 262 on port 25565 (protocol 777). A full stopped-server backup preceded the upgrade. All eleven saved dimensions were present afterward, WeaponMechanics loaded 38 weapons, M4-ND loaded build `dc2250b2e5d1`, and Jabba’s Palace resumed. The server served pack `a5d23929a45c`. A vanilla 26.3 client loaded both resource packs and linked the particle shader. Its log still reports two missing model references and a missing particle texture reference on the Jawa projectile. Next, check those visuals in a connected client.
+
+## Blaster ground use and reload indicators (2026-11-24)
+
+Aiming at the ground with a blaster leaves the soil intact in either hand. Accepted reloads shade the active weapon’s icon until completion or cancellation. All 414 Java tests, 109 tooling tests and 269 Paper checks passed, covering all eleven player blasters and both guard variants. A connected Minecraft 26.1.2 client aimed at grass, tilled it with an ordinary hoe and saw the reload sweep advance and clear while a spare E-11 stayed clear. At the DevWorld range it fired and reloaded the E-11 in each hand. Local dev loaded build `75a93f14b296` and restored Jabba’s Palace with Beskar Breakout queued. Next, playtest the controls in a normal encounter on local dev.
+
+## Cantina lighting and tutorial displays (2026-11-24)
+
+Din stands one block west and one block north of his original cantina position, on the same sandstone floor. His Saber Training sign, click target and floating Darksaber share that anchor. The Gamorrean group displays the A280 above Blaster Training. A matching Minecraft client compared pearlescent and ochre froglights beneath the tables. The ochre finish matches the sandstone floor. Local dev loaded build `eed6da5449cc`. A saved-world comparison confirmed all 181 replacements and the original block states at every other position in the 4,284-block selection. Live entity checks found Din, both signs, both click targets and the two floating weapon models. The Paper walkthrough passed 673 checks across all six lessons. All 414 Java tests and 109 tooling tests passed. Next, revisit the lesson content when the new walkthroughs are ready.
+
+## Cantina tutorial entrances (2026-11-24)
+
+Players can enter six private lessons from cantina instructors, their floating signs or `/tutorial <type>`. The Rebel Pilot teaches fuel, X-wing controls and planetary travel in one session. Din teaches sabers and the Gamorrean group teaches blasters. Each section has a once-only reward. `/tutorial leave` and normal completion restore the player's original location and inventory.
+
+A 683-check Paper walkthrough exercised all twelve instructor bodies, six sign hitboxes, loading cancellation, inventory restoration, all six completions and their separate rewards. All 414 Java tests and 109 tooling tests passed. Local development loaded `ece6fa9af8a7` and verified six signs, six click targets, the X-wing, saber and blaster displays, and removal of the pilot nameplate. Minecraft client captures show the transparent, shadowed lettering, the three floating models, and a single flight-school sign above the pilot. Next, play the six stations on local dev before revising the lesson content.
+
+## Din’s beskar finish (2026-11-24)
+
+Din’s helmet, chest, shoulder, wrist and thigh plates use a brighter silver finish. The NPC uses a separate native-resolution texture for its six armored bones. The original atlas still supplies the player’s blaster grips. A paired vanilla-client capture from the same spot at Tatooine spawn verified the finish. Pixel comparison identified 863 lightened texels on the 128×128 atlas, with identical transparency and color-channel differences. All 109 tooling tests passed. Local dev served the tested pack `f77f4a3cd002`, confirmed Din at Tatooine spawn and reopened Beskar Breakout. Next, judge the brightness at spawn during play.
+
+## Tatooine spawn and wilderness persistence (2026-11-24)
+
+Din Djarin, a Mandalorian Gunslinger and a Mandalorian Sentry have three individually captured Tatooine spawn positions. Ordinary wilderness edits and voluntary unclaims persist until a planned world reset. Staff will capture the finished world before release. The inactive-clan public-loot window and abandoned-claim cleanup retain their existing rules. All 414 Java tests and 107 tooling tests passed. Two Paper boots verified each spawn anchor, retained ordinary edits with expired and partially applied legacy deadlines, and completed a forced abandoned-claim restore. Local dev loaded build `1f1b00147aff`, verified exactly one of each model at the captured coordinates, and retired both outstanding ordinary timers. Next, archive the finished world before release.
+
+## Cycler and Amban sprint carry (2026-11-24)
+
+The Cycler uses the Amban’s first-person sprint angle and gauntlet, with its trigger aligned to the same palm point at its own scale. A vanilla 26.1.2 survival client checked both rifles from idle through movement and back to idle in the main hand and offhand with both hand preferences. Local dev served the tested pack `9640686705f7` and reopened all eleven exhibits and Beskar Breakout. Next, compare the two rifles on a run from the DevWorld gallery.
+
+## Single active blaster and Cycler running carry (2026-11-24)
+
+The main-hand blaster takes priority for firing, aiming, reloading and the action bar. A lone offhand blaster supports the same controls with an empty main hand or a held item. The Cycler lowers alongside the player during a sprint. Vanilla 26.1.2 movement checks covered both hands and both main-hand preferences. The input rehearsal checked burst ammo, sights, reload cancellation when switching hands and the action-bar text received by the client. The vendor draws spare cells from unselected inventory slots. All 149 Beskar checks passed. Local dev loaded build `644405bf7619` and served pack `2af7db684701`. Its eleven gallery claims and reloads across all three ammo families passed, and Beskar Breakout reopened. Next, playtest switching between an offhand rifle and a main-hand sidearm at the DevWorld gallery.
+
+## Din’s grappling hook (2026-11-24)
+
+A successful hook now reels a miner to about 1.5 blocks from Din. The cable slows on arrival and releases at obstructions. A stationary vanilla client settled 1.67–1.78 blocks away from starts at 6, 18 and 32 blocks, including a two-block ledge. A low wall placed mid-pull stopped the player on its far side. The Mandalore rehearsal passed 148 checks. Private dev loaded `35de89da5e65` and reopened Beskar Breakout with ten seams and eleven defenders. Next, check the spacing while two miners strafe Din in the mine.
+
+## Player-relative blaster scale and sights (2026-11-24)
+
+Nine third-person models have been resized against their weapon bones and the standing player. The Cycler and Amban now approach their authored rifle lengths, and the GALAAR remains 1.25 times the WESTAR’s length. The E-11 and IB-94 retain their compact third-person sizes. The Jawa and Cycler sights center on a target in either hand. The Cycler has a shouldered idle pose. The three revised moving sprints lower the muzzle across the screen. Vanilla 26.1.2 checked all eleven side-on and in front and rear F5 with both hand preferences, plus eighteen first-person poses and four long-rifle running checks. Local dev served the same pack, `4ea4153df090`, and reopened all eleven exhibits and Beskar Breakout. Next, compare the running carry and the long rifles in a DevWorld encounter.
+
+## Din’s Amban sling and walking recovery (2026-11-24)
+
+Din’s rifle now rests at its slung angle between poses. He finishes an attack before advancing. The original display renderer showed up to 60° of unintended rifle rotation and a ten-tick frozen leg during movement. The corrected model showed under 0.2° of sling drift in a vanilla-client rehearsal, and the original and corrected firing poses matched. The final Paper run recorded 190 moving samples, all with walk active, including 98 during combat. Maximum slung drift was 0.43°. The 148 encounter and 45 DevWorld checks passed. Local dev loaded `2dacb0f36d26` and reopened Beskar Breakout with eleven defenders. Next, watch Din pursue a second miner around a cave bend.
+
+## Blaster fit and rarity playtest (2026-11-24)
+
+The E-11 uses a smaller first-person scale. The Jawa and Cycler seat the gauntlet at the trigger, with separate sight and moving carry poses. The Jawa sits higher in third person. The Cycler, EE-3, A280 and Relby have longer third-person silhouettes. A vanilla 26.1.2 client checked the three first-person fits in both equipped hands during idle, aim and moving sprint. All six passed front and rear F5 checks with both main-hand preferences and a WESTAR in the other hand.
+
+The Cycler is Uncommon, the A280 is Rare and the Relby is Epic. A Paper rehearsal checked new items, migration of renamed partially loaded weapons, all eleven gallery claims and reloads across the three ammo families. Local dev loaded build `97286fc91039` and served pack `9501d5696525`. Live checks read all three new badges directly from their displays, counted eleven claim targets and completed a reload with each ammo family. Beskar Breakout reopened after startup. Next, compare the rifle lengths and sight pictures during a DevWorld playtest.
+
+## Beskar defender attacks and target tracking (2026-11-24)
+
+The gunslinger uses the dual-pistol burst, jetpack shot and left-wrist flame sweep. Hits from a player can trigger either dodge. The sentry uses both authored carbine bursts. All three defenders track one visible target through attacks and cooldowns. The final DevWorld rehearsal recorded every guard combat clip, three flame hits, and correct head and body facing on all 590 sampled ticks for each defender. All three stopped firing behind a wall and approached to within eight blocks after it opened. The DevWorld and mine rehearsals passed 45 and 148 checks respectively.
+
+Local dev loaded plugin build `006af473475f` with the current gallery pack. Beskar Breakout reopened with ten seams and eleven defenders. Next, playtest a moving two-miner fight through adjoining caves to judge target changes at the corners.
+
+## DevWorld blaster gallery and give menu (2026-11-24)
+
+The local-dev gallery places all eleven player blasters north of DevWorld spawn. A vanilla 26.1.2 survival client claimed each catalog gun with one compatible stack. Paper exercised the interaction and reload paths across all three ammo families and preserved a full inventory. The give menu separates Sabers and Other weapons. Third-person lengths now use the WESTAR as a reference, with the GALAAR at 1.25× and the E-11 at 1.20×. Local dev loaded build `04f0c08e4049` and now serves pack `ba473f865848` from `075ba9237977`. The final pack adjusts the Cycler and ionization blaster sight lines. A matching vanilla client checked both hands, and a fresh server restart counted exactly eleven gallery targets. Beskar Breakout reopened after the restart. The on-server check passed all eleven stands, completed a reload from each ammo family and verified duplicate-hand and full-inventory behavior. The temporary check was removed after it disabled itself. A survival client exercised both F5 views, both main-hand preferences, actual offhand items and moving sprints for every gun. The give menu granted items from both sections and paginated all 78 sabers. Next, playtest the resized long guns in a moving dual-wield encounter.
+
+## Beskar grips, shared blaster inputs and Din’s gauntlet (2026-11-24)
+
+The four event guns sit in the palm with a 14° forward cant on pistols and 16° on long guns. A vanilla client captured 32 dual-wield views, including moving sprints and both F5 cameras. Din fires a particle grapple from an empty socket on his animated left wrist. Its reach is 36 blocks. Three whistling birds spiral apart and converge on visible targets.
+
+All MandoMC blasters use left-click to fire and right-click to aim. The A280 fires three-round bursts, the EE-3 supports burst and single fire, and other blasters fire once per click. A Paper rehearsal exercised both hands firing together, independent magazines, migration of an older EE-3, a mixed burst and tap-fire pair, a 32-block grapple, solid cover, and encounter cleanup.
+
+Local dev loaded the combined release `f67e5aa6f42d` in one restart and restored Beskar Breakout with ten seams and eleven defenders. The served pack matched the vanilla client captures. The combined rehearsal passed 148 encounter and input checks and 28 DevWorld and staff checks. Din pulled a miner from 32 blocks. At one point during a volley, each of the three birds was at least 2.21 blocks from the other two.
+
+Next, try the grapple while crossing a cave opening and check the third-person cant during a running turn.
+
+## DevWorld guard and staff playtesting (2026-11-24)
+
+A disposable Paper server recorded WESTAR-35 and GALAAR-15 shots in DevWorld after using the real `/spawnmob` command outside an event. Both guards survived an event start and stop and continued shooting. Staff picked up and dropped a five-item stack in Creative and Survival, then exited staff mode with the original inventory restored. Next, repeat the encounter with a second player in DevWorld.
+
+## Beskar Breakout weapons and pursuit (2026-11-24)
+
+The WESTAR-35 and GALAAR-15 are Rare, the IB-94 is Epic and the Amban is Legendary. The items use their defenders’ gun geometry. A vanilla 26.1.2 client checked all four inventory icons and captured 24 first-person poses across both hands, including aimed and sprinting states. Each grip meets a first-person Mandalorian gauntlet. A Paper rehearsal passed 97 checks, including all 20 animation overrides, existing gun badges, pursuit beyond the old recall distance and encounter cleanup.
+
+Local dev loaded build `cd84c1988057` and served the same pack used for the client captures. A fresh live Beskar Breakout opened ten seams and spawned all eleven defenders.
+
+Next, play through a full mining run with the new poses and check how Din’s pursuit feels between caves.
+
+## Beskar Breakout (2026-11-24)
+
+Din Djarin and ten cave guards defend the active Mandalore seams. A three-player Paper rehearsal on peaceful Mandalore passed 45 checks covering all four blasters, successful whistling-bird and grapple hits, crafting and consuming Precision Power Cells, and event cleanup. The full Java build passed 412 tests. The tooling suite ran 103 tests with seven environment skips. Local dev activated build `f13301deb4f7` on November 24 at 10:11 a.m. Central. The live scheduler reported Beskar Breakout, and the entity query returned five gunslingers, five sentries and Din at (11.5, 1, 0.5). The dev client pack was downloaded and hash-verified on loopback. Next, play the encounter in a Minecraft client to judge the sightlines, weapon poses and wind-up timing. See [Beskar Breakout](features/mandalore-beskar-event.md).
+
+## Planet pass into terrain (2026-11-23)
+
+Local dev runs `e72bf19629b2`. Once the ship crosses the original planet icon, the starfield and the icon dissolve into the destination terrain. The ship picks up the rider’s destination lighting during the dissolve. Both routes use the existing flight path and landing camera.
+
+In the previous U-wing recordings, terrain landmarks first appeared 0.03 seconds after the client’s last planet display sample. In the new unedited flights, Mandalore’s ridges appeared 0.50 seconds before that sample and Tatooine’s buildings appeared 0.53 seconds before it. Both recordings show the artwork and real terrain together. The zoom check found zero contractions over 1% during either measured approach. Both flights returned to the cockpit after touchdown. All 412 Java tests, 102 tooling tests and the eight-rider delayed-load and restart rehearsal passed. The local restart verified the exact build.
+
+Next, check the dissolve from a passenger seat on a night arrival.
+
+## Smooth planet enlargement (2026-11-23)
+
+Local development runs `dbf34d94e332`. The original planet icon briefly shrank as the client received a new size every four ticks, then jumped forward as its fade began. The client now finishes three longer blends along the approach curve before the fade. The moving camera carries the ship through the icon into the terrain reveal.
+
+The frame diagnostic tracked landmarks in the original artwork throughout the same two seconds of each unedited U-wing approach. Both old recordings had eight contractions over 1%. Both new recordings had zero. Peak growth per 1/60 second fell from 12.14% to 3.73% for Mandalore and from 10.43% to 3.03% for Tatooine. Both flights landed. All 412 Java tests, 102 tooling tests and the eight-rider restart rehearsal passed. The restarted development server loaded the verified build.
+
+Next, check the planet enlargement from a passenger seat on a higher-latency connection.
+
+## Hyperspace timing, planet fade and combat chat (2026-11-23)
+
+Local development runs `e465c4b4f20c`. In two unedited vanilla U-wing flights, the star stretch overlapped the return to the cockpit and the destination icon appeared during braking. Both routes used the same exterior pass. Each original icon faded once against the crew’s starfield, with destination terrain first visible in the landing shot. The recordings retain the native world switch and cockpit handoff.
+
+On the previous Tatooine pass, the client’s rendered opacity rebounded from 13 to 249 out of 255. The text display interpolated its opacity as a signed byte. Both corrected fades decreased through the midpoint without rebounding. The client also reproduced the bare combat-lock notice and then displayed `ᴍᴀɴᴅᴏᴍᴄ » Hyperspace is locked during combat.` in the shared error style. Ordinary player chat retained its own name and separator.
+
+All 412 Java tests and 102 tooling tests passed. The eight-rider Paper rehearsal held for a delayed passenger, rejected camera and movement changes, restored the original seats and charged the ship once. It also passed interruption and restart recovery. The local dev restart verified chat presentation, hyperspace, cantina placement and the exact-build knowledge bundle.
+
+Next, playtest the shared sequence from a passenger seat on a higher-latency connection.
+
+## Tatooine approach background (2026-11-23)
+
+Both directions use the original flight and camera paths. A vanilla client recording showed sand and buildings through Tatooine’s fading icon even with opaque starfield glyphs. The Tatooine panels now have a solid, crew-only backing above the sand for the duration of the space shot. The return-flight probe checks the backdrop and the ship’s position at the reveal. Next, check this view from a passenger seat at a clan landing pad.
+
+## U-wing spectator seats and camera motion (2026-11-23)
+
+A vanilla client showed all eight U-wing seat armor stands before the change. The ship now suspends its empty mount helpers for both halves of the cinematic and restores them on touchdown or interruption. The destination model takes the landing heading before the cockpit camera attaches. Each moving camera receives a full-precision position and orientation every tick with three ticks of client interpolation. A matching client rehearsal showed the U-wing hull and cockpit with the seat helpers gone, including after the planet switch. In the same two-second landing pan, frames with less than 0.01 degrees of view rotation fell from 44 of 72 to 13 of 73. The eight-rider Paper rehearsal checked the renderers and the original seat assignments. Next, judge the motion with a U-wing passenger on a higher-latency connection.
+
+## Cockpit hyperspace and planetary approach (2026-11-23)
+
+The takeoff camera returns each rider to their assigned cockpit view. A starfield stretches through the jump and a destination globe fills the approach before the camera follows the ship down. The vanilla loading panorama uses the flight starfield. A vanilla X-wing client rendered the flight to Mandalore. The eight-seat U-wing rehearsal exercised distinct viewpoints, spectator exit and target changes, a delayed client and exact seat restoration. Next, judge the cockpit transition with a crew playing over a higher-latency connection.
+
+## First-join speeder and hotbar (2026-11-23)
+
+New players receive the Training Lightsaber, 74-Z Speeder Bike and E-11 in the first three slots. Dewback Legs take slot 4, the four stone tools take slots 5–8 and plasma cells take slot 9. The handbook and planting supplies fit in the main inventory.
+
+The build passed 410 Java tests and 102 tooling tests. A disposable Paper server passed 49 starter-kit checks, including the slot order, equipped robes, preserved belongings, whole-kit retry and once-only delivery. Next, try the 74-Z from slot 2 on a fresh development account.
+
+## Ground clearance and hyperspace star tunnel (2026-11-23)
+
+The U-wing menu separates the cockpit from its two banks of numbered passenger seats. A vanilla client showed the missing-torpedo and recharge messages for two seconds each. Cockpit stats yield throughout a blaster reload. The native test boarded the gunner and all six passengers through their individual menu slots. All occupied seats block personal ranged weapons. Boarding preserves the model’s cockpit and hull height. On both temporary pads the X-wing and U-wing rested at the surface after boarding and touchdown. A vanilla X-wing client rendered the star tunnel on Tatooine and Mandalore and returned to its cockpit. The eight-rider rehearsal checked seat assignment, fuel, delayed world loading and crew-only tunnel visibility. Next, play the route with a passenger on a higher-latency connection to judge the handoff.
+
+## Ship stats and landing cameras (2026-11-23)
+
+Two X-wing jumps in the dev log timed out after the world switch. Hyperspace now waits for a client round trip after destination camera tracking and chunk delivery. The X-wing and U-wing lift vertically in landing configuration, transition to flight and accelerate through a curve. A full ship pays one fare. Both menus have pane borders and the galaxy chart uses the original planet positions. Vehicle items list all four stats, including the TIE fighter’s local-only capability and the U-wing’s 36 BPS maximum. A vanilla 26.1.2 X-wing pilot saw the camera and ship on Mandalore and returned to the cockpit. The eight-rider Paper rehearsal exercised the withheld client reply, a blocked return, exact crew seats and a single ship-tank debit. Next, play the U-wing route with passengers to judge the wing and gear timing.
+
+## Vehicle rhydonium and hyperspace (2026-11-22)
+
+The 74-Z, X-wing, TIE fighter and U-wing carry persistent rhydonium. Starships can jump between the temporary Tatooine and Mandalore ports and to an eligible clan home. First arrivals stay in the Mos Eisley cantina after the resource pack loads. Players can click the invitation to enter the tutorial. Admins use `/vehiclefuel` during the playtest. See [vehicle fuel and hyperspace](features/vehicle-hyperspace.md).
+
+The fuel release was activated and its cantina location verified on local development after a stopped backup. The build passed 407 Java and 102 tooling tests. An eight-rider Paper rehearsal verified a delayed world-load acknowledgement, exact seat restoration, one fare, interruption recovery, restart, recall and redeployment. The drill, pump, fuel sales, permanent spaceports and Ilum route await later work. Next, fly the route with a client to judge both camera transitions and the landing approach.
+
 ## Tatooine NPC placements (2026-11-22)
 
 Bossk, the Gamorrean Guard, the Twi’lek and M4-ND use their recaptured positions and facings. Quarren and the Twi’lek now stand apart. The three brown dialogue Jawas stand two blocks apart in a triangle around the same center. They face inward at rest and turn toward nearby players. Right-clicking each Jawa still gives its own dialogue.

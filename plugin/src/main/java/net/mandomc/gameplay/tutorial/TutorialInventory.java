@@ -28,7 +28,7 @@ public final class TutorialInventory {
         player.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
     }
     public static boolean has(Player player, NamespacedKey key) { return player.getPersistentDataContainer().has(key); }
-    public static void capture(Player player) {
+    public static void capture(Player player, boolean markOffered) {
         if (active(player)) throw new IllegalStateException("Tutorial inventory already stored");
         if (!player.getItemOnCursor().isEmpty()) throw new IllegalStateException("Cursor must be empty");
         var state = new YamlConfiguration();
@@ -55,7 +55,7 @@ public final class TutorialInventory {
         var data = player.getPersistentDataContainer();
         data.set(INVENTORY, PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(player.getInventory().getContents()));
         data.set(STATE, PersistentDataType.STRING, state.saveToString());
-        flag(player, OFFERED);
+        if (markOffered) flag(player, OFFERED);
         player.saveData();
     }
     private static YamlConfiguration state(Player player) {

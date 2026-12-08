@@ -1,0 +1,10 @@
+{
+  "parent": "mandomc:item/cannon/e_web",
+  "textures": {
+    "0": {
+      "sprite": "mandomc:item/placement/blue/cannon/e_web",
+      "force_translucent": true
+    },
+    "particle": "#0"
+  }
+}

@@ -1,12 +1,18 @@
 package net.mandomc.gameplay.vehicles;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import net.mandomc.gameplay.messaging.ChatMessages;
 import net.mandomc.config.AtomicData;
 import net.mandomc.gameplay.combat.CombatService;
 import net.mandomc.gameplay.items.ItemCatalog;
 import net.mandomc.gameplay.ui.MenuItems;
 import net.mandomc.integrations.regions.VehicleProtection;
+import net.mandomc.integrations.paper.VehicleHudPackets;
 
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
@@ -18,6 +24,7 @@ import org.bukkit.event.entity.*;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.*;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -32,6 +39,11 @@ import java.util.*;
 public final class VehicleService implements Listener, AutoCloseable {
     public static final NamespacedKey ID = new NamespacedKey("mandomc", "vehicle_id");
     private static final NamespacedKey TOKEN = new NamespacedKey("mandomc", "vehicle_token");
+    private static final String SELECTED_SKIN_LORE = "mandomc:vehicle-selected-skin";
+    private static final String PACKED_HEALTH_LORE = "mandomc:vehicle-packed-health";
+    private static final PlainTextComponentSerializer PLAIN_TEXT = PlainTextComponentSerializer.plainText();
+    private static final String SKINS_PERMISSION = "mandomc.vehicles.skins";
+    private static final double MENU_RANGE_SQUARED = 400;
 
     private enum State {
         PACKED,
@@ -39,17 +51,20 @@ public final class VehicleService implements Listener, AutoCloseable {
         DESTROYED
     }
 
-    private static final class Record {
+    static final class Record {
         boolean tutorial;
         UUID id, owner, token;
         String type;
         State state;
-        double health;
+        VehicleSkin skin = VehicleSkin.FACTORY;
+        double health, speed, sampledDistance;
+        Location lastSample;
+        VehicleFuel fuel;
         Location location;
         long hitUntil;
     }
 
-    private record Live(Record record, LivingEntity entity, VehicleModels.Handle model) {}
+    record Live(Record record, LivingEntity entity, VehicleModels.Handle model) {}
 
     private final JavaPlugin plugin;
     private final ItemCatalog items;
@@ -74,6 +89,111 @@ public final class VehicleService implements Listener, AutoCloseable {
     private final Map<String, String> emptySeatTitles = new HashMap<>();
     private boolean closed;
     private VehicleRepairs repairs;
+    private final Hyperspace navigation;
+    private final int speederCapacity, shipCapacity;
+    private final double blocksPerUnit;
+    private int sampleTicks;
+    private final VehicleHud riderHud = new VehicleHud();
+    private final VehicleHudPackets hudPackets;
+
+    void weaponNotice(Player rider, net.kyori.adventure.text.Component message) {
+        riderHud.notice(rider.getUniqueId(), System.nanoTime());
+        rider.sendActionBar(message);
+    }
+
+    private final Set<UUID> fuelReceipts = new HashSet<>();
+    private java.util.function.BiPredicate<Player, UUID> nozzle = (player, id) -> false;
+    public void nozzle(java.util.function.BiPredicate<Player, UUID> nozzle) { this.nozzle = nozzle; }
+    public record Tank(int units, int capacity) {}
+    public Tank tank(Player player, UUID vehicle) {
+        var live = active.get(vehicle);
+        if (live == null || live.record.tutorial || !live.entity.isValid() || live.entity.isDead()
+                || !live.record.owner.equals(player.getUniqueId()) || navigation.busy(vehicle)
+                || combat.tagged(player) || combatLocked(live) || !live.model.riders().isEmpty()) return null;
+        return new Tank(live.record.fuel.units(), capacity(live.record));
+    }
+    /** The debited barrel retains this transaction until the vehicle journal acknowledges it. */
+    public void creditFuel(UUID transaction, UUID vehicle, int amount) {
+        if (fuelReceipts.contains(transaction)) return;
+        var r = Objects.requireNonNull(records.get(vehicle), "Missing fuel recipient");
+        int before = r.fuel.units();
+        if (amount <= 0 || amount > capacity(r) - before) throw new IllegalStateException("Invalid fuel transfer");
+        r.fuel.set(before + amount);
+        fuelReceipts.add(transaction);
+        try { save(); }
+        catch (RuntimeException error) { fuelReceipts.remove(transaction); r.fuel.set(before); throw error; }
+    }
+    public void retireFuelReceipt(UUID transaction) { fuelReceipts.remove(transaction); }
+    public Hyperspace navigation() { return navigation; }
+    int capacity(Record r) { return capacity(r.type); }
+    private int capacity(String type) { return definitions.get(type).aerial() ? shipCapacity : speederCapacity; }
+    Live active(UUID id) { return active.get(id); }
+    Live piloted(Player p) {
+        for (Live live : active.values()) if (p.equals(live.model.driver())) return live;
+        return null;
+    }
+    boolean combatLocked(Live live) {
+        return live.record.hitUntil > System.currentTimeMillis() || live.model.riders().stream().anyMatch(combat::tagged);
+    }
+
+    boolean occupiedPad(Location pad, UUID self) {
+        return active.values().stream().anyMatch(v -> !v.record.id.equals(self)
+                && v.entity.getWorld().equals(pad.getWorld()) && v.entity.getLocation().distanceSquared(pad) < 53 * 53);
+    }
+
+    void moveScene(Record r, Location target) {
+        var live = active.get(r.id);
+        if (live != null && live.entity.getWorld().equals(target.getWorld())) {
+            if (!live.entity.teleport(target)) throw new IllegalStateException("Ship movement cancelled");
+            return;
+        }
+        if (live != null) remove(live);
+        var checkpoint = r.location;
+        try { r.location = target.clone(); spawn(r); }
+        finally { r.location = checkpoint; }
+    }
+
+    void checkpoint(Record r, Location at, int cost) {
+        var previous = r.location;
+        VehicleFuel previousFuel = r.fuel;
+        r.location = at.clone();
+        r.fuel = new VehicleFuel(previousFuel.units(), previousFuel.distance());
+        r.fuel.set(previousFuel.units() - cost);
+        try { save(); }
+        catch (RuntimeException error) { r.location = previous; r.fuel = previousFuel; throw error; }
+        r.lastSample = null;
+        r.sampledDistance = r.speed = 0;
+    }
+
+    private void fuelCommand(org.bukkit.command.CommandSender sender, String[] args) {
+        if (!sender.hasPermission("mandomc.admin.vehiclefuel")) { sender.sendMessage("Permission denied."); return; }
+        if (args.length < 2) { sender.sendMessage("Use /vehiclefuel <owner> <fill|add|set> [units]"); return; }
+        var owner = Bukkit.getPlayerExact(args[0]);
+        var r = owner == null ? null : records.values().stream().filter(v -> !v.tutorial && v.state == State.DEPLOYED
+                && owner.getUniqueId().equals(v.owner)).findFirst().orElse(null);
+        if (r == null) { sender.sendMessage("That online player has no deployed vehicle."); return; }
+        if (navigation.busy(r.id)) { sender.sendMessage("That ship is making a hyperdrive jump."); return; }
+        int before = r.fuel.units(), maximum = capacity(r), after;
+        try {
+            if (args[1].equalsIgnoreCase("fill") && args.length == 2) after = maximum;
+            else {
+                if (args.length != 3) throw new IllegalArgumentException();
+                int units = Integer.parseInt(args[2]);
+                if (units < 0) throw new IllegalArgumentException();
+                after = switch (args[1].toLowerCase(Locale.ROOT)) {
+                    case "add" -> (int)Math.min(maximum, (long)before + units);
+                    case "set" -> Math.min(maximum, units);
+                    default -> throw new IllegalArgumentException();
+                };
+            }
+        } catch (IllegalArgumentException error) {
+            sender.sendMessage("Use fill, add <nonnegative units>, or set <nonnegative units>."); return;
+        }
+        VehicleFuel previous = r.fuel;
+        r.fuel = new VehicleFuel(after, args[1].equalsIgnoreCase("add") && after < maximum ? previous.distance() : 0);
+        try { save(); } catch (RuntimeException error) { r.fuel = previous; throw error; }
+        sender.sendMessage(owner.getName() + " • " + definitions.get(r.type).name() + " • " + before + " → " + after + "/" + maximum + " ⛽");
+    }
 
     public void repairs(VehicleRepairs repairs) { this.repairs = repairs; }
     private final int maxActive, combatSeconds;
@@ -158,6 +278,22 @@ public final class VehicleService implements Listener, AutoCloseable {
             emptySeatHeads.put(key, head);
             emptySeatTitles.put(key, title);
         }
+        String navPath = "vehicles/navigation.yml";
+        var navFile = new java.io.File(plugin.getDataFolder(), navPath);
+        if (!navFile.exists()) plugin.saveResource(navPath, false);
+        var nav = new YamlConfiguration();
+        nav.load(navFile);
+        speederCapacity = nav.getInt("speeder-capacity");
+        shipCapacity = nav.getInt("ship-capacity");
+        blocksPerUnit = nav.getDouble("blocks-per-unit");
+        if (nav.getInt("schema-version") != 1 || speederCapacity <= 0 || shipCapacity <= 0
+                || !Double.isFinite(blocksPerUnit) || blocksPerUnit <= 0) throw new IllegalArgumentException(navPath);
+        navigation = new Hyperspace(plugin, this, nav);
+        items.categoryPresentation("vehicles", this::refreshStats);
+        var fuelCommand = Objects.requireNonNull(plugin.getCommand("vehiclefuel"));
+        fuelCommand.setExecutor((sender, command, label, args) -> { fuelCommand(sender, args); return true; });
+        fuelCommand.setTabCompleter((sender, command, label, args) -> args.length == 1 ? null :
+                args.length == 2 ? List.of("fill","add","set") : List.of());
         journal = plugin.getDataFolder().toPath().resolve("data/vehicles.yml");
         load();
         Bukkit.getPluginManager().registerEvents(this, plugin);
@@ -165,15 +301,20 @@ public final class VehicleService implements Listener, AutoCloseable {
             Objects.requireNonNull(plugin.getCommand(name)).setExecutor((sender, command, label, args) -> {
                 if (!(sender instanceof Player player)) return true;
                 if (args.length == 0 || args.length == 1 && args[0].equalsIgnoreCase("recall")) recall(player);
-                else message(player, "recall-usage");
+                else if (args.length == 1 && args[0].equalsIgnoreCase("menu")) {
+                    Live live = piloted(player);
+                    if (live == null) player.sendMessage("Board the pilot seat to open vehicle controls.");
+                    else player.openInventory(new Seats(live.record.id, player).getInventory());
+                } else message(player, "recall-usage");
                 return true;
             });
         }
         plugin.getCommand("vehicle").setTabCompleter((sender, command, label, args) ->
-                args.length == 1 ? List.of("recall") : List.of());
+                args.length == 1 ? List.of("recall","menu") : List.of());
         restoreTask = Bukkit.getScheduler().runTaskLater(plugin, this::restore, 20);
-        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20, 20);
+        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
         menuTask = Bukkit.getScheduler().runTaskTimer(plugin, this::refreshSeatMenus, 2, 2);
+        hudPackets = Bukkit.getPluginManager().isPluginEnabled("packetevents") ? new VehicleHudPackets(riderHud) : null;
     }
 
     public Set<String> types() {
@@ -236,6 +377,13 @@ public final class VehicleService implements Listener, AutoCloseable {
         return entity == null ? null : active.get(entities.get(entity.getUniqueId()));
     }
 
+    void navigationNotice(Player player, String key, TagResolver... arguments) {
+        String path = "hyperspace." + key;
+        var template = Objects.requireNonNull(messages.getString(path), "vehicles." + path);
+        var body = MiniMessage.miniMessage().deserialize(template, arguments);
+        ChatMessages.send(player, "language/messages.yml", "vehicles." + path, body);
+    }
+
     private void message(Player player, String key) {
         var message = MiniMessage.miniMessage().deserialize(Objects.requireNonNull(messages.getString(key), "vehicles." + key));
         if (net.mandomc.gameplay.tutorial.TutorialInventory.active(player)
@@ -247,6 +395,7 @@ public final class VehicleService implements Listener, AutoCloseable {
     private void save() {
         var data = new YamlConfiguration();
         data.set("schema-version", 1);
+        data.set("fuel-receipts", fuelReceipts.stream().map(UUID::toString).toList());
         for (Record r : records.values()) {
             if (r.tutorial) continue;
             String p = "vehicles." + r.id + ".";
@@ -254,7 +403,10 @@ public final class VehicleService implements Listener, AutoCloseable {
             data.set(p + "token", r.token.toString());
             data.set(p + "type", r.type);
             data.set(p + "state", r.state.name());
+            if (r.skin != VehicleSkin.FACTORY) data.set(p + "skin", r.skin.id());
             data.set(p + "health", r.health);
+            data.set(p + "fuel", r.fuel.units());
+            data.set(p + "fuel-distance", r.fuel.distance());
             data.set(p + "hit-until", r.hitUntil);
             if (r.location != null) {
                 data.set(p + "world", r.location.getWorld().getUID().toString());
@@ -277,6 +429,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         data.load(journal.toFile());
         if (data.getInt("schema-version") != 1)
             throw new IllegalArgumentException("Invalid vehicle journal schema");
+        for (var receipt : data.getStringList("fuel-receipts")) fuelReceipts.add(UUID.fromString(receipt));
         var section = data.getConfigurationSection("vehicles");
         if (section == null) return;
         boolean cappedHealth = false;
@@ -288,7 +441,9 @@ public final class VehicleService implements Listener, AutoCloseable {
             r.token = UUID.fromString(c.getString("token"));
             r.type = c.getString("type");
             r.state = State.valueOf(c.getString("state"));
+            r.skin = VehicleSkin.restore(r.type, c.getString("skin"));
             r.health = c.getDouble("health");
+            r.fuel = new VehicleFuel(Math.min(capacity(r), c.getInt("fuel", capacity(r))), c.getDouble("fuel-distance", 0));
             r.hitUntil = c.getLong("hit-until");
             var d = definitions.get(r.type);
             if (d != null && r.type.equals("speederbike") && Double.isFinite(r.health)
@@ -365,6 +520,7 @@ public final class VehicleService implements Listener, AutoCloseable {
                     models.attach(
                             pig,
                             d,
+                            r.skin,
                             new VehicleModels.Access() {
                                 @Override
                                 public boolean mayPilot(Player player) {
@@ -373,6 +529,8 @@ public final class VehicleService implements Listener, AutoCloseable {
                                             && r.owner.equals(player.getUniqueId());
                                 }
 
+                                @Override
+                                public boolean powered() { return r.tutorial || r.fuel.units() > 0; }
                                 @Override
                                 public boolean mayMove(Location from, Location to) {
                                     return movement(r.id, from, to);
@@ -387,6 +545,7 @@ public final class VehicleService implements Listener, AutoCloseable {
                 handle.remove();
                 throw new IllegalStateException("Vehicle base disappeared during model setup");
             }
+            r.lastSample = null;
             active.put(r.id, new Live(r, pig, handle));
             entities.put(pig.getUniqueId(), r.id);
         } catch (RuntimeException | LinkageError error) {
@@ -449,6 +608,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         var record = new Record(); record.tutorial = true;
         record.id = UUID.randomUUID(); record.owner = player.getUniqueId(); record.token = UUID.randomUUID();
         record.type = type; record.state = State.DEPLOYED; record.health = definitions.get(type).health();
+        record.fuel = new VehicleFuel(capacity(record), 0);
         record.location = location.clone(); records.put(record.id, record);
         try { spawn(record); return record.id; }
         catch (RuntimeException error) { records.remove(record.id); throw error; }
@@ -507,6 +667,7 @@ public final class VehicleService implements Listener, AutoCloseable {
             r.type = type;
             r.state = State.PACKED;
             r.health = definitions.get(type).health();
+            r.fuel = new VehicleFuel(capacity(r), 0);
             records.put(r.id, r);
             created = true;
         }
@@ -558,9 +719,11 @@ public final class VehicleService implements Listener, AutoCloseable {
         var live = live(entity);
         if (live == null
                 || p.getWorld() != entity.getWorld()
-                || p.getLocation().distanceSquared(entity.getLocation()) > 400) return;
+                || p.getLocation().distanceSquared(entity.getLocation()) > MENU_RANGE_SQUARED) return;
         if (interactions.getOrDefault(p.getUniqueId(), -1) == Bukkit.getCurrentTick()) return;
         interactions.put(p.getUniqueId(), Bukkit.getCurrentTick());
+        if (nozzle.test(p, live.record.id)) return;
+        if (navigation.busy(live.record.id)) return;
         if (live.record.tutorial) {
             if (plugin instanceof net.mandomc.bootstrap.MandoPlugin mando && mando.tutorial() != null)
                 mando.tutorial().board(p, live.record.id);
@@ -574,7 +737,7 @@ public final class VehicleService implements Listener, AutoCloseable {
             pack(p, live.record.id);
             return;
         }
-        p.openInventory(new Seats(live.record.id).getInventory());
+        p.openInventory(new Seats(live.record.id, p).getInventory());
     }
 
     public boolean mount(Player p, UUID id, boolean driver) {
@@ -607,6 +770,12 @@ public final class VehicleService implements Listener, AutoCloseable {
                     List.copyOf(muzzles), live.model.aim(), Set.copyOf(excluded));
         }
         return null;
+    }
+
+    public List<Player> cannonOperators(UUID id) {
+        var live = active.get(id);
+        if (live == null) return List.of();
+        return live.model.riders().stream().filter(p -> p.equals(live.model.driver()) || live.model.mayShoot(p)).toList();
     }
 
     public boolean occupant(UUID id, UUID player) {
@@ -651,12 +820,14 @@ public final class VehicleService implements Listener, AutoCloseable {
         return live == null ? null : live.record.id;
     }
 
+    /** Handheld weapons can fire again as soon as the player leaves their vehicle seat. */
     public boolean mayShoot(Player player) {
-        for (Live live : active.values()) {
-            if (live.model.riders().contains(player)) return live.model.mayShoot(player)
-                    && mayUse(live.entity, player, player.getLocation());
-        }
-        return true;
+        return mountedType(player) == null;
+    }
+
+    public static boolean blocksHandheldWeapon(JavaPlugin plugin, Player player) {
+        return plugin instanceof net.mandomc.bootstrap.MandoPlugin mando
+                && mando.vehicles() != null && !mando.vehicles().mayShoot(player);
     }
 
     public boolean mount(Player p, UUID id, VehicleModels.Seat seat) {
@@ -676,6 +847,7 @@ public final class VehicleService implements Listener, AutoCloseable {
                 || (p.isInsideVehicle() && !live.model.riders().contains(p))
                 || p.getWorld() != live.entity.getWorld()
                 || p.getLocation().distanceSquared(live.entity.getLocation()) > 400) return false;
+        if (navigation.busy(id)) return false;
         if (driver && !live.record.owner.equals(p.getUniqueId())) {
             message(p, "owner-only");
             return false;
@@ -706,7 +878,7 @@ public final class VehicleService implements Listener, AutoCloseable {
 
     public boolean pack(Player p, UUID id) {
         var live = active.get(id);
-        if (live == null) return false;
+        if (live == null || navigation.busy(id)) return false;
         if (!live.record.owner.equals(p.getUniqueId())) {
             message(p, "owner-only");
             return false;
@@ -737,7 +909,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         }
         var record = records.values().stream().filter(r -> !r.tutorial && r.state == State.DEPLOYED
                 && r.owner.equals(player.getUniqueId())).findFirst().orElse(null);
-        if (record == null) { message(player, "recall-none"); return false; }
+        if (record == null || navigation.busy(record.id)) { message(player, "recall-none"); return false; }
         var live = active.get(record.id);
         if (live != null && live.entity.isValid() && !live.entity.isDead()) return pack(player, record.id);
         if (player.isDead() || player.isInsideVehicle() || combat.tagged(player)
@@ -776,39 +948,117 @@ public final class VehicleService implements Listener, AutoCloseable {
         return true;
     }
 
+    public Map<String, Integer> seatCounts() {
+        var seats = new HashMap<String, Integer>();
+        definitions.forEach((id, vehicle) -> seats.put(id, 1 + vehicle.gunners().size() + vehicle.passengers().size()));
+        return Map.copyOf(seats);
+    }
+
+    List<String> stats(String type) {
+        var definition = definitions.get(type);
+        return List.of("Hyperdrive: " + (navigation.supports(type) ? "Yes" : "No"),
+                "Max Health: " + (int)definition.health(), "Max Fuel: " + capacity(type),
+                String.format(Locale.ROOT, "Max BPS: %.1f", definition.maxBps()));
+    }
+
+    private boolean refreshStats(String type, ItemStack item) {
+        var definition = definitions.get(type);
+        if (definition == null) return false;
+        var meta = item.getItemMeta();
+        var old = meta.lore();
+        var lore = new ArrayList<>(Objects.requireNonNullElse(old, List.<Component>of()));
+        // Keep the catalog badges, description, controls and packed vehicle readouts around this block.
+        lore.removeIf(line -> PLAIN_TEXT.serialize(line).matches("^(Hyperdrive|Hyperspace|Max Health|Max Fuel|Max BPS): .*"));
+        int index = Math.min(3, lore.size());
+        for (String stat : stats(type)) lore.add(index++, net.kyori.adventure.text.Component.text(stat,
+                net.kyori.adventure.text.format.NamedTextColor.GRAY)
+                .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+        if (!meta.getPersistentDataContainer().has(ID, PersistentDataType.STRING)) {
+            lore.removeIf(line -> SELECTED_SKIN_LORE.equals(line.insertion()));
+            lore.add(selectedSkin(VehicleSkin.FACTORY));
+        }
+        if (lore.equals(old)) return false;
+        meta.lore(lore); item.setItemMeta(meta);
+        return true;
+    }
+
     public boolean refreshPackedHealth(ItemStack item) {
-        if (!"speederbike".equals(items.identify(item))) return false;
+        String type = items.identify(item);
+        if (!definitions.containsKey(type)) return false;
         var meta = item.getItemMeta();
         var tags = meta.getPersistentDataContainer();
+        String raw = tags.get(ID, PersistentDataType.STRING);
+        if (raw == null) return false;
         Record record;
-        try { record = records.get(UUID.fromString(tags.get(ID, PersistentDataType.STRING))); }
-        catch (IllegalArgumentException | NullPointerException ignored) { return false; }
-        if (record == null || record.state != State.PACKED
+        try { record = records.get(UUID.fromString(raw)); }
+        catch (IllegalArgumentException ignored) { return false; }
+        if (record == null || record.state != State.PACKED || !type.equals(record.type)
                 || !record.token.toString().equals(tags.get(TOKEN, PersistentDataType.STRING))) return false;
-        var lore = meta.lore();
-        if (lore == null || lore.isEmpty()) return false;
-        var line = MiniMessage.miniMessage().deserialize(messages.getString("packed-health"),
+        if (!presentPacked(meta, record)) return false;
+        return item.setItemMeta(meta);
+    }
+
+    private Component selectedSkin(VehicleSkin skin) {
+        return menuText("packed-skin", Placeholder.component("skin", skinText(skin.id())))
+                .insertion(SELECTED_SKIN_LORE);
+    }
+
+    private boolean presentPacked(ItemMeta meta, Record record) {
+        var before = meta.lore();
+        var lore = new ArrayList<>(Objects.requireNonNullElse(before, List.<Component>of()));
+        // The old packed format ended with fuel and health, including server-specific health labels.
+        if (lore.size() >= 2 && PLAIN_TEXT.serialize(lore.get(lore.size() - 2)).endsWith(" ⛽")) {
+            lore.removeLast();
+            lore.removeLast();
+        }
+        lore.removeIf(line -> {
+            var text = PLAIN_TEXT.serialize(line);
+            return SELECTED_SKIN_LORE.equals(line.insertion()) || PACKED_HEALTH_LORE.equals(line.insertion())
+                    || text.startsWith("Health: ") || text.endsWith(" ⛽");
+        });
+        lore.add(selectedSkin(record.skin));
+        lore.add(navigation.fuelLine(record.fuel.units(), capacity(record)));
+        lore.add(menuText("packed-health",
                 Placeholder.unparsed("health", Integer.toString((int) Math.ceil(record.health))),
-                Placeholder.unparsed("max", Integer.toString((int) definitions.get(record.type).health())));
-        if (line.equals(lore.getLast())) return false;
-        var updated = new ArrayList<>(lore); updated.set(updated.size() - 1, line);
-        meta.lore(updated); item.setItemMeta(meta); return true;
+                Placeholder.unparsed("max", Integer.toString((int) definitions.get(record.type).health())))
+                .insertion(PACKED_HEALTH_LORE));
+        NamespacedKey model = record.skin == VehicleSkin.FACTORY
+                ? items.create(record.type).getItemMeta().getItemModel() : previewModel(record.type, record.skin);
+        if (lore.equals(before) && Objects.equals(model, meta.getItemModel())) return false;
+        meta.lore(lore);
+        meta.setItemModel(model);
+        return true;
+    }
+
+    private boolean refreshVehicleItem(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) return false;
+        String type = item.getItemMeta().getPersistentDataContainer().get(ItemCatalog.ITEM_ID, PersistentDataType.STRING);
+        if (type == null || !definitions.containsKey(type)) return false;
+        boolean changed = refreshStats(type, item);
+        return refreshPackedHealth(item) || changed;
     }
 
     private void refreshPackedInventory(org.bukkit.inventory.Inventory inventory) {
         for (int slot = 0; slot < inventory.getSize(); slot++) {
             var item = inventory.getItem(slot);
-            if (item != null && refreshPackedHealth(item)) inventory.setItem(slot, item);
+            if (refreshVehicleItem(item)) inventory.setItem(slot, item);
         }
     }
 
-    @EventHandler public void joinPackedHealth(PlayerJoinEvent event) {
+    @EventHandler public void joinPackedInventory(PlayerJoinEvent event) {
         refreshPackedInventory(event.getPlayer().getInventory());
     }
 
-    @EventHandler public void openPackedHealth(InventoryOpenEvent event) {
+    @EventHandler public void openPackedInventory(InventoryOpenEvent event) {
         refreshPackedInventory(event.getInventory());
         refreshPackedInventory(event.getPlayer().getInventory());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void pickupPackedVehicle(EntityPickupItemEvent event) {
+        if (!(event.getEntity() instanceof Player)) return;
+        var stack = event.getItem().getItemStack();
+        if (refreshVehicleItem(stack)) event.getItem().setItemStack(stack);
     }
 
     private ItemStack packed(Record r) {
@@ -816,19 +1066,14 @@ public final class VehicleService implements Listener, AutoCloseable {
         var meta = item.getItemMeta();
         meta.getPersistentDataContainer().set(ID, PersistentDataType.STRING, r.id.toString());
         meta.getPersistentDataContainer().set(TOKEN, PersistentDataType.STRING, r.token.toString());
-        var lore = new ArrayList<>(Objects.requireNonNullElse(meta.lore(), List.of()));
-        lore.add(
-                MiniMessage.miniMessage()
-                        .deserialize(
-                                messages.getString("packed-health"),
-                                Placeholder.unparsed(
-                                        "health", Integer.toString((int) Math.ceil(r.health))),
-                                Placeholder.unparsed(
-                                        "max",
-                                        Integer.toString((int) definitions.get(r.type).health()))));
-        meta.lore(lore);
+        presentPacked(meta, r);
         item.setItemMeta(meta);
         return item;
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void shootBow(EntityShootBowEvent event) {
+        if (event.getEntity() instanceof Player player && !mayShoot(player)) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -837,6 +1082,10 @@ public final class VehicleService implements Listener, AutoCloseable {
         if (!(projectile.getShooter() instanceof Entity shooter)) return;
         Entity vehicle = combatVehicle(shooter);
         if (vehicle == null) return;
+        if (shooter instanceof Player && projectile instanceof AbstractArrow) {
+            event.setCancelled(true);
+            return;
+        }
         if (!mayUse(vehicle, shooter, projectile.getLocation())) { event.setCancelled(true); return; }
         projectile.getPersistentDataContainer().set(new NamespacedKey("mandomc", "vehicle_source"),
                 org.bukkit.persistence.PersistentDataType.STRING, identity(vehicle).toString());
@@ -868,6 +1117,7 @@ public final class VehicleService implements Listener, AutoCloseable {
                 || (vehicleBlast(direct) && (!protection.use(direct.getLocation())
                     || !protection.use(e.getEntity().getLocation())))) e.setCancelled(true);
         if (!managed(e.getEntity())) return;
+        if (navigation.busy(identity(e.getEntity()))) { e.setCancelled(true); return; }
         var cause = e.getCause();
         if (!(e instanceof EntityDamageByEntityEvent)
                 && cause != EntityDamageEvent.DamageCause.BLOCK_EXPLOSION
@@ -921,6 +1171,7 @@ public final class VehicleService implements Listener, AutoCloseable {
         for (Live live : List.copyOf(active.values()))
             if (live.model.riders().contains(p)) live.model.eject(p);
         interactions.remove(p.getUniqueId());
+        riderHud.forget(p.getUniqueId());
     }
 
     @EventHandler
@@ -993,52 +1244,170 @@ public final class VehicleService implements Listener, AutoCloseable {
         }
     }
 
+    private boolean mayChangeSkin(Player player, Live live) {
+        return live != null && !closed && active.get(live.record.id) == live
+                && !live.record.tutorial && live.record.state == State.DEPLOYED
+                && live.record.owner.equals(player.getUniqueId()) && player.hasPermission(SKINS_PERMISSION)
+                && !VehicleSkin.alternates(live.record.type).isEmpty() && !navigation.busy(live.record.id)
+                && live.entity.isValid() && !live.entity.isDead() && !player.isDead()
+                && player.getWorld() == live.entity.getWorld()
+                && player.getLocation().distanceSquared(live.entity.getLocation()) <= MENU_RANGE_SQUARED;
+    }
+
+    private boolean changeSkin(Player player, Live live, VehicleSkin skin) {
+        if (!mayChangeSkin(player, live)
+                || (skin != VehicleSkin.FACTORY && !VehicleSkin.alternates(live.record.type).contains(skin))) {
+            message(player, "skins.denied");
+            return false;
+        }
+        var previous = live.record.skin;
+        if (skin == previous) return true;
+        try {
+            live.model.skin(skin);
+            live.record.skin = skin;
+            save();
+            return true;
+        } catch (RuntimeException | LinkageError error) {
+            live.record.skin = previous;
+            try {
+                live.model.skin(previous);
+            } catch (RuntimeException | LinkageError rollback) {
+                error.addSuppressed(rollback);
+            }
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Cannot change vehicle skin " + live.record.id, error);
+            message(player, "unavailable");
+            return false;
+        }
+    }
+
+    private Component skinText(String key, TagResolver... tags) {
+        return menuText("skins." + key, tags);
+    }
+
+    private Component menuText(String key, TagResolver... tags) {
+        return MiniMessage.miniMessage().deserialize(Objects.requireNonNull(messages.getString(key), key), tags)
+                .decoration(TextDecoration.ITALIC, false);
+    }
+
+    private NamespacedKey previewModel(String type, VehicleSkin skin) {
+        return new NamespacedKey("mandomc", skin == VehicleSkin.FACTORY
+                ? "vehicles/" + type : "vehicles/skins/" + skin.id());
+    }
+
+    private ItemStack skinButton(Material material, Component title, Component... lore) {
+        var item = new ItemStack(material);
+        item.editMeta(meta -> {
+            meta.displayName(title);
+            meta.lore(List.of(lore));
+        });
+        return MenuItems.control(item, "vehicle-skins");
+    }
+
+    private record VehicleSummary(int health, int fuel, VehicleSkin skin, boolean skinAccess) {}
+
+    private ItemStack summaryItem(VehicleDefinition type, VehicleSummary summary) {
+        var lore = new ArrayList<Component>();
+        lore.add(menuText("summary.health", Placeholder.unparsed("current", Integer.toString(summary.health)),
+                Placeholder.unparsed("max", Integer.toString((int) type.health()))));
+        lore.add(menuText("summary.fuel", Placeholder.unparsed("current", Integer.toString(summary.fuel)),
+                Placeholder.unparsed("max", Integer.toString(capacity(type.id())))));
+        lore.add(menuText("summary.speed", Placeholder.unparsed("max", String.format(Locale.ROOT, "%.1f", type.maxBps()))));
+        lore.add(menuText("summary.seats", Placeholder.unparsed("count",
+                Integer.toString(1 + type.gunners().size() + type.passengers().size()))));
+        lore.add(menuText(navigation.supports(type.id()) ? "summary.hyperdrive-yes" : "summary.hyperdrive-no"));
+        lore.add(Component.empty());
+        lore.add(skinText("current", Placeholder.component("skin", skinText(summary.skin.id()))));
+        if (summary.skinAccess) lore.add(skinText("open"));
+        var item = items.create(type.id());
+        item.editMeta(meta -> {
+            if (summary.skin != VehicleSkin.FACTORY) meta.setItemModel(previewModel(type.id(), summary.skin));
+            meta.lore(lore);
+            meta.getPersistentDataContainer().remove(ItemCatalog.ITEM_ID);
+        });
+        return MenuItems.control(item, "vehicle-summary");
+    }
+
+    private void switchMenu(Player player, Inventory from, Runnable open) {
+        // Bukkit inventory views must be switched after the click event completes.
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!closed && player.isOnline() && player.getOpenInventory().getTopInventory() == from) open.run();
+        });
+    }
+
     private void tick() {
         if (closed) return;
-        refreshTickets();
+        sampleTicks++;
+        boolean hud = sampleTicks % 5 == 0;
+        if (sampleTicks % 20 == 0) refreshTickets();
+        navigation.tick();
         for (Live live : List.copyOf(active.values())) {
-            if (!live.entity.isValid()) continue;
-            live.record.location = live.entity.getLocation();
-            live.record.health = live.entity.getHealth();
-            for (Player p : live.model.riders())
-                if (!net.mandomc.gameplay.tutorial.TutorialInventory.active(p)) p.sendActionBar(
-                        MiniMessage.miniMessage()
-                                .deserialize(
-                                        messages.getString("hud"),
-                                        Placeholder.unparsed(
-                                                "vehicle",
-                                                definitions.get(live.record.type).name()),
-                                        Placeholder.unparsed(
-                                                "health",
-                                                Integer.toString(
-                                                        (int) Math.ceil(live.entity.getHealth()))),
-                                        Placeholder.unparsed(
-                                                "max",
-                                                Integer.toString(
-                                                        (int)
-                                                                definitions
-                                                                        .get(live.record.type)
-                                                                        .health()))));
+            if (!live.entity.isValid() || navigation.busy(live.record.id)) continue;
+            var r = live.record;
+            var position = live.entity.getLocation();
+            if (r.lastSample != null && position.getWorld() == r.lastSample.getWorld() && live.model.driver() != null) {
+                double blocks = position.distance(r.lastSample);
+                r.sampledDistance += blocks;
+                if (!r.tutorial) r.fuel.move(blocks, blocksPerUnit);
+            }
+            r.lastSample = position;
+            r.location = position;
+            r.health = live.entity.getHealth();
+            if (!hud) continue;
+            r.speed = r.sampledDistance * 4;
+            r.sampledDistance = 0;
+            for (Player rider : live.model.riders()) {
+                if (net.mandomc.gameplay.tutorial.TutorialInventory.active(rider)) continue;
+                long now = System.nanoTime();
+                // Some blasters update the overlay only at the start and end of a long reload.
+                if (net.mandomc.integrations.weapons.WeaponMechanicsItems.reloading(rider)) {
+                    riderHud.notice(rider.getUniqueId(), now);
+                    continue;
+                }
+                if (!riderHud.statsVisible(rider.getUniqueId(), now)) continue;
+                rider.sendActionBar(
+                        navigation.hud((int)Math.ceil(r.health), (int)definitions.get(r.type).health(),
+                                r.fuel.units(), capacity(r), r.speed).insertion(VehicleHud.STATS));
+            }
         }
-        if (!active.isEmpty() && Bukkit.getCurrentTick() % 100 < 20) save();
+        if (!active.isEmpty() && sampleTicks % 100 == 0) save();
     }
 
     private final class Seats implements InventoryHolder {
         final UUID id;
+        final Player viewer;
+        final boolean cabinLayout;
+        final int navigationSlot;
+        final int vehicleSlot;
         final Inventory inventory;
         final Map<Integer, VehicleModels.SeatStatus> entries = new HashMap<>();
         List<VehicleModels.SeatStatus> displayed;
+        VehicleSummary displayedSummary;
 
-        Seats(UUID id) {
+        Seats(UUID id, Player viewer) {
             this.id = id;
-            inventory = Bukkit.createInventory(this, 27,
+            this.viewer = viewer;
+            var type = definitions.get(active.get(id).record.type);
+            cabinLayout = type.id().equals("uwing") && type.gunners().size() == 1 && type.passengers().size() <= 6;
+            inventory = Bukkit.createInventory(this, cabinLayout ? 45 : 36,
                     MiniMessage.miniMessage().deserialize(messages.getString("menu-title")));
+            navigationSlot = inventory.getSize() - 9;
+            vehicleSlot = inventory.getSize() - 1;
+            if (navigation.supports(type.id()))
+                inventory.setItem(navigationSlot, MenuItems.control(
+                        Hyperspace.button(Material.COMPASS, "Hyperdrive", "Pilot • choose a destination"), "hyperdrive"));
             refresh();
         }
 
         void refresh() {
             var live = active.get(id);
             var seats = live == null ? List.<VehicleModels.SeatStatus>of() : live.model.seats();
+            var summary = live == null ? null : new VehicleSummary((int) Math.ceil(live.record.health),
+                    live.record.fuel.units(), live.record.skin, mayChangeSkin(viewer, live));
+            if (!Objects.equals(summary, displayedSummary)) {
+                displayedSummary = summary;
+                inventory.setItem(vehicleSlot, summary == null ? null : summaryItem(definitions.get(live.record.type), summary));
+                if (summary == null) MenuItems.fill(inventory);
+            }
             if (seats.equals(displayed)) return;
             displayed = seats;
             MenuItems.fill(inventory);
@@ -1048,6 +1417,12 @@ public final class VehicleService implements Listener, AutoCloseable {
             for (int i = 0; i < seats.size(); i++) {
                 var seat = seats.get(i);
                 int slot = start + i * spacing;
+                int passenger = definitions.get(live.record.type).passengers().indexOf(seat.id());
+                if (cabinLayout) slot = switch (seat.role()) {
+                    case PILOT -> 12;
+                    case GUNNER -> 14;
+                    case PASSENGER -> 19 + passenger + (passenger >= 3 ? 1 : 0);
+                };
                 entries.put(slot, seat);
                 String headKey = seat.role() != VehicleModels.Seat.PILOT ? "rebel-gunner"
                         : live.record.type.equals("tiefighter") ? "tie-pilot"
@@ -1056,11 +1431,13 @@ public final class VehicleService implements Listener, AutoCloseable {
                 var meta = item.getItemMeta();
                 if (meta instanceof org.bukkit.inventory.meta.SkullMeta skull && seat.occupant() != null)
                     skull.setPlayerProfile(seat.occupant().getPlayerProfile());
+                var role = seat.occupant() == null && seat.role() != VehicleModels.Seat.PASSENGER
+                        ? net.kyori.adventure.text.Component.text(emptySeatTitles.get(headKey), net.kyori.adventure.text.format.NamedTextColor.YELLOW)
+                        : MiniMessage.miniMessage().deserialize(messages.getString(seat.role().name().toLowerCase(Locale.ROOT)));
+                if (cabinLayout && passenger >= 0) role = role.append(net.kyori.adventure.text.Component.text(" " + (passenger + 1)));
                 meta.displayName(MiniMessage.miniMessage().deserialize(
                         messages.getString(seat.occupant() == null ? "seat-open" : "seat-occupied"),
-                        Placeholder.component("role", seat.occupant() == null && seat.role() != VehicleModels.Seat.PASSENGER
-                                ? net.kyori.adventure.text.Component.text(emptySeatTitles.get(headKey), net.kyori.adventure.text.format.NamedTextColor.YELLOW)
-                                : MiniMessage.miniMessage().deserialize(messages.getString(seat.role().name().toLowerCase(Locale.ROOT)))),
+                        Placeholder.component("role", role),
                         Placeholder.unparsed("player", seat.occupant() == null ? "" : seat.occupant().getName())));
                 item.setItemMeta(meta);
                 inventory.setItem(slot, item);
@@ -1071,13 +1448,80 @@ public final class VehicleService implements Listener, AutoCloseable {
         public Inventory getInventory() { return inventory; }
     }
 
+    private final class Skins implements InventoryHolder {
+        private static final int BACK_SLOT = 22;
+        final Live live;
+        final Map<Integer, VehicleSkin> options = new HashMap<>();
+        final Inventory inventory;
+
+        Skins(Live live) {
+            this.live = live;
+            var alternates = VehicleSkin.alternates(live.record.type);
+            var slots = alternates.size() <= 2 ? List.of(11, 15, 13) : List.of(10, 12, 14, 16);
+            options.put(slots.getFirst(), VehicleSkin.FACTORY);
+            for (int i = 0; i < alternates.size(); i++) options.put(slots.get(i + 1), alternates.get(i));
+            inventory = Bukkit.createInventory(this, 27, skinText("title"));
+            MenuItems.fill(inventory);
+            inventory.setItem(BACK_SLOT, skinButton(Material.ARROW, skinText("back")));
+            refresh();
+        }
+
+        void refresh() {
+            options.forEach((slot, skin) -> inventory.setItem(slot, option(skin)));
+        }
+
+        private ItemStack option(VehicleSkin skin) {
+            var item = skinButton(Material.PAPER, skinText(skin.id()),
+                    skinText(live.record.skin == skin ? "equipped" : "equip"));
+            item.editMeta(meta -> meta.setItemModel(previewModel(live.record.type, skin)));
+            return item;
+        }
+
+        void click(Player player, int slot) {
+            if (slot == BACK_SLOT) {
+                switchMenu(player, inventory, () -> {
+                    if (mayChangeSkin(player, live)) player.openInventory(new Seats(live.record.id, player).getInventory());
+                    else {
+                        player.closeInventory();
+                        message(player, "skins.denied");
+                    }
+                });
+                return;
+            }
+            var skin = options.get(slot);
+            if (skin != null && changeSkin(player, live, skin)) refresh();
+        }
+
+        @Override
+        public Inventory getInventory() { return inventory; }
+    }
+
     @EventHandler
     public void click(InventoryClickEvent e) {
-        if (!(e.getView().getTopInventory().getHolder() instanceof Seats seats)) return;
+        var holder = e.getView().getTopInventory().getHolder();
+        if (holder instanceof Skins skins) {
+            e.setCancelled(true);
+            if (e.getWhoClicked() instanceof Player player && e.getClick() == ClickType.LEFT)
+                skins.click(player, e.getRawSlot());
+            return;
+        }
+        if (!(holder instanceof Seats seats)) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p)) return;
         // Re-read occupancy so a stale menu cannot board a different or already occupied seat.
         seats.refresh();
+        if (e.getRawSlot() == seats.vehicleSlot && e.getClick() == ClickType.LEFT) {
+            var live = active.get(seats.id);
+            if (mayChangeSkin(p, live)) switchMenu(p, seats.inventory, () -> {
+                if (mayChangeSkin(p, live)) p.openInventory(new Skins(live).getInventory());
+            });
+            return;
+        }
+        if (e.getRawSlot() == seats.navigationSlot && e.isLeftClick()) {
+            var live = active.get(seats.id);
+            if (live != null && navigation.supports(live.record.type)) navigation.open(p, live);
+            return;
+        }
         var seat = seats.entries.get(e.getRawSlot());
         if (seat == null) return;
         if (seat.occupant() != null) { message(p, "occupied"); return; }
@@ -1087,11 +1531,15 @@ public final class VehicleService implements Listener, AutoCloseable {
 
     @EventHandler
     public void drag(InventoryDragEvent e) {
-        if (e.getView().getTopInventory().getHolder() instanceof Seats) e.setCancelled(true);
+        var holder = e.getView().getTopInventory().getHolder();
+        if (holder instanceof Seats || holder instanceof Skins) e.setCancelled(true);
     }
 
     @Override
     public void close() {
+        items.categoryPresentation("vehicles", null);
+        navigation.close();
+        if (hudPackets != null) hudPackets.close();
         closed = true;
         task.cancel();
         restoreTask.cancel();

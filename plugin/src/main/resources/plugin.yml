@@ -1,11 +1,16 @@
 name: MandoMC
 version: '${project.version}'
 main: net.mandomc.bootstrap.MandoPlugin
-api-version: '26.1.2'
+api-version: '26.3'
 author: AstuteFlamez
 description: MandoMC gameplay
 softdepend: [ packetevents, WorldEdit, WeaponMechanics, MythicMobs, ModelEngine]
 commands:
+  tacticalguide:
+    description: Browse your mob discoveries
+    usage: /tacticalguide
+    aliases: [tg]
+    permission: mandomc.arrival
   msg:
     description: Send a private message to an online player
     usage: /msg <player> <message>
@@ -23,11 +28,15 @@ commands:
     usage: /enchant <enchantment> <level> [player]
     permission: mandomc.admin.enchant
   vehicle:
-    description: Recall your deployed vehicle to your inventory
-    usage: /vehicle recall
+    description: Open mounted vehicle controls or recall a parked vehicle
+    usage: /vehicle <menu|recall>
     permission: mandomc.arrival
+  vehiclefuel:
+    description: Change the rhydonium in an online owner's deployed vehicle
+    usage: /vehiclefuel <owner> <fill|add|set> [units]
+    permission: mandomc.admin.vehiclefuel
   recallvehicle:
-    description: Recall your deployed vehicle to your inventory
+    description: Open mounted vehicle controls or recall a parked vehicle
     usage: /recallvehicle
     aliases: [vrecall]
     permission: mandomc.arrival
@@ -45,6 +54,10 @@ commands:
     usage: /crates [preview|open|keys|claim|key|setblock]
     aliases: [crate]
     permission: mandomc.crates.play
+  setcrate:
+    description: Place a modeled crate using a live preview
+    usage: /setcrate <camtono|imperial>
+    permission: mandomc.crates.admin
   parkour:
     description: Enter the original Ilum trials
     usage: /parkour [start|leave|checkpoint|restart|status|top]
@@ -55,8 +68,8 @@ commands:
     usage: /parkourfinish <player>
     permission: mandomc.parkour.admin
   c:
-    description: Manage your clan, claims, alliances and rivalries
-    usage: /c [create|invite|join|claim|home|info|ally|unally|warpoints|map]
+    description: Manage clan members, claims and alliances
+    usage: /c [create|invite|join|claim|home|info|ally|unally|map]
     aliases: [clan, cl]
     permission: mandomc.clan.map
   auctionhouse:
@@ -88,32 +101,23 @@ commands:
     usage: /eco <give|add|take|remove|set> <player|UUID> <amount> or /eco reset <player|UUID>
     aliases: [eco, economy]
     permission: mandomc.credits.admin
-  warp:
-    description: Choose Batuu, Hoth or Tatooine
-    usage: /warp [batuu|hoth|tatooine]
-    aliases: [warps, travel]
-    permission: mandomc.travel.warp
   event:
     description: View server events or manage the event rotation
     usage: /event [gui|start koth|stop|next koth|reroll|status|list|reload|enable koth|disable koth]
     aliases: [events]
     permission: mandomc.event
-  recipes:
-    description: Browse crafting recipes and ingredient sources
-    usage: /recipes [item]
-    aliases: [recipe]
+  databank:
+    description: Browse MandoMC items, acquisition sources and recipes
+    usage: /databank [item]
+    aliases: [db, wiki, recipes, recipe]
     permission: mandomc.recipes
   mandomc:
     description: MandoMC administration and custom items
     usage: /mandomc [give [player] [item] [quantity] | items reload]
     aliases: [mmc]
-  spawn:
-    description: Return to SpawnWorld after standing still
-    usage: /spawn
-    permission: mandomc.travel.spawn
   tutorial:
-    description: Read the MandoMC introduction
-    usage: /tutorial [end]
+    description: Start a private cantina lesson or leave your current tutorial
+    usage: /tutorial <type|leave>
     permission: mandomc.arrival
   flyspeed:
     description: Set flight speed
@@ -208,56 +212,12 @@ commands:
     description: Change world weather
     usage: '/weather <clear|rain|thunder> [seconds] [world]'
     permission: mandomc.admin.weather
-  home:
-    description: Return to your saved home
-    usage: '/home [name]'
-    permission: mandomc.travel.home
-  homes:
-    description: List your homes
-    usage: '/homes'
-    permission: mandomc.travel.homes
-  sethome:
-    description: Save your current location as a home
-    usage: '/sethome [name]'
-    permission: mandomc.travel.sethome
-  delhome:
-    description: Delete a personal home
-    usage: '/delhome [name]'
-    permission: mandomc.travel.delhome
-    aliases: [remhome]
-  back:
-    description: Return to your previous teleport or death location
-    usage: '/back'
-    permission: mandomc.travel.back
-    aliases: [return]
-  tpa:
-    description: Request to teleport to a player
-    usage: '/tpa <player>'
-    permission: mandomc.travel.tpa
-    aliases: [call]
-  tpahere:
-    description: Request that a player teleport to you
-    usage: '/tpahere <player>'
-    permission: mandomc.travel.tpahere
-  tpaccept:
-    description: Accept a teleport request
-    usage: '/tpaccept [player]'
-    permission: mandomc.travel.tpaccept
-    aliases: [tpyes]
-  tpdeny:
-    description: Decline a teleport request
-    usage: '/tpdeny [player]'
-    permission: mandomc.travel.tpdeny
-    aliases: [tpno]
-  tpacancel:
-    description: Cancel your outgoing teleport request
-    usage: '/tpacancel'
-    permission: mandomc.travel.tpacancel
-  tpcancel:
-    description: Cancel your current teleport countdown
-    usage: '/tpcancel'
-    permission: mandomc.travel.tpcancel
 permissions:
+  mandomc.vehicles.skins:
+    description: Change the skin of vehicles you own
+    default: false
+  mandomc.admin.vehiclefuel:
+    default: op
   mandomc.admin.enchant:
     default: op
   mandomc.staff:
@@ -296,7 +256,7 @@ permissions:
   mandomc.event.admin:
     default: op
   mandomc.recipes:
-    description: Browse the recipe guide
+    description: Browse the Item Databank
     default: true
   mandomc.items.give:
     description: Give custom items and use the item browser

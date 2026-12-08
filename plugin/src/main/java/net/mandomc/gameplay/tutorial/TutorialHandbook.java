@@ -59,6 +59,15 @@ public final class TutorialHandbook {
         return item!=null&&item.getType()==Material.WRITTEN_BOOK&&item.hasItemMeta()
                 &&item.getItemMeta().getPersistentDataContainer().has(MARKER,PersistentDataType.BYTE);
     }
+    public boolean refreshPages(ItemStack item) {
+        if (!isHandbook(item)) return false;
+        var meta = (BookMeta)item.getItemMeta();
+        var currentPages = ((BookMeta)template.getItemMeta()).pages();
+        if (currentPages.equals(meta.pages())) return false;
+        meta.pages(currentPages);
+        item.setItemMeta(meta);
+        return true;
+    }
     public boolean command(CommandSender sender) {
         if(!(sender instanceof Player player)){sender.sendMessage(message("players-only"));return true;}
         Delivery result=give(player);

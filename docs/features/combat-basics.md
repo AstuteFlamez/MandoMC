@@ -3,7 +3,7 @@ Status: implemented and verified in Paper; client playtest pending
 Branch: bilal/combat-basics
 
 ## Player experience
-New players receive stone pickaxe, axe, shovel and hoe, 64 steak, all four Desert Robes pieces, an E-11 and 64 standard plasma cells once. The kit goes into inventory without replacing existing items. Death and reconnect do not replenish it. Existing accounts are not automatically backfilled.
+New players receive a blue Training Lightsaber, a 74-Z Speeder Bike, an E-11, 64 Dewback Legs, and a stone pickaxe, axe, shovel and hoe in hotbar slots 1 through 8. The remaining supplies include 16 string, dirt, grass, saplings and the handbook. Desert Robes equip in free armor slots. Items already in the hotbar move into storage if the complete kit fits. Death and reconnect do not replenish it. Existing accounts are not automatically backfilled.
 
 An uncancelled, positive-damage player/mob or player/player hit puts involved players into combat for 15 seconds. Further hits refresh the deadline. The sidebar shows `Safe in 15.0s`, counting down with one decimal. Voluntary teleports are refused while tagged. Leaving while tagged causes one real death and drops storage, armor, offhand and any airborne saber at the player's location.
 
@@ -14,7 +14,7 @@ Elytra flight, potions and ordinary swords/bows/crossbows/shields are disabled; 
 - Expiry uses monotonic elapsed time, independent of TPS. One sidebar row updates every two server ticks. Previous scoreboard is restored on expiry, death, quit or disable if still owned by this feature. Team friendly-fire/collision/nameplate rules are mirrored from the original board while the sidebar is active.
 - No normal logout, kick or timeout bypass. A clean server shutdown or disabled service does not punish players. A process crash cannot synthesize a death; crash recovery is not a second punishment system.
 - Combat logout restores a reserved airborne saber before the native death pipeline. The death event forces full carried-item loss even if keepInventory was enabled. No duplicate manual drops or logout NPC.
-- Existing safe-zone cancellation stays authoritative. Ordinary deaths remain native; survival keepInventory must remain false. Clan rules and pairwise kill scoring are deferred with clan integration.
+- Existing safe-zone cancellation stays authoritative. Ordinary deaths remain native; survival keepInventory must remain false. Clanmates and allied players have friendly-fire protection. PvP results do not change claim permissions.
 - Potions cannot be drunk, thrown, dispensed, brewed or applied through potion/cloud effects. Food, beacons and plugin abilities keep their effects. Banned items cannot be crafted or used, but this does not erase existing stored items.
 - First-join kit uses a persistent granted marker. Construct and capacity-check the complete kit before delivery; a failed first-join grant remains pending for the next join. WeaponMechanics owns weapon identity, loaded magazine, reserve ammo and consumption.
 
@@ -23,7 +23,7 @@ MandoMC CombatService is the sole tag authority. TeleportService delegates to it
 
 ## Parameters
 - `combat/combat.yml`: schema-version 1; tag-seconds 1..300, default 15.
-- `arrival/starter-kit.yml`: schema-version 1; materials and custom-items IDs with whole-stack quantities 1..64, constrained by each item's native maximum stack.
+- `arrival/starter-kit.yml`: schema-version 1; materials and custom-items IDs with whole-stack quantities 1..64, constrained by each item's native maximum stack. The optional `hotbar` list orders up to nine of those entries from slot 1.
 - `rules/survival.yml`: schema-version 1; disable-elytras, disable-potions, disable-vanilla-weapons and disable-nether-and-end are true; disable-enchanting is false.
 - `language/messages.yml`: combat sidebar/messages, rule denials and kit receipt text.
 All gameplay config changes require a clean restart. Bundled language defaults are additive.

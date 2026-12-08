@@ -7,7 +7,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 /** Versioned native state; snapshots are serialized on the server thread and written on one IO worker. */
 final class ClanStorage {
     static String encode(ClanState state) {
-        var yaml = new YamlConfiguration(); yaml.set("schema-version", 1);
+        var yaml = new YamlConfiguration(); yaml.set("schema-version", 2);
         yaml.set("clans", state.clans.values().stream().map(c -> {
             Map<String,Object> row = new LinkedHashMap<>();
             row.put("id", c.id.toString()); row.put("name", c.name); row.put("leader", c.leader.toString());
@@ -18,17 +18,12 @@ final class ClanStorage {
             row.put("last-active", c.lastActive); row.put("abandoned-at", c.abandonedAt);
             if (c.home != null) row.put("home", Map.of("world",c.home.world(),"x",c.home.x(),"y",c.home.y(),
                     "z",c.home.z(),"yaw",c.home.yaw(),"pitch",c.home.pitch()));
+            if (c.landing != null) row.put("landing", Map.of("world",c.landing.world(),"x",c.landing.x(),"y",c.landing.y(),
+                    "z",c.landing.z(),"yaw",c.landing.yaw(),"pitch",c.landing.pitch()));
             return row;
         }).toList());
         yaml.set("claims", state.claims.entrySet().stream().map(e -> Map.of("world",e.getKey().world(),
                 "x",e.getKey().x(),"z",e.getKey().z(),"owner",e.getValue().toString())).toList());
-        yaml.set("rivalries", state.rivalries.entrySet().stream().map(e -> {
-            Map<String,Object> row = new LinkedHashMap<>();
-            row.put("first",e.getKey().first().toString()); row.put("second",e.getKey().second().toString());
-            row.put("score",e.getValue().score()); row.put("until",e.getValue().activeUntil());
-            if (e.getValue().activeAttacker()!=null) row.put("attacker",e.getValue().activeAttacker().toString());
-            return row;
-        }).toList());
         yaml.set("alliances", state.alliances.stream().map(pair -> Map.of("first", pair.first().toString(),
                 "second", pair.second().toString())).toList());
         return yaml.saveToString();
@@ -36,7 +31,9 @@ final class ClanStorage {
     static ClanState load(Path path) throws Exception {
         if (!Files.exists(path)) return new ClanState();
         var yaml = new YamlConfiguration(); yaml.load(path.toFile());
-        if (yaml.getInt("schema-version") != 1) throw new IllegalArgumentException("Invalid clan state schema");
+        int version = yaml.getInt("schema-version");
+        if (version != 1 && version != 2) throw new IllegalArgumentException("Invalid clan state schema");
+        // Version 1 shares the clan and claim format. Its retired rivalry records are discarded.
         var state = new ClanState(); var members = new HashSet<UUID>();
         for (var row : yaml.getMapList("clans")) {
             var c = new ClanState.Clan(id(row,"id"),row.get("name").toString(),id(row,"leader"),number(row,"last-active"));
@@ -59,6 +56,8 @@ final class ClanStorage {
             c.abandonedAt = number(row,"abandoned-at");
             if (row.get("home") instanceof Map<?,?> h) c.home = new ClanState.Home(h.get("world").toString(),
                     decimal(h,"x"),decimal(h,"y"),decimal(h,"z"),(float)decimal(h,"yaw"),(float)decimal(h,"pitch"));
+            if (row.get("landing") instanceof Map<?,?> h) c.landing = new ClanState.Home(h.get("world").toString(),
+                    decimal(h,"x"),decimal(h,"y"),decimal(h,"z"),(float)decimal(h,"yaw"),(float)decimal(h,"pitch"));
             state.clans.put(c.id,c);
         }
         for (var row : yaml.getMapList("claims")) {
@@ -66,13 +65,6 @@ final class ClanStorage {
             var chunk = new ClanState.Chunk(row.get("world").toString(),(int)number(row,"x"),(int)number(row,"z"));
             if (!state.clans.containsKey(owner) || state.claims.putIfAbsent(chunk,owner)!=null)
                 throw new IllegalArgumentException("Invalid claim owner");
-        }
-        for (var row : yaml.getMapList("rivalries")) {
-            UUID first=id(row,"first"), second=id(row,"second");
-            if (!state.clans.containsKey(first)||!state.clans.containsKey(second)||first.compareTo(second)>=0)
-                throw new IllegalArgumentException("Invalid rivalry");
-            state.rivalries.put(new ClanState.Pair(first,second), new ClanState.Rivalry((int)number(row,"score"),
-                    row.containsKey("attacker")?id(row,"attacker"):null,number(row,"until")));
         }
         for (var row : yaml.getMapList("alliances")) {
             UUID first = id(row, "first"), second = id(row, "second");

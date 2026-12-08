@@ -2,6 +2,7 @@ package net.mandomc.gameplay.mobs;
 
 import java.util.*;
 import net.mandomc.integrations.mobs.MythicMobAccess;
+import net.mandomc.integrations.mobs.JawaMobs;
 import org.bukkit.*;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.*;
@@ -15,8 +16,12 @@ public final class MobExperience implements Listener,AutoCloseable {
     private final net.mandomc.integrations.weapons.PlayerMobKills weapons;
     private final Map<String,Integer> rewards;
     private final Map<EntityDeathEvent,Integer> deaths=new WeakHashMap<>();
-    public MobExperience(JavaPlugin plugin,ConfigurationSection config) throws ReflectiveOperationException {
-        mobs=new MythicMobAccess();weapons=new net.mandomc.integrations.weapons.PlayerMobKills(plugin);var amounts=Objects.requireNonNull(config.getConfigurationSection("mobs"));
+    public MobExperience(JavaPlugin plugin, ConfigurationSection config,
+                         java.util.function.BiConsumer<LivingEntity, LivingEntity> observeHit)
+            throws ReflectiveOperationException {
+        mobs = new MythicMobAccess();
+        weapons = new net.mandomc.integrations.weapons.PlayerMobKills(plugin, observeHit);
+        var amounts = Objects.requireNonNull(config.getConfigurationSection("mobs"));
         if(config.getInt("schema-version")!=1)throw new IllegalArgumentException("mobs/experience.yml: expected schema 1");
         var parsed=new HashMap<String,Integer>();
         for(String id:amounts.getKeys(false)) {
@@ -28,7 +33,7 @@ public final class MobExperience implements Listener,AutoCloseable {
     }
     @EventHandler(priority=EventPriority.LOWEST)
     public void identify(EntityDeathEvent e) {
-        var amount=rewards.get(mobs.type(e.getEntity()));if(amount!=null)deaths.put(e,amount);
+        var amount=rewards.get(JawaMobs.lootType(mobs.type(e.getEntity())));if(amount!=null)deaths.put(e,amount);
     }
     public static Player playerKiller(EntityDeathEvent e) {
         Entity source=e.getDamageSource().getCausingEntity();

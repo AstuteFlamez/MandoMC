@@ -1,5 +1,8 @@
 SE14C:
   Info:
+    Dual_Wield:
+      Whitelist: false
+      Weapons: []
     Weapon_Item:
       Type: "DIAMOND_HOE"
       Custom_Model_Data: 21
@@ -11,17 +14,17 @@ SE14C:
         - "<gray>Imperial officer sidearm designed for efficiency."
         - "<gray>Fast firing with excellent close-quarters control."
         - ""
-        - "<yellow><!italic>[<key:key.drop>] Reload"
+        - "<gray>Damage <white>3.25 HP per bolt"
+        - "<gray>Fire rate <white>5 shots/s"
+        - "<gray>Accuracy <white>4.2 base spread <dark_gray>(lower is tighter)"
+        - "<gray>Shots to overheat <white>16"
         - ""
-        - "<gray>Takes <red>Standard Plasma Cells<gray>."
+        - "<yellow><!italic>[<key:key.drop>] Vent"
       Unbreakable: true
       Hide_Flags: true
       Attributes:
         - "movement_speed -0.0019"
       Deny_Use_In_Crafting: true
-    Weapon_Info_Display:
-      Action_Bar:
-        Message: "<green>SE-14C<firearm_state> <gray>«<red><ammo_left><gray>»<gold><reload>"
     Weapon_Get_Mechanics:
       - "Sound{sound=item.armor.equip_chain, pitch=0.75, listeners=Source{}}"
     Weapon_Equip_Delay: 20
@@ -42,16 +45,15 @@ SE14C:
   Projectile: "redlaser"
   Shoot:
     Trigger:
-      Main_Hand: "RIGHT_CLICK"
-      Off_Hand: "RIGHT_CLICK"
+      Main_Hand: "LEFT_CLICK"
+      Off_Hand: "LEFT_CLICK"
       Circumstance:
         Swimming: "DENY"
         Sprinting: "DENY"
-        Dual_Wielding: "DENY"
     Projectile_Speed: 80
-    Fully_Automatic_Shots_Per_Second: 11
+    Delay_Between_Shots: 4
     Spread:
-      Base_Spread: 4.9
+      Base_Spread: 4.2
       Modify_Spread_When:
         Zooming: 50%
         Sneaking: 50%
@@ -67,33 +69,18 @@ SE14C:
       Smoothing: 0.25
       Max_Accumulation: 6.0
     Mechanics:
-      - "CustomSound{sound=mandomc:shoot.cr-21, volume=6, noise=0.1}"
-  Reload:
-    Trigger:
-      Main_Hand: "DROP_ITEM"
-      Off_Hand: "DROP_ITEM"
-    Magazine_Size: 32
-    Reload_Duration: 31
-    Start_Mechanics:
-      - "CustomSound{sound=mandomc:reload.start, volume=0.5, noise=0.1}"
-    Finish_Mechanics:
-      - "CustomSound{sound=mandomc:reload.complete, volume=0.5, noise=0.1}"
-    Ammo:
-      Out_Of_Ammo_Mechanics:
-        - "Message{message=<red><bold>ᴍᴀɴᴅᴏᴍᴄ</bold></red> <dark_gray>» <red>Out of plasma cells!}"
-      Ammos:
-        - Standard_Plasma_Cells
+      - "CustomSound{sound=mandomc:shoot.se14c, volume=6, noise=0.1}"
   Damage:
-    Base_Damage: 9
-    Armor_Damage: 3
+    Base_Damage: 3.25
+    Armor_Damage: 1
     Dropoff:
-      - "10 -2.02"
-      - "25 -4.04"
-      - "50 -6.06"
+      - "10 -0.5"
+      - "25 -1"
+      - "50 -1.5"
   Scope:
     Trigger:
-      Main_Hand: "LEFT_CLICK"
-      Off_Hand: "LEFT_CLICK"
+      Main_Hand: "RIGHT_CLICK"
+      Off_Hand: "RIGHT_CLICK"
     Zoom_Amount: 1.3
     Shoot_Delay_After_Scope: 9
     Mechanics:
@@ -101,30 +88,7 @@ SE14C:
     Zoom_Off:
       Mechanics:
         - "CustomSound{sound=mandomc:misc.zoompistol, volume=0.5, noise=0.1, listeners=Source{}}"
-  Firearm_Action:
-    Type: "SLIDE"
-    Open:
-      Time: 5
-      Mechanics:
-        - "Sound{sound=block.note_block.hat, volume=0.5, noise=0.1, listeners=Source{}}"
-        - "Sound{sound=block.piston.contract, volume=0.5, noise=0.1, listeners=Source{}, delayBeforePlay=2}"
-    Close:
-      Time: 5
-      Mechanics:
-        - "Sound{sound=block.piston.extend, volume=0.5, noise=0.1, listeners=Source{}}"
-
   Show_Time:
-    Reload:
-      Item_Cooldown: true
-      Exp: true
-      Action_Bar: "<gray>Reloading <bar> <gray><time>s"
-      Action_Bar_Cancelled: "<red>Reload Cancelled"
-      Bar:
-        Left_Color: "<gray>"
-        Right_Color: "<red>"
-        Left_Symbol: "|"
-        Right_Symbol: "|"
-        Symbol_Amount: 32
     Weapon_Equip_Delay:
       Item_Cooldown: true
     Shoot_Delay_After_Scope:

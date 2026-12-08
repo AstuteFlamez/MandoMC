@@ -30,22 +30,29 @@ public final class HandbookProbe extends JavaPlugin {
         mando=(MandoPlugin)Bukkit.getPluginManager().getPlugin("MandoMC");check(mando!=null&&mando.isEnabled(),"Main plugin enabled");
         full=new java.io.File(getDataFolder(),"full-suite").exists();
         if(full)check(getServer().getPort()==25590,"Full suite is isolated");
-        book=new TutorialHandbook(mando);check(book.definition().pages().size()==11,"Eleven approved feature pages");
+        book=new TutorialHandbook(mando);check(book.definition().pages().size()==10,"Ten approved feature pages");
         check(book.definition().pages().get(2).heading().equals("Jawa Shops"),"Page three renamed Jawa Shops");
         check(book.definition().pages().stream().filter(p->p.id().equals("jawas")).count()==1,"Only one Jawa page");
         check(book.definition().pages().stream().noneMatch(p->p.id().equals("armor_repairs")),"Armor page removed");
-        check(book.definition().pages().get(8).heading().equals("Events"),"Combined events page nine");
-        check(book.definition().pages().get(8).body().contains("KOTH")&&book.definition().pages().get(8).body().contains("Jabba"),"Both event guides retained");
+        check(book.definition().pages().get(7).heading().equals("Events"),"Combined events page eight");
+        check(book.definition().pages().get(7).body().contains("Beskar Breakout")&&book.definition().pages().get(7).body().contains("palace"),"Both event guides retained");
         ItemStack item=book.create();check(item.getType()==Material.WRITTEN_BOOK&&book.isHandbook(item),"Native signed handbook item");
-        BookMeta meta=(BookMeta)item.getItemMeta();check(meta.getPageCount()==11,"Written book retains all pages");
+        BookMeta meta=(BookMeta)item.getItemMeta();check(meta.getPageCount()==10,"Written book retains all pages");
         check(meta.getTitle().equals("MandoMC Handbook")&&meta.getAuthor().equals("MandoMC"),"Book title and author");
-        for(int i=1;i<=11;i++) {
+        for(int i=1;i<=meta.getPageCount();i++) {
             String page=PlainTextComponentSerializer.plainText().serialize(meta.page(i));
             String[] lines=page.split("\n",-1);check(lines.length<=14,"Native page height "+i);
             int titleLines=BookPageLayout.wrap(book.definition().pages().get(i-1).heading(),true).size();
             for(int line=0;line<lines.length;line++)check(BookPageLayout.width(lines[line],line<titleLines)<=114,"Native page width "+i+":"+line);
             check(!page.contains("<gray>")&&!page.contains("<gold>"),"No markup leaked into book text");
         }
+        var stale = item.clone();
+        stale.editMeta(BookMeta.class, old -> old.addPages(net.kyori.adventure.text.Component.text("Retired clan rules")));
+        stale.setAmount(2);
+        check(book.refreshPages(stale) && stale.getAmount() == 2 && ((BookMeta)stale.getItemMeta()).pages().equals(meta.pages()),
+                "Existing marked handbook refreshes its pages and preserves its stack");
+        check(!book.refreshPages(stale), "Current handbook needs no second migration");
+        check(!book.refreshPages(new ItemStack(Material.WRITTEN_BOOK)), "Player books retain their own pages");
         check(mando.getCommand("tutorial")!=null&&mando.getCommand("tutorial").getExecutor()!=null,"Tutorial command bound");
         check(mando.getCommand("spawn")!=null,"Spawn binding retained");
         if(!full){success();return;}
@@ -61,9 +68,9 @@ public final class HandbookProbe extends JavaPlugin {
         command();check(handbooks()==1,"Repeated command reuses existing book");
         int slot=0;while(!book.isHandbook(inventory.getItem(slot)))slot++;
         var oldBook=inventory.getItem(slot);var oldMeta=(BookMeta)oldBook.getItemMeta();
-        oldMeta.pages(java.util.stream.IntStream.range(0,13).<net.kyori.adventure.text.Component>mapToObj(i->net.kyori.adventure.text.Component.text("Old page "+i)).toList());
+        oldMeta.pages(java.util.stream.IntStream.range(0,11).<net.kyori.adventure.text.Component>mapToObj(i->net.kyori.adventure.text.Component.text("Old page "+i)).toList());
         oldBook.setItemMeta(oldMeta);inventory.setItem(slot,oldBook);
-        command();check(((BookMeta)inventory.getItem(slot).getItemMeta()).getPageCount()==11,"Issued thirteen-page book refreshes to eleven");
+        command();check(((BookMeta)inventory.getItem(slot).getItemMeta()).getPageCount()==10,"Issued eleven-page book refreshes to ten");
         check(PlainTextComponentSerializer.plainText().serialize(((BookMeta)inventory.getItem(slot).getItemMeta()).page(3)).startsWith("Jawa Shops"),"Refreshed existing book has Jawa Shops on page three");
         inventory.getItem(slot).setAmount(4);command();check(inventory.getItem(slot).getAmount()==4,"Existing handbook stack count preserved");
         inventory.clear();
@@ -121,10 +128,10 @@ public final class HandbookProbe extends JavaPlugin {
                 var robe = mando.items().create(name);
                 check(robe.isSimilar(inventory.getItem(robe.getType().getEquipmentSlot())), "Wearing " + name);
             }
-            for (String name : List.of("e11", "standard_plasma_cells")) {
-                check(Arrays.stream(inventory.getStorageContents()).filter(Objects::nonNull)
-                        .anyMatch(i -> i.isSimilar(mando.items().create(name))), "Original generated kit item " + name);
-            }
+            check(inventory.containsAtLeast(mando.items().create("e11"), 1), "First join gives the E-11");
+            var string = new ItemStack(Material.STRING);
+            check(inventory.containsAtLeast(string, 16) && !inventory.containsAtLeast(string, 17),
+                    "First join gives exactly 16 string");
             var before = copy(inventory.getContents());
             kit.join(new org.bukkit.event.player.PlayerJoinEvent(returning(), net.kyori.adventure.text.Component.empty()));
             later(() -> {
@@ -139,8 +146,8 @@ public final class HandbookProbe extends JavaPlugin {
                     actor.getPersistentDataContainer().remove(granted);
                     kit.join(new org.bukkit.event.player.PlayerJoinEvent(returning(), net.kyori.adventure.text.Component.empty()));
                     check(!actor.getPersistentDataContainer().has(pending), "Established unmarked player is not treated as first join");
-                    // With a helmet already worn the kit needs 23 storage slots, including the handbook.
-                    for (int i = 0; i < 14; i++) inventory.setItem(i, new ItemStack(Material.DIAMOND, 64));
+                    // With a helmet already worn the kit needs 24 storage slots, including the handbook.
+                    for (int i = 0; i < 13; i++) inventory.setItem(i, new ItemStack(Material.DIAMOND, 64));
                     inventory.setHelmet(new ItemStack(Material.IRON_HELMET));
                     inventory.setItemInOffHand(new ItemStack(Material.EMERALD, 7));
                     var fullBefore = copy(inventory.getContents());
@@ -148,7 +155,7 @@ public final class HandbookProbe extends JavaPlugin {
                     later(() -> {
                         equal(fullBefore, inventory.getContents(), "Insufficient room for handbook defers entire kit atomically");
                         check(!actor.getPersistentDataContainer().has(granted) && actor.getPersistentDataContainer().has(pending), "Failed first join retains pending retry");
-                        inventory.setItem(13, null);
+                        inventory.setItem(12, null);
                         kit.join(new org.bukkit.event.player.PlayerJoinEvent(returning(), net.kyori.adventure.text.Component.empty()));
                         later(() -> {
                             check(handbooks() == 1 && actor.getPersistentDataContainer().has(granted), "Pending reconnect grants complete kit after freeing slot");
@@ -177,11 +184,12 @@ public final class HandbookProbe extends JavaPlugin {
         var before = copy(inventory.getContents());
         check(!mando.starterKit().grant(actor), "Existing book/full storage defers kit");
         equal(before, inventory.getContents(), "Failed kit does not refresh existing handbook or overwrite gear");
-        for (int i = 15; i < 36; i++) inventory.setItem(i, null);
-        check(mando.starterKit().grant(actor), "Existing book leaves 21 slots sufficient for kit");
+        for (int i = 14; i < 36; i++) inventory.setItem(i, null);
+        check(mando.starterKit().grant(actor), "Existing book leaves 22 slots sufficient for kit");
         check(handbooks() == 3, "Existing handbook stack reused without duplicates");
-        var current = offhand ? inventory.getItemInOffHand() : inventory.getItem(0);
-        check(((BookMeta) current.getItemMeta()).getPageCount() == 11, "Existing handbook refreshed to current eleven pages");
+        var current = offhand ? inventory.getItemInOffHand() : Arrays.stream(inventory.getStorageContents())
+                .skip(9).filter(book::isHandbook).findFirst().orElseThrow();
+        check(((BookMeta) current.getItemMeta()).getPageCount() == 10, "Existing handbook refreshed to current ten pages");
         command();check(handbooks() == 3, "Tutorial still reuses starter-kit handbook stack");
     }
     private void later(Runnable run) {
@@ -192,7 +200,7 @@ public final class HandbookProbe extends JavaPlugin {
     private ItemStack[] copy(ItemStack[] content){return Arrays.stream(content).map(i->i==null?null:i.clone()).toArray(ItemStack[]::new);}
     private void equal(ItemStack[] a,ItemStack[] b,String why){check(a.length==b.length,why+" length");for(int i=0;i<a.length;i++)check(Objects.equals(a[i],b[i]),why+" slot"+i);}
     private void success()throws Exception {
-        String result="HANDBOOK PASSED: "+checks+" native assertions;11 feature pages, command/inventory/first-join/starter-kit checks\n";
+        String result="HANDBOOK PASSED: "+checks+" native assertions;10 feature pages, command/inventory/first-join/starter-kit checks\n";
         Files.createDirectories(getDataFolder().toPath());Files.writeString(getDataFolder().toPath().resolve("PASSED.txt"),result);getLogger().info(result);cleanup();
         if(getServer().getPort()==25590)Bukkit.shutdown();
     }

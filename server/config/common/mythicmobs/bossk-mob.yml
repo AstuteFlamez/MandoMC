@@ -38,6 +38,7 @@ Bossk:
   AITargetSelectors:
     - clear
     - players
+    - specificfaction{f=Tusken,BeskarDefenders}
   Drops:
     - weaponMechanicsWeapon{weapon=RelbyV10} 1 0.5
   Skills:

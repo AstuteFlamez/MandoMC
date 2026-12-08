@@ -1,20 +1,26 @@
-# Optional tutorial hub and simplified metals
+# Cantina tutorials and metal progression
 
-Status: deployed to production; final client playtest pending.
-Branch: bilal/tutorial-hub-metals
+The six cantina lessons replace the original private tutorial hub.
 
 ## Player behavior
-New players arrive at the center of their private tutorial hub after resource packs load. Five clickable holograms offer independent Survival/Planets, Clans, Combat, Shops and Vehicles lessons. The sixth hologram exits to normal play. `/tutorial` returns to the hub during a lesson; `/tutorial end` exits. Completed sections remain saved across reconnects and restarts. Interrupted exercises can be restarted from their section hologram. Each section awards $500 once, for $2,500 total; replays are practice. Starter equipment does not depend on completing an optional lesson. Naboo remains the recommended first base destination.
+At the Mos Eisley cantina, click a group label or any of its instructors to start a private lesson. The same routes are available through `/tutorial <type>`. The bare command lists the lessons. Completing a lesson or using `/tutorial leave` restores the player's location and inventory.
 
-Survival opens the real Galaxy Map, whose descriptions compare resources, base-building, danger and activities. Players then mine three Agrinium ores with a practice stone pickaxe, smelt their three scraps in a normal furnace, browse `/recipes`, and craft a pickaxe using three ingots and two supplied sticks. The furnace and crafting table are native blocks. Only the three lesson ores can be mined.
+| Instructor | Command | Practice |
+| --- | --- | --- |
+| Rebel Pilot | `/tutorial vehicles` | Identify rhydonium fuel, deploy and fly an X-wing, then choose a planet in the practice chart |
+| Din Djarin | `/tutorial saber` | Throw a saber, then browse lightsaber recipes |
+| Beskar Mandalorians | `/tutorial clans` | View the map, then create, claim and disband a practice clan |
+| Gamorrean, Quarren and Twi'lek guards | `/tutorial blaster` | Defeat three targets with a blaster |
+| Jawas | `/tutorial shops` | Sell 16 string to a gray Jawa |
+| Bossk and Boba Fett | `/tutorial survival` | Mine Agrinium, smelt the scrap and craft a pickaxe |
 
-Clans retains the zone map, wilderness, practice clan creation, claim and disband exercises. Zone-colored particles outline only the player's current chunk. Practice claims never enter the real clan store.
+The Darksaber floats above Din’s Saber Training sign. The A280 floats above the Gamorrean group’s Blaster Training sign. Ochre froglights illuminate the tables and fixtures where the original cantina used light gray terracotta. To apply the lighting to an older copy of the Mos Eisley map, run this once from the server console.
 
-Combat uses one stationary Gamorrean Guard, one Quarren Guard and one Twi'lek Guard. After shooting them, players must open the Weapons recipe category before receiving their saber. A separate Gamorrean must actually be hit by a native saber throw. Misses remain on the lesson. Practice throws become available one second after the saber returns; ordinary combat timing is unchanged.
+```mcfunction
+execute in minecraft:tatooine_review run minecraft:fill -16 68 8 17 70 49 minecraft:ochre_froglight replace minecraft:light_gray_terracotta strict
+```
 
-Shops begins in the simulated Tatooine market: purchase 16 String for $24 in practice credits. Players then teleport to real public Batuu. A surveyed waypoint trail follows the approach, stairs and shop entrance. Particle packets go only to that player. Inside, the prompt asks them to sell to a real gray Jawa. The regular selling tray, rates and controls are used, but tutorial items and payments stay outside real shop escrow and the credit ledger. Successful selling returns to the tutorial hub. Normal players retain normal shop behavior.
-
-Vehicles keeps actual X-wing placement, boarding, native W/D/A/S controls, cannon target and landing. Completion returns to the hub. Event descriptions are available with the planets; timed event pages no longer form part of the route.
+Each of the six lessons pays $500 on first completion. All three stages with the Rebel Pilot share one reward. Existing Combat rewards count toward Blaster. Saber has its own reward.
 
 ## Metal progression
 Every existing themed ore drop is exactly one scrap, independent of Fortune. Existing tool and Silk Touch protections remain. All eleven metal scraps have a normal-furnace recipe producing one matching ingot. Nine-scrap crafting recipes and all sheet production recipes are removed. Every sheet ingredient becomes the corresponding ingot. The catalog no longer lists sheets; stable legacy sheet IDs resolve to ingots for queued rewards. `/recipes`, source descriptions and the handbook match the new process.
@@ -26,12 +32,12 @@ KOTH keeps its reward weights and quantities, replacing sheets with ingots. Besk
 
 `scripts/migrate-metal-playerdata.py` performs the offline sweep. It uses canonical ingot ItemStack bytes exported by the native probe, handles inventory/ender storage, nested NBT, Paper byte-array inventory escrow and base64 saved items/auction receipts. Dry-run is the default. Applying requires the world's native session lock, per-file original backups, source-byte checks and atomic replacement. Unrelated fields, slots and stack counts are preserved. Backups and `.dat_old` files remain unchanged.
 
-Completion is saved before payment. The credit ledger atomically saves each `(player, section)` receipt with its balance. Retry after an interrupted callback cannot pay twice. Legacy tutorial reward receipts are retained. Quitting or restarting while in public Batuu restores the original inventory and location using the existing escrow.
+Completion is saved before payment. The credit ledger atomically saves each `(player, section)` receipt with its balance. Retry after an interrupted callback cannot pay twice. Legacy tutorial reward receipts are retained. Quitting or restarting during a private lesson restores the original inventory and location using the existing escrow.
 
 ## Verification
-The dedicated native probe is `scripts/build-tutorial-hub-probe.sh` / `scripts/integration/TutorialHubProbe.java`. Run only in an isolated localhost:25590 runtime. It exercises real ore breaks, timed furnace smelting, native pickaxe crafting, actual blaster shots and saber contact, public gray-Jawa menus, player-only particle packets, full ModelEngine flight/cannons/landing, native Beskar mining, saved section payments and actual JVM recovery. It exports templates for the offline item migration.
+The dedicated native probe is `scripts/build-tutorial-hub-probe.sh` / `scripts/integration/TutorialHubProbe.java`. Run only in an isolated localhost:25590 runtime. It exercises real ore breaks, timed furnace smelting, native pickaxe crafting, actual blaster shots and saber contact, practice gray-Jawa menus, grouped entrances, full ModelEngine flight/cannons/landing, native Beskar mining, saved section payments and actual JVM recovery. It exports templates for the offline item migration.
 
-A normal Minecraft client playthrough is still required to confirm visual readability and how the walking trail feels at the user's GUI scale. Native API assertions do not establish visual acceptance.
+The cantina-only fixture checks every group member and sign, cancellation while loading, restored inventories, and the flight-school route through the planetary chart.
 
 The final reactor passes 342 Java tests (338 gameplay and four access); all 84 tooling checks pass. The full lesson walkthrough passes 605 assertions, actual JVM recovery passes 52, and the ten-node Beskar event passes 43. Tests cover all eleven furnace recipes, nested sheet migration, offline backup/locking/idempotence and deserialization of migrated Paper inventory bytes.
 

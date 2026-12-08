@@ -1,0 +1,87 @@
+# Adult villagers keep the humanoid hitbox on peaceful Mandalore. BeskarCombat owns pursuit, gaze and attack timing.
+DinDjarin:
+  Type: VILLAGER
+  Display: '&6&lDin Djarin'
+  Health: 420
+  Damage: 0
+  Armor: 8
+  Faction: BeskarDefenders
+  BossBar:
+    Enabled: true
+    Title: '&6&lDin Djarin'
+    Range: 36
+    Style: SOLID
+    Color: YELLOW
+  Options:
+    Silent: true
+    PreventSunburn: true
+    PreventOtherDrops: true
+    PreventRandomEquipment: true
+    PreventItemPickup: true
+    PreventTransformation: true
+    PreventJockeyMounts: true
+    MovementSpeed: 0.27
+    FollowRange: 28
+  AIGoalSelectors:
+    - clear
+  AITargetSelectors:
+    - clear
+  Modules:
+    ThreatTable: true
+  Skills:
+    - model{mid=din_djarin;h=false} @self ~onSpawn
+    - model{mid=din_djarin;h=false} @self ~onLoad
+
+BeskarGunslinger:
+  Type: VILLAGER
+  Display: '&eMandalorian Gunslinger'
+  Health: 32
+  Damage: 0
+  Armor: 3
+  Faction: BeskarDefenders
+  Options:
+    Silent: true
+    PreventSunburn: true
+    PreventOtherDrops: true
+    PreventRandomEquipment: true
+    PreventItemPickup: true
+    PreventTransformation: true
+    PreventJockeyMounts: true
+    MovementSpeed: 0.27
+    FollowRange: 28
+  AIGoalSelectors:
+    - clear
+  AITargetSelectors:
+    - clear
+  Modules:
+    ThreatTable: true
+  Skills:
+    - model{mid=mandalorian_j;h=false} @self ~onSpawn
+    - model{mid=mandalorian_j;h=false} @self ~onLoad
+
+BeskarSentry:
+  Type: VILLAGER
+  Display: '&eMandalorian Sentry'
+  Health: 40
+  Damage: 0
+  Armor: 4
+  Faction: BeskarDefenders
+  Options:
+    Silent: true
+    PreventSunburn: true
+    PreventOtherDrops: true
+    PreventRandomEquipment: true
+    PreventItemPickup: true
+    PreventTransformation: true
+    PreventJockeyMounts: true
+    MovementSpeed: 0.27
+    FollowRange: 28
+  AIGoalSelectors:
+    - clear
+  AITargetSelectors:
+    - clear
+  Modules:
+    ThreatTable: true
+  Skills:
+    - model{mid=mandalorian_c;h=false} @self ~onSpawn
+    - model{mid=mandalorian_c;h=false} @self ~onLoad

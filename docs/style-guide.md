@@ -38,18 +38,23 @@ Scope: the new MandoMC project. This guide is the baseline and applies to newly 
 - Add schema versions and migrations when persisted meaning changes. Use safe, additive defaults where possible.
 
 ## Item tooltip standard
-Accepted 2026-11-08; applies to weapons, ammo and future custom items.
 
-- Item name, then the rarity/category badge row.
-- One blank lore line before the gray description.
-- Where an item has an action, use a compact yellow, non-italic control hint: `[<key:key.drop>] Reload` for blasters. Use the client keybinding component instead of hardcoding Q.
-- Separate description, controls and ammunition requirements with one blank line when present. Omit sections that do not apply; ammo does not need a reload control.
-- Keep the common/weapon/ammo image badges. Do not use oversized drop/reload images or an arrow between control badges.
+Use the item's existing name and show rarity and category badges on playable inventory items. Virtual menu icons use the name and information relevant to the menu. Keep one blank line between available sections.
+
+Use regular, upright item titles. Title colors follow rarity. Lightsabers and Kyber crystals retain their authored colors.
+
+- On hover in any game mode, show the badges, gray description and any applicable stats and controls. A description-only item ends at its description.
+- Put each applicable stat on its own line. Use sky-blue `[Base Damage]` labels and paler values such as `2 HP`. Omit section titles and loaded-round counts.
+- Put controls beneath stats. Use gold bracketed client keybindings and pale gold action names, including `[Q] Vent` for blasters when the player uses the default drop key. Show actions that the item actually supports.
+- Place menu actions and recipe acquisition notes in a lavender gradient footer below the item lore.
+- Shift-click follows the inventory's normal transfer behavior.
+- Shared colors, control groups and description overrides live in `language/item-tooltips.yml`. Use the existing badge images and the owning gameplay system’s values.
 
 ## Player-facing language
 - Use short, concrete messages: what happened and what the player can do next.
 - Player-facing group identity must replace "Faction" and the `/f` command root. The final name/root is pending; use "player group" in planning until selected. Apply the chosen name consistently to commands, help, menus, messages and tutorial text. Preserve accurate vendor/API names and historical source references in technical documentation.
 - Use Adventure components and MiniMessage for newly authored player messages where supported. Fixed developer-only bootstrap diagnostics may stay in code.
+- Send MandoMC-owned gameplay chat notices through the shared chat style with one category-colored bold ᴍᴀɴᴅᴏᴍᴄ and a dark gray » separator. Use the error category for denied actions. Keep player chat in the rank renderer. See [chat presentation](features/chat-presentation.md).
 - Put messages in a language file. Do not scatter formatting codes through Java.
 - Treat the existing resource pack as the visual source. Reuse its assets before requesting new art.
 - No final color palette or visual redesign is implied by this engineering style guide.

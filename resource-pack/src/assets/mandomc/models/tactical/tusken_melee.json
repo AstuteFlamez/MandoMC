@@ -1,0 +1,23 @@
+{
+  "parent": "modelengine:melee_raider/head",
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        18,
+        160,
+        0
+      ],
+      "translation": [
+        0.0347,
+        -2.645,
+        -1.2158
+      ],
+      "scale": [
+        1.0491,
+        1.0491,
+        1.0491
+      ]
+    }
+  }
+}

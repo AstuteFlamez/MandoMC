@@ -16,6 +16,12 @@ public record RecipeDefinition(String id, String result, int amount, String cate
 
     public boolean smelting() { return cookTime > 0; }
     public boolean stonecutting() { return cookTime == -1; }
+    public boolean workbench() { return cookTime == -2; }
+
+    public static RecipeDefinition workbench(String result, String hilt, String crystal) {
+        return new RecipeDefinition(result, result, 1, "lightsabers", List.of("HK"), Map.of('H', hilt, 'K', crystal),
+                -2, 0, false, 0, false);
+    }
 
     public static RecipeDefinition parseStonecutting(String id, ConfigurationSection config) {
         String path = "items/recipes.yml: stonecutting." + id;

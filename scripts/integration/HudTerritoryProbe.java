@@ -13,7 +13,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 public final class HudTerritoryProbe extends JavaPlugin {
  private MandoPlugin mando;private Player actor;private Object handle;private Map<UUID,Object> online;
- private ClanService clans;private ClanState.Clan clan,viewer,third;private ClanState.Chunk claim;
+ private ClanService clans;private ClanState.Clan clan,viewer;private ClanState.Chunk claim;
  private Scoreboard board;private Objective objective;private int checks;private boolean full;
  private void check(boolean ok,String why){if(!ok)throw new AssertionError(why);checks++;}
  private String line(int n){return PlainTextComponentSerializer.plainText().serialize(objective.getScore("mmc_line_"+n).customName());}
@@ -45,11 +45,8 @@ public final class HudTerritoryProbe extends JavaPlugin {
   clans=Bukkit.getServicesManager().load(ClanService.class);check(clans!=null,"Authoritative clan service");claim=new ClanState.Chunk(world.getKey().toString(),15,15);check(!clans.state().claims.containsKey(claim),"Fixture chunk unclaimed");clan=clans.state().create("HudClaim",UUID.randomUUID(),System.currentTimeMillis());clans.state().claims.put(claim,clan.id);
   steps(
    ()->{check(line(9).endsWith("HudClaim"),"Same-chunk claim change shows owner");check(identity().relation()==TerritoryIdentity.Relation.OTHER,"Foreign claim is light red");valueColor(9,"HudClaim",net.kyori.adventure.text.format.NamedTextColor.RED);stable();clan.members.add(actor.getUniqueId());},
-   ()->{check(identity().relation()==TerritoryIdentity.Relation.OWN,"Membership change becomes green own claim");valueColor(9,"HudClaim",net.kyori.adventure.text.format.NamedTextColor.GREEN);clan.members.remove(actor.getUniqueId());viewer=clans.state().create("HudViewer",actor.getUniqueId(),System.currentTimeMillis());third=clans.state().create("HudThird",UUID.randomUUID(),System.currentTimeMillis());for(int i=0;i<10;i++)clans.state().kill(viewer.id,clan.id,System.currentTimeMillis());},
-   ()->{check(identity().relation()==TerritoryIdentity.Relation.OTHER,"Eligible but unstarted rival raid stays light red");check(clans.state().breach(viewer.id,clan.id,System.currentTimeMillis(),60000,10),"Actual raid started");},
-   ()->{check(identity().relation()==TerritoryIdentity.Relation.RAID,"Attacker sees active defender claim red");valueColor(9,"HudClaim",net.kyori.adventure.text.format.NamedTextColor.RED);var pair=viewer.id.compareTo(clan.id)<0?new ClanState.Pair(viewer.id,clan.id):new ClanState.Pair(clan.id,viewer.id);clans.state().rivalries.put(pair,new ClanState.Rivalry(0,viewer.id,System.currentTimeMillis()-1));},
-   ()->{check(identity().relation()==TerritoryIdentity.Relation.OTHER,"Raid expiry restores ordinary rival identity");for(int i=0;i<10;i++)clans.state().kill(third.id,clan.id,System.currentTimeMillis());check(clans.state().breach(third.id,clan.id,System.currentTimeMillis(),60000,10),"Unrelated raid started");},
-   ()->{check(identity().relation()==TerritoryIdentity.Relation.OTHER,"Third-party raid keeps ordinary rival identity");var prior=identity();clans.state().claims.put(new ClanState.Chunk(world.getKey().toString(),15,14),clan.id);check(actor.teleport(new Location(world,240,280,224)),"Move into adjacent same-owner claim");actor.setGravity(false);check(prior.equals(identity()),"Contiguous same owner has identical transition identity");},
+   ()->{check(identity().relation()==TerritoryIdentity.Relation.OWN,"Membership change becomes green own claim");valueColor(9,"HudClaim",net.kyori.adventure.text.format.NamedTextColor.GREEN);clan.members.remove(actor.getUniqueId());viewer=clans.state().create("HudViewer",actor.getUniqueId(),System.currentTimeMillis());},
+   ()->{check(identity().relation()==TerritoryIdentity.Relation.OTHER,"Rival clan sees ordinary foreign territory");valueColor(9,"HudClaim",net.kyori.adventure.text.format.NamedTextColor.RED);var prior=identity();clans.state().claims.put(new ClanState.Chunk(world.getKey().toString(),15,14),clan.id);check(actor.teleport(new Location(world,240,280,224)),"Move into adjacent same-owner claim");actor.setGravity(false);check(prior.equals(identity()),"Contiguous same owner has identical transition identity");},
    ()->{check(line(9).endsWith("HudClaim"),"Adjacent claim keeps owner label");clans.state().claims.entrySet().removeIf(e->e.getValue().equals(clan.id));},
    ()->{check(line(9).endsWith("Wilderness"),"Same-chunk unclaim refreshes");check(actor.teleport(new Location(world,0,280,0)),"Move to warzone");actor.setGravity(false);},
    ()->{check(line(9).endsWith("Warzone"),"Warzone movement refreshes");valueColor(9,"Warzone",net.kyori.adventure.text.format.NamedTextColor.DARK_RED);mando.combat().tag(actor);},
@@ -86,7 +83,7 @@ public final class HudTerritoryProbe extends JavaPlugin {
  }
  private void success()throws Exception{String result="HUD TERRITORY PASSED: "+checks+" native assertions";Files.createDirectories(getDataFolder().toPath());Files.writeString(getDataFolder().toPath().resolve("PASSED.txt"),result);getLogger().info(result);finish();if(full)Bukkit.shutdown();}
  private void fail(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"HUD TERRITORY FAILED",e);try{Files.createDirectories(getDataFolder().toPath());Files.writeString(getDataFolder().toPath().resolve("FAILED.txt"),e.toString());}catch(Exception ignored){}finish();if(getServer().getPort()==25590)Bukkit.shutdown();}
- private void finish(){if(clans!=null){for(var c:new ClanState.Clan[]{clan,viewer,third})if(c!=null)clans.state().remove(c);}if(actor!=null&&mando!=null){mando.combat().clear(actor);mando.hud().detach(actor);}cleanup();}
+ private void finish(){if(clans!=null){for(var c:new ClanState.Clan[]{clan,viewer})if(c!=null)clans.state().remove(c);}if(actor!=null&&mando!=null){mando.combat().clear(actor);mando.hud().detach(actor);}cleanup();}
     @SuppressWarnings("unchecked") private Player actor(World world,Location at)throws Exception {
         Class<?> serverClass=Class.forName("net.minecraft.server.MinecraftServer"),levelClass=Class.forName("net.minecraft.server.level.ServerLevel"),
                 profileClass=Class.forName("com.mojang.authlib.GameProfile"),infoClass=Class.forName("net.minecraft.server.level.ClientInformation"),
