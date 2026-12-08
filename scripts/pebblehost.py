@@ -377,9 +377,11 @@ def verify_startup(sftp):
     if sftp.lstat(log_path).st_mtime < sftp.lstat('.mandomc/bootstrap.json').st_mtime:
         raise ValueError('The current log predates the cutover. Start the server manually first.')
     log = (read_remote(sftp, log_path) or b'').decode('utf-8', errors='replace')
-    required = ('Running Java 25', 'Loading Paper 26.1.2-74', 'Done (',
+    paper = json.loads((ROOT / 'server/paper.lock.json').read_text())
+    required = (f"Running Java {paper['javaMajor']}",
+                f"Loading Paper {paper['minecraftVersion']}-{paper['paperBuild']}-", 'Done (',
                 'Arrival enabled:', 'Native clans ready:', 'Native crates ready;',
-                'Redstone circuits disabled outside Ilum',
+                'Combat basics ready:', 'Gameplay upgrades ready:',
                 'Ambient Massiffs ready:', 'World leaderboards ready:',
                 '[VotingPlugin] Enabled VotingPlugin 7.1.1')
     missing = [text for text in required if text not in log]
